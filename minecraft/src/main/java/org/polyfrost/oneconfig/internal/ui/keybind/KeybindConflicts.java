@@ -27,7 +27,12 @@
 package org.polyfrost.oneconfig.internal.ui.keybind;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -53,6 +58,9 @@ import static org.polyfrost.oneconfig.api.config.v1.Tree.tree;
  * remembered across launches so a mod installed later still gets cleared while a bind the user moved
  * onto OneConfig's key themselves is left alone
  * <br>
+ * A keybind missing from options.txt is considered again, as a launch without its mod rewrote the file
+ * and reset it to its default
+ * <br>
  * Keybinds outside the vanilla keybind system are reported here by the owning mod's compat layer
  * through {@link #isNew(String)} and {@link #save()}
  */
@@ -64,6 +72,7 @@ public final class KeybindConflicts {
     private static Property<?> stateProp;
     private static Set<String> checked;
     private static boolean dirty;
+    private static Set<String> savedKeybinds = Collections.emptySet();
 
     private KeybindConflicts() {
     }
@@ -107,6 +116,25 @@ public final class KeybindConflicts {
     }
 
     /**
+     * Records which keybinds options.txt holds a binding for, before anything rewrites it this launch
+     */
+    public static void readSavedKeybinds(File optionsFile) {
+        Set<String> saved = new LinkedHashSet<>();
+        if (optionsFile.exists()) {
+            try {
+                // decoded leniently so one malformed line cannot hide every saved keybind
+                new String(Files.readAllBytes(optionsFile.toPath()), StandardCharsets.UTF_8).lines().forEach(line -> {
+                    int colon = line.indexOf(':');
+                    if (line.startsWith("key_") && colon > 0) saved.add(line.substring(4, colon));
+                });
+            } catch (IOException e) {
+                LOGGER.warn("Failed to read saved keybinds from {}", optionsFile, e);
+            }
+        }
+        savedKeybinds = saved;
+    }
+
+    /**
      * Unbinds Minecraft keybinds that conflict with OneConfig's keybind
      */
     public static void unbindMinecraftKeybinds() {
@@ -116,7 +144,7 @@ public final class KeybindConflicts {
         List<String> unbound = new ArrayList<>();
 
         for (KeyMapping keyMapping : MinecraftKeybindProvider.INSTANCE.managedMappings()) {
-            if (!isNew(keyMapping.getName())) continue;
+            if (!isNew(keyMapping.getName()) && savedKeybinds.contains(keyMapping.getName())) continue;
             if (!keyName.equals(keyMapping.saveString())) continue;
             keyMapping.setKey(InputConstants.UNKNOWN);
             unbound.add(keyMapping.getName());
