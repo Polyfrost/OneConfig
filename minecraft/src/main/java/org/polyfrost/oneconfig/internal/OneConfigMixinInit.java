@@ -215,6 +215,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
 
         mixins.add("keybind.Mixin_OneConfigKeybindRebind");
         mixins.add("keybind.Mixin_KeyMappingResetDetect");
+        mixins.add("keybind.Mixin_OptionsLoadDetect");
         mixins.add("keybind.Mixin_OptionsSaveDetect");
         mixins.add("keybind.Mixin_OptionsSkipMirrors");
         //? if = 1.8.9
