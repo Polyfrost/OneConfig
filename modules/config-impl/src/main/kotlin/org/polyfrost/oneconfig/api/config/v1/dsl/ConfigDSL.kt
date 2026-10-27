@@ -257,6 +257,25 @@ public class ConfigDSL(id: String? = null, title: String? = null, description: S
         public var regex: String?
             get() = this["regex"] as String?
             set(value) { this["regex"] = value }
+
+        public var secure: Boolean
+            get() = this["secure"] as? Boolean ?: false
+            set(value) { this["secure"] = value }
+
+        public var secureMask: Char
+            get() = this["secureMask"] as? Char ?: '*'
+            set(value) { this["secureMask"] = value }
+
+        public var secureShowLast: Int
+            get() = this["secureShowLast"] as? Int ?: 0
+            set(value) {
+                require(value >= 0) { "text '$id' has a negative secureShowLast ($value)" }
+                this["secureShowLast"] = value
+            }
+
+        public var secureShowChars: String
+            get() = this["secureShowChars"] as? String ?: ""
+            set(value) { this["secureShowChars"] = value }
     }
 
     public open class OptionsProp<T : Any>(default: T, typeOfT: Class<T>, options: Array<out String>) : Prop<T>(default, typeOfT) {

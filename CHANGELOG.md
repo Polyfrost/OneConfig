@@ -5,6 +5,12 @@ All notable changes to OneConfig are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- API: `@Text(secure = true)` (also `text(secure = true)` in KtConfig and `secure` in the config DSL) masks sensitive values like API keys, with an eye button to reveal them
+- API: `secureMask`, `secureShowLast` and `secureShowChars` pick the mask character and which characters stay readable, e.g. `****-****-****-abcd`
+
 ## [1.11.2] - 2026-12-08
 
 ### Added
