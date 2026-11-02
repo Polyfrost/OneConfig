@@ -90,6 +90,15 @@ class AnnotationCommandFactory : CommandFactory {
         for (method in obj.javaClass.declaredMethods) {
             val handler = method.getAnnotation<Handler?>(Handler::class.java) ?: continue
 
+            val argumentTypes: List<ArgumentType<*>> = method.parameterTypes.mapNotNull { getArgumentType(it) }
+            if (argumentTypes.size != method.parameterCount) {
+                LOGGER.error(
+                    "Failed to find argument type for parameter {} of method {} in class {}",
+                    method.parameters.first { getArgumentType(it.type) == null }.name, method.name, obj.javaClass.name
+                )
+                continue
+            }
+
             method.setAccessible(true)
 
             val aliases = handler.value
@@ -108,14 +117,7 @@ class AnnotationCommandFactory : CommandFactory {
                 val name = params[0].name
                 paramNames[0] = name
 
-                val argumentType: ArgumentType<*>? = getArgumentType(paramTypes[0])
-                if (argumentType == null) {
-                    LOGGER.error(
-                        "Failed to find argument type for parameter {} of method {} in class {}",
-                        paramNames[0], method.getName(), obj.javaClass.getName()
-                    )
-                    continue
-                }
+                val argumentType = argumentTypes[0]
 
                 theMethod = argument(name, argumentType)
 
@@ -135,15 +137,7 @@ class AnnotationCommandFactory : CommandFactory {
                 }
 
                 for (i in 1..<paramNames.size) {
-                    val paramType: ArgumentType<*>? = getArgumentType(paramTypes[i])
-                    if (paramType == null) {
-                        LOGGER.error(
-                            "Failed to find argument type for parameter {} of method {} in class {}",
-                            params[i].getName(), method.getName(), obj.javaClass.getName()
-                        )
-                        continue
-                    }
-
+                    val paramType = argumentTypes[i]
                     val p = params[i]
                     val name = p.getName()
                     help.append(", ").append(name)

@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Fixed `WrappingUtils.richCast` failing to convert lists of numbers to boxed number arrays such as `Long[]`, which also prevented config fields of those types from loading
 - API: Fixed `OneImage.scale` and `scaleToSize` throwing when an image was scaled to less than 1 pixel
 - API: `NetworkUtils.downloadFile` now only replaces the target file once a download has completed, instead of leaving a partially written file behind on failure
+- API: Annotation-based command handlers with an unsupported parameter type after the first are now skipped entirely, like those with an unsupported first parameter, instead of being registered and failing when run
 
 ## [1.9.5] - 2026-11-25
 
