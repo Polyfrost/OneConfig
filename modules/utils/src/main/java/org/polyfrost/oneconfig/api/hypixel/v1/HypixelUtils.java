@@ -98,6 +98,14 @@ public final class HypixelUtils {
         return INSTANCE.location;
     }
 
+    @ApiStatus.Internal
+    public static void reset() {
+        if (INSTANCE.info != null) INSTANCE.info.clear();
+        if (INSTANCE.partyInfo != null) INSTANCE.partyInfo.clear();
+        INSTANCE.location.clear();
+        INSTANCE.location.last = null;
+    }
+
     protected static abstract class InfoBase<T extends ClientboundHypixelPacket> {
         protected T packet;
 
@@ -123,6 +131,10 @@ public final class HypixelUtils {
         @MustBeInvokedByOverriders
         protected void onPacket(T packet) {
             this.packet = packet;
+        }
+
+        void clear() {
+            packet = null;
         }
 
         protected abstract Class<T> getPacketClass();
