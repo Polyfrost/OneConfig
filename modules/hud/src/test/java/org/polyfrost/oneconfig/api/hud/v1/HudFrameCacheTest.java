@@ -116,6 +116,28 @@ class HudFrameCacheTest {
     }
 
     @Test
+    void chromaChangesRebuildMergedBackgrounds() {
+        ConfigManager.active();
+        HudManager.guiScreenWidth = 960f;
+        HudManager.guiScreenHeight = 540f;
+        HudManager.isGuiScreenOpen = false;
+        CacheHud hud = new CacheHud();
+        List<Hud> huds = List.of(hud);
+
+        int stamp = hud.getGeometryStamp$hud();
+        int key = HudBackgroundMerge.INSTANCE.layoutKey(huds);
+        hud.setBgChroma(true);
+        int chroma = hud.getGeometryStamp$hud();
+        int chromaKey = HudBackgroundMerge.INSTANCE.layoutKey(huds);
+        assertNotEquals(stamp, chroma, "toggling chroma must invalidate the merge check");
+        assertNotEquals(key, chromaKey, "toggling chroma must re-trace the fused background");
+
+        hud.setBgChromaSpeed(2f);
+        assertNotEquals(chroma, hud.getGeometryStamp$hud(), "a chroma speed change must invalidate the merge check");
+        assertNotEquals(chromaKey, HudBackgroundMerge.INSTANCE.layoutKey(huds), "a chroma speed change must re-trace the fused background");
+    }
+
+    @Test
     void cacheStaysOnWithScreenOpenUntilEditing() {
         ConfigManager.active();
         HudManager.guiScreenWidth = 960f;

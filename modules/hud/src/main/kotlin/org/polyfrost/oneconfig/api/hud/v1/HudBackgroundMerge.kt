@@ -809,6 +809,8 @@ internal object HudBackgroundMerge {
             key = key * 31 + (hud.renderedW * 4f).roundToInt()
             key = key * 31 + (hud.renderedH * 4f).roundToInt()
             key = key * 31 + hud.bgColor
+            key = key * 31 + (if (hud.bgChroma) 1 else 0)
+            key = key * 31 + (hud.bgChromaSpeed / EPS).roundToInt()
             key = key * 31 + (hud.bgRadius * hud.effectiveScale * 4f).roundToInt()
             key = key * 31 + (if (hud.showBackground) 1 else 0)
             key = key * 31 + (if (hud.mergeBackground) 1 else 0)
