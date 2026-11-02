@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed unreadable config files being backed up to the wrong folder when a mod migrated from them, which could overwrite another backup
 - API: `ShutdownEvent` is posted once when the client stops instead of every frame while FastQuit waits on the world save (#1429)
 - API: Fixed `WrappingUtils.richCast` failing to convert lists of numbers to boxed number arrays such as `Long[]`, which also prevented config fields of those types from loading
+- API: Fixed `OneImage.scale` and `scaleToSize` throwing when an image was scaled to less than 1 pixel
 
 ## [1.9.5] - 2026-11-25
 
