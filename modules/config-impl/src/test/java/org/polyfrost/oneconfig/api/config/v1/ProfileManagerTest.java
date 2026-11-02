@@ -527,6 +527,15 @@ class ProfileManagerTest {
     }
 
     @Test
+    void rejectsExportIntoTheProfilesDirectory() {
+        ConfigManager.createProfile(PROFILE_A);
+        Path archive = ConfigManager.PROFILES_DIR.resolve(PROFILE_A + ".zip");
+
+        assertThrows(IllegalArgumentException.class, () -> ConfigManager.exportProfile(PROFILE_A, archive));
+        assertFalse(Files.exists(archive));
+    }
+
+    @Test
     void clonesAndExportsRootOwnedSubdirectoriesWhileAnotherProfileIsActive() throws IOException {
         Tree rootOnly = Tree.tree(ROOT_NESTED_CONFIG).put(
                 Properties.simple("enabled", "Enabled", "", true)
