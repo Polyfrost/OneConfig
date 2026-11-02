@@ -253,14 +253,28 @@ public open class ObjectSerializer private constructor() {
     }
 
     /**
-     * Deserialize the given complex object map
+     * Deserialize the given complex object map without knowing the type it is meant for
      *
-     * The map must contain the class field
+     * Only enums and types with a registered [Adapter] are built, any other object is returned as the given map
+     * so that it can be built with [deserialize] once its type is known
      *
-     * @param in the map
+     * @param in the map, which must contain the class field
+     * @return the completed object, or the given map if it cannot be built yet
+     */
+    public open fun deserialize(`in`: Map<String, @JvmSuppressWildcards Any?>?): Any? = deserialize(`in`, null)
+
+    /**
+     * Deserialize the given complex object map into a value of the given type
+     *
+     * The class named by the map is neither initialized nor built unless it is a subtype of `type` or shares its
+     * [Adapter]. As every class is a subtype of [Any], that type only gets enums and types with a registered [Adapter]
+     *
+     * @param in   the map, which must contain the class field
+     * @param type the type the value is for, or null if it is not known yet (see the overload without it)
      * @return the completed object
      */
-    public open fun deserialize(`in`: Map<String, @JvmSuppressWildcards Any?>?): Any? {
+    @Suppress("UNCHECKED_CAST") // serialized config data is untyped
+    public open fun deserialize(`in`: Map<String, @JvmSuppressWildcards Any?>?, type: Class<*>?): Any? {
         if (`in` == null) return null
         val clsName = `in`["class"] as String?
         if (clsName == null) {
@@ -269,23 +283,11 @@ public open class ObjectSerializer private constructor() {
             throw SerializationException("Cannot deserialize object: missing class field (internal error)!")
         }
         val cls = runningClass.apply(clsName)
-            ?: throw SerializationException("Failed to deserialize object: Class " + clsName + " not found, potential classloading issue?")
-        return deserialize(`in`, cls)
-    }
-
-    /**
-     * Deserialize the given complex object map as the class that its class field was found to name, for a caller
-     * that has to look at that class first
-     */
-    @ApiStatus.Internal
-    @Suppress("UNCHECKED_CAST") // serialized config data is untyped
-    public open fun deserialize(`in`: Map<String, @JvmSuppressWildcards Any?>, cls: Class<*>): Any {
-        try {
-            // only found so far, and initializing it may be what registers its adapter
-            Class.forName(cls.name, true, cls.classLoader)
-        } catch (e: ClassNotFoundException) {
-            throw SerializationException("Failed to deserialize object: Class " + cls.name + " not found, potential classloading issue?", e)
+        if (cls == null) {
+            if (type == null) return `in`
+            throw SerializationException("Failed to deserialize object: Class " + clsName + " not found, potential classloading issue?")
         }
+        if (type != null) initializeAs(type, cls)
         val ad = getAdapter(cls) as Adapter<Any, Any?>?
         if (ad != null) {
             val value = `in`["value"] ?: `in`
@@ -293,7 +295,28 @@ public open class ObjectSerializer private constructor() {
             if (out == null) throw SerializationException("Failed to deserialize " + value + ": adapter for it (" + cls + ") returned null")
             return out
         }
+        if (type == null && !Enum::class.java.isAssignableFrom(cls)) return `in`
         return deserializeFields(`in`, cls)
+    }
+
+    // the name comes from the file, so nothing of the class may run before it is known to be wanted
+    private fun initializeAs(type: Class<*>, cls: Class<*>) {
+        if (!allows(type, cls)) throw SerializationException("Failed to deserialize object: " + cls.name + " is not a " + type.name)
+        if (getAdapter(cls) != null) return
+        try {
+            // this may be what registers its adapter
+            Class.forName(cls.name, true, cls.classLoader)
+        } catch (e: ClassNotFoundException) {
+            throw SerializationException("Failed to deserialize object: Class " + cls.name + " not found, potential classloading issue?", e)
+        }
+    }
+
+    private fun allows(type: Class<*>, cls: Class<*>): Boolean {
+        val adapter = getAdapter(cls)
+        if (type == Any::class.java) return adapter != null || Enum::class.java.isAssignableFrom(cls)
+        // a constant with a body has a class of its own, but is saved under its enum's
+        val wanted = type.superclass?.takeIf { it.isEnum } ?: type
+        return wanted.isAssignableFrom(cls) || (adapter != null && adapter === getAdapter(type))
     }
 
     // serialized config data is untyped, and enum classes found at runtime are raw
@@ -324,7 +347,7 @@ public open class ObjectSerializer private constructor() {
                     var adapted: Any? = null
                     if (m["class"] is String && getAdapter(f.type) != null) {
                         try {
-                            adapted = deserialize(m)
+                            adapted = deserialize(m, f.type)
                         } catch (e: Exception) {
                             LOGGER.warn("Failed to read field {} of {} through its adapter", f.name, cls.name, e)
                         }

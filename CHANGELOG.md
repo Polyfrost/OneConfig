@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- API: `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class fits the given type
+
+### Changed
+- API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
+
+### Fixed
+- Config files, including those in shared profiles, can no longer create objects of any class they name for an option
+
 ## [1.13.0] - 2026-12-25
 
 ### Added

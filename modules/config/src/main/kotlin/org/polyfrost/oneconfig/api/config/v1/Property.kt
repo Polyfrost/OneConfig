@@ -266,15 +266,15 @@ public abstract class Property<T> protected constructor(
         if (skipOverwritten && overwritten is Tree && overwritten.get(with.id) != null) {
             return
         }
-        val unbuilt = with.getMetadata<Any>(UNBUILT)
-        if (unbuilt != null) {
+        val unbuilt = with.getMetadata<Pair<Any, Map<String, Any?>>>(UNBUILT)
+        val stored: Any? = if (unbuilt == null) with.get() else build(unbuilt.second)
+        if (unbuilt != null && stored == null) {
             // still holds the previous profile's value on a profile switch
             // shortcut: other types keep it, as sharing their default would let changes reach it; copy it here if they need this
             if (isImmutableScalar(type)) getMetadata<T>("default")?.let { set(it) }
-            unapplied = unbuilt to snapshot()
+            unapplied = unbuilt.first to snapshot()
         } else {
-            this.addMetadata(with.metadata)
-            val stored: Any? = with.get()
+            if (unbuilt == null) this.addMetadata(with.metadata)
             if (stored != null) {
                 val coerced = coerceLegacy(stored)
                 val current = this.get()
@@ -293,6 +293,20 @@ public abstract class Property<T> protected constructor(
         if (root != null) {
             root.getOrPutChild("reserved:overwritten").put(Tree(with.id, null, null, null))
         }
+    }
+
+    // this option's type decides what a stored object may become, never the file
+    private fun build(saved: Map<String, Any?>): Any? {
+        val problem = try {
+            return ObjectSerializer.INSTANCE.deserialize(saved, WrappingUtils.getWrapped(type))
+        } catch (e: Exception) {
+            e
+        } catch (e: LinkageError) {
+            // the class is there, but one it needs is not
+            e
+        }
+        LOGGER.warn("could not load the stored value of option '{}' as {}, skipping it but keeping it in the file: {}", id, saved["class"], problem.toString())
+        return null
     }
 
     // legacy values are coerced to whatever type this property has
@@ -382,7 +396,7 @@ public abstract class Property<T> protected constructor(
     @get:ApiStatus.Internal
     public val unappliedStoredValue: Any?
         get() {
-            val kept = unapplied ?: return getMetadata(UNBUILT)
+            val kept = unapplied ?: return getMetadata<Pair<Any, Any?>>(UNBUILT)?.first
             if (snapshot() == kept.second) return kept.first
             if (unapplied === kept) unapplied = null
             return null
@@ -602,7 +616,7 @@ public abstract class Property<T> protected constructor(
         @JvmStatic
         public fun <T> recast(prop: Property<*>): Property<T> = prop as Property<T>
 
-        // set by serializers, on a stored object that couldn't be built, to the data to save again
+        // set by serializers on a stored object, to the data to save again and the map to build it from
         private const val UNBUILT = "reserved:unbuilt"
 
         // serializing hands back collections of simple values as they are, and adapters return arrays

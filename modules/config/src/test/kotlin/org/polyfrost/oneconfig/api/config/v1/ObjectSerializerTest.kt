@@ -141,7 +141,12 @@ class ObjectSerializerTest {
         assertInstanceOf(Int::class.javaObjectType, dimensionTest["height"])
         assertEquals(20, dimensionTest["height"])
 
-        val deserializedDimension = objectSerializer.deserialize(dimensionTest as Map<String, Any>)
+        // without the declared type the stored class name alone must not decide what gets built
+        assertSame(dimensionTest, objectSerializer.deserialize(dimensionTest as Map<String, Any>))
+        assertThrows(SerializationException::class.java) { objectSerializer.deserialize(dimensionTest, Color::class.java) }
+        assertThrows(SerializationException::class.java) { objectSerializer.deserialize(dimensionTest, Any::class.java) }
+
+        val deserializedDimension = objectSerializer.deserialize(dimensionTest, Dimension::class.java)
         assertInstanceOf(Dimension::class.java, deserializedDimension)
         assertEquals(dimension, deserializedDimension)
     }
@@ -213,6 +218,8 @@ class ObjectSerializerTest {
         assertEquals(BodyEnum::class.java.name, (test as HashMap<*, *>)["class"])
         assertEquals("WITH_BODY", test["value"])
         assertEquals(BodyEnum.WITH_BODY, objectSerializer.deserialize(test as Map<String, Any>))
+        // the type of an option whose class is taken from its first value
+        assertEquals(BodyEnum.WITH_BODY, objectSerializer.deserialize(test, BodyEnum.WITH_BODY.javaClass))
     }
 
     @Test
@@ -321,7 +328,7 @@ class ObjectSerializerTest {
 
             assertEquals("own.Renamed", saved["class"])
             assertEquals("own.RenamedMode", (saved["mode"] as Map<String, Any>)["class"])
-            assertEquals(RenamedMode.FAST, (objectSerializer.deserialize(saved) as Renamed).mode)
+            assertEquals(RenamedMode.FAST, (objectSerializer.deserialize(saved, Renamed::class.java) as Renamed).mode)
         } finally {
             ObjectSerializer.savedName = savedName
             ObjectSerializer.runningClass = runningClass

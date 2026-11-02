@@ -209,7 +209,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             }
 
             val loaded = try {
-                deserialize(stored)
+                deserialize(stored, p.type)
             } catch (t: Throwable) {
                 ConfigManager.LOGGER.warn("Failed to deserialize compat value for '{}', re-snapshotting from live value", key, t)
                 if (liveSer != null) pending[key] = liveSer
@@ -316,7 +316,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             val stored = snapshot[keyOf(property)]
             if (stored == null) return@forEachProp
             val loaded = try {
-                deserialize(stored)
+                deserialize(stored, property.type)
             } catch (t: Throwable) {
                 ConfigManager.LOGGER.warn("Failed to deserialize compat default for '{}'", keyOf(property), t)
                 return@forEachProp
@@ -546,7 +546,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
 
         // serialized config data is untyped
         @Suppress("UNCHECKED_CAST")
-        private fun deserialize(stored: Any): Any? = if (stored is Map<*, *>) ObjectSerializer.INSTANCE.deserialize(stored as Map<String, Any>) else stored
+        private fun deserialize(stored: Any, type: Class<*>): Any? = if (stored is Map<*, *>) ObjectSerializer.INSTANCE.deserialize(stored as Map<String, Any>, type) else stored
 
         public const val KEY_METADATA: String = "oc_snapshot_key"
         private const val ACTION_META = "runnable"

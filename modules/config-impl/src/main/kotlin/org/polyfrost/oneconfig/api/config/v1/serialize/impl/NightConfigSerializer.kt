@@ -39,7 +39,7 @@ import com.electronwill.nightconfig.toml.TomlWriter
 import com.electronwill.nightconfig.yaml.YamlFormat
 import com.electronwill.nightconfig.yaml.YamlParser
 import com.electronwill.nightconfig.yaml.YamlWriter
-import org.apache.logging.log4j.LogManager
+import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -48,7 +48,6 @@ import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils
 import org.yaml.snakeyaml.DumperOptions
-import java.util.concurrent.ConcurrentHashMap
 
 public open class NightConfigSerializer public constructor(
     @JvmField internal val writer: ConfigWriter,
@@ -86,9 +85,39 @@ public open class NightConfigSerializer public constructor(
         override fun configFormat(): ConfigFormat<*> = InMemoryFormat.withUniversalSupport()
     }
 
+    /**
+     * An object from a file. An option it is applied to builds it as its own type, so only somebody who reads this
+     * directly gets the class the file names, and only if [ObjectSerializer] builds that without knowing the type.
+     */
+    private class StoredObject(id: String, saved: Config, data: Map<String, Any?>) : Property<Any>(id, null, null, Any::class.java) {
+        private var value: Lazy<Any?> = lazy { read(data) }
+
+        init {
+            addMetadata(UNBUILT, saved to data)
+        }
+
+        override fun get(): Any? = value.value
+
+        override fun set0(value: Any?) {
+            this.value = lazyOf(value)
+        }
+
+        override fun overwrite(with: Node, preserveMissingOptions: Boolean, skipOverwritten: Boolean, root: Tree?) {
+            if (with !is StoredObject) return super.overwrite(with, preserveMissingOptions, skipOverwritten, root)
+            value = with.value
+            addMetadata(with.metadata)
+        }
+
+        private fun read(data: Map<String, Any?>): Any? = try {
+            ObjectSerializer.INSTANCE.deserialize(data).takeUnless { it === data && ObjectSerializer.runningClass.apply(data["class"] as String) == null }
+        } catch (_: Exception) {
+            null
+        } catch (_: LinkageError) {
+            null
+        }
+    }
+
     public companion object {
-        private val LOGGER = LogManager.getLogger("OneConfig/Config")
-        private val reported = ConcurrentHashMap.newKeySet<String>()
         // read by Property
         private const val UNBUILT = "reserved:unbuilt"
 
@@ -142,7 +171,7 @@ public open class NightConfigSerializer public constructor(
                 val v = e.getRawValue<Any>()
                 if (v is Config) {
                     if (v.get<Any>("class") != null) {
-                        b.put(readObject(e.key, v))
+                        b.put(StoredObject(e.key, v, configsToMaps(v)))
                     } else b.put(read(v, tree(e.key)))
                 } else if (v is List<*>) {
                     b.put(Properties.simple(e.key, null, null, readList(v)))
@@ -151,21 +180,6 @@ public open class NightConfigSerializer public constructor(
                 }
             }
             return b
-        }
-
-        // an object that can't be built leaves its option without a value, only marked with what has to be saved again
-        private fun readObject(id: String, saved: Config): Property<*> {
-            val problem = try {
-                return Properties.simple(id, null, null, ObjectSerializer.INSTANCE.deserialize(configsToMaps(saved)))
-            } catch (e: Exception) {
-                e
-            } catch (e: LinkageError) {
-                // the class is there, but one it needs is not
-                e
-            }
-            // files are read more than once, such as by migrations and profile switches
-            if (reported.add(id + " " + saved.get("class"))) LOGGER.warn("could not load the stored value of option '{}' as {}, skipping it but keeping it in the file: {}", id, saved.get("class"), problem.toString())
-            return Properties.simple<Any>(id, null, null, null, Any::class.java).also { it.addMetadata(UNBUILT, saved) }
         }
 
         // objects in lists stay plain maps: the file's "class" field doesn't get to pick what is created, the property
