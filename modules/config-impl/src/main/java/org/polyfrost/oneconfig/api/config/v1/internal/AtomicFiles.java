@@ -34,6 +34,7 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.concurrent.ThreadLocalRandom;
 
 @ApiStatus.Internal
 public final class AtomicFiles {
@@ -47,7 +48,9 @@ public final class AtomicFiles {
     public static void write(Path file, byte[] bytes) throws IOException {
         Path parent = file.getParent();
         if (parent == null) throw new NoSuchFileException(file.toString());
-        Path temporary = Files.createTempFile(parent, "." + file.getFileName() + ".", ".tmp");
+        // not Files.createTempFile, which makes the file owner-only on POSIX instead of applying the umask
+        String suffix = Long.toUnsignedString(ThreadLocalRandom.current().nextLong(), 36);
+        Path temporary = Files.createFile(parent.resolve("." + file.getFileName() + "." + suffix + ".tmp"));
         try {
             Files.write(temporary, bytes);
             try {
