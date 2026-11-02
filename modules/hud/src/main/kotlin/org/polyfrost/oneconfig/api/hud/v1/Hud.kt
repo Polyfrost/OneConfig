@@ -2027,6 +2027,8 @@ public abstract class Hud(
 
     internal fun build(with: Tree? = null): Hud {
         if (tree != null) throw IllegalArgumentException("HUD is already made, it cannot be made again")
+        // a deleted single-instance HUD is its own provider, so its leftover values would become the new defaults
+        restoreCapturedDefaults()
         val out = if (multipleInstancesAllowed()) clone() else this
         val treeId = with?.id ?: if (multipleInstancesAllowed()) "huds/${(1000..9999).random()}-$id" else singletonTreeId
         if (out.defaultStaticWidth) out.staticWidth = true

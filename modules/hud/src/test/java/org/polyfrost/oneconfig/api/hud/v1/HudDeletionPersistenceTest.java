@@ -135,6 +135,22 @@ class HudDeletionPersistenceTest {
                 "a deleted single-instance HUD must be re-creatable from the HUD library");
     }
 
+    @Test
+    void readdedSingleInstanceHudStartsFromItsDefaults() throws Exception {
+        HudManager.register(new SingleInstanceHud());
+
+        launch();
+        Hud instance = HudManager.INSTANCE.getHudsOfType(SingleInstanceHud.class).get(0);
+        int defaultColor = instance.getBgColor();
+        instance.setBgColor(0xFFFF0000);
+        HudManager.INSTANCE.removeHud(instance, true);
+
+        Hud remade = HudManager.INSTANCE.getProvider(SingleInstanceHud.class).make(null);
+        assertEquals(defaultColor, remade.getBgColor(), "a re-added HUD must not keep the deleted one's settings");
+        Object captured = remade.getTree().getProp("bgColor").getMetadata("default");
+        assertEquals((Object) defaultColor, captured, "reset to default must go back to the code default");
+    }
+
     /**
      * Simulates a game restart by dropping everything HudManager holds in memory so the next
      * initialize() sees only what was persisted to disk
