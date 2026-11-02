@@ -873,7 +873,7 @@ public final class ConfigManager {
         Path newPath = profilePath(newProfile);
         synchronized (ConfigManager.class) {
             if (!Files.isDirectory(oldPath)) throw new IllegalArgumentException("Profile does not exist: " + profile);
-            if (Files.exists(newPath)) throw new IllegalArgumentException("Profile already exists: " + newProfile);
+            if (isTaken(newPath, oldPath)) throw new IllegalArgumentException("Profile already exists: " + newProfile);
         }
         saveProfileState(profile);
         boolean activeProfile = activeProfile().equals(profile);
@@ -885,12 +885,28 @@ public final class ConfigManager {
 
     private static void moveProfile(String profile, String newProfile, Path oldPath, Path newPath, boolean activeProfile) {
         if (!Files.isDirectory(oldPath)) throw new IllegalArgumentException("Profile does not exist: " + profile);
-        if (Files.exists(newPath)) throw new IllegalArgumentException("Profile already exists: " + newProfile);
+        if (isTaken(newPath, oldPath)) throw new IllegalArgumentException("Profile already exists: " + newProfile);
         boolean favorite = isFavoriteProfile(profile);
         String icon = profileIcon(profile);
         if (activeProfile) active.saveAll();
         try {
-            Files.move(oldPath, newPath);
+            if (Files.exists(newPath)) {
+                // moving directly is a no-op for a case-only rename on a case-insensitive filesystem
+                Path staging = oldPath.resolveSibling(".oneconfig-rename-" + newProfile);
+                Files.move(oldPath, staging);
+                try {
+                    Files.move(staging, newPath);
+                } catch (IOException e) {
+                    try {
+                        Files.move(staging, oldPath);
+                    } catch (IOException rollbackFailure) {
+                        e.addSuppressed(rollbackFailure);
+                    }
+                    throw e;
+                }
+            } else {
+                Files.move(oldPath, newPath);
+            }
         } catch (IOException e) {
             throw new IllegalStateException("Failed to rename profile: " + profile, e);
         }
@@ -904,6 +920,15 @@ public final class ConfigManager {
         }
         if (activeProfile) {
             openProfile(newProfile, false);
+        }
+    }
+
+    // a case-only rename on a case-insensitive filesystem finds the profile itself at the new path
+    private static boolean isTaken(Path newPath, Path oldPath) {
+        try {
+            return Files.exists(newPath) && !Files.isSameFile(newPath, oldPath);
+        } catch (IOException e) {
+            return true;
         }
     }
 
