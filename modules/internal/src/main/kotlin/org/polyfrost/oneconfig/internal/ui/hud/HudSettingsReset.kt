@@ -20,6 +20,7 @@ import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
+import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -70,6 +71,8 @@ fun hudUiEpoch(hud: Hud): Int = hudUiEpochs[hud] ?: 0
 
 internal fun bumpHudUiEpoch(hud: Hud) {
     hudUiEpochs[hud] = (hudUiEpochs[hud] ?: 0) + 1
+    // removed HUDs would otherwise stay reachable here, along with their trees, for the whole session
+    hudUiEpochs.keys.retainAll { it === hud || it in HudManager.activeInstances }
 }
 
 fun hudProperty(hud: Hud, optionId: String): Property<*>? =
