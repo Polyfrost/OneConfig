@@ -110,8 +110,7 @@ public final class MutableComponent implements Component {
         StringBuilder builder = new StringBuilder();
         this.visit((style, contents) -> {
             if (!contents.isEmpty()) {
-                builder.append(style.asString()).append(contents);
-                if (!style.isEmpty()) builder.append(ChatFormatting.RESET);
+                builder.append(style.asString()).append(contents).append(ChatFormatting.RESET);
             }
             return Optional.empty();
         }, Style.EMPTY);
