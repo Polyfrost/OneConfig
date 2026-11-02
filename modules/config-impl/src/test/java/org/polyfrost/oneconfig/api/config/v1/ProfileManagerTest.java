@@ -61,6 +61,9 @@ class ProfileManagerTest {
     private static final String ROOT_NESTED_CONFIG = "oc_profile_root/nested.json";
     private static final String ROOT_PERSISTED_NESTED_CONFIG = "oc_profile_persisted/nested.json";
     private static final String ROOT_ORPHAN_HUD = "huds/oc_profile_orphan_hud.json";
+    private static final String ROOT_FOREIGN_FILE = "oc_profile_foreign.json";
+    private static final String ROOT_PERSISTED_CONFIG = "oc_profile_persisted.json";
+    private static final String ROOT_STORE_FILE = "oc_profile_store.json";
     private static final String DIRECT_TREE_CONFIG = "profile_direct_tree_test.json";
     private static final String GLOBAL_UI_TREE_CONFIG = "profile_global_ui_tree_test.json";
     private static final String SEEDED_CONFIG = "profile_seeded_test.json";
@@ -579,6 +582,42 @@ class ProfileManagerTest {
     }
 
     @Test
+    void clonesAndExportsOnlyOneConfigFilesFromTheDefaultProfile() throws IOException {
+        Property<?> ownedSubdirs = ConfigManager.internal().get("profiles.json").getProp("ownedProfileSubdirs");
+        Object previousOwnedSubdirs = ownedSubdirs.get();
+        Path root = ConfigManager.profileDir("");
+        try {
+            Files.writeString(root.resolve(ROOT_FOREIGN_FILE), "token=secret");
+            Tree uiOnly = Tree.tree(ROOT_FOREIGN_FILE).put(Properties.simple("enabled", "Enabled", "", false));
+            uiOnly.addMetadata(Backend.UI_ONLY_METADATA, Boolean.TRUE);
+            ConfigManager.active().register(uiOnly);
+            ConfigManager.active().unregister(ROOT_FOREIGN_FILE);
+            ConfigManager.active().register(
+                    Tree.tree(ROOT_PERSISTED_CONFIG).put(Properties.simple("enabled", "Enabled", "", true)));
+            ConfigManager.active().unregister(ROOT_PERSISTED_CONFIG);
+            new CompatSnapshotStore(ROOT_STORE_FILE);
+            Files.writeString(root.resolve(ROOT_STORE_FILE), "{}");
+
+            Path archive = tempDir.resolve("default-profile.zip");
+            ConfigManager.exportProfile("", archive);
+            ConfigManager.cloneProfile("", PROFILE_A);
+
+            Path clone = ConfigManager.profileDir(PROFILE_A);
+            assertFalse(Files.exists(clone.resolve(ROOT_FOREIGN_FILE)));
+            assertTrue(Files.isRegularFile(clone.resolve(ROOT_PERSISTED_CONFIG)));
+            assertTrue(Files.isRegularFile(clone.resolve(ROOT_STORE_FILE)));
+            try (ZipFile zip = new ZipFile(archive.toFile())) {
+                assertNull(zip.getEntry(ROOT_FOREIGN_FILE));
+                assertNotNull(zip.getEntry(ROOT_PERSISTED_CONFIG));
+                assertNotNull(zip.getEntry(ROOT_STORE_FILE));
+            }
+        } finally {
+            ownedSubdirs.setAs(previousOwnedSubdirs);
+            ConfigManager.internal().save("profiles.json");
+        }
+    }
+
+    @Test
     void persistsProfileIcons() {
         ConfigManager.createProfile(PROFILE_A);
 
@@ -897,6 +936,9 @@ class ProfileManagerTest {
         Files.deleteIfExists(ConfigManager.profileDir("").resolve(BLANK_CONFIG));
         Files.deleteIfExists(ConfigManager.profileDir("").resolve(CLONE_CONFIG));
         Files.deleteIfExists(ConfigManager.profileDir("").resolve(ROOT_ORPHAN_HUD));
+        Files.deleteIfExists(ConfigManager.profileDir("").resolve(ROOT_FOREIGN_FILE));
+        Files.deleteIfExists(ConfigManager.profileDir("").resolve(ROOT_PERSISTED_CONFIG));
+        Files.deleteIfExists(ConfigManager.profileDir("").resolve(ROOT_STORE_FILE));
         ConfigManager.active().delete(DIRECT_TREE_CONFIG);
         ConfigManager.active().delete(GLOBAL_UI_TREE_CONFIG);
         Files.deleteIfExists(ConfigManager.profileDir("").resolve(DIRECT_TREE_CONFIG));
