@@ -52,7 +52,7 @@ class AnnotationCommandFactory : CommandFactory {
 
         nodes[0] = builder.build()
         for (i in 1..<command.value.size) {
-            nodes[i] = CommandManager.literal(command.value[i]).redirect(nodes[0]).build()
+            nodes[i] = CommandManager.literal(command.value[i]).executes(builder.command).redirect(nodes[0]).build()
         }
 
         return nodes
@@ -84,7 +84,7 @@ class AnnotationCommandFactory : CommandFactory {
             val subNode = subTree.build()
             tree.then(subNode)
             for (i in 1..<aliases.size) {
-                tree.then(CommandManager.literal(aliases[i]).redirect(subNode))
+                tree.then(CommandManager.literal(aliases[i]).executes(subNode.command).redirect(subNode))
             }
         }
 
@@ -110,7 +110,6 @@ class AnnotationCommandFactory : CommandFactory {
             currentSection.append(stem).append(' ')
                 .append(primaryName)
 
-            var theMethod: ArgumentBuilder<ClientCommandSource, *>
             if (method.parameterCount > 0) {
                 val paramNames = arrayOfNulls<String>(method.parameterCount)
                 val paramTypes = method.parameterTypes
@@ -120,7 +119,7 @@ class AnnotationCommandFactory : CommandFactory {
 
                 val argumentType = argumentTypes[0]
 
-                theMethod = argument(name, argumentType)
+                val chain = mutableListOf<ArgumentBuilder<ClientCommandSource, *>>(argument(name, argumentType))
 
                 if (!isRootFormattingSetup && isRoot) {
                     help.append(':').append('\n')
@@ -148,11 +147,11 @@ class AnnotationCommandFactory : CommandFactory {
                     }
 
                     paramNames[i] = name
-                    theMethod = theMethod.then(argument(name, paramType))
+                    chain += argument(name, paramType)
                 }
 
                 help.append('>')
-                theMethod.executes { ctx: CommandContext<ClientCommandSource> ->
+                chain.last().executes { ctx: CommandContext<ClientCommandSource> ->
                     val args = arrayOfNulls<Any>(paramTypes.size)
                     for (i in paramTypes.indices) {
                         args[i] = ctx.getArgument(paramNames[i], paramTypes[i])
@@ -165,6 +164,10 @@ class AnnotationCommandFactory : CommandFactory {
                         throw RuntimeException(e)
                     }
                 }
+
+                // then() builds its argument immediately, so the chain has to be linked from the last argument back
+                for (i in chain.lastIndex downTo 1) chain[i - 1].then(chain[i])
+                val theMethod = chain[0]
 
                 tree.then(CommandManager.literal(method.name).then(theMethod))
                 for (s in handler.value) {
