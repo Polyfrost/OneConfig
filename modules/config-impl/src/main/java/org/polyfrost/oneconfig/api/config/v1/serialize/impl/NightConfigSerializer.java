@@ -145,13 +145,19 @@ public class NightConfigSerializer implements FileSerializer<String> {
     public @NotNull String serialize(@NotNull Tree c) {
         Config cfg = Config.inMemory();
         write(c, cfg);
-        return writer.writeToString(cfg);
+        // NightConfig writers/parsers and SnakeYAML keep per-call state in fields, but saves and loads run on several threads
+        synchronized (writer) {
+            return writer.writeToString(cfg);
+        }
     }
 
     @Override
     public @NotNull Tree deserialize(@NotNull String src) {
         if (src.isEmpty()) throw new IllegalArgumentException("cannot deserialize empty string");
-        Config cfg = reader.parse(src);
+        Config cfg;
+        synchronized (reader) {
+            cfg = reader.parse(src);
+        }
         return read(cfg, tree());
     }
 
