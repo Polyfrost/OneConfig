@@ -538,17 +538,10 @@ private fun Property<*>.optionLabels(): List<Any>? {
     // with "options"
     getMetadata<Any>(MetaKeys.LABELS.name).optionList().takeIf { it.isNotEmpty() }?.let { return it }
 
-    val raw = getMetadata<Any>(MetaKeys.OPTIONS.name) ?: return null
     val keys = getMetadata<Any>("optionsKey").optionList().map { it.toString() }
-    val labels = when {
-        raw is Iterable<*> -> raw.map { it ?: "" }
-        raw.javaClass.isArray -> List(ReflectArray.getLength(raw)) { index ->
-            ReflectArray.get(raw, index) ?: ""
-        }
-        else -> return null
-    }.mapIndexed { index, option -> localizedText(keys.getOrNull(index), option) }.filter { it.asRenderText().isNotBlank() }
-
-    return labels.takeIf { it.isNotEmpty() }
+    return getMetadata<Any>("options").optionList()
+        .mapIndexed { index, option -> localizedText(keys.getOrNull(index), option) }
+        .takeIf { it.isNotEmpty() }
 }
 
 private fun Property<*>.optionValues(): List<Any>? = getMetadata<Any>("optionValues").optionList().takeIf { it.isNotEmpty() }
@@ -567,5 +560,5 @@ private fun Any?.optionList(): List<Any> {
             ReflectArray.get(raw, index) ?: ""
         }
         else -> emptyList()
-    }.filter { it.asRenderText().isNotBlank() }
+    }
 }
