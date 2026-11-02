@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed scaled HUDs that can only be resized horizontally ending up wider or narrower than dragged in the HUD editor
 - Fixed renaming or deleting a profile folder whose name starts or ends with a space acting on a different profile instead
 - Fixed interrupted UI sound downloads leaving behind broken sound files
+- Fixed deleted HUDs staying in memory after they had been reset or changed by undo in the HUD editor
 - API: `ShutdownEvent` is posted once when the client stops instead of every frame while FastQuit waits on the world save (#1429)
 - API: Fixed `WrappingUtils.richCast` failing to convert lists of numbers to boxed number arrays such as `Long[]`, which also prevented config fields of those types from loading
 - API: Fixed `OneImage.scale` and `scaleToSize` throwing when an image was scaled to less than 1 pixel
