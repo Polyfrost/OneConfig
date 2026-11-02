@@ -32,6 +32,7 @@ import org.polyfrost.compose.render.PolyColor;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch;
+import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -189,6 +190,29 @@ public class ConfigResetOnCorruptTest {
         assertEquals(Curve.EASE, config.curve);
         assertEquals(0xFF404040, config.label.getRawArgb());
         assertFalse(Files.exists(backup), "a convertible legacy value must not be reported as corrupt");
+    }
+
+    private static final String UNREADABLE_ID = "unreadable_file_test.json";
+
+    @Test
+    void unreadableFileResetsAndNotifies() throws Exception {
+        Path dir = ConfigManager.active().getFolder();
+        Files.createDirectories(dir);
+        Path file = dir.resolve(UNREADABLE_ID);
+        Path backup = dir.resolve(UNREADABLE_ID + ".corrupted");
+        Files.deleteIfExists(file);
+        Files.deleteIfExists(backup);
+
+        Files.write(file, "{ \"curve\": \"EASE\",".getBytes(StandardCharsets.UTF_8));
+
+        LegacyConfig config = new LegacyConfig(UNREADABLE_ID);
+        assertDoesNotThrow(() -> config.initialize(true));
+
+        assertEquals(Curve.FLAT, config.curve, "an unreadable file must reset the config to its defaults");
+        assertTrue(Files.exists(backup), "the unreadable file must be kept as a backup");
+        assertTrue(NotificationsManager.INSTANCE.getHistory().stream().anyMatch(n ->
+                        n.getTitle().startsWith(UNREADABLE_ID) && n.getMessage().contains(UNREADABLE_ID + ".corrupted")),
+                "resetting an unreadable file must tell the user where its backup is");
     }
 
     @Test
