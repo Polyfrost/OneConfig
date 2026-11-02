@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed a crash when a mod created its config with aliases, migrations or imported settings after OneConfig had finished loading
 - Exporting or cloning the Default profile no longer includes other mods' config files
 - Exporting a profile into the profiles folder is now refused, since the archive would be imported and deleted automatically
+- Fixed subcommands of annotation-based mod commands doing nothing
 - API: `ShutdownEvent` is posted once when the client stops instead of every frame while FastQuit waits on the world save (#1429)
 - API: Fixed `WrappingUtils.richCast` failing to convert lists of numbers to boxed number arrays such as `Long[]`, which also prevented config fields of those types from loading
 - API: Fixed `OneImage.scale` and `scaleToSize` throwing when an image was scaled to less than 1 pixel
