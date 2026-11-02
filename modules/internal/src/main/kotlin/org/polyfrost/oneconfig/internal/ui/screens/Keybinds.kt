@@ -108,8 +108,8 @@ fun Keybinds() {
                         when {
                             localSearchQuery.isBlank() ->
                                 EmptyState(translated("oneconfig.search.no_keybinds", "No keybinds available."), icon = "keyboard")
-                            // nothing to say until the first search comes back
-                            searchResults == null ->
+                            // nothing to say until the search for this query comes back
+                            search.query != localSearchQuery ->
                                 EmptyState(translated("oneconfig.search.searching", "Searching..."), state = LoadState.Loading)
                             else ->
                                 EmptyState(translated("oneconfig.search.no_keybinds_match", "No keybinds match \"%s\"", localSearchQuery), icon = "search")
