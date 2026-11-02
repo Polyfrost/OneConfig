@@ -20,9 +20,11 @@ import kotlin.experimental.or
 
 public object KeybindManager {
     private val LOGGER = LogManager.getLogger("OneConfig/Keybinds")
+    private const val TICK_NANOS = 50_000_000L
 
     private val binds = CopyOnWriteArrayList<OneConfigKeybind>()
     private val activeBinds = HashSet<OneConfigKeybind>()
+    private val heldNanos = HashMap<OneConfigKeybind, Long>()
 
     /**
      * Bridge into Minecraft's native Controls menu if present
@@ -69,11 +71,11 @@ public object KeybindManager {
         }
 
         eventHandler { _: TickEvent.End ->
-            checkBinds()
+            checkBinds(TICK_NANOS)
         }
 
         eventHandler { _: FramebufferRenderEvent.End ->
-            if (inputChanged) checkBinds()
+            if (inputChanged) checkBinds(0L)
         }
 
         eventHandler { (screen): ScreenOpenEvent ->
@@ -100,6 +102,7 @@ public object KeybindManager {
     public fun unregister(bind: OneConfigKeybind) {
         binds.remove(bind)
         activeBinds.remove(bind)
+        heldNanos.remove(bind)
         bridge?.unregister(bind)
     }
 
@@ -245,7 +248,7 @@ public object KeybindManager {
     public fun builder(): KeybindHelper = KeybindHelper()
 
     @OptIn(ExperimentalOneConfigUiApi::class)
-    private fun checkBinds() {
+    private fun checkBinds(elapsedNanos: Long) {
         inputChanged = false
         val typing = TextInputFocus.isTyping
         val captured = isInputCaptured()
@@ -255,8 +258,15 @@ public object KeybindManager {
             if (bind.action == null) continue
             val triggered = !captured && (!typing || bind.firesWhileTyping) && bind.test(downKeys, downMouse, mods)
             val wasActive = bind in activeBinds
+            if (!triggered) heldNanos.remove(bind)
             try {
                 if (triggered && !wasActive) {
+                    val held = heldNanos.getOrDefault(bind, 0L) + elapsedNanos
+                    if (held < bind.durationNanos) {
+                        heldNanos[bind] = held
+                        continue
+                    }
+                    heldNanos.remove(bind)
                     activeBinds.add(bind)
                     bind.action(true)
                 } else if (!triggered && wasActive) {
@@ -274,6 +284,7 @@ public object KeybindManager {
             try { bind.action(false) } catch (_: Throwable) {}
         }
         activeBinds.clear()
+        heldNanos.clear()
         downKeys.clear()
         downMouse.clear()
         mods = KeyModifiers.NONE
