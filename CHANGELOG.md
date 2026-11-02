@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Profile names can no longer end with a dot, which caused the wrong profile to be deleted on Windows
 - API: `DesktopHelper` methods now run without AWT and always on a background thread
 - API: Deprecated `DesktopHelper.edit`, only kept for binary compatibility. Use `DesktopHelper.open` instead
+- API: `OneImage` now closes the files it reads and writes, and throws an `IOException` instead of a `NullPointerException` for unreadable images
 
 ### Fixed
 - Merged HUDs stay in place when one of them changes size (#1431)
@@ -57,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Annotation-based command handlers with an unsupported parameter type after the first are now skipped entirely, like those with an unsupported first parameter, instead of being registered and failing when run
 - API: `HypixelUtils` player, party and location info (including the previous location) is now cleared on disconnect
 - API: Fixed `HypixelUtils.getPartyInfo()` requesting player info instead of party info, so it never reported a party
+- API: Fixed `OneImage` flips always throwing, rotations returning a blank image and `uploadToImgur` returning a broken link or `null`
 
 ## [1.9.5] - 2026-11-25
 

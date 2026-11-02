@@ -30,6 +30,7 @@ dependencies {
     compileOnly("com.mojang:brigadier:1.0.18")
     compileOnly(rootProject.libs.java.objc.bridge)
     api(libs.hypixel.modapi)
+    testImplementation("com.google.code.gson:gson:2.2.4")
 }
 
 tasks.withType<Test>().configureEach {

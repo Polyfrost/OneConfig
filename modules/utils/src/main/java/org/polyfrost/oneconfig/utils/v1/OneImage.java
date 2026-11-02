@@ -40,6 +40,7 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
@@ -70,7 +71,7 @@ public final class OneImage {
      * @param is InputStream to the image file
      */
     public OneImage(InputStream is) throws IOException {
-        this(ImageIO.read(is));
+        this(read(is));
     }
 
     /**
@@ -79,7 +80,7 @@ public final class OneImage {
      * @param path path to the image file
      */
     public OneImage(Path path) throws IOException {
-        this(new BufferedInputStream(Files.newInputStream(path)));
+        this(read(path));
     }
 
     /**
@@ -87,6 +88,18 @@ public final class OneImage {
      */
     public OneImage(int width, int height) {
         this(new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB));
+    }
+
+    private static BufferedImage read(Path path) throws IOException {
+        try (InputStream is = Files.newInputStream(path)) {
+            return read(is);
+        }
+    }
+
+    private static BufferedImage read(InputStream is) throws IOException {
+        BufferedImage image = ImageIO.read(is);
+        if (image == null) throw new IOException("Unsupported image format");
+        return image;
     }
 
     /**
@@ -141,7 +154,9 @@ public final class OneImage {
      * Attempt to save the image to the specified file
      */
     public void save(Path path) throws IOException {
-        ImageIO.write(image, "png", new BufferedOutputStream(Files.newOutputStream(path)));
+        try (OutputStream os = new BufferedOutputStream(Files.newOutputStream(path))) {
+            ImageIO.write(image, "png", os);
+        }
     }
 
     /**
@@ -172,21 +187,17 @@ public final class OneImage {
                 return null;
             }
 
-            try (BufferedReader rd = new BufferedReader(new InputStreamReader(con.getInputStream()))) {
-                String ln;
-                while ((ln = rd.readLine()) != null) {
-                    if (!ln.contains("\"link\": ")) continue;
-                    int e = ln.lastIndexOf('\"') - 1;
-                    int s = ln.lastIndexOf('\"', e);
-                    return ln.substring(s, e);
-                }
+            try (InputStream is = con.getInputStream()) {
+                return parseImgurLink(new String(is.readAllBytes(), StandardCharsets.UTF_8));
             }
-
-            return null;
         } catch (Exception e) {
             LOGGER.error("Error uploading image to Imgur!", e);
             return null;
         }
+    }
+
+    static String parseImgurLink(String response) {
+        return JsonUtils.parse(response).getAsJsonObject().getAsJsonObject("data").get("link").getAsString();
     }
 
     /**
@@ -225,11 +236,7 @@ public final class OneImage {
      */
     public OneImage scale(double sx, double sy) {
         if (!(sx > 0 && sy > 0)) throw new IllegalArgumentException("Scale factors must be positive: " + sx + ", " + sy);
-        OneImage out = new OneImage(Math.max(1, (int) (width * sx)), Math.max(1, (int) (height * sy)));
-        Graphics2D g2d = out.getG2D();
-        g2d.drawImage(image, new AffineTransformOp(AffineTransform.getScaleInstance(sx, sy), AffineTransformOp.TYPE_BILINEAR), 0, 0);
-        out.dispose();
-        return out;
+        return transform(Math.max(1, (int) (width * sx)), Math.max(1, (int) (height * sy)), AffineTransform.getScaleInstance(sx, sy));
     }
 
     /**
@@ -240,27 +247,32 @@ public final class OneImage {
     }
 
     /**
-     * Return a copy of this OneImage with the image rotated by the specified number of degrees
+     * Return a copy of this OneImage with the image rotated clockwise about its centre by the specified number of degrees
+     * <p>
+     * The copy keeps the original dimensions, so anything rotated outside of them is cut off
      */
     public OneImage rotate(double degrees) {
-        OneImage out = new OneImage(width, height);
-        Graphics2D g2d = out.getG2D();
-        g2d.drawImage(image, new AffineTransformOp(AffineTransform.getRotateInstance(Math.toRadians(degrees)), AffineTransformOp.TYPE_BILINEAR), 0, 0);
-        out.dispose();
-        return out;
+        return transform(width, height, AffineTransform.getRotateInstance(Math.toRadians(degrees), width / 2.0, height / 2.0));
     }
 
     /**
      * Return a copy of this OneImage flipped horizontally
      */
     public OneImage flipHorizontal() {
-        return scale(-1, 1);
+        return transform(width, height, new AffineTransform(-1, 0, 0, 1, width, 0));
     }
 
     /**
      * Return a copy of this OneImage flipped vertically
      */
     public OneImage flipVertical() {
-        return scale(1, -1);
+        return transform(width, height, new AffineTransform(1, 0, 0, -1, 0, height));
+    }
+
+    private OneImage transform(int outWidth, int outHeight, AffineTransform transform) {
+        OneImage out = new OneImage(outWidth, outHeight);
+        out.getG2D().drawImage(image, new AffineTransformOp(transform, AffineTransformOp.TYPE_BILINEAR), 0, 0);
+        out.dispose();
+        return out;
     }
 }
