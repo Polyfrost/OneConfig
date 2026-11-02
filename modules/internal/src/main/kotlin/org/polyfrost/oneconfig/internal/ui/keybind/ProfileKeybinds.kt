@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.internal.ui.keybind
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
@@ -13,7 +14,6 @@ import org.slf4j.LoggerFactory
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.function.Predicate
 
@@ -108,13 +108,7 @@ object ProfileKeybinds {
             }
             val path = file()
             Files.createDirectories(path.parent)
-            Files.write(
-                path,
-                lines.joinToString("\n").toByteArray(StandardCharsets.UTF_8),
-                StandardOpenOption.CREATE,
-                StandardOpenOption.TRUNCATE_EXISTING,
-                StandardOpenOption.WRITE,
-            )
+            AtomicFiles.write(path, lines.joinToString("\n").toByteArray(StandardCharsets.UTF_8))
         } catch (e: Exception) {
             LOGGER.error("Failed to persist profile keybinds", e)
         }

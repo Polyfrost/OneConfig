@@ -5,11 +5,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.setValue
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 import org.slf4j.LoggerFactory
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption
 
 private val LOGGER = LoggerFactory.getLogger("OneConfig/UI")
 
@@ -64,12 +64,9 @@ abstract class CollapseStore(private val fileName: String, private val descripti
         try {
             val path = file()
             Files.createDirectories(path.parent)
-            Files.write(
+            AtomicFiles.write(
                 path,
                 overrides.entries.joinToString("\n") { "${it.key}=${it.value}" }.toByteArray(StandardCharsets.UTF_8),
-                StandardOpenOption.CREATE,
-                StandardOpenOption.TRUNCATE_EXISTING,
-                StandardOpenOption.WRITE,
             )
         } catch (e: Exception) {
             LOGGER.error("Failed to persist collapsed {}", description, e)

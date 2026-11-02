@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed deleted single-instance HUDs keeping their old settings as their defaults when added back
 - Fixed dropdown, radio button and multi-select options with a blank label selecting the wrong value
 - Fixed keybinds conflicting with the OneConfig keybind not being unbound again after a launch without their mod reset them, such as ImproperUI
+- Fixed config saves occasionally failing or getting cut off when several saves of the same file overlapped, such as closing the menu right before quitting the game
 - API: `ShutdownEvent` is posted once when the client stops instead of every frame while FastQuit waits on the world save (#1429)
 - API: Fixed `WrappingUtils.richCast` failing to convert lists of numbers to boxed number arrays such as `Long[]`, which also prevented config fields of those types from loading
 - API: Fixed `OneImage.scale` and `scaleToSize` throwing when an image was scaled to less than 1 pixel
