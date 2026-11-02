@@ -2304,11 +2304,9 @@ public object HudManager {
         }
     }
 
-    // the class was looked up by the name the HUD was saved under, and each throw is a distinct load failure
-    @Suppress("UNCHECKED_CAST", "ThrowsCount")
     private fun loadHuds(now: Long, prefetched: Collection<Tree>?) {
-        val used = HashSet<Class<Hud>>(hudProviders.size)
-        val failedProviders = HashSet<Class<Hud>>()
+        val used = HashSet<Class<out Hud>>(hudProviders.size)
+        val failedProviders = HashSet<Class<out Hud>>()
         val failed = HashMap<String, Int>(8)
         var i = 0
 
@@ -2335,7 +2333,7 @@ public object HudManager {
 
         (prefetched ?: gatherHudTrees()).forEach { data ->
             var candidate: Hud? = null
-            var providerClass: Class<Hud>? = null
+            var providerClass: Class<out Hud>? = null
             try {
                 // mods (e.g. VanillaHUD) pre-seed settings without hudClass; the default HUD of that ID adopts them below
                 val clsName = data.getProp("hudClass")?.get() as? String ?: return@forEach
@@ -2343,8 +2341,9 @@ public object HudManager {
                 if (clsName in unsupportedHuds) return@forEach
                 // its mod is off, so its class must not be instantiated and its file stays as it is
                 if (clsName in registeredHuds && hudProviders.keys.none { savedName(it) == clsName }) return@forEach
-                val cls = (ObjectSerializer.runningClass.apply(clsName) ?: throw ClassNotFoundException(clsName)) as? Class<Hud>
-                    ?: throw IllegalArgumentException("$clsName is not a subclass of Hud")
+                // HUD files may come from shared profiles, so never run code of a class that isn't a Hud
+                val cls = (ObjectSerializer.runningClass.apply(clsName) ?: throw ClassNotFoundException(clsName))
+                    .asSubclass(Hud::class.java)
                 // only found so far, and initializing it may be what registers its provider
                 Class.forName(cls.name, true, cls.classLoader)
                 providerClass = cls
