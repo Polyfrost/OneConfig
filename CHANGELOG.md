@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With wWaypoints 0.9 and newer, the per-type default settings it no longer has are hidden instead of snapping back to Icon (#1428)
 - With Gnetum, HUDs draw above the vanilla HUD elements it caches, such as the chat and tab list, instead of under them
 - Fixed YAML config and HUD files (including those in shared profiles) being able to create arbitrary Java objects when loaded
+- Fixed renaming a profile to only change the case of its name failing on Windows and macOS
 - API: `ShutdownEvent` is posted once when the client stops instead of every frame while FastQuit waits on the world save (#1429)
 
 ## [1.9.5] - 2026-11-25

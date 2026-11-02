@@ -40,6 +40,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
@@ -54,6 +55,7 @@ class ProfileManagerTest {
     private static final String PROFILE_A = "oc_test_profile_a";
     private static final String PROFILE_B = "oc_test_profile_b";
     private static final String PROFILE_C = "oc_test_profile_c";
+    private static final String PROFILE_A_UPPER = PROFILE_A.toUpperCase(Locale.ROOT);
     private static final String BLANK_CONFIG = "profile_blank_test.json";
     private static final String CLONE_CONFIG = "profile_clone_test.json";
     private static final String ROOT_NESTED_CONFIG = "oc_profile_root/nested.json";
@@ -597,6 +599,17 @@ class ProfileManagerTest {
     }
 
     @Test
+    void renamesProfileToADifferentCaseOfItsName() {
+        ConfigManager.createProfile(PROFILE_A);
+
+        ConfigManager.renameProfile(PROFILE_A, PROFILE_A_UPPER);
+
+        assertEquals(PROFILE_A_UPPER, ConfigManager.activeProfile());
+        assertTrue(ConfigManager.profiles().contains(PROFILE_A_UPPER));
+        assertFalse(ConfigManager.profiles().contains(PROFILE_A));
+    }
+
+    @Test
     void reusingARenamedProfileNameDoesNotInheritItsFavoriteOrIcon() {
         ConfigManager.createProfile(PROFILE_A);
         ConfigManager.setProfileIcon(PROFILE_A, "star");
@@ -868,6 +881,7 @@ class ProfileManagerTest {
         deleteProfileDirectory(PROFILE_A);
         deleteProfileDirectory(PROFILE_B);
         deleteProfileDirectory(PROFILE_C);
+        deleteProfileDirectory(PROFILE_A_UPPER);
         Files.deleteIfExists(ConfigManager.profileDir("").resolve(BLANK_CONFIG));
         Files.deleteIfExists(ConfigManager.profileDir("").resolve(CLONE_CONFIG));
         Files.deleteIfExists(ConfigManager.profileDir("").resolve(ROOT_ORPHAN_HUD));
