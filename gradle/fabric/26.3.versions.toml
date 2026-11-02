@@ -2,7 +2,7 @@
 command-api-v2 = "3.1.2+fcdff87f2d"
 
 # 26.3 uses Minecraft's native Vulkan renderer -> no Cinnabar.
-modmenu = "21.0.0-alpha.1"
+modmenu = "21.0.0"
 yacl = "3.9.6+26.3-fabric"
 moulconfig = "3.11.0"
 
