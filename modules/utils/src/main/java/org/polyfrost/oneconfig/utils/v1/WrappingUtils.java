@@ -132,9 +132,10 @@ public final class WrappingUtils {
                 return (T) out;
             }
             if (Array.getLength(in) == 0) return (T) Array.newInstance(tType, 0);
-            if (cType == Object.class) {
+            // primitive targets are unboxed per element below, so mixed wrapper types (e.g. Integer and Long) are fine there
+            if (cType == Object.class && !tType.isPrimitive()) {
                 Object[] arr = (Object[]) in;
-                if (arr.length > 0) cType = arr[0].getClass();
+                cType = arr[0].getClass();
                 Object arr2 = Array.newInstance(cType, arr.length);
                 //noinspection SuspiciousSystemArraycopy
                 System.arraycopy(arr, 0, arr2, 0, arr.length);
