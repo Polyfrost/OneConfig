@@ -34,6 +34,7 @@ import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.HypixelLocationEvent;
+import org.polyfrost.oneconfig.api.hypixel.v1.HypixelUtils;
 
 @ApiStatus.Internal
 public final class HypixelApiInternalsImpl implements HypixelApiInternals {
@@ -45,9 +46,14 @@ public final class HypixelApiInternalsImpl implements HypixelApiInternals {
         LOGGER.info("Registering Hypixel API hello/disconnect handlers");
         HypixelModAPI.getInstance().createHandler(ClientboundHelloPacket.class, p -> onHypixel = true);
         //? if > 1.8.9 {
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> onHypixel = false);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> onDisconnect());
         //?} else
-        //ClientConnectionEvents.DISCONNECT.register(context -> onHypixel = false);
+        //ClientConnectionEvents.DISCONNECT.register(context -> onDisconnect());
+    }
+
+    private void onDisconnect() {
+        onHypixel = false;
+        HypixelUtils.reset();
     }
 
     @Override
