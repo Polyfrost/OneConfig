@@ -38,6 +38,7 @@ import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
+import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -172,6 +173,26 @@ class ConfigResetOnCorruptTest {
     }
 
     @Test
+    fun unreadableFileResetsAndNotifies() {
+        val dir = ConfigManager.active().folder
+        Files.createDirectories(dir)
+        val file = dir.resolve(UNREADABLE_ID)
+        val backup = dir.resolve(UNREADABLE_ID + ".corrupted")
+        Files.deleteIfExists(file)
+        Files.deleteIfExists(backup)
+
+        Files.write(file, "{ \"curve\": \"EASE\",".toByteArray(StandardCharsets.UTF_8))
+
+        val config = LegacyConfig(UNREADABLE_ID)
+        assertDoesNotThrow { config.initialize(true) }
+
+        assertEquals(Curve.FLAT, config.curve, "an unreadable file must reset the config to its defaults")
+        assertTrue(Files.exists(backup), "the unreadable file must be kept as a backup")
+        assertTrue(NotificationsManager.history.any { it.title.startsWith(UNREADABLE_ID) && it.message.contains(UNREADABLE_ID + ".corrupted") },
+            "resetting an unreadable file must tell the user where its backup is")
+    }
+
+    @Test
     fun legacyOrdinalEnumAndHexColorValuesLoad() {
         val dir = ConfigManager.active().folder
         Files.createDirectories(dir)
@@ -209,6 +230,8 @@ class ConfigResetOnCorruptTest {
         private const val ID = "reset_test_706.json"
 
         private const val KEEP_ID = "keep_backup_test.json"
+
+        private const val UNREADABLE_ID = "unreadable_file_test.json"
 
         private const val LEGACY_ID = "legacy_format_test.json"
         private const val LEGACY_ORDINAL_ID = "legacy_ordinal_test.json"

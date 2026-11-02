@@ -32,6 +32,7 @@ import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import org.polyfrost.oneconfig.api.config.v1.exceptions.SerializationException
 import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.FileSerializer
+import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import java.io.IOException
 import java.nio.charset.StandardCharsets
@@ -187,12 +188,20 @@ public open class FileBackend public constructor(
             return serializer.deserialize(src)
         } catch (e: Exception) {
             LOGGER.error("Failed to load config ID {}, marking file as corrupted, config will be reset!", id, e)
+            var backup = p.resolveSibling(p.fileName.toString() + ".corrupted")
             try {
-                Files.move(p, p.resolveSibling(p.fileName.toString() + ".corrupted"), StandardCopyOption.REPLACE_EXISTING)
+                Files.move(p, backup, StandardCopyOption.REPLACE_EXISTING)
             } catch (moveFailure: IOException) {
                 // the reset saves defaults over p, so a backup must exist somewhere first
                 LOGGER.error("Failed to move corrupted config {}, copying it instead", id, moveFailure)
-                Files.copy(p, folder.resolve(id + ".corrupted." + System.currentTimeMillis()))
+                backup = folder.resolve(id + ".corrupted." + System.currentTimeMillis())
+                Files.copy(p, backup)
+            }
+            try {
+                Notifications.error(id + ": config could not be read",
+                        "The settings saved in this file could not be loaded. A backup was saved as " + backup.fileName + ".")
+            } catch (t: Throwable) {
+                LOGGER.error("failed to notify about the corrupted config {}", id, t)
             }
             return null
         }
