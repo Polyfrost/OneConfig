@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `NetworkUtils.downloadFile` now only replaces the target file once a download has completed, instead of leaving a partially written file behind on failure
 - API: Annotation-based command handlers with an unsupported parameter type after the first are now skipped entirely, like those with an unsupported first parameter, instead of being registered and failing when run
 - API: `HypixelUtils` player, party and location info (including the previous location) is now cleared on disconnect
+- API: Fixed `HypixelUtils.getPartyInfo()` requesting player info instead of party info, so it never reported a party
 
 ## [1.9.5] - 2026-11-25
 
