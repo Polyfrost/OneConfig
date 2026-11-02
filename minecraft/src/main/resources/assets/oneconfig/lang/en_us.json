@@ -123,7 +123,7 @@
   "oneconfig.preferences.category.search": "Search",
 
   "oneconfig.preferences.search_distance.title": "Search Typo Tolerance",
-  "oneconfig.preferences.search_distance.description": "How many typos a search can have and still find a match. 0 only finds exact matches.",
+  "oneconfig.preferences.search_distance.description": "How many typos a search can have and still find a match. Shorter searches tolerate fewer. 0 only finds exact matches.",
 
   "oneconfig.preferences.category.animations": "Animations",
 
