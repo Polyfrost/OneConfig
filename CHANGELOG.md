@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed subcommands of annotation-based mod commands doing nothing
 - Fixed YAML config and HUD files occasionally being saved broken (and later reset as corrupted) or loaded with missing values when several were saved or loaded at once
 - Fixed annotation-based mod commands rejecting input when they take more than one argument, and their aliases doing nothing when used on their own
+- Fixed toggling chroma or changing its speed on HUDs with merged backgrounds not applying until a HUD moved
 - API: `ShutdownEvent` is posted once when the client stops instead of every frame while FastQuit waits on the world save (#1429)
 - API: Fixed `WrappingUtils.richCast` failing to convert lists of numbers to boxed number arrays such as `Long[]`, which also prevented config fields of those types from loading
 - API: Fixed `OneImage.scale` and `scaleToSize` throwing when an image was scaled to less than 1 pixel
