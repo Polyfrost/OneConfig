@@ -1000,6 +1000,10 @@ public final class ConfigManager {
             if (realParent.startsWith(realSource)) {
                 throw new IllegalArgumentException("Export destination cannot be inside the profile");
             }
+            // zips there are auto-imported and deleted by profiles()
+            if (Files.isDirectory(PROFILES_DIR) && realParent.equals(PROFILES_DIR.toRealPath())) {
+                throw new IllegalArgumentException("Export destination cannot be the profiles folder");
+            }
             temporary = Files.createTempFile(parent, "oneconfig-profile-", ".zip.tmp");
             try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(temporary))) {
                 if (profile.isEmpty()) {
