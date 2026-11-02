@@ -96,7 +96,8 @@ public class FileBackend extends Backend {
     public synchronized FileBackend addWatcher() throws IOException {
         if (watcherService != null) return this;
         WatchService service = folder.getFileSystem().newWatchService();
-        folder.register(service, StandardWatchEventKinds.ENTRY_MODIFY, StandardWatchEventKinds.ENTRY_DELETE);
+        // saves replace files by rename, which is reported as ENTRY_CREATE rather than ENTRY_MODIFY
+        folder.register(service, StandardWatchEventKinds.ENTRY_CREATE, StandardWatchEventKinds.ENTRY_MODIFY, StandardWatchEventKinds.ENTRY_DELETE);
         knownContent.clear();
         watcherService = service;
 
@@ -112,20 +113,21 @@ public class FileBackend extends Backend {
                         }
                         Path p = (Path) event.context();
                         String id = p.toString();
+                        boolean deleted = event.kind() == StandardWatchEventKinds.ENTRY_DELETE;
+                        // Windows may report the target of a replacing rename as deleted; keep the mark for its create event
+                        if (deleted && Files.exists(folder.resolve(id))) continue;
                         if (selfEvents.remove(id)) {
                             Backend.LOGGER.debug("Dodged self-created event for {}!", id);
                             continue;
                         }
                         if (!exists(id)) continue;
 
-                        if (event.kind() == StandardWatchEventKinds.ENTRY_DELETE) {
-                            if (Files.exists(folder.resolve(id))) continue;
+                        if (deleted) {
                             LOGGER.info("config {} deleted? saving", id);
                             Platform.screen().runOnUiThread(() -> {
                                 if (watcherService == service && exists(id) && !Files.exists(folder.resolve(id))) save(id);
                             });
-                        }
-                        if (event.kind() == StandardWatchEventKinds.ENTRY_MODIFY && isExternalChange(id)) {
+                        } else if (isExternalChange(id)) {
                             LOGGER.info("config {} modified externally, reloading", id);
                             requestUpdate(id, () -> watcherService == service);
                         }
@@ -251,9 +253,16 @@ public class FileBackend extends Backend {
         // from sharing the .tmp file and makes the last save the one that lands on disk
         synchronized (this) {
             byte[] data = serializer.serialize(tree).getBytes(CHARSET);
-            write(p, data);
+            String name = p.getFileName().toString();
+            // marked first so the watcher can't see the rename before the mark exists
+            dodge(name);
+            try {
+                write(p, data);
+            } catch (RuntimeException e) {
+                selfEvents.remove(name);
+                throw e;
+            }
             knownContent.put(tree.getID(), digest(data));
-            dodge(p.getFileName().toString());
         }
         return true;
     }
