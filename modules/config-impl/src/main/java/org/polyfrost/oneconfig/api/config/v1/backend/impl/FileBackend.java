@@ -231,7 +231,13 @@ public class FileBackend extends Backend {
             return serializer.deserialize(src);
         } catch (Exception e) {
             LOGGER.error("Failed to load config ID {}, marking file as corrupted, config will be reset!", id, e);
-            Files.move(p, p.resolveSibling(p.getFileName() + ".corrupted"), StandardCopyOption.REPLACE_EXISTING);
+            try {
+                Files.move(p, p.resolveSibling(p.getFileName() + ".corrupted"), StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException moveFailure) {
+                // the reset saves defaults over p, so a backup must exist somewhere first
+                LOGGER.error("Failed to move corrupted config {}, copying it instead", id, moveFailure);
+                Files.copy(p, folder.resolve(id + ".corrupted." + System.currentTimeMillis()));
+            }
             return null;
         }
     }
