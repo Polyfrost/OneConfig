@@ -28,8 +28,6 @@ package org.polyfrost.oneconfig.api.event.v1.events;
 
 /**
  * Raw key event dispatched by the Minecraft instance
- * <br>
- * To translate this into something usable by PolyUI have a look at {@code KeybindManager.translateKey(EventManager, keyCode, character, down)}
  */
 public class KeyInputEvent implements Event {
     public static final int RELEASED = 0;
