@@ -32,6 +32,7 @@ import kotlin.ReplaceWith;
 import org.junit.jupiter.api.Test;
 
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -54,6 +55,18 @@ public class MHUtilsTest {
             assertEquals("abc", (String) STATIC_MH.invokeExact(new char[]{'a', 'b', 'c'}, 0, 3));
             assertEquals("hello", INSTANCE_MH.invoke("hello, world", 0, 5));
         });
+    }
+
+    @Test
+    void invokeCatchingSpreadsArgs() {
+        assertEquals("hello", MHUtils.<String>invokeCatching(INSTANCE_MH, "hello, world", 0, 5).getOrThrow());
+    }
+
+    @Test
+    void invokeExactCatchingRequiresGenericType() {
+        MethodHandle generic = INSTANCE_MH.asType(MethodType.genericMethodType(3));
+        assertEquals("hello", MHUtils.<String>invokeExactCatching(generic, "hello, world", 0, 5).getOrThrow());
+        assertTrue(MHUtils.invokeExactCatching(INSTANCE_MH, "hello, world", 0, 5).isFailure());
     }
 
     @Test

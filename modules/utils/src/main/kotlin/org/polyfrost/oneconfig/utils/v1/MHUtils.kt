@@ -35,6 +35,7 @@ import java.lang.invoke.MethodHandle
 import java.lang.invoke.MethodHandles
 import java.lang.invoke.MethodType
 import java.lang.invoke.MethodType.methodType
+import java.lang.invoke.WrongMethodTypeException
 import java.lang.reflect.*
 import java.util.function.Consumer
 import java.util.function.Function
@@ -492,15 +493,21 @@ public object MHUtils {
     @Suppress("UNCHECKED_CAST")
     @JvmStatic
     public fun <T> invokeCatching(mh: MethodHandle, vararg args: Any?): Result<T> = try {
-        Result.success(mh.invoke(args) as T)
+        Result.success(mh.invokeWithArguments(*args) as T)
     } catch (e: Throwable) {
         Result.failure(ReflectiveOperationException("Failed to invoke method handle $mh", e))
     }
 
+    /**
+     * Like [invokeCatching], but without any argument or return type conversions. Since [args] are untyped, [mh] must be
+     * of the all-`Object` [generic type][MethodType.genericMethodType] for their count.
+     */
     @Suppress("UNCHECKED_CAST")
     @JvmStatic
     public fun <T> invokeExactCatching(mh: MethodHandle, vararg args: Any?): Result<T> = try {
-        Result.success(mh.invokeExact(args) as T)
+        val callSite = MethodType.genericMethodType(args.size)
+        if (mh.type() != callSite) throw WrongMethodTypeException("handle's method type ${mh.type()} but found $callSite")
+        Result.success(mh.invokeWithArguments(*args) as T)
     } catch (e: Throwable) {
         Result.failure(ReflectiveOperationException("Failed to invoke exact method handle $mh", e))
     }
