@@ -38,6 +38,7 @@ import net.hypixel.modapi.packet.ClientboundHypixelPacket;
 import net.hypixel.modapi.packet.impl.clientbound.ClientboundPartyInfoPacket;
 import net.hypixel.modapi.packet.impl.clientbound.ClientboundPlayerInfoPacket;
 import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket;
+import net.hypixel.modapi.packet.impl.serverbound.ServerboundPartyInfoPacket;
 import net.hypixel.modapi.packet.impl.serverbound.ServerboundPlayerInfoPacket;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -155,7 +156,7 @@ public final class HypixelUtils {
 
         @Override
         public void update() {
-            HypixelModAPI.getInstance().sendPacket(new ServerboundPlayerInfoPacket());
+            HypixelModAPI.getInstance().sendPacket(new ServerboundPartyInfoPacket());
         }
 
         public boolean isInParty() {
