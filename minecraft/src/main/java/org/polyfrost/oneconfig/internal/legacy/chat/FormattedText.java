@@ -5,10 +5,6 @@ package org.polyfrost.oneconfig.internal.legacy.chat;
 
 public interface FormattedText {
 
-    private static Style applyTo(final Style style, final Style parentStyle) {
-        return style.deepCopy().setParent(parentStyle);
-    }
-
     Optional<Unit> STOP_ITERATION = Optional.of(Unit.INSTANCE);
 
     <T> Optional<T> visit(final FormattedText.ContentConsumer<T> output);
@@ -38,7 +34,7 @@ public interface FormattedText {
 
             @Override
             public <T> Optional<T> visit(final FormattedText.StyledContentConsumer<T> output, final Style parentStyle) {
-                return output.accept(applyTo(style, parentStyle), text);
+                return output.accept(style.applyTo(parentStyle), text);
             }
         };
     }

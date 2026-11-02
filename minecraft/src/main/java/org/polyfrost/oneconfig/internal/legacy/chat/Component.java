@@ -86,7 +86,7 @@ public interface Component extends Message, FormattedText, Text {
 
     @Override
     default <T> Optional<T> visit(final FormattedText.StyledContentConsumer<T> output, final Style parentStyle) {
-        Style selfStyle = this.getStyle().deepCopy().setParent(parentStyle);
+        Style selfStyle = this.getStyle().applyTo(parentStyle);
         Optional<T> selfResult = this.getContents().visit(output, selfStyle);
         if (selfResult.isPresent()) {
             return selfResult;
