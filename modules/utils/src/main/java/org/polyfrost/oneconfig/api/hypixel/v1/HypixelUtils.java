@@ -47,6 +47,7 @@ import org.jetbrains.annotations.Unmodifiable;
 import org.polyfrost.oneconfig.api.hypixel.v1.internal.HypixelApiInternals;
 
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Hypixel API wrapper for OneConfig
@@ -65,7 +66,6 @@ import java.util.*;
  * This is lazily initialized
  * <b>and so this class or HypixelApiInternals needs to be referenced in order for the packet handlers to be registered</b>
  */
-@SuppressWarnings("unused")
 public final class HypixelUtils {
     private static final Logger LOGGER = LogManager.getLogger("OneConfig/HypixelUtils");
     private static final HypixelApiInternals internals = ServiceLoader.load(HypixelApiInternals.class, HypixelApiInternals.class.getClassLoader()).iterator().next();
@@ -107,12 +107,14 @@ public final class HypixelUtils {
     }
 
     protected static abstract class InfoBase<T extends ClientboundHypixelPacket> {
+        private static final long REQUEST_COOLDOWN_NANOS = TimeUnit.SECONDS.toNanos(5);
         protected T packet;
+        private long nextRequestNanos = System.nanoTime();
 
         protected InfoBase() {
             LOGGER.info("Registering {} packet handler", getPacketClass().getSimpleName());
             HypixelModAPI.getInstance().createHandler(getPacketClass(), this::onPacket);
-            update();
+            requestIfDue();
         }
 
         @ApiStatus.Internal
@@ -124,8 +126,16 @@ public final class HypixelUtils {
         }
 
         public T getPacket() {
-            if (packet == null) update();
+            if (packet == null) requestIfDue();
             return packet;
+        }
+
+        // getters may be polled every frame, so don't resend while a reply is pending, after an error reply, or off Hypixel
+        private void requestIfDue() {
+            long now = System.nanoTime();
+            if (!isHypixel() || now - nextRequestNanos < 0) return;
+            nextRequestNanos = now + REQUEST_COOLDOWN_NANOS;
+            update();
         }
 
         @MustBeInvokedByOverriders
@@ -272,18 +282,11 @@ public final class HypixelUtils {
         }
 
         public Optional<GameType> getLastGameType() {
-            return last == null ? Optional.empty() : gameType(last.getServerType());
+            return getLastServerType().filter(GameType.class::isInstance).map(GameType.class::cast);
         }
 
         public Optional<GameType> getGameType() {
-            return getPacket() == null ? Optional.empty() : gameType(packet.getServerType());
-        }
-
-        @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-        private Optional<GameType> gameType(Optional<ServerType> type) {
-            if (!type.isPresent()) return Optional.empty();
-            ServerType t = type.get();
-            return t instanceof GameType ? Optional.of((GameType) t) : Optional.empty();
+            return getServerType().filter(GameType.class::isInstance).map(GameType.class::cast);
         }
 
         @Override

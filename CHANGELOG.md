@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With Hotwire installed, a Hotwire page turns mods off and on, adds them from Modrinth or a jar, and updates them while the game runs
 - API: `Hud.previewsBehindMenu` lets HUDs that only show now and then stay as they are in game behind the config menu and preview only in Edit HUD (#1423)
 - API: `oneconfig:config` entrypoints of mods that Hotwire adds or updates while the game runs are run as the mod starts
+- API: `HypixelUtils` player and party info getters now only request missing info while on Hypixel and at most once every 5 seconds; `update()` still requests immediately
 
 ### Changed
 - Needs PolyCompose 3.0.9 or newer
@@ -38,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed options in accordions not being migrated from a mod's old config when another option in the config had the same name
 - Fixed a spurious "Command node ... is null" warning being logged when registering annotated commands with aliases
 - Fixed nested text losing the colour and formatting it inherits on 1.8.9, such as in command error messages edited by other mods
+- Fixed Hypixel player and party info being re-requested on every access while waiting for a reply, including on other servers and in singleplayer
 - API: `ShutdownEvent` is posted once when the client stops instead of every frame while FastQuit waits on the world save (#1429)
 - API: Fixed `WrappingUtils.richCast` failing to convert lists of numbers to boxed number arrays such as `Long[]`, which also prevented config fields of those types from loading
 - API: Fixed `OneImage.scale` and `scaleToSize` throwing when an image was scaled to less than 1 pixel
