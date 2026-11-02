@@ -281,7 +281,7 @@ public class TreeList<T> private constructor(
                 is Property<*> -> {
                     val type = WrappingUtils.getWrapped(node.type)
                     val value = if (raw !is Map<*, *> || of(node) != null || Map::class.java.isAssignableFrom(type)) raw else try {
-                        ObjectSerializer.INSTANCE.deserialize(raw as Map<String, Any?>, type)
+                        ObjectSerializer.INSTANCE.deserialize(raw as Map<String, Any?> + ("class" to ObjectSerializer.savedName.apply(type)), type)
                     } catch (t: Throwable) {
                         LOGGER.error("could not read setting {} of an entry of list {} as {}", key, prop.id, type.name, t)
                         continue

@@ -1,0 +1,192 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2026 Polyfrost.
+ *   <https://polyfrost.org> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.org/legal/oneconfig/additional-terms>
+ */
+
+package org.polyfrost.oneconfig.api.config.v1
+
+import org.junit.jupiter.api.Assertions.assertDoesNotThrow
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.backend.impl.FileBackend
+import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
+import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter
+import org.polyfrost.oneconfig.api.config.v1.serialize.impl.FileSerializer
+import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NightConfigSerializer
+import java.awt.Color
+import java.awt.Dimension
+import java.awt.geom.Point2D
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+
+/**
+ * A config file must not be able to pick an arbitrary class to load, initialize and instantiate
+ */
+class StoredClassNameTest {
+
+    // kept outside the canaries, as touching them would initialize them
+    private object Seen {
+        val events = ArrayList<String>()
+    }
+
+    class Canary {
+        val constructed = Seen.events.add("constructed")
+
+        companion object {
+            init {
+                Seen.events += "initialized"
+            }
+        }
+    }
+
+    enum class EnumCanary {
+        A;
+
+        companion object {
+            init {
+                Seen.events += "enum initialized"
+            }
+        }
+    }
+
+    class AdapterCanary
+
+    private class CanaryAdapter : Adapter<AdapterCanary, String>() {
+        override fun deserialize(`in`: String): AdapterCanary = AdapterCanary().also { Seen.events += "adapter used" }
+        override fun serialize(`in`: AdapterCanary): String = "canary"
+        override fun getTargetClass(): Class<AdapterCanary> = AdapterCanary::class.java
+        override fun getOutputClass(): Class<String> = String::class.java
+    }
+
+    class Inner {
+        var color: Color = Color(1, 2, 3)
+    }
+
+    class Holder {
+        var size: Dimension = Dimension(1, 2)
+        var point: Point2D = Point2D.Float(3f, 4f)
+        var unit: TimeUnit = TimeUnit.DAYS
+        var number: Int = 1
+        var any: Any = "default"
+        var inner: Inner = Inner()
+        var flag: Boolean = false
+    }
+
+    @Test
+    fun objectsRoundTripWithTheirStoredSubtype() {
+        val dir = Files.createTempDirectory("oc-classes")
+        val saved = Holder()
+        saved.size = Dimension(10, 20)
+        saved.point = Point2D.Double(5.5, 6.5)
+        saved.unit = TimeUnit.HOURS
+        saved.any = TimeUnit.SECONDS
+        saved.inner.color = Color(7, 8, 9)
+        saved.flag = true
+        Files.writeString(dir.resolve("classes.json"), NightConfigSerializer.JSON.serialize(codeTree(saved)))
+
+        val loaded = Holder()
+        backend(dir).register(codeTree(loaded))
+
+        assertEquals(Dimension(10, 20), loaded.size)
+        assertInstanceOf(Point2D.Double::class.java, loaded.point)
+        assertEquals(Point2D.Double(5.5, 6.5), loaded.point)
+        assertEquals(TimeUnit.HOURS, loaded.unit)
+        assertEquals(TimeUnit.SECONDS, loaded.any)
+        assertEquals(Color(7, 8, 9), loaded.inner.color)
+        assertTrue(loaded.flag)
+    }
+
+    @Test
+    fun aClassTheOptionDoesNotAllowIsNeitherInitializedNorBuilt() {
+        ObjectSerializer.INSTANCE.registerTypeAdapter(CanaryAdapter())
+        // a class literal does not initialize the class
+        val canaries = listOf(
+            """{ "class": "${Canary::class.java.name}" }""",
+            """{ "class": "${EnumCanary::class.java.name}", "value": "A" }""",
+            """{ "class": "${AdapterCanary::class.java.name}", "value": "x" }""",
+        )
+        for (canary in canaries) for (option in listOf("size", "point", "unit", "number", "inner", "removed")) {
+            check(canary, option, canary)
+        }
+        check(canaries[0], "any", canaries[0])
+        for (canary in canaries) check(canary, "inner", """{ "class": "${Inner::class.java.name}", "color": $canary }""")
+    }
+
+    private fun check(canary: String, option: String, stored: String) {
+        val case = "$canary for $option"
+        val dir = Files.createTempDirectory("oc-classes")
+        val file = dir.resolve("classes.json")
+        Files.writeString(file, """{ "$option": $stored, "flag": true }""")
+        val h = Holder()
+        val defaultSize = h.size
+        val code = codeTree(h)
+        val backend = backend(dir)
+
+        Tree.beginFailureCollection()
+        assertDoesNotThrow({ backend.register(code) }, case)
+        assertTrue(Tree.endFailureCollection().isEmpty(), "$case: a kept value is not a reset")
+        assertTrue(backend.save(code), case)
+
+        assertEquals(emptyList<String>(), Seen.events, case)
+        assertSame(defaultSize, h.size, case)
+        assertEquals(Dimension(1, 2), h.size, case)
+        assertEquals(Point2D.Float(3f, 4f), h.point, case)
+        assertEquals(TimeUnit.DAYS, h.unit, case)
+        assertEquals(1, h.number, case)
+        assertEquals("default", h.any, case)
+        assertTrue(h.flag, "$case: the valid sibling option must still load from disk")
+        assertFalse(Files.exists(dir.resolve("classes.json.corrupted")), case)
+        if (stored == canary) assertTrue(Files.readString(file).contains(canary.split('"')[3]), "$case: the stored value must stay")
+    }
+
+    // the HUD editor reads where a HUD goes this way before the HUD is there
+    @Test
+    fun readingAFileDirectlyOnlyBuildsWhatNeedsNoType() {
+        val saved = Holder().also { it.unit = TimeUnit.HOURS }
+        val read = NightConfigSerializer.JSON.deserialize(NightConfigSerializer.JSON.serialize(codeTree(saved)))
+
+        assertEquals(TimeUnit.HOURS, read.getProp("unit").get())
+        assertEquals(1, (read.getProp("size").get() as Map<*, *>)["width"])
+    }
+
+    private companion object {
+
+        // every NightConfig serializer writes strings
+        @Suppress("UNCHECKED_CAST")
+        private fun backend(dir: Path): FileBackend = FileBackend(dir, *NightConfigSerializer.ALL as Array<FileSerializer<String>>)
+
+        private fun codeTree(h: Holder): Tree {
+            val t = Tree.tree("classes.json")
+            for (name in listOf("size", "point", "unit", "number", "any", "inner", "flag")) {
+                t.put(Properties.field<Any?>(name, null, Holder::class.java.getDeclaredField(name), h))
+            }
+            return t
+        }
+    }
+}
