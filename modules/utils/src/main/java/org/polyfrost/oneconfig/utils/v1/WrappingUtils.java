@@ -123,6 +123,14 @@ public final class WrappingUtils {
                     throw new IllegalArgumentException("cannot convert non-array/collection type " + cls.getName() + " to array type " + target.getName());
                 }
             }
+            // elements may mix wrapper types (e.g. Integer and Long), so narrowing by the first element would not work here
+            if (Number.class.isAssignableFrom(tType)) {
+                Object out = Array.newInstance(tType, Array.getLength(in));
+                for (int i = 0; i < Array.getLength(out); i++) {
+                    Array.set(out, i, richCast(Array.get(in, i), tType));
+                }
+                return (T) out;
+            }
             if (Array.getLength(in) == 0) return (T) Array.newInstance(tType, 0);
             if (cType == Object.class) {
                 Object[] arr = (Object[]) in;

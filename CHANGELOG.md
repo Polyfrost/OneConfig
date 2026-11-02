@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed YAML config and HUD files (including those in shared profiles) being able to create arbitrary Java objects when loaded
 - Fixed renaming a profile to only change the case of its name failing on Windows and macOS
 - API: `ShutdownEvent` is posted once when the client stops instead of every frame while FastQuit waits on the world save (#1429)
+- API: Fixed `WrappingUtils.richCast` failing to convert lists of numbers to boxed number arrays such as `Long[]`, which also prevented config fields of those types from loading
 
 ## [1.9.5] - 2026-11-25
 
