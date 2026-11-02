@@ -105,6 +105,15 @@ public class TextHudTest {
         assertEquals("", displayText(hud));
     }
 
+    @Test
+    void editorWidthIsInScreenUnits() {
+        TestMutableTextHud hud = new TestMutableTextHud("Value");
+        hud.setCustomScale(2f);
+        hud.applyEditorWidth(100f);
+
+        assertEquals(100f, hud.getScaledWidth(), 0.001f);
+    }
+
     private static String displayText(TextHud hud) throws Exception {
         Field field = TextHud.class.getDeclaredField("displayText");
         field.setAccessible(true);
