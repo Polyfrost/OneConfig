@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
+- Settings and keybind searches no longer briefly show "No settings match" or "No keybinds match" while the search is still running
 
 ## [1.13.0] - 2026-12-25
 
