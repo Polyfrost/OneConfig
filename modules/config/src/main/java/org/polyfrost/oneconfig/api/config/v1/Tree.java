@@ -120,7 +120,6 @@ public class Tree extends Node implements Serializable {
                 if (that instanceof Tree) {
                     // also marks this tree; its children are marked inside it, as IDs are only unique among siblings
                     if (root != null) scope = root.getOrPutChild("reserved:overwritten").getOrPutChild(that.getID());
-                    _overwrite((Tree) _this, (Tree) that, keyMapper, preserveMissingOptions, skipOverwritten, scope);
                     _this.addMetadata(that.getMetadata());
                 }
                 // do not attempt to overwrite a tree with a property
@@ -342,7 +341,7 @@ public class Tree extends Node implements Serializable {
         if (migrationMap == null) {
             _overwrite(this, (Tree) with, null, preserveMissingOptions, skipOverwritten, root);
         } else {
-            _overwrite(this, (Tree) with, migrationMap::get, preserveMissingOptions, skipOverwritten, root);
+            _overwrite(this, (Tree) with, k -> migrationMap.getOrDefault(k, k), preserveMissingOptions, skipOverwritten, root);
         }
     }
 

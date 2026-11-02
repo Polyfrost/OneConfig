@@ -275,7 +275,6 @@ public abstract class Property<T> extends Node implements Serializable {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public void overwrite(Node with, boolean preserveMissingOptions, boolean skipOverwritten, @Nullable Tree root) {
         if (!(with instanceof Property)) throw new IllegalArgumentException("Cannot overwrite a property with a non-property");
-        if (!Objects.equals(this.getID(), with.getID())) throw new IllegalArgumentException("ID should be the same for overwrite");
         if (skipOverwritten && root == null) {
             throw new IllegalArgumentException("Cannot mark overwritten without a root tree!");
         }
