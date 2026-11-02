@@ -52,6 +52,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -64,6 +65,7 @@ import java.util.function.Supplier;
 public final class CompatSnapshotStore {
     static final String FILE_NAME = "compat-snapshots.json";
     static final int MAX_QUARANTINED = 3;
+    static final Set<String> FILE_NAMES = ConcurrentHashMap.newKeySet();
 
     private final String fileName;
     private final ConfigWriter writer = JsonFormat.fancyInstance().createWriter();
@@ -75,6 +77,7 @@ public final class CompatSnapshotStore {
 
     public CompatSnapshotStore(String fileName) {
         this.fileName = fileName;
+        FILE_NAMES.add(fileName);
     }
 
     private final Map<String, Map<String, Map<String, Object>>> cache = new ConcurrentHashMap<>();

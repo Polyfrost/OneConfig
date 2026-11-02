@@ -387,9 +387,10 @@ public final class ConfigManager {
 
     private static void initProfiles() {
         addProfileChangeListener(CompatSnapshots.INSTANCE);
+        // persisted key, keep its name
         Property<String[]> ownedProfileSubdirs = Properties.simple(
-                "ownedProfileSubdirs", "Owned Profile Subdirectories",
-                "Profile-backed config directories known to OneConfig.", new String[0], String[].class
+                "ownedProfileSubdirs", "Owned Profile Entries",
+                "Top-level profile files and directories known to OneConfig.", new String[0], String[].class
         );
         ownedProfileSubdirs.addMetadata("hidden", true);
         Backend.RegistrationResult result = internal().register(
@@ -419,8 +420,8 @@ public final class ConfigManager {
         }
         if (result.get().getProp("ownedProfileSubdirs") == null) {
             Property<String[]> property = Properties.simple(
-                    "ownedProfileSubdirs", "Owned Profile Subdirectories",
-                    "Profile-backed config directories known to OneConfig.", new String[0], String[].class
+                    "ownedProfileSubdirs", "Owned Profile Entries",
+                    "Top-level profile files and directories known to OneConfig.", new String[0], String[].class
             );
             property.addMetadata("hidden", true);
             result.get().put(property);
@@ -738,14 +739,14 @@ public final class ConfigManager {
         String name = normalizeNewProfileName(newProfile);
         Path source = profileDir(profile);
         Path target = profilePath(name);
-        Set<String> ownedSubdirs;
+        Set<String> ownedEntries;
         String currentProfile;
         synchronized (ConfigManager.class) {
             if (!profile.isEmpty() && !Files.isDirectory(source)) {
                 throw new IllegalArgumentException("Profile does not exist: " + profile);
             }
             if (Files.exists(target)) throw new IllegalArgumentException("Profile already exists: " + name);
-            ownedSubdirs = profile.isEmpty() ? oneConfigSubdirs() : Collections.emptySet();
+            ownedEntries = profile.isEmpty() ? ownedProfileEntries() : Collections.emptySet();
             currentProfile = activeProfile();
         }
         saveProfileState(profile);
@@ -760,7 +761,7 @@ public final class ConfigManager {
         }
         try {
             if (profile.isEmpty()) {
-                copyProfileFiles(source, target, ownedSubdirs);
+                copyProfileFiles(source, target, ownedEntries);
             } else {
                 copyDirectory(source, target);
             }
@@ -777,75 +778,78 @@ public final class ConfigManager {
         openProfile0(name, currentProfile);
     }
 
-    private static Set<String> oneConfigSubdirs() {
+    // the Default profile is the shared config folder, so only these top-level entries are OneConfig's
+    private static Set<String> ownedProfileEntries() {
         activeLocked();
-        Set<String> subdirs = new HashSet<>();
+        Set<String> entries = new HashSet<>();
         // HUD files belong to OneConfig even when their providing mod is not present in this run,
         // so they must not disappear from a clone or export of the Default profile.
-        subdirs.add("huds");
+        entries.add("huds");
+        entries.addAll(CompatSnapshotStore.FILE_NAMES);
         Property<?> property = internal().get("profiles.json").getProp("ownedProfileSubdirs");
-        if (property != null) addOwnedProfileSubdirs(subdirs, property.get());
-        return subdirs;
+        if (property != null) addOwnedProfileEntries(entries, property.get());
+        return entries;
     }
 
-    private static void rememberProfileSubdir(@Nullable String id) {
-        String subdir = profileSubdir(id);
-        if (subdir == null) return;
+    private static void rememberProfileEntry(@Nullable String id) {
+        String entry = profileEntry(id);
+        if (entry == null) return;
         synchronized (ConfigManager.class) {
             Property<?> property = internal().get("profiles.json").getProp("ownedProfileSubdirs");
             if (property == null) return;
-            Set<String> subdirs = new HashSet<>();
-            addOwnedProfileSubdirs(subdirs, property.get());
-            if (!subdirs.add(subdir)) return;
-            ArrayList<String> sorted = new ArrayList<>(subdirs);
+            Set<String> entries = new HashSet<>();
+            addOwnedProfileEntries(entries, property.get());
+            if (!entries.add(entry)) return;
+            ArrayList<String> sorted = new ArrayList<>(entries);
             sorted.sort(String.CASE_INSENSITIVE_ORDER);
             property.setAs(sorted.toArray(new String[0]));
             internal().save("profiles.json");
         }
     }
 
-    private static void addOwnedProfileSubdirs(Set<String> out, @Nullable Object value) {
+    private static void addOwnedProfileEntries(Set<String> out, @Nullable Object value) {
         if (value instanceof Object[]) {
-            for (Object entry : (Object[]) value) addOwnedProfileSubdir(out, entry);
+            for (Object entry : (Object[]) value) addOwnedProfileEntry(out, entry);
         } else if (value instanceof Iterable<?>) {
-            for (Object entry : (Iterable<?>) value) addOwnedProfileSubdir(out, entry);
+            for (Object entry : (Iterable<?>) value) addOwnedProfileEntry(out, entry);
         } else {
-            addOwnedProfileSubdir(out, value);
+            addOwnedProfileEntry(out, value);
         }
     }
 
-    private static void addOwnedProfileSubdir(Set<String> out, @Nullable Object value) {
+    private static void addOwnedProfileEntry(Set<String> out, @Nullable Object value) {
         if (value == null) return;
-        String subdir = value.toString();
-        if (isSafeProfileSubdir(subdir)) out.add(subdir);
+        String entry = value.toString();
+        if (isSafeProfileEntry(entry)) out.add(entry);
     }
 
-    private static @Nullable String profileSubdir(@Nullable String id) {
+    private static @Nullable String profileEntry(@Nullable String id) {
         if (id == null) return null;
         int slash = id.indexOf('/');
         int backslash = id.indexOf('\\');
         int separator = slash < 0 ? backslash : backslash < 0 ? slash : Math.min(slash, backslash);
-        if (separator <= 0) return null;
-        String subdir = id.substring(0, separator);
-        return isSafeProfileSubdir(subdir) ? subdir : null;
+        if (separator == 0) return null;
+        String entry = separator < 0 ? id : id.substring(0, separator);
+        return isSafeProfileEntry(entry) ? entry : null;
     }
 
-    private static boolean isSafeProfileSubdir(String subdir) {
-        return !subdir.isEmpty()
-                && !subdir.equals(".")
-                && !subdir.equals("..")
-                && subdir.indexOf('/') < 0
-                && subdir.indexOf('\\') < 0;
+    private static boolean isSafeProfileEntry(String entry) {
+        return !entry.isEmpty()
+                && !entry.equals(".")
+                && !entry.equals("..")
+                && entry.indexOf('/') < 0
+                && entry.indexOf('\\') < 0;
     }
 
-    private static void copyProfileFiles(Path source, Path target, Set<String> ownedSubdirs) throws IOException {
+    private static void copyProfileFiles(Path source, Path target, Set<String> ownedEntries) throws IOException {
         if (!Files.exists(source)) return;
         Files.createDirectories(target);
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(source)) {
             for (Path entry : stream) {
                 String name = entry.getFileName().toString();
+                if (!ownedEntries.contains(name)) continue;
                 if (Files.isDirectory(entry)) {
-                    if (ownedSubdirs.contains(name)) copyDirectory(entry, target.resolve(name));
+                    copyDirectory(entry, target.resolve(name));
                 } else if (Files.isRegularFile(entry)) {
                     copyFileSafely(entry, target.resolve(name));
                 }
@@ -976,7 +980,7 @@ public final class ConfigManager {
         if (target.getParent() == null) {
             throw new IllegalArgumentException("Export destination must be a file path");
         }
-        Set<String> ownedSubdirs;
+        Set<String> ownedEntries;
         synchronized (ConfigManager.class) {
             if (!profile.isEmpty() && !Files.isDirectory(source)) {
                 throw new IllegalArgumentException("Profile does not exist: " + profile);
@@ -984,7 +988,7 @@ public final class ConfigManager {
             if (target.startsWith(source)) {
                 throw new IllegalArgumentException("Export destination cannot be inside the profile");
             }
-            ownedSubdirs = profile.isEmpty() ? oneConfigSubdirs() : Collections.emptySet();
+            ownedEntries = profile.isEmpty() ? ownedProfileEntries() : Collections.emptySet();
         }
         saveProfileState(profile);
         Path temporary = null;
@@ -1002,7 +1006,8 @@ public final class ConfigManager {
                     if (Files.exists(source)) {
                         try (DirectoryStream<Path> stream = Files.newDirectoryStream(source)) {
                             for (Path entry : stream) {
-                                if (Files.isDirectory(entry) && ownedSubdirs.contains(entry.getFileName().toString())) {
+                                if (!ownedEntries.contains(entry.getFileName().toString())) continue;
+                                if (Files.isDirectory(entry)) {
                                     zipDirectory(entry, source, zip);
                                 } else if (Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS)) {
                                     zipFile(entry, source, zip);
@@ -1557,8 +1562,11 @@ public final class ConfigManager {
         Backend.RegistrationResult result = backend.register(t);
         if (this == active) {
             Tree registered = result.get();
-            if (registered != null && registered.getID() != null) {
-                rememberProfileSubdir(registered.getID());
+            // trees the backend never writes to their own file must not claim a top-level name another mod may own
+            if (registered != null && registered.getID() != null
+                    && !Boolean.TRUE.equals(registered.getMetadata(Backend.UI_ONLY_METADATA))
+                    && registered.getMetadata("custom_save") == null) {
+                rememberProfileEntry(registered.getID());
             }
             notifyTreeRegistered(registered);
         }
