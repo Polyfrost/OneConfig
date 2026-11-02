@@ -5,6 +5,18 @@ All notable changes to OneConfig are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- API: Added `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class is a subtype of the given type
+
+### Changed
+- API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map, so trees from `ConfigManager.load`, `get` and `getNoRegister` hold such values as maps until they are applied to a property
+
+### Fixed
+- Fixed config files (including those in shared profiles) being able to create objects of any class they name for an option
+- Fixed an option whose saved class no longer exists resetting the whole config instead of only that option
+
 ## [1.11.0] - 2026-12-05
 
 ### Added
