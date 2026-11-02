@@ -977,7 +977,7 @@ public abstract class Hud(
     @ApiStatus.Internal
     public open fun applyEditorWidth(width: Float) {
         staticWidth = true
-        staticW = width
+        staticW = maxOf(width / effectiveScale.coerceAtLeast(0.001f), minimumSize().first)
     }
 
     // compose state so a composable reading the pivot is invalidated when an editor resize pins or unpins
