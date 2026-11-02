@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.api.commands.v1.factories.annotated
 
+import com.mojang.brigadier.Command as BrigadierCommand
 import com.mojang.brigadier.arguments.ArgumentType
 import com.mojang.brigadier.builder.ArgumentBuilder
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
@@ -75,10 +76,10 @@ class AnnotationCommandFactory : CommandFactory {
                 clz.getAnnotation<Command?>(Command::class.java) ?: continue
 
             val aliases: Array<String> = command.value
-            val primaryName: String = (if (aliases.isEmpty()) clz.getSimpleName() else aliases[0])!!
+            val primaryName: String = if (aliases.isEmpty()) clz.getSimpleName() else aliases[0]
 
             val subTree: LiteralArgumentBuilder<ClientCommandSource> = CommandManager.literal(primaryName)
-            setup(false, subTree, MHUtils.instantiate(clz, true), help, "$stem $primaryName")
+            setup(false, subTree, MHUtils.instantiate(clz, true).getOrThrow(), help, "$stem $primaryName")
 
             val subNode = subTree.build()
             tree.then(subNode)
@@ -151,10 +152,10 @@ class AnnotationCommandFactory : CommandFactory {
                 }
 
                 help.append('>')
-                theMethod.executes { ctx: CommandContext<ClientCommandSource?>? ->
+                theMethod.executes { ctx: CommandContext<ClientCommandSource> ->
                     val args = arrayOfNulls<Any>(paramTypes.size)
                     for (i in paramTypes.indices) {
-                        args[i] = ctx!!.getArgument(paramNames[i], paramTypes[i])
+                        args[i] = ctx.getArgument(paramNames[i], paramTypes[i])
                     }
                     try {
                         method.invoke(obj, *args)
@@ -192,10 +193,10 @@ class AnnotationCommandFactory : CommandFactory {
                     isSectionApplied = true
                     help.append(currentSection)
 
-                    val executor = com.mojang.brigadier.Command<ClientCommandSource> {
+                    val executor = BrigadierCommand<ClientCommandSource> {
                         try {
                             method.invoke(obj)
-                            return@Command 1
+                            return@BrigadierCommand 1
                         } catch (e: Exception) {
                             LOGGER.error("Failed to execute command!", e)
                             throw RuntimeException(e)
