@@ -40,7 +40,7 @@ class AnnotationCommandFactory : CommandFactory {
         val builder: LiteralArgumentBuilder<ClientCommandSource> = CommandManager.literal(primaryName)
         setup(true, builder, obj, help, "  /$primaryName")
 
-        val nodes: Array<LiteralCommandNode<ClientCommandSource>?> = arrayOfNulls(max(1, command.value.size + 1))
+        val nodes: Array<LiteralCommandNode<ClientCommandSource>?> = arrayOfNulls(max(1, command.value.size))
 
         builder.then(
             CommandManager.literal("help").executes { ctx: CommandContext<ClientCommandSource> ->
