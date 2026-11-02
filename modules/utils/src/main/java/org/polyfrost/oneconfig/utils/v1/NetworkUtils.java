@@ -193,7 +193,7 @@ public final class NetworkUtils {
     }
 
     /**
-     * Downloads a path from a URL
+     * Downloads a file from a URL. An existing file at {@code path} is only replaced once the download has completed.
      *
      * @param url       The URL to download from
      * @param path      The path to download to
@@ -203,10 +203,16 @@ public final class NetworkUtils {
      * @return Whether the download was successful
      */
     public static boolean downloadFile(String url, Path path, String userAgent, int timeout, boolean useCaches) {
+        Path part = path.resolveSibling(path.getFileName() + ".part");
         try (var stream = setupConnection(url, userAgent, timeout, useCaches)) {
-            Files.copy(stream, path, StandardCopyOption.REPLACE_EXISTING);
+            Files.copy(stream, part, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(part, path, StandardCopyOption.REPLACE_EXISTING);
         } catch (Exception e) {
             LOGGER.error("Failed to download file from {}", url, e);
+            try {
+                Files.deleteIfExists(part);
+            } catch (IOException ignored) {
+            }
             return false;
         }
         return true;
