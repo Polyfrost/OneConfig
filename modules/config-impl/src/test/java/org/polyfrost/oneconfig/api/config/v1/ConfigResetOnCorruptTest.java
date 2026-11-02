@@ -27,6 +27,7 @@
 package org.polyfrost.oneconfig.api.config.v1;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.polyfrost.compose.render.PolyColor;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Color;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown;
@@ -207,5 +208,19 @@ public class ConfigResetOnCorruptTest {
         assertEquals(Curve.EASE, config.curve);
         assertEquals(0xFF404040, config.label.getRawArgb());
         assertFalse(Files.exists(backup), "a convertible legacy value must not be reported as corrupt");
+    }
+
+    @Test
+    void unreadableMigrationSourceIsBackedUpNextToIt(@TempDir Path legacyDir) throws Exception {
+        String name = "migration_source_test.json";
+        Path legacy = legacyDir.resolve(name);
+        Path stray = ConfigManager.active().getFolder().resolve(name + ".corrupted");
+        Files.deleteIfExists(stray);
+        Files.write(legacy, "{ \"curve\": ".getBytes(StandardCharsets.UTF_8));
+
+        assertNull(ConfigManager.active().getNoRegister(legacy));
+
+        assertTrue(Files.exists(legacyDir.resolve(name + ".corrupted")), "the unreadable file must be backed up next to itself");
+        assertFalse(Files.exists(stray), "the backup must not land in the active profile folder");
     }
 }

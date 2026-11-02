@@ -231,7 +231,7 @@ public class FileBackend extends Backend {
             return serializer.deserialize(src);
         } catch (Exception e) {
             LOGGER.error("Failed to load config ID {}, marking file as corrupted, config will be reset!", id, e);
-            Files.move(p, folder.resolve(id + ".corrupted"), StandardCopyOption.REPLACE_EXISTING);
+            Files.move(p, p.resolveSibling(p.getFileName() + ".corrupted"), StandardCopyOption.REPLACE_EXISTING);
             return null;
         }
     }
