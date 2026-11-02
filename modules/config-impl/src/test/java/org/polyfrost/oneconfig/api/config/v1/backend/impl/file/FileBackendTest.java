@@ -36,7 +36,13 @@ import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NightConfigSerialize
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -45,6 +51,34 @@ import static org.junit.jupiter.api.Assertions.*;
 class FileBackendTest {
     @TempDir
     Path dir;
+
+    @Test
+    @SuppressWarnings("unchecked") // reason: NightConfigSerializer.ALL is not typed as String serializers
+    void concurrentSavesNeverTearTheFile() throws Exception {
+        FileBackend backend = new FileBackend(dir, (FileSerializer<String>[]) NightConfigSerializer.ALL);
+        Path file = dir.resolve("race.json");
+        List<Tree> trees = new ArrayList<>();
+        Set<String> whole = new HashSet<>();
+        for (int i = 1; i <= 4; i++) {
+            Tree tree = Tree.tree("race.json");
+            tree.put(Properties.simple("value", null, null, "x".repeat(i * 50_000), String.class));
+            trees.add(tree);
+            backend.save0(tree);
+            whole.add(Files.readString(file));
+        }
+
+        ExecutorService pool = Executors.newFixedThreadPool(trees.size());
+        try {
+            for (int round = 0; round < 50; round++) {
+                List<Future<?>> saves = new ArrayList<>();
+                for (Tree tree : trees) saves.add(pool.submit(() -> backend.save0(tree)));
+                for (Future<?> save : saves) save.get();
+                assertTrue(whole.contains(Files.readString(file)), "round " + round + " left a torn file");
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
 
     @Test
     void corruptedFileIsKeptWhenItCannotBeMoved() throws Exception {

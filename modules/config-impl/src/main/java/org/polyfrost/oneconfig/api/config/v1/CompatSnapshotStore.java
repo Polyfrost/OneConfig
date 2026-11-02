@@ -37,12 +37,12 @@ import com.electronwill.nightconfig.json.JsonFormat;
 import com.electronwill.nightconfig.json.JsonParser;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles;
 
 import java.io.IOException;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
@@ -221,28 +221,7 @@ public final class CompatSnapshotStore {
         } catch (Exception failure) {
             throw new IOException("Failed to serialize compat snapshot for profile '" + profile + "'", failure);
         }
-        writeAtomically(file, bytes);
-    }
-
-    private static void writeAtomically(Path file, byte[] bytes) throws IOException {
-        Path parent = file.getParent();
-        if (parent == null) throw new NoSuchFileException(file.toString());
-        Path temporary = Files.createTempFile(parent, "." + file.getFileName() + ".", ".tmp");
-        try {
-            Files.write(temporary, bytes);
-            try {
-                Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException ignored) {
-                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (IOException | RuntimeException failure) {
-            try {
-                Files.deleteIfExists(temporary);
-            } catch (IOException cleanupFailure) {
-                failure.addSuppressed(cleanupFailure);
-            }
-            throw failure;
-        }
+        AtomicFiles.write(file, bytes);
     }
 
     public synchronized void renameProfile(String oldProfile, String newProfile) throws IOException {

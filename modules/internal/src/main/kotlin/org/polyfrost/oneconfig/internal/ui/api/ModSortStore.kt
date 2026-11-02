@@ -4,12 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 import org.polyfrost.oneconfig.api.ui.v1.ModSortModes
 import org.slf4j.LoggerFactory
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption
 
 object ModSortStore {
     const val CUSTOM = ModSortModes.CUSTOM
@@ -58,13 +58,7 @@ object ModSortStore {
         try {
             val path = file()
             Files.createDirectories(path.parent)
-            Files.write(
-                path,
-                id.toByteArray(StandardCharsets.UTF_8),
-                StandardOpenOption.CREATE,
-                StandardOpenOption.TRUNCATE_EXISTING,
-                StandardOpenOption.WRITE,
-            )
+            AtomicFiles.write(path, id.toByteArray(StandardCharsets.UTF_8))
         } catch (e: Exception) {
             LOGGER.error("Failed to persist mod sort mode", e)
         }

@@ -5,6 +5,7 @@ import org.polyfrost.oneconfig.api.config.v1.NO_MASTER_SWITCH_KEY
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.toggle.v1.ModToggle
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
@@ -13,7 +14,6 @@ import org.slf4j.LoggerFactory
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
@@ -225,12 +225,6 @@ object ModToggleStore : ModToggles.Store, ConfigManager.ProfileChangeListener {
     private fun write(state: Bound) {
         val path = file(state.profile)
         if (!Files.isDirectory(path.parent)) return
-        Files.write(
-            path,
-            (state.disabled + state.held).sorted().joinToString("\n").toByteArray(StandardCharsets.UTF_8),
-            StandardOpenOption.CREATE,
-            StandardOpenOption.TRUNCATE_EXISTING,
-            StandardOpenOption.WRITE,
-        )
+        AtomicFiles.write(path, (state.disabled + state.held).sorted().joinToString("\n").toByteArray(StandardCharsets.UTF_8))
     }
 }

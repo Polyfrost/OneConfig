@@ -5,12 +5,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import org.slf4j.LoggerFactory
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption
 import java.util.concurrent.atomic.AtomicLong
 
 abstract class ModIdStore(private val fileName: String) {
@@ -65,13 +65,7 @@ abstract class ModIdStore(private val fileName: String) {
                 try {
                     val path = file()
                     Files.createDirectories(path.parent)
-                    Files.write(
-                        path,
-                        bytes,
-                        StandardOpenOption.CREATE,
-                        StandardOpenOption.TRUNCATE_EXISTING,
-                        StandardOpenOption.WRITE,
-                    )
+                    AtomicFiles.write(path, bytes)
                 } catch (e: Exception) {
                     logger.error("Failed to persist {}", fileName, e)
                 }
