@@ -17,7 +17,6 @@ import kotlin.experimental.and
 import kotlin.experimental.inv
 import kotlin.experimental.or
 
-@Suppress("UnstableApiUsage")
 public object KeybindManager {
     private val LOGGER = LogManager.getLogger("OneConfig/Keybinds")
 
@@ -242,6 +241,7 @@ public object KeybindManager {
         val typing = TextInputFocus.isTyping
         val captured = isInputCaptured()
         for (bind in binds) {
+            // action is @Transient, so deserializers that skip the constructor (e.g. Gson) leave it null
             @Suppress("SENSELESS_COMPARISON")
             if (bind.action == null) continue
             val triggered = !captured && (!typing || bind.firesWhileTyping) && bind.test(downKeys, downMouse, mods)
