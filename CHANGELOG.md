@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed Hypixel player and party info being re-requested on every access while waiting for a reply, including on other servers and in singleplayer
 - Fixed unreadable config files being overwritten without a backup when they could not be renamed to `.corrupted`
 - Fixed config values holding lists of numbers being reset on load when they mixed small and very large numbers
+- Fixed a crash when a mod created its config with aliases, migrations or imported settings after OneConfig had finished loading
 - API: `ShutdownEvent` is posted once when the client stops instead of every frame while FastQuit waits on the world save (#1429)
 - API: Fixed `WrappingUtils.richCast` failing to convert lists of numbers to boxed number arrays such as `Long[]`, which also prevented config fields of those types from loading
 - API: Fixed `OneImage.scale` and `scaleToSize` throwing when an image was scaled to less than 1 pixel
