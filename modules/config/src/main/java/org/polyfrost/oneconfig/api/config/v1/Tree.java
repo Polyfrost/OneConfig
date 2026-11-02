@@ -112,17 +112,16 @@ public class Tree extends Node implements Serializable {
                 }
                 continue;
             }
+            Tree scope = root;
             if (_this instanceof Tree) {
                 if (skipOverwritten && overwritten instanceof Tree && !Objects.equals(((Tree) overwritten).get(that.getID()), null)) {
                     continue;
                 }
                 if (that instanceof Tree) {
-                    _overwrite((Tree) _this, (Tree) that, keyMapper, preserveMissingOptions, skipOverwritten, root);
+                    // also marks this tree; its children are marked inside it, as IDs are only unique among siblings
+                    if (root != null) scope = root.getOrPutChild("reserved:overwritten").getOrPutChild(that.getID());
+                    _overwrite((Tree) _this, (Tree) that, keyMapper, preserveMissingOptions, skipOverwritten, scope);
                     _this.addMetadata(that.getMetadata());
-                    if (root != null) {
-                        overwritten = root.getOrPutChild("reserved:overwritten");
-                        ((Tree) overwritten).put(new Tree(that.getID(), null, null, null));
-                    }
                 }
                 // do not attempt to overwrite a tree with a property
                 else continue;
@@ -130,7 +129,7 @@ public class Tree extends Node implements Serializable {
             List<String> failures = OVERWRITE_FAILURES.get();
             if (failures != null) {
                 try {
-                    _this.overwrite(that, preserveMissingOptions, skipOverwritten, root);
+                    _this.overwrite(that, preserveMissingOptions, skipOverwritten, scope);
                 } catch (Throwable e) {
                     if (_this instanceof Property && ((Property<?>) _this).keepUnappliedStoredValue(that)) {
                         LOGGER.warn("failed to apply stored value for '{}' (incompatible or corrupted); using its default and keeping the stored value", key, e);
@@ -140,7 +139,7 @@ public class Tree extends Node implements Serializable {
                     }
                 }
             } else {
-                _this.overwrite(that, preserveMissingOptions, skipOverwritten, root);
+                _this.overwrite(that, preserveMissingOptions, skipOverwritten, scope);
             }
         }
     }
