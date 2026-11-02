@@ -47,6 +47,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class FileBackendTest {
     @TempDir
@@ -94,6 +95,11 @@ class FileBackendTest {
             }
         } finally {
             pool.shutdownNow();
+        }
+
+        if (dir.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+            Path plain = Files.write(dir.resolve("plain.txt"), new byte[0]);
+            assertEquals(Files.getPosixFilePermissions(plain), Files.getPosixFilePermissions(file));
         }
     }
 
