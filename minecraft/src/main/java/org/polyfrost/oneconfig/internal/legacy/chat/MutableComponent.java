@@ -1,8 +1,8 @@
 package org.polyfrost.oneconfig.internal.legacy.chat;
 
 //? if = 1.8.9 {
-/*import com.google.common.collect.Iterators;
-import com.google.common.collect.Lists;
+/*import com.google.common.collect.Lists;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
@@ -118,15 +118,15 @@ public final class MutableComponent implements Component {
         return builder.toString();
     }
 
+    // vanilla consumers such as chat line wrapping read each part's own style, so inherited styles must already be applied
     @Override
     public Iterator<Text> iterator() {
-        return Iterators.concat(
-                Iterators.singletonIterator((Text) this),
-                Iterators.concat(Iterators.transform(
-                        this.siblings.iterator(),
-                        Text::iterator
-                ))
-        );
+        List<Text> parts = new ArrayList<>();
+        this.visit((style, contents) -> {
+            parts.add(Component.literal(contents).setStyle(style));
+            return Optional.empty();
+        }, Style.EMPTY);
+        return parts.iterator();
     }
 
     public boolean equals(final Object o) {
