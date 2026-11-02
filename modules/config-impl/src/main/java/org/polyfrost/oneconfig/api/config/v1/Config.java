@@ -96,7 +96,9 @@ public abstract class Config {
             ConfigManager.LOGGER.warn("Skipping deferred setup for config {}: its initialization failed", id);
             return;
         }
-        if (tree != null || !ConfigManager.isPendingInitialization(this)) action.run();
+        // nothing else initializes a config which is not queued, such as one created after ConfigManager.initialize()
+        if (tree == null && !initializing && !ConfigManager.isPendingInitialization(this)) runInitialize(false);
+        if (tree != null) action.run();
         if (initializing) return;
         if (deferredSetup == null) deferredSetup = new ArrayList<>(4);
         deferredSetup.add(action);
