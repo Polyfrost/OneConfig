@@ -52,15 +52,32 @@ class FileBackendTest {
     @TempDir
     Path dir;
 
+    // stateless, so only the file writes race (the bundled NightConfig writers are not thread-safe)
+    private static final FileSerializer<String> RAW = new FileSerializer<>() {
+        @Override
+        public String[] getExtensions() {
+            return new String[]{".txt"};
+        }
+
+        @Override
+        public String serialize(Tree config) {
+            return (String) config.getProp("value").get();
+        }
+
+        @Override
+        public Tree deserialize(String src) {
+            throw new UnsupportedOperationException();
+        }
+    };
+
     @Test
-    @SuppressWarnings("unchecked") // reason: NightConfigSerializer.ALL is not typed as String serializers
     void concurrentSavesNeverTearTheFile() throws Exception {
-        FileBackend backend = new FileBackend(dir, (FileSerializer<String>[]) NightConfigSerializer.ALL);
-        Path file = dir.resolve("race.json");
+        FileBackend backend = new FileBackend(dir, RAW);
+        Path file = dir.resolve("race.txt");
         List<Tree> trees = new ArrayList<>();
         Set<String> whole = new HashSet<>();
         for (int i = 1; i <= 4; i++) {
-            Tree tree = Tree.tree("race.json");
+            Tree tree = Tree.tree("race.txt");
             tree.put(Properties.simple("value", null, null, "x".repeat(i * 50_000), String.class));
             trees.add(tree);
             backend.save0(tree);
