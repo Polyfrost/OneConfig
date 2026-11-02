@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Needs PolyCompose 3.0.9 or newer
 - Marked as incompatible with Hotwire versions below 0.9.6.3-beta
+- Profile names can no longer end with a dot, which caused the wrong profile to be deleted on Windows
 - API: `DesktopHelper` methods now run without AWT and always on a background thread
 - API: Deprecated `DesktopHelper.edit`, only kept for binary compatibility. Use `DesktopHelper.open` instead
 
@@ -30,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed command error messages and other combined chat text showing in white instead of the colour they inherit on 1.8.9
 - Fixed unreadable config files being backed up to the wrong folder when a mod migrated from them, which could overwrite another backup
 - Fixed scaled HUDs that can only be resized horizontally ending up wider or narrower than dragged in the HUD editor
+- Fixed renaming or deleting a profile folder whose name starts or ends with a space acting on a different profile instead
 - API: `ShutdownEvent` is posted once when the client stops instead of every frame while FastQuit waits on the world save (#1429)
 - API: Fixed `WrappingUtils.richCast` failing to convert lists of numbers to boxed number arrays such as `Long[]`, which also prevented config fields of those types from loading
 - API: Fixed `OneImage.scale` and `scaleToSize` throwing when an image was scaled to less than 1 pixel

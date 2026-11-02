@@ -600,7 +600,8 @@ public final class ConfigManager {
             try (Stream<Path> stream = Files.list(PROFILES_DIR)) {
                 stream.filter(Files::isDirectory)
                         .map(path -> path.getFileName().toString())
-                        .filter(fileName -> !fileName.startsWith("."))
+                        // names that don't survive normalization would make every operation act on a different profile
+                        .filter(fileName -> !fileName.startsWith(".") && fileName.equals(fileName.trim()))
                         .sorted(String.CASE_INSENSITIVE_ORDER)
                         .forEach(out::add);
             }
@@ -1383,6 +1384,10 @@ public final class ConfigManager {
         String normalized = normalizeProfileName(profile, false);
         if (normalized.indexOf('$') >= 0) {
             throw new IllegalArgumentException("Profile names cannot contain '$'");
+        }
+        // Windows silently drops trailing dots, so the stored name would no longer match its folder
+        if (normalized.endsWith(".")) {
+            throw new IllegalArgumentException("Profile names cannot end with '.'");
         }
         return normalized;
     }

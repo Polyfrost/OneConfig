@@ -91,6 +91,17 @@ class ProfileManagerTest {
     }
 
     @Test
+    void doesNotListProfileDirectoriesThatNormalizeToAnotherName() throws IOException {
+        ConfigManager.createProfile(PROFILE_A);
+        ConfigManager.openProfile("");
+        Files.createDirectory(ConfigManager.PROFILES_DIR.resolve(" " + PROFILE_A));
+
+        assertTrue(ConfigManager.profiles().contains(PROFILE_A));
+        assertFalse(ConfigManager.profiles().contains(" " + PROFILE_A));
+        assertThrows(IllegalArgumentException.class, () -> ConfigManager.createProfile(PROFILE_B + "."));
+    }
+
+    @Test
     void createsAndOpensProfile() {
         ConfigManager.createProfile(PROFILE_A);
 
@@ -882,6 +893,7 @@ class ProfileManagerTest {
         deleteProfileDirectory(PROFILE_B);
         deleteProfileDirectory(PROFILE_C);
         deleteProfileDirectory(PROFILE_A_UPPER);
+        deleteProfileDirectory(" " + PROFILE_A);
         Files.deleteIfExists(ConfigManager.profileDir("").resolve(BLANK_CONFIG));
         Files.deleteIfExists(ConfigManager.profileDir("").resolve(CLONE_CONFIG));
         Files.deleteIfExists(ConfigManager.profileDir("").resolve(ROOT_ORPHAN_HUD));
