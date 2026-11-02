@@ -164,10 +164,9 @@ public final class OneImage {
             ByteArrayOutputStream byteOut = new ByteArrayOutputStream();
             ImageIO.write(image, "png", byteOut);
             String encoded = URLEncoder.encode("image", "UTF-8") + "=" + URLEncoder.encode(Base64.getEncoder().encodeToString(byteOut.toByteArray()), "UTF-8");
-            BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(con.getOutputStream()));
-            writer.write(encoded);
-            byteOut.close();
-            writer.close();
+            try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(con.getOutputStream()))) {
+                writer.write(encoded);
+            }
             if (con.getResponseCode() != 200) {
                 LOGGER.error("Error uploading image to Imgur: {}", con.getResponseCode());
                 return null;
@@ -220,10 +219,13 @@ public final class OneImage {
     /**
      * Return a new OneImage with the image scaled by the given factor
      * <p>
-     * A factor of {@code 1.0} means no change
+     * A factor of {@code 1.0} means no change. The result is at least 1 pixel in each dimension
+     *
+     * @throws IllegalArgumentException if either factor is not positive
      */
     public OneImage scale(double sx, double sy) {
-        OneImage out = new OneImage((int) (width * sx), (int) (height * sy));
+        if (!(sx > 0 && sy > 0)) throw new IllegalArgumentException("Scale factors must be positive: " + sx + ", " + sy);
+        OneImage out = new OneImage(Math.max(1, (int) (width * sx)), Math.max(1, (int) (height * sy)));
         Graphics2D g2d = out.getG2D();
         g2d.drawImage(image, new AffineTransformOp(AffineTransform.getScaleInstance(sx, sy), AffineTransformOp.TYPE_BILINEAR), 0, 0);
         out.dispose();

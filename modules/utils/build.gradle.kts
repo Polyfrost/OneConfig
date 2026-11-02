@@ -31,3 +31,7 @@ dependencies {
     compileOnly(rootProject.libs.java.objc.bridge)
     api(libs.hypixel.modapi)
 }
+
+tasks.withType<Test>().configureEach {
+    systemProperty("java.awt.headless", "true")
+}
