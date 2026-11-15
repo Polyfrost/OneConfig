@@ -562,10 +562,8 @@ public object HudGroups {
         val path = "${preset.id}$PRESET_SEPARATOR${newId()}"
         Snapshot.withMutableSnapshot {
             for ((i, hud) in instances.withIndex()) {
-                if (!hud.staticWidth) {
-                    hud.renderedW = sizes[i].first
-                    hud.renderedH = sizes[i].second
-                }
+                if (!hud.isFixedW) hud.renderedW = sizes[i].first
+                if (!hud.isFixedH) hud.renderedH = sizes[i].second
                 hud.setAbsolutePosition(positions[i].first, positions[i].second)
                 hud.groupPath = path
             }
@@ -646,7 +644,7 @@ public object HudGroups {
     public fun estimatedSize(hud: Hud, natural: Pair<Float, Float>?): Pair<Float, Float> {
         val scale = hud.effectiveScale
         val (minW, minH) = hud.minimumSize()
-        val w = if (hud.staticWidth) {
+        val w = if (hud.isFixedW) {
             hud.staticW.takeIf { it > 0f }?.times(scale)
                 ?: natural?.first?.takeIf { it > 0f }?.let { maxOf(it, minW) * scale }
         } else {
@@ -655,7 +653,7 @@ public object HudGroups {
                 ?: minW.takeIf { it > 0f }?.times(scale)
                 ?: hud.staticW.takeIf { it > 0f }?.times(scale)
         } ?: DEFAULT_HUD_WIDTH
-        val h = if (hud.staticWidth) {
+        val h = if (hud.isFixedH) {
             hud.staticH.takeIf { it > 0f }?.times(scale)
                 ?: natural?.second?.takeIf { it > 0f }?.let { maxOf(it, minH) * scale }
         } else {

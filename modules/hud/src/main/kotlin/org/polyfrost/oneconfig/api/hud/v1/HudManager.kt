@@ -758,30 +758,9 @@ public object HudManager {
 
     private fun fillBounds(hud: Hud, out: FloatArray, offset: Int): Boolean {
         val scale = hud.frameEffectiveScale
-        val w = if (hud.staticWidth) {
-            val s = hud.staticW
-            if (s > 0f) s * scale else return false
-        } else {
-            val r = hud.renderedW
-            if (r > 0f) {
-                r
-            } else {
-                val s = hud.staticW
-                if (s > 0f) s * scale else return false
-            }
-        }
-        val h = if (hud.staticWidth) {
-            val s = hud.staticH
-            if (s > 0f) s * scale else return false
-        } else {
-            val r = hud.renderedH
-            if (r > 0f) {
-                r
-            } else {
-                val s = hud.staticH
-                if (s > 0f) s * scale else return false
-            }
-        }
+        val w = hud.boundsWidth(scale)
+        val h = hud.boundsHeight(scale)
+        if (w <= 0f || h <= 0f) return false
         out[offset] = hud.frameX
         out[offset + 1] = hud.frameY
         out[offset + 2] = w
@@ -997,6 +976,7 @@ public object HudManager {
             hud.sizedRevision = hud.stateRevision
         }
         hud.settlePin()
+        hud.settlePendingPins()
         return root
     }
 
@@ -2276,7 +2256,8 @@ public object HudManager {
 
     private fun migrateLoaded(hud: Hud, saved: Tree) {
         try {
-            if (hud.migrateLoaded(saved)) hud.tree?.let { ConfigManager.active().save(it) }
+            val migratedSize = hud.migrateLegacySize(saved)
+            if (hud.migrateLoaded(saved) || migratedSize) hud.tree?.let { ConfigManager.active().save(it) }
         } catch (e: Throwable) {
             if (e.isFatalHudFailure()) throw e
             LOGGER.error("Failed to migrate saved data for HUD ${hud.title}", e)

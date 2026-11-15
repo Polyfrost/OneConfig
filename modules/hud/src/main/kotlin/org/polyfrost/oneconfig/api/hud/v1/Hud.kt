@@ -40,6 +40,9 @@ import org.jetbrains.annotations.MustBeInvokedByOverriders
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.background
 import org.polyfrost.compose.composables.border
+import org.polyfrost.compose.composables.fitContent
+import org.polyfrost.compose.composables.heightIn
+import org.polyfrost.compose.composables.widthIn
 import org.polyfrost.compose.host.LocalContentScale
 import org.polyfrost.compose.layout.PolyAlign
 import org.polyfrost.compose.render.PolyColor
@@ -151,6 +154,12 @@ private const val MIN_VISIBLE = 12f
 
 private val REDRAW_GETTERS = arrayOf("getAlwaysRedraw", "getBorderEnabled", "getBorderChroma")
 
+private val LIMIT_OPTIONS = arrayOf("minW", "maxW", "minH", "maxH")
+
+/** The size limits get a default of 0 when the config is built, which stands for no size and so doesn't count as captured */
+private fun lacksPositiveDefault(prop: Property<*>): Boolean =
+    ((prop.getMetadata<Any?>("default") as? Number)?.toFloat() ?: 0f) <= 0f
+
 private val BORDER_OPTIONS = arrayOf("border", "borderEnabled", "borderColor", "borderChroma", "borderChromaSpeed", "borderSize")
 
 internal const val POS_SCHEMA = 1
@@ -256,10 +265,72 @@ public abstract class Hud(
     @get:ApiStatus.Experimental
     public open val drawsUnderChat: Boolean get() = false
 
+    private var _widthLimits: MutableState<SizeLimits> = mutableStateOf(SizeLimits.None)
+    private var _heightLimits: MutableState<SizeLimits> = mutableStateOf(SizeLimits.None)
+
+    /**
+     * Whether this HUD is sized by [minW], [maxW], [minH], [maxH] and [fitContent], which the editor then offers as its size settings
+     *
+     * A HUD that turns this on has to apply [sizeConstraints] to its outer box. A HUD that draws itself at [staticW] by [staticH] when [staticWidth] is on leaves it off and keeps that single fixed size.
+     */
+    @get:ApiStatus.Experimental
+    public open val supportsSizeLimits: Boolean get() = false
+
+    /** The narrowest this HUD may get, where 0 means no minimum */
+    @get:ApiStatus.Experimental
+    @set:ApiStatus.Experimental
+    public var minW: Float get() = _widthLimits.value.min; set(v) { _widthLimits.put(_widthLimits.value.withMin(v)) }
+
+    /** The widest this HUD may get, where 0 means no maximum, never below [minW] */
+    @get:ApiStatus.Experimental
+    @set:ApiStatus.Experimental
+    public var maxW: Float get() = _widthLimits.value.effectiveMax; set(v) { _widthLimits.put(_widthLimits.value.withMax(v)) }
+
+    /** The shortest this HUD may get, where 0 means no minimum */
+    @get:ApiStatus.Experimental
+    @set:ApiStatus.Experimental
+    public var minH: Float get() = _heightLimits.value.min; set(v) { _heightLimits.put(_heightLimits.value.withMin(v)) }
+
+    /** The tallest this HUD may get, where 0 means no maximum, never below [minH] */
+    @get:ApiStatus.Experimental
+    @set:ApiStatus.Experimental
+    public var maxH: Float get() = _heightLimits.value.effectiveMax; set(v) { _heightLimits.put(_heightLimits.value.withMax(v)) }
+
+    private var _fitContent: MutableState<Boolean> = mutableStateOf(false)
+
+    /** Shrinks the content to fit when it is larger than the size limits, while the background stays within them */
+    @get:ApiStatus.Experimental
+    @set:ApiStatus.Experimental
+    public var fitContent: Boolean get() = _fitContent.value; set(v) { _fitContent.put(v) }
+
+    private var _measuringNatural: MutableState<Boolean> = mutableStateOf(false)
+
+    /** Whether the width is held at one size, which for a HUD that [supportsSizeLimits] means [minW] equals [maxW] */
+    @get:ApiStatus.Experimental
+    public val isFixedW: Boolean get() = if (supportsSizeLimits) _widthLimits.value.isFixed else _staticWidth.value
+
+    /** Whether the height is held at one size, see [isFixedW] */
+    @get:ApiStatus.Experimental
+    public val isFixedH: Boolean get() = if (supportsSizeLimits) _heightLimits.value.isFixed else _staticWidth.value
+
+    @get:ApiStatus.Experimental
+    public val hasSizeLimits: Boolean get() = _widthLimits.value.isLimited || _heightLimits.value.isLimited
+
     private var _staticWidth: MutableState<Boolean> = mutableStateOf(false)
+
+    /**
+     * Keeps this HUD at [staticW] by [staticH]
+     *
+     * On a HUD that [supportsSizeLimits], setting it to true fixes both axes at their current size and setting it to false removes every limit. It reads true while both axes are fixed or waiting to be fixed at their first rendered size.
+     */
     public var staticWidth: Boolean
-        get() = _staticWidth.value
+        get() = if (supportsSizeLimits) _widthLimits.value.pinsSize && _heightLimits.value.pinsSize else _staticWidth.value
         set(v) {
+            if (supportsSizeLimits) {
+                fixWidth(v)
+                fixHeight(v)
+                return
+            }
             val wasStatic = _staticWidth.value
             _staticWidth.put(v)
             if (!wasStatic && v) {
@@ -285,11 +356,127 @@ public abstract class Hud(
             }
         }
 
+    private fun fixWidth(fixed: Boolean) = fixAxis(_widthLimits, fixed, ::currentWidth, staticW)
+
+    private fun fixHeight(fixed: Boolean) = fixAxis(_heightLimits, fixed, ::currentHeight, staticH)
+
+    /**
+     * Fixes an axis at its [current] size, or at [fallback] when that is unknown, or lifts every limit on it
+     *
+     * With neither size known it is fixed once the HUD first renders
+     */
+    private fun fixAxis(limits: MutableState<SizeLimits>, fixed: Boolean, current: () -> Float, fallback: Float) {
+        if (!fixed) {
+            limits.put(SizeLimits.None)
+            return
+        }
+        if (limits.value.pinsSize) return
+        val size = current().takeIf { it > 0f } ?: fallback.takeIf { it > 0f }
+        limits.put(if (size != null) SizeLimits.pinned(size) else SizeLimits.PendingPin)
+    }
+
+    private fun currentWidth(): Float = currentSize(renderedW, minimumSize().first) { it.first }
+
+    private fun currentHeight(): Float = currentSize(renderedH, minimumSize().second) { it.second }
+
+    private inline fun currentSize(rendered: Float, floor: Float, natural: (Pair<Float, Float>) -> Float): Float {
+        if (rendered > 0f) return maxOf(rendered / effectiveScale, floor)
+        return measureNaturalContentSize()?.let { maxOf(natural(it), floor) } ?: 0f
+    }
+
+    internal fun settlePendingPins() {
+        if (!_widthLimits.value.pinPending && !_heightLimits.value.pinPending) return
+        val (floorW, floorH) = minimumSize()
+        val scale = effectiveScale
+        _widthLimits.put(_widthLimits.value.settled(renderedW / scale, floorW))
+        _heightLimits.put(_heightLimits.value.settled(renderedH / scale, floorH))
+    }
+
+    /** Moves the width limits to where the editor is dragging this HUD's edge, see [SizeLimits.draggedTo] */
+    @ApiStatus.Internal
+    public fun resizeWidth(width: Float) {
+        _widthLimits.put(_widthLimits.value.draggedTo(width, ::currentWidth))
+    }
+
+    @ApiStatus.Internal
+    public fun resizeHeight(height: Float) {
+        _heightLimits.put(_heightLimits.value.draggedTo(height, ::currentHeight))
+    }
+
+    /**
+     * Applies this HUD's size limits and [fitContent] to [modifier]
+     *
+     * Apply it to the outer box of a HUD that [supportsSizeLimits]. Content measured for its natural size is never limited.
+     */
+    @ApiStatus.Experimental
+    public fun sizeConstraints(modifier: PolyModifier): PolyModifier {
+        if (!supportsSizeLimits || _measuringNatural.value) return modifier
+        val width = _widthLimits.value
+        val height = _heightLimits.value
+        val (floorW, floorH) = minimumSize()
+        var constrained = modifier
+        if (width.isLimited) constrained = constrained.widthIn(maxOf(width.min, floorW), width.effectiveMax.takeIf { it > 0f } ?: Float.NaN)
+        if (height.isLimited) constrained = constrained.heightIn(maxOf(height.min, floorH), height.effectiveMax.takeIf { it > 0f } ?: Float.NaN)
+        return if (fitContent && hasSizeLimits) constrained.fitContent() else constrained
+    }
+
+    /**
+     * Width of this HUD's box at [scale], or 0 while it has no usable width
+     *
+     * A fixed axis uses its size raised to the same [frameMinimumSize] floor the rendered box obeys
+     */
+    @ApiStatus.Internal
+    public fun boundsWidth(scale: Float): Float =
+        boundsAxis(isFixedW, staticW, renderedW, frameMinimumSize().first, scale)
+
+    /** Height of this HUD's box at [scale], or 0 while it has no usable height, see [boundsWidth] */
+    @ApiStatus.Internal
+    public fun boundsHeight(scale: Float): Float =
+        boundsAxis(isFixedH, staticH, renderedH, frameMinimumSize().second, scale)
+
+    private fun boundsAxis(fixed: Boolean, staticSize: Float, rendered: Float, floor: Float, scale: Float): Float {
+        val fallback = staticSize.takeIf { it > 0f }?.let { maxOf(it, floor) * scale } ?: 0f
+        return if (fixed) fallback else rendered.takeIf { it > 0f } ?: fallback
+    }
+
+    /** Size of this HUD's box at [scale], or null while it has no usable size */
+    @ApiStatus.Internal
+    public fun boundsSize(scale: Float): Pair<Float, Float>? {
+        val w = boundsWidth(scale)
+        val h = boundsHeight(scale)
+        return if (w > 0f && h > 0f) w to h else null
+    }
+
+    /**
+     * Turns the fixed size of a HUD saved before sizes had a minimum and maximum into limits
+     *
+     * [saved] is the stored tree, which only has `staticWidth` for such a HUD. Returns whether it migrated a size that is ready to save, which isn't the case while an axis waits for its first render.
+     */
+    internal fun migrateLegacySize(saved: Tree): Boolean {
+        if (!supportsSizeLimits || LIMIT_OPTIONS.any { saved.getProp(it) != null }) return false
+        val fixed = saved.getProp("staticWidth")?.getAs<Boolean?>() ?: return false
+        val width = legacyLimits(fixed, saved.getProp("staticW"))
+        val height = legacyLimits(fixed, saved.getProp("staticH"))
+        _widthLimits.put(width)
+        _heightLimits.put(height)
+        return !width.pinPending && !height.pinPending
+    }
+
+    private fun legacyLimits(fixed: Boolean, savedSize: Property<*>?): SizeLimits {
+        if (!fixed) return SizeLimits.None
+        val size = savedSize?.getAs<Number?>()?.toFloat() ?: 0f
+        return if (size > 0f) SizeLimits.pinned(size) else SizeLimits.PendingPin
+    }
+
+    @get:ApiStatus.Internal
+    public val usesStaticSize: Boolean get() = !supportsSizeLimits && _staticWidth.value
+
     protected fun measureNaturalContentSize(): Pair<Float, Float>? {
         val rt = _runtime ?: return null
         val wasStatic = _staticWidth.value
         return try {
             _staticWidth.value = false
+            _measuringNatural.value = true
             rt.frame(2000f, 2000f)
             val w = rt.root.width
             val h = rt.root.height
@@ -298,6 +485,7 @@ public abstract class Hud(
             null
         } finally {
             _staticWidth.value = wasStatic
+            _measuringNatural.value = false
         }
     }
 
@@ -309,7 +497,7 @@ public abstract class Hud(
      * Safe to call after a reset-to-default
      */
     public fun reseedStaticSizeIfNeeded() {
-        if (!staticWidth) return
+        if (!usesStaticSize) return
         if (staticW > 0f && staticH > 0f) return
         reseedStaticWidth()
         reseedStaticHeight()
@@ -340,28 +528,43 @@ public abstract class Hud(
     }
 
     /**
-     * Stores reset defaults for [staticW]/[staticH]
+     * Stores reset defaults for the fixed size of this HUD
+     *
+     * That is [staticW]/[staticH], or [minW]/[maxW] and [minH]/[maxH] on a HUD that [supportsSizeLimits] and has [defaultStaticWidth], which is then reset to its natural size. Other HUDs get no size defaults.
      *
      * The default is the *natural* content size and never the current one
      *
-     * This runs after stored values have been loaded so recording [staticW] directly would capture
+     * This runs after stored values have been loaded so recording the current size directly would capture
      * whatever size the user last resized to and make "reset to default" a no-op
      *
      * When the content cannot be measured yet no default is stored and resetting falls back to
-     * re-measuring at that point (see `reseedStaticWidth`)
+     * re-measuring at that point (see `reseedStaticWidth`) or, for limits, to no limit
      */
     public fun captureStaticSizeDefaults(force: Boolean = false) {
         val t = tree ?: return
-        if (!staticWidth) return
-        val wProp = t.getProp("staticW")
-        val hProp = t.getProp("staticH")
-        val needW = wProp != null && (force || wProp.getMetadata<Any?>("default") == null)
-        val needH = hProp != null && (force || hProp.getMetadata<Any?>("default") == null)
-        if (!needW && !needH) return
+        val widthIds: List<String>
+        val heightIds: List<String>
+        val isUnset: (Property<*>) -> Boolean
+        when {
+            usesStaticSize -> {
+                widthIds = listOf("staticW")
+                heightIds = listOf("staticH")
+                isUnset = { it.getMetadata<Any?>("default") == null }
+            }
+            supportsSizeLimits && defaultStaticWidth -> {
+                widthIds = listOf("minW", "maxW")
+                heightIds = listOf("minH", "maxH")
+                isUnset = ::lacksPositiveDefault
+            }
+            else -> return
+        }
+        val widthProps = widthIds.mapNotNull { t.getProp(it) }.filter { force || isUnset(it) }
+        val heightProps = heightIds.mapNotNull { t.getProp(it) }.filter { force || isUnset(it) }
+        if (widthProps.isEmpty() && heightProps.isEmpty()) return
         val (naturalW, naturalH) = measureNaturalContentSize() ?: return
         val (minW, minH) = minimumSize()
-        if (needW && naturalW > 0f) wProp.addMetadata("default", maxOf(naturalW, minW))
-        if (needH && naturalH > 0f) hProp.addMetadata("default", maxOf(naturalH, minH))
+        if (naturalW > 0f) widthProps.forEach { it.addMetadata("default", maxOf(naturalW, minW)) }
+        if (naturalH > 0f) heightProps.forEach { it.addMetadata("default", maxOf(naturalH, minH)) }
     }
 
     /**
@@ -691,17 +894,13 @@ public abstract class Hud(
     public open val scaledWidth: Float get() {
         if (isCollapsed) return 0f
         val scale = effectiveScale
-        val w = if (staticWidth || renderedW <= 0f) staticW * scale else renderedW
-        val (minW, _) = frameMinimumSize()
-        return maxOf(w, minW * scale).coerceAtLeast(1f)
+        return maxOf(boundsWidth(scale), frameMinimumSize().first * scale).coerceAtLeast(1f)
     }
 
     public open val scaledHeight: Float get() {
         if (isCollapsed) return 0f
         val scale = effectiveScale
-        val h = if (staticWidth || renderedH <= 0f) staticH * scale else renderedH
-        val (_, minH) = frameMinimumSize()
-        return maxOf(h, minH * scale).coerceAtLeast(1f)
+        return maxOf(boundsHeight(scale), frameMinimumSize().second * scale).coerceAtLeast(1f)
     }
 
     private fun fracX(anchor: HudAnchor): Float = when (anchor) {
@@ -980,8 +1179,13 @@ public abstract class Hud(
 
     @ApiStatus.Internal
     public open fun applyEditorWidth(width: Float) {
-        staticWidth = true
-        staticW = maxOf(width / effectiveScale.coerceAtLeast(0.001f), minimumSize().first)
+        val size = maxOf(width / effectiveScale.coerceAtLeast(0.001f), minimumSize().first)
+        if (supportsSizeLimits) {
+            resizeWidth(size)
+        } else {
+            staticWidth = true
+            staticW = size
+        }
     }
 
     // compose state so a composable reading the pivot is invalidated when an editor resize pins or unpins
@@ -1469,10 +1673,20 @@ public abstract class Hud(
     public var padRight: Float get() = _padRight.value; set(v) { _padRight.put(v) }
 
     private var _staticW: MutableState<Float> = mutableStateOf(200f)
-    public open var staticW: Float get() = _staticW.value; set(v) { _staticW.put(v) }
+    public open var staticW: Float
+        get() = if (supportsSizeLimits && _widthLimits.value.isFixed) minW else _staticW.value
+        set(v) {
+            _staticW.put(v)
+            if (supportsSizeLimits && v > 0f && _widthLimits.value.pinsSize) _widthLimits.put(SizeLimits.pinned(v))
+        }
 
     private var _staticH: MutableState<Float> = mutableStateOf(48f)
-    public open var staticH: Float get() = _staticH.value; set(v) { _staticH.put(v) }
+    public open var staticH: Float
+        get() = if (supportsSizeLimits && _heightLimits.value.isFixed) minH else _staticH.value
+        set(v) {
+            _staticH.put(v)
+            if (supportsSizeLimits && v > 0f && _heightLimits.value.pinsSize) _heightLimits.put(SizeLimits.pinned(v))
+        }
 
     private var _font: MutableState<Font> = mutableStateOf(Font.Minecraft)
     public var font: Font get() = _font.value; set(v) { _font.value = v }
@@ -2104,13 +2318,38 @@ public abstract class Hud(
             tree["padBottom"] = ktProperty(out::padBottom).apply { addDisplayCondition(hideFromConfigUi) }
             tree["padLeft"] = ktProperty(out::padLeft).apply { addDisplayCondition(hideFromConfigUi) }
             tree["padRight"] = ktProperty(out::padRight).apply { addDisplayCondition(hideFromConfigUi) }
-            tree["staticWidth"] = ktProperty(out::staticWidth).apply {
-                description = "Keeps this HUD at a fixed width and height. This also enables content alignment inside the HUD box."
-                addDisplayCondition(hideFromConfigUi)
+            if (out.supportsSizeLimits) {
+                tree["fitContent"] = ktProperty(out::fitContent).apply {
+                    description = "Shrinks the content to fit when it is larger than the size limits, while the background stays within them."
+                    addDisplayCondition(hideFromConfigUi)
+                }
+            } else {
+                tree["staticWidth"] = ktProperty(out::staticWidth).apply {
+                    description = "Keeps this HUD at a fixed width and height. This also enables content alignment inside the HUD box."
+                    addDisplayCondition(hideFromConfigUi)
+                }
             }
             if (out.persistOwnState) {
                 tree["staticW"] = ktProperty(out::staticW).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["staticH"] = ktProperty(out::staticH).apply { addDisplayCondition(hideFromConfigUi) }
+                if (out.supportsSizeLimits) {
+                    tree["minW"] = ktProperty(out::minW).apply {
+                        description = "The narrowest this HUD may get. 0 means no limit."
+                        addDisplayCondition(hideFromConfigUi)
+                    }
+                    tree["maxW"] = ktProperty(out::maxW).apply {
+                        description = "The widest this HUD may get. 0 means no limit."
+                        addDisplayCondition(hideFromConfigUi)
+                    }
+                    tree["minH"] = ktProperty(out::minH).apply {
+                        description = "The shortest this HUD may get. 0 means no limit."
+                        addDisplayCondition(hideFromConfigUi)
+                    }
+                    tree["maxH"] = ktProperty(out::maxH).apply {
+                        description = "The tallest this HUD may get. 0 means no limit."
+                        addDisplayCondition(hideFromConfigUi)
+                    }
+                }
             }
             tree["font"] = ktProperty(out::font).apply { addDisplayCondition(hideFromConfigUi) }
             tree["fontFamily"] = ktProperty(out::fontFamily).apply { addDisplayCondition(hideFromConfigUi) }
@@ -2200,7 +2439,10 @@ public abstract class Hud(
 
     internal fun loadStoredValues() {
         val tree = tree ?: return
-        ConfigManager.active().load(tree.id)?.let { tree.overwrite(it, true) }
+        ConfigManager.active().load(tree.id)?.let {
+            tree.overwrite(it, true)
+            migrateLegacySize(it)
+        }
     }
 
      // unregistered files belong to HUDs whose provider failed to load, so they must not be reused either
@@ -2375,7 +2617,9 @@ public abstract class Hud(
         visibilityKeyState = KeyPressState()
         registeredVisibilityKeybind = null
         _visibilityKeyActive = mutableStateOf(false)
-        _staticWidth = mutableStateOf(this@Hud.staticWidth)
+        _staticWidth = mutableStateOf(this@Hud._staticWidth.value)
+        _fitContent = mutableStateOf(this@Hud.fitContent)
+        _measuringNatural = mutableStateOf(false)
         _section = mutableStateOf(this@Hud.section)
         _relativeX = mutableStateOf(this@Hud.relativeX)
         _relativeY = mutableStateOf(this@Hud.relativeY)
@@ -2400,6 +2644,8 @@ public abstract class Hud(
         _padRight = mutableStateOf(this@Hud.padRight)
         _staticW = mutableStateOf(this@Hud.staticW)
         _staticH = mutableStateOf(this@Hud.staticH)
+        _widthLimits = mutableStateOf(this@Hud._widthLimits.value)
+        _heightLimits = mutableStateOf(this@Hud._heightLimits.value)
         _font = mutableStateOf(this@Hud.font)
         _fontFamily = mutableStateOf(this@Hud.fontFamily)
         _caseType = mutableStateOf(this@Hud.caseType)
