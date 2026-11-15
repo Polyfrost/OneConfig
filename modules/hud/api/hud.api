@@ -83,6 +83,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public final fun getEffectiveSelfAnchorPoint ()Lorg/polyfrost/oneconfig/api/hud/v1/HudAnchor;
 	public final fun getEffectivelyHidden ()Z
 	public fun getExternalPlacement ()Lorg/polyfrost/oneconfig/api/hud/v1/ExternalPlacement;
+	public final fun getFitContent ()Z
 	public final fun getFont ()Lorg/polyfrost/oneconfig/api/hud/v1/Font;
 	public final fun getFontFamily ()Ljava/lang/String;
 	public final fun getFullShadow ()Z
@@ -91,13 +92,18 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public final fun getGroupPath ()Ljava/lang/String;
 	public final fun getGrowthAnchor ()Lorg/polyfrost/oneconfig/api/hud/v1/HudAnchor;
 	public final fun getHasBeenMoved ()Z
+	public final fun getHasSizeLimits ()Z
 	public fun getHidden ()Z
 	public fun getHudEnabled ()Z
 	public final fun getKeepBgWhenHidden ()Z
 	public fun getLocked ()Z
+	public final fun getMaxH ()F
+	public final fun getMaxW ()F
 	public final fun getMergeAcrossColours ()Z
 	public final fun getMergeBackground ()Z
 	public final fun getMergeDiagonally ()Z
+	public final fun getMinH ()F
+	public final fun getMinW ()F
 	public final fun getPadBottom ()F
 	public final fun getPadLeft ()F
 	public final fun getPadRight ()F
@@ -139,6 +145,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public fun getStaticH ()F
 	public fun getStaticW ()F
 	public final fun getStaticWidth ()Z
+	public fun getSupportsSizeLimits ()Z
 	public final fun getTextAlign ()I
 	public final fun getTextBold ()Z
 	public final fun getTextChroma ()Z
@@ -168,6 +175,8 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public final fun isAnchored ()Z
 	public final fun isAtDefaultPosition ()Z
 	public final fun isCollapsed ()Z
+	public final fun isFixedH ()Z
+	public final fun isFixedW ()Z
 	public final fun isMergeAnchored ()Z
 	public final fun isReal ()Z
 	protected final fun measureNaturalContentSize ()Lkotlin/Pair;
@@ -203,6 +212,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public final fun setCaseType (I)V
 	public final fun setConfigId (Ljava/lang/String;)V
 	public fun setCustomScale (F)V
+	public final fun setFitContent (Z)V
 	public final fun setFont (Lorg/polyfrost/oneconfig/api/hud/v1/Font;)V
 	public final fun setFontFamily (Ljava/lang/String;)V
 	public final fun setFullShadow (Z)V
@@ -216,9 +226,13 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public final fun setLayoutRefH (F)V
 	public final fun setLayoutRefW (F)V
 	public fun setLocked (Z)V
+	public final fun setMaxH (F)V
+	public final fun setMaxW (F)V
 	public final fun setMergeAcrossColours (Z)V
 	public final fun setMergeBackground (Z)V
 	public final fun setMergeDiagonally (Z)V
+	public final fun setMinH (F)V
+	public final fun setMinW (F)V
 	public final fun setPadBottom (F)V
 	public final fun setPadLeft (F)V
 	public final fun setPadRight (F)V
@@ -267,6 +281,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public fun setup ()V
 	public fun shouldShow ()Z
 	public fun showByDefault ()Z
+	public final fun sizeConstraints (Lorg/polyfrost/compose/composables/PolyModifier;)Lorg/polyfrost/compose/composables/PolyModifier;
 	public abstract fun update ()Z
 	public final fun updateAndRecalculate ()V
 	public fun updateFrequency ()J
@@ -743,6 +758,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/TextHud : org/polyfrost
 	public fun getConcatString ()Ljava/lang/String;
 	public final fun getPrefix ()Ljava/lang/String;
 	public final fun getSuffix ()Ljava/lang/String;
+	public fun getSupportsSizeLimits ()Z
 	protected abstract fun getText ()Ljava/lang/String;
 	protected fun getTextRuns ()Ljava/util/List;
 	public fun minimumSize ()Lkotlin/Pair;

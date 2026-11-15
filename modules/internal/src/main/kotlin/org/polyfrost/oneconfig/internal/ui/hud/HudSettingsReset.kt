@@ -111,7 +111,7 @@ fun resetAllHudProperties(hud: Hud) {
 }
 
 private fun resetHudStaticSize(hud: Hud) {
-    if (!hud.staticWidth) return
+    if (!hud.usesStaticSize) return
     for (id in STATIC_SIZE_OPTIONS) {
         val prop = hudProperty(hud, id) ?: continue
         performHudOptionReset(hud, prop, id)
@@ -174,7 +174,7 @@ private fun finishHudReset(hud: Hud) {
 
 private fun canResetHudOption(hud: Hud, prop: Property<*>, optionId: String): Boolean {
     if (optionHasDefault(prop)) return true
-    return hud.staticWidth && optionId in STATIC_SIZE_OPTIONS
+    return hud.usesStaticSize && optionId in STATIC_SIZE_OPTIONS
 }
 
 private fun performHudOptionReset(hud: Hud, prop: Property<*>, optionId: String) {
@@ -199,7 +199,7 @@ private fun performHudOptionReset(hud: Hud, prop: Property<*>, optionId: String)
 
 /** Fixes invalid static dimensions such as after a bad reset and refreshes the settings UI */
 fun repairHudStaticSize(hud: Hud) {
-    if (!hud.staticWidth) return
+    if (!hud.usesStaticSize) return
     if (hud.staticW > 0f && hud.staticH > 0f) {
         hud.captureStaticSizeDefaults()
         return
