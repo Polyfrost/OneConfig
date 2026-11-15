@@ -728,16 +728,7 @@ private fun hudBounds(hud: Hud): HudBounds? {
             ?: return null
         return HudBounds(hud.x, hud.y, width, height)
     }
-    val width = if (hud.staticWidth) {
-        hud.staticW.takeIf { it > 0f }?.times(scale)
-    } else {
-        hud.renderedW.takeIf { it > 0f } ?: hud.staticW.takeIf { it > 0f }?.times(scale)
-    } ?: return null
-    val height = if (hud.staticWidth) {
-        hud.staticH.takeIf { it > 0f }?.times(scale)
-    } else {
-        hud.renderedH.takeIf { it > 0f } ?: hud.staticH.takeIf { it > 0f }?.times(scale)
-    } ?: return null
+    val (width, height) = hud.boundsSize(scale) ?: return null
     return HudBounds(hud.x, hud.y, width, height)
 }
 
@@ -1196,9 +1187,14 @@ private fun resizeHud(
         val newWidth = targetWidth.coerceAtLeast(minStaticW * effectiveScale)
         val newHeight = targetHeight.coerceAtLeast(minStaticH * effectiveScale)
 
-        hud.staticWidth = true
-        hud.staticW = newWidth / effectiveScale
-        hud.staticH = newHeight / effectiveScale
+        if (hud.supportsSizeLimits) {
+            hud.resizeWidth(newWidth / effectiveScale)
+            hud.resizeHeight(newHeight / effectiveScale)
+        } else {
+            hud.staticWidth = true
+            hud.staticW = newWidth / effectiveScale
+            hud.staticH = newHeight / effectiveScale
+        }
         return
     }
 
@@ -4582,6 +4578,11 @@ internal fun duplicateHud(
         fresh.staticWidth = copied.staticWidth
         fresh.staticW = copied.staticW
         fresh.staticH = copied.staticH
+        fresh.minW = copied.minW
+        fresh.maxW = copied.maxW
+        fresh.minH = copied.minH
+        fresh.maxH = copied.maxH
+        fresh.fitContent = copied.fitContent
         fresh.customScale = copied.customScale
         if (mcPosition != null) {
             val sw = HudManager.guiScreenWidth
