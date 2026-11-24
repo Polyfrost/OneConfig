@@ -13,14 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `Hud.previewsBehindMenu` lets HUDs that only show now and then stay as they are in game behind the config menu and preview only in Edit HUD (#1423)
 - API: `oneconfig:config` entrypoints of mods that Hotwire adds or updates while the game runs are run as the mod starts
 - API: `HypixelUtils` player and party info getters now only request missing info while on Hypixel and at most once every 5 seconds; `update()` still requests immediately
+- Controller support with [Controlify](https://modrinth.com/mod/controlify) on 1.21.1 and newer. The menu, mod list, settings, dropdowns, sliders, colour pickers and context menus all work with a controller, and Controlify's button guide shows what each button does
+- Controlify's controls screen has "Open OneConfig" and "Edit HUD" actions, which you can also add to its radial menu
+- On a controller, B goes back a page, X opens an item's options, and Y turns a mod or a settings group on or off
+- API: kit helpers for controller support in custom pages: `isControllerMode`, `Modifier.keyNavigable`, `Modifier.onArrowKeys`, `Modifier.controllerShortcut` and `Modifier.controllerAdjust`. `Modifier.contextMenu` opens on X and `hiddenUntilHover` controls can be reached with a controller or keyboard without changing anything
 
 ### Changed
-- Needs PolyCompose 3.0.9 or newer
 - Marked as incompatible with Hotwire versions below 0.9.6.3-beta
 - Profile names can no longer end with a dot, which caused the wrong profile to be deleted on Windows
 - API: `DesktopHelper` methods now run without AWT and always on a background thread
 - API: Deprecated `DesktopHelper.edit`, only kept for binary compatibility. Use `DesktopHelper.open` instead
 - API: `OneImage` now closes the files it reads and writes, and throws an `IOException` instead of a `NullPointerException` for unreadable images
+- Needs PolyCompose 3.1.0 or newer
 
 ### Fixed
 - Fullscreen mode and resolution are kept when switching Minecraft versions, and Sodium and Cubes Without Borders no longer turn exclusive fullscreen back on at startup
