@@ -67,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `HypixelUtils` player, party and location info (including the previous location) is now cleared on disconnect
 - API: Fixed `HypixelUtils.getPartyInfo()` requesting player info instead of party info, so it never reported a party
 - API: Fixed `OneImage` flips always throwing, rotations returning a blank image and `uploadToImgur` returning a broken link or `null`
+- Screens built with `focusRoot`, such as PolyPlus's lobby and first-launch screens, can be navigated with Tab again. Moving focus into them used to fail with an error
 
 ## [1.9.5] - 2026-11-25
 
