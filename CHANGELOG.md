@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Controller support with [Controlify](https://modrinth.com/mod/controlify) on 1.21.1 and newer. The menu, mod list, settings, dropdowns, sliders, colour pickers and context menus all work with a controller, and Controlify's button guide shows what each button does
 - Controlify's controls screen has "Open OneConfig" and "Edit HUD" actions, which you can also add to its radial menu
 - On a controller, B goes back a page, X opens an item's options, and Y turns a mod or a settings group on or off
-- API: kit helpers for controller support in custom pages: `isControllerMode`, `Modifier.keyNavigable`, `Modifier.onArrowKeys`, `Modifier.controllerShortcut` and `Modifier.controllerAdjust`. `Modifier.contextMenu` opens on X and `hiddenUntilHover` controls can be reached with a controller or keyboard without changing anything
+- API: kit helpers for controller support in custom pages: `isControllerMode`, `Modifier.keyNavigable`, `Modifier.onArrowKeys`, `Modifier.controllerShortcut` and `Modifier.controllerAdjust`. `Modifier.contextMenu` opens on X without changing anything
 
 ### Changed
 - Marked as incompatible with Hotwire versions below 0.9.6.3-beta
@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Deprecated `DesktopHelper.edit`, only kept for binary compatibility. Use `DesktopHelper.open` instead
 - API: `OneImage` now closes the files it reads and writes, and throws an `IOException` instead of a `NullPointerException` for unreadable images
 - Needs PolyCompose 3.1.0 or newer
+- Focus rings are drawn just outside buttons and fields instead of over their edges, so they no longer cover text
 
 ### Fixed
 - Fullscreen mode and resolution are kept when switching Minecraft versions, and Sodium and Cubes Without Borders no longer turn exclusive fullscreen back on at startup
