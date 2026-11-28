@@ -34,7 +34,6 @@ abstract class HotwireBridge {
         val authors: String?,
         val on: Boolean,
         val switchable: Boolean,
-        val offSinceStart: Boolean,
         val library: Boolean = false,
         val copyOf: String? = null,
     )
@@ -103,7 +102,6 @@ abstract class HotwireBridge {
         val downloads: Long,
         val iconUrl: String?,
         val installed: Boolean,
-        val hasUpdate: Boolean,
         val queued: Boolean,
     )
 

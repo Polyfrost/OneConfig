@@ -31,7 +31,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
         FabricLoader.getInstance().getModContainer(it.id()).ifPresent { mod ->
             authors[it.id()] = mod.metadata.authors.joinToString(", ") { person -> person.name }
         }
-        ModState(it.id(), it.name(), it.version(), authors[it.id()], it.on(), it.switchable(), it.offSinceStart(), it.library(), it.copyOf())
+        ModState(it.id(), it.name(), it.version(), authors[it.id()], it.on(), it.switchable(), it.library(), it.copyOf())
     }
 
     override fun icon(modId: String): String? {
@@ -111,7 +111,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
         api.searchStore(StoreQuery.of(words).withCategory(category).withOffset(offset)).thenApply { page ->
             StorePage(
                 page.mods().map {
-                    StoreHit(it.id(), it.name(), it.author(), it.description(), it.downloads(), it.iconUrl().ifBlank { null }, it.installed(), it.hasUpdate(), it.queued())
+                    StoreHit(it.id(), it.name(), it.author(), it.description(), it.downloads(), it.iconUrl().ifBlank { null }, it.installed(), it.queued())
                 },
                 page.total(),
             )

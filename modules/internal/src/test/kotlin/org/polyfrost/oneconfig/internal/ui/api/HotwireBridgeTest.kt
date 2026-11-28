@@ -41,7 +41,7 @@ class HotwireBridgeTest {
     private inner class FakeHotwire(
         val answer: ((HotwireBridge.Change) -> CompletableFuture<HotwireBridge.Plan>)? = null,
         override val updateCheckOn: Boolean = true,
-        val states: List<ModState> = listOf(ModState("a", "Alpha", "1", null, on = true, switchable = true, offSinceStart = false)),
+        val states: List<ModState> = listOf(ModState("a", "Alpha", "1", null, on = true, switchable = true)),
         val plans: (HotwireBridge.Change) -> HotwireBridge.Plan = { FakePlan() },
     ) : HotwireBridge() {
         override fun plan(change: Change): CompletableFuture<Plan> {
@@ -93,7 +93,7 @@ class HotwireBridgeTest {
         HotwireBridge.instance = null
     }
 
-    private val hit = HotwireBridge.StoreHit("project", "Mod", "", "", 0, null, installed = false, hasUpdate = false, queued = false)
+    private val hit = HotwireBridge.StoreHit("project", "Mod", "", "", 0, null, installed = false, queued = false)
 
     private fun update(id: String) = HotwireBridge.StoreUpdate(id, "p-$id", id.uppercase(), "1", "2")
 
@@ -210,7 +210,7 @@ class HotwireBridgeTest {
 
     @Test
     fun withHotwiresChecksOffAnUpdateRunAsACopyLeavesTheList() {
-        val copy = HotwireBridge.ModState("a_live1", "Alpha", "2", null, on = true, switchable = true, offSinceStart = false, copyOf = "a")
+        val copy = HotwireBridge.ModState("a_live1", "Alpha", "2", null, on = true, switchable = true, copyOf = "a")
         HotwireBridge.instance = FakeHotwire(updateCheckOn = false, states = listOf(copy))
         HotwireUpdates.check()
         HotwireUpdates.refreshWhenDone(listOf("a_live1"))
@@ -246,7 +246,7 @@ class HotwireBridgeTest {
 
     @Test
     fun aProjectModrinthMovedToTheNextPageIsListedOnce() {
-        fun hit(id: String) = HotwireBridge.StoreHit(id, id, "", "", 0, null, installed = false, hasUpdate = false, queued = false)
+        fun hit(id: String) = HotwireBridge.StoreHit(id, id, "", "", 0, null, installed = false, queued = false)
         val listed = HotwireBridge.appendPage(listOf(hit("a"), hit("b")), listOf(hit("b"), hit("c")))
         assertEquals(listOf("a", "b", "c"), listed.map { it.projectId })
     }
