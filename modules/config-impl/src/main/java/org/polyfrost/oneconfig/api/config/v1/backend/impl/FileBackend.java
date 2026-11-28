@@ -170,7 +170,7 @@ public class FileBackend extends Backend {
         return this;
     }
 
-    private boolean isExternalChange(String id) {
+    private synchronized boolean isExternalChange(String id) {
         if (!canUpdate(id)) return false;
         Path p = folder.resolve(id);
         if (!Files.isRegularFile(p)) return false;

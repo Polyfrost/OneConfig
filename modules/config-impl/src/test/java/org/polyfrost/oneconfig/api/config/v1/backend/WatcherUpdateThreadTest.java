@@ -44,6 +44,7 @@ import org.polyfrost.oneconfig.api.platform.v1.ScreenPlatform;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -235,12 +236,12 @@ public class WatcherUpdateThreadTest {
         backend.addWatcher();
         try {
             Files.writeString(modFolder.resolve("config.json"), "{ \"a\": 1 }");
-            Files.writeString(watched, "{ \"flag\": true }");
+            Files.writeString(watched, "{ \"flag\": true  }", StandardOpenOption.WRITE);
             assertEquals("watch.json", requested.poll(30, TimeUnit.SECONDS));
 
-            Files.writeString(watched, "{ \"flag\": true }");
+            Files.writeString(watched, "{ \"flag\": true  }", StandardOpenOption.WRITE);
             Files.writeString(modFolder.resolve("config.json"), "{ \"a\": 2 }");
-            Files.writeString(sentinel, "{ \"flag\": true }");
+            Files.writeString(sentinel, "{ \"flag\": true  }", StandardOpenOption.WRITE);
             assertEquals("sentinel.json", requested.poll(30, TimeUnit.SECONDS));
             assertNull(requested.poll(1, TimeUnit.SECONDS));
         } finally {
