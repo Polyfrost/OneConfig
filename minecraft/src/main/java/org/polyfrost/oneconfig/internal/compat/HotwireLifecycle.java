@@ -136,6 +136,8 @@ public final class HotwireLifecycle implements ModLifecycleListener {
             } else {
                 ConfigManager.pendingConfigs().forEach(ConfigManager::cancelInitialization);
                 ConfigEntrypoints.forgetStarted(ids);
+                //? if modmenu_compat
+                if (CompatLoader.INSTANCE.hasMod("modmenu")) ModMenuCompat.forgetStarted(ids);
                 sync(false);
             }
         } catch (Throwable t) {

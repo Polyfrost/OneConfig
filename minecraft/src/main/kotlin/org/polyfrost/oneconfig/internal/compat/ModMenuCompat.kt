@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.internal.compat
 //? if modmenu_compat {
 import com.terraformersmc.modmenu.ModMenu
 import com.terraformersmc.modmenu.util.mod.Mod
+import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.gui.screens.Screen
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
@@ -62,6 +63,16 @@ object ModMenuCompat {
      */
     @JvmStatic
     fun addMissed() = addStarted(ModMenu.ROOT_MODS.keys)
+
+    /**
+     * Lets the mods whose start Hotwire took back get their card anew when they are started once more, as [addStarted]
+     * passes over the ones it has seen
+     */
+    @JvmStatic
+    fun forgetStarted(ids: Collection<String>) {
+        // a mod that is still there only failed to start what an update added to it
+        mods.removeAll { it.id in ids && !FabricLoader.getInstance().isModLoaded(it.id) }
+    }
 
     private fun addCards(added: List<Mod>) {
         val nativeCoveredMods = added.mapNotNull { mod ->
