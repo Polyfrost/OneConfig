@@ -47,6 +47,7 @@ import java.nio.file.Path;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -202,6 +203,46 @@ public class WatcherUpdateThreadTest {
             backend.addWatcher();
             staleSave.run();
             assertFalse(Files.exists(file), "closed watcher must not recreate a file after profile switch");
+        } finally {
+            backend.closeWatcher();
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void watcherSkipsSubFoldersUiOnlyTreesAndUnchangedContent() throws Exception {
+        Path watched = tempDir.resolve("watch.json");
+        Path sentinel = tempDir.resolve("sentinel.json");
+        Path modFolder = Files.createDirectory(tempDir.resolve("skyhanni"));
+        Files.writeString(watched, "{ \"flag\": false }");
+        Files.writeString(sentinel, "{ \"flag\": false }");
+        BlockingQueue<String> requested = new LinkedBlockingQueue<>();
+        FileBackend backend = new FileBackend(tempDir, (FileSerializer<String>[]) NightConfigSerializer.ALL) {
+            @Override
+            protected void requestUpdate(String id, BooleanSupplier isActive) {
+                requested.add(id);
+            }
+        };
+        for (String id : new String[]{"watch.json", "sentinel.json"}) {
+            Tree tree = Tree.tree(id);
+            tree.put(Properties.simple("flag", null, null, false));
+            backend.register(tree);
+        }
+        Tree uiOnly = Tree.tree("skyhanni");
+        uiOnly.addMetadata(Backend.UI_ONLY_METADATA, true);
+        backend.register(uiOnly);
+
+        backend.addWatcher();
+        try {
+            Files.writeString(modFolder.resolve("config.json"), "{ \"a\": 1 }");
+            Files.writeString(watched, "{ \"flag\": true }");
+            assertEquals("watch.json", requested.poll(30, TimeUnit.SECONDS));
+
+            Files.writeString(watched, "{ \"flag\": true }");
+            Files.writeString(modFolder.resolve("config.json"), "{ \"a\": 2 }");
+            Files.writeString(sentinel, "{ \"flag\": true }");
+            assertEquals("sentinel.json", requested.poll(30, TimeUnit.SECONDS));
+            assertNull(requested.poll(1, TimeUnit.SECONDS));
         } finally {
             backend.closeWatcher();
         }
