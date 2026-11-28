@@ -1,7 +1,10 @@
 package org.polyfrost.oneconfig.internal.ui.screens
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -444,19 +449,21 @@ fun Hotwire() {
                     }
                 } else {
                     // only when there are tiles, as an empty grid would still take the clicks meant for the state above
-                    ScrollContainer(gridState, Modifier.fillMaxSize(), gutter = PageGutter) {
-                        LazyVerticalGrid(
-                            state = gridState,
-                            columns = if (listLayout) GridCells.Fixed(1) else GridCells.Adaptive(140.dp),
-                            verticalArrangement = Arrangement.spacedBy(if (listLayout) 8.dp else 19.dp),
-                            horizontalArrangement = Arrangement.spacedBy(19.dp),
-                            // the last row can still scroll clear of the bar drawn over the grid
-                            contentPadding = PaddingValues(start = PageGutter, end = PageGutter, bottom = SwitchBarHeight + 38.dp),
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
-                            items(mods, key = { it.id }) { mod ->
-                                HotwireTile(bridge, mod, mod.id in availableUpdates, listLayout, mod.id in selected) {
-                                    if (!selected.pick(mod.id, MaxSwitchedMods)) notifyPickLimit()
+                    ClearOfSwitchBar {
+                        ScrollContainer(gridState, Modifier.fillMaxSize(), gutter = PageGutter) {
+                            LazyVerticalGrid(
+                                state = gridState,
+                                columns = if (listLayout) GridCells.Fixed(1) else GridCells.Adaptive(140.dp),
+                                verticalArrangement = Arrangement.spacedBy(if (listLayout) 8.dp else 19.dp),
+                                horizontalArrangement = Arrangement.spacedBy(19.dp),
+                                // the last row can still scroll clear of the bar drawn over the grid
+                                contentPadding = PaddingValues(start = PageGutter, end = PageGutter, bottom = SwitchBarHeight + 38.dp),
+                                modifier = Modifier.fillMaxSize(),
+                            ) {
+                                items(mods, key = { it.id }) { mod ->
+                                    HotwireTile(bridge, mod, mod.id in availableUpdates, listLayout, mod.id in selected) {
+                                        if (!selected.pick(mod.id, MaxSwitchedMods)) notifyPickLimit()
+                                    }
                                 }
                             }
                         }
@@ -479,6 +486,21 @@ fun Hotwire() {
 }
 
 private val SwitchBarHeight = 56.dp
+
+/** [content] whose tiles scroll clear of the bar drawn over the grid when they take focus, where they'd be focused unseen */
+// the only way to inset what focus scrolls into view, which Compose still marks experimental
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ClearOfSwitchBar(content: @Composable () -> Unit) {
+    val covered = with(LocalDensity.current) { (SwitchBarHeight + 19.dp).toPx() }
+    val spec = remember(covered) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) =
+                super.calculateScrollDistance(offset, size, (containerSize - covered).coerceAtLeast(0f))
+        }
+    }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides spec, content = content)
+}
 
 /** Everything the planned updates would change, which needs confirming as it can go beyond the mods that were picked */
 @Composable
