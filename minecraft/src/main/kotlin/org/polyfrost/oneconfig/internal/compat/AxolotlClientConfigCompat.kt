@@ -1,4 +1,4 @@
-//? axolotlclient_config_compat {
+//? if axolotlclient_config_compat {
 package org.polyfrost.oneconfig.internal.compat
 
 import java.awt.Color

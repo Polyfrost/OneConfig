@@ -2,7 +2,7 @@ package org.polyfrost.oneconfig.internal.mixin.render;
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.render.entity.ItemRenderer;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.ItemStack;
 import org.polyfrost.oneconfig.internal.LegacyVanillaHudSampler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

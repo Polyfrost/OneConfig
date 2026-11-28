@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.compat
 
-//? modmenu_compat {
+//? if modmenu_compat {
 import com.terraformersmc.modmenu.ModMenu
 import com.terraformersmc.modmenu.util.mod.Mod
 import net.minecraft.client.gui.screens.Screen

@@ -1,4 +1,4 @@
-//? odin_compat {
+//? if odin_compat {
 /*package org.polyfrost.oneconfig.internal.compat
 
 import com.mojang.blaze3d.platform.InputConstants

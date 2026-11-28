@@ -1,4 +1,4 @@
-//? midnightlib_compat {
+//? if midnightlib_compat {
 package org.polyfrost.oneconfig.internal.compat
 
 import java.lang.reflect.Field

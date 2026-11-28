@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.tr7zw;
 
-//? tr7zw_compat {
+//? if tr7zw_compat {
 import java.util.List;
 import org.polyfrost.oneconfig.internal.compat.Tr7zwConfigCompat;
 import org.spongepowered.asm.mixin.Mixin;

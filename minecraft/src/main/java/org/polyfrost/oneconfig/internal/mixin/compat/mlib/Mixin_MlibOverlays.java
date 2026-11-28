@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.mlib;
 
-//? mlib_compat {
+//? if mlib_compat {
 /*import me.owdding.lib.overlays.Overlay;
 import me.owdding.lib.overlays.Overlays;
 import org.polyfrost.oneconfig.internal.compat.MlibCompat;

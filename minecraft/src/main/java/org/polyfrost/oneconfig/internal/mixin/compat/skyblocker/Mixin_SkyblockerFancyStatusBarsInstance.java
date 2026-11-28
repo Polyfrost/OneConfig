@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.skyblocker;
 
-//? skyblocker_compat {
+//? if skyblocker_compat {
 /*import de.hysky.skyblocker.skyblock.fancybars.FancyStatusBars;
 import org.polyfrost.oneconfig.internal.compat.SkyblockerCompat;
 import org.polyfrost.oneconfig.internal.ui.hud.CompatOverlayRenderer;

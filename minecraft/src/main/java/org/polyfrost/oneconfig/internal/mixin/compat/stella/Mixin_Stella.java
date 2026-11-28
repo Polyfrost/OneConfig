@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.stella;
 
-//? stella_compat {
+//? if stella_compat {
 /*import co.stellarskys.stella.Stella;
 import org.polyfrost.oneconfig.internal.compat.StellaCompat;
 import org.spongepowered.asm.mixin.Mixin;

@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.skyblocker;
 
-//? skyblocker_compat {
+//? if skyblocker_compat {
 /*import de.hysky.skyblocker.skyblock.tabhud.screenbuilder.LayerBuilder;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.oneconfig.internal.compat.SkyblockerWidgetCompat;
