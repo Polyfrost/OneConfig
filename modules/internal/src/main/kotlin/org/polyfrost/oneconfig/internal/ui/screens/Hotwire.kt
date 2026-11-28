@@ -399,6 +399,8 @@ fun Hotwire() {
             .sortedBy { it.name.lowercase() }
     }
     val selected = remember { mutableStateSetOf<String>() }
+    // a mod Hotwire no longer lists, like one an update replaced with a copy, could neither be switched nor unpicked
+    LaunchedEffect(states) { selected.retainAll(states.mapTo(HashSet()) { it.id }) }
     val gridState = rememberRestorableLazyGridState("hotwire")
     val navigation = LocalShell.current.navigation
     val theme = LocalTheme.current
