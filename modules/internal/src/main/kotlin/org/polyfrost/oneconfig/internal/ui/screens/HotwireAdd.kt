@@ -407,7 +407,8 @@ private fun ModrinthSource(
                 IconButton(
                     "external-link",
                     translated("oneconfig.page.hotwire.modrinth.open_named", "Open %s on Modrinth", hit.title),
-                    { runCatching { NetworkUtils.browseLink("https://modrinth.com/project/${hit.projectId}") } },
+                    // off the game thread, which a browser launcher can hold for seconds
+                    { CompletableFuture.runAsync { runCatching { NetworkUtils.browseLink("https://modrinth.com/project/${hit.projectId}") } } },
                 )
                 if (update != null) {
                     TextButton(
