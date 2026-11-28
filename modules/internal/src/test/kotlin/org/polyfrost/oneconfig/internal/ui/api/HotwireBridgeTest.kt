@@ -24,9 +24,9 @@ class HotwireBridgeTest {
         override val restartOnly: Boolean = false,
         override val canWaitForNextStart: Boolean = true,
         val name: String = "plan",
+        override val needsReopen: Boolean = false,
     ) : HotwireBridge.Plan {
         override val lines = listOf("line")
-        override val needsReopen = false
 
         override fun accept() = done().also { calls += "accept $name" }
 
@@ -95,6 +95,9 @@ class HotwireBridgeTest {
     private val hit = HotwireBridge.StoreHit("project", "Mod", "", "", 0, null, installed = false, hasUpdate = false, queued = false)
 
     private fun update(id: String) = HotwireBridge.StoreUpdate(id, "p-$id", id.uppercase(), "1", "2")
+
+    private fun jarPlan(reopens: Boolean = false) =
+        HotwireBridge.JarPlan("Alpha", "", listOf("line"), listOf(HotwireBridge.JarAction("Apply", true, ::done)), reopens = reopens)
 
     @Test
     fun theMainButtonGoesLiveWhereItCanEvenWhenPartNeedsARestart() {
@@ -184,10 +187,18 @@ class HotwireBridgeTest {
     }
 
     @Test
-    fun anUpdateThatReopensTheWorldGoesThroughOnlyOnItsOwn() {
-        val plan = Result.success(HotwireBridge.JarPlan("Alpha", "", listOf("line"), listOf(HotwireBridge.JarAction("Save and apply", true, ::done)), reopens = true))
-        assertNotNull(HotwireBridge.skipReason(plan))
-        assertNull(HotwireBridge.skipReason(plan, alone = true))
+    fun anUpdateThatReopensTheWorldGoesThroughOnlyWithoutOthersThatGo() {
+        val reopens = "A" to Result.success(jarPlan(reopens = true))
+        val refused = "B" to Result.failure<HotwireBridge.JarPlan>(IllegalStateException("No."))
+        val goes = "C" to Result.success(jarPlan())
+        assertNull(HotwireBridge.skipReason(reopens.second, HotwireBridge.aloneIn(listOf(reopens, refused))))
+        assertNotNull(HotwireBridge.skipReason(reopens.second, HotwireBridge.aloneIn(listOf(reopens, goes))))
+    }
+
+    @Test
+    fun aBatchThatReopensTheWorldStaysOnePlan() {
+        val plans = runBlocking { FakeHotwire { FakePlan(needsReopen = true) }.planUpdates(listOf(update("a"), update("b")), "tag") }
+        assertEquals(listOf("A, B"), plans.map { it.first })
     }
 
     @Test

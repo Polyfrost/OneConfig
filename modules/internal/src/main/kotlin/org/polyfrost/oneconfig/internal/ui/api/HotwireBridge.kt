@@ -221,7 +221,7 @@ abstract class HotwireBridge {
         suspend fun plan(group: List<StoreUpdate>) = group.joinToString(", ") { it.name } to catching { planUpdate(group, tag).await() }
         val (self, mods) = updates.partition(::isSelf)
         val together = mods.takeIf { it.isNotEmpty() }?.let { plan(it) }
-        if (together != null && mods.size > 1 && together.second.isSuccess && skipReason(together.second) != null) {
+        if (together != null && mods.size > 1 && together.second.isSuccess && skipReason(together.second, alone = self.isEmpty()) != null) {
             together.second.getOrThrow().onCancel()
             return self.map { plan(listOf(it)) } + mods.map { plan(listOf(it)) }
         }
@@ -288,6 +288,9 @@ abstract class HotwireBridge {
         fun newTag(): String = "oneconfig-${tags.incrementAndGet()}"
 
         fun isSelf(update: StoreUpdate) = update.modId == "hotwire"
+
+        /** Whether only one of [plans] can go, which may then be one that reopens the world, for [skipReason] */
+        fun aloneIn(plans: List<Pair<String, KotlinResult<JarPlan>>>): Boolean = plans.count { skipReason(it.second, alone = true) == null } == 1
 
         /** Why a planned update won't be applied with the others, or null when it will, as one that reopens the world can [alone] */
         fun skipReason(plan: KotlinResult<JarPlan>, alone: Boolean = false): String? = when {
