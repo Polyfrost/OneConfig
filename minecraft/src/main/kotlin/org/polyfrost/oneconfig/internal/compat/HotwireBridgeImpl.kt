@@ -141,6 +141,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
             result.message(),
             needsReopen = result.kind() == SwitchResult.Kind.NEEDS_REOPEN,
             refused = result.kind() == SwitchResult.Kind.REFUSED,
+            faults = result.reason() == Reason.FAULTS,
             appliedNow = result.appliedNow(),
             atNextStart = result.atNextStart(),
         )

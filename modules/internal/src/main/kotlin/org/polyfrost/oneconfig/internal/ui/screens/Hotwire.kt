@@ -210,6 +210,7 @@ object HotwireUpdates {
         review = null
         uiScope.launch {
             val said = ArrayList<String>()
+            val faulted = ArrayList<String>()
             val problems = ArrayList<String>()
             val applied = HashSet<String>()
             try {
@@ -222,7 +223,11 @@ object HotwireUpdates {
                         continue
                     }
                     val result = plan.getOrThrow().actions.first { it.primary }.attempt().await()
-                    if (result.ok) said += bridge.describe(result) else problems += "$name: ${bridge.describe(result)}"
+                    when {
+                        result.faults -> faulted += "$name: ${bridge.describe(result)}"
+                        result.ok -> said += bridge.describe(result)
+                        else -> problems += "$name: ${bridge.describe(result)}"
+                    }
                     applied += result.appliedNow + result.atNextStart
                 }
             } finally {
@@ -231,8 +236,9 @@ object HotwireUpdates {
             }
             val summary = said.distinct().joinToString(" ")
             accepted.onDone(applied)
-            A11y.announce(listOf(summary, problems.joinToString(" ")).filter { it.isNotBlank() }.joinToString(" "))
+            A11y.announce(listOf(summary, faulted.joinToString(" "), problems.joinToString(" ")).filter { it.isNotBlank() }.joinToString(" "))
             if (summary.isNotBlank()) Notifications.success("Hotwire", summary)
+            if (faulted.isNotEmpty()) Notifications.warning("Hotwire", faulted.joinToString(" "))
             if (problems.isNotEmpty()) Notifications.error("Hotwire", problems.joinToString(" "))
         }
     }
@@ -252,6 +258,7 @@ internal fun notifyHotwireResult(bridge: HotwireBridge, result: HotwireBridge.Re
     // read out too, as notifications aren't
     A11y.announce(message)
     when {
+        result.faults -> Notifications.warning("Hotwire", message)
         result.ok -> Notifications.success("Hotwire", message)
         result.needsReopen -> Notifications.info("Hotwire", message)
         else -> {

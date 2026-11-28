@@ -37,14 +37,16 @@ abstract class HotwireBridge {
 
     /**
      * [needsReopen] means nothing failed but the change only finishes once the world is reopened, and [refused] that
-     * Hotwire chose not to do it, so nothing went wrong that a report would help with; [appliedNow] and [atNextStart]
-     * name the mods a change applied
+     * Hotwire chose not to do it, so nothing went wrong that a report would help with; [faults] means it went through but
+     * something failed on the way, which Hotwire wrote a report about; [appliedNow] and [atNextStart] name the mods a
+     * change applied
      */
     class Result(
         val ok: Boolean,
         val message: String,
         val needsReopen: Boolean = false,
         val refused: Boolean = false,
+        val faults: Boolean = false,
         val appliedNow: List<String> = emptyList(),
         val atNextStart: List<String> = emptyList(),
     )
