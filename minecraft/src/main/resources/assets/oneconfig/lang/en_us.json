@@ -366,6 +366,7 @@
   "oneconfig.page.hotwire.modrinth.failed": "Couldn't reach Modrinth",
   "oneconfig.page.hotwire.modrinth.install": "Install",
   "oneconfig.page.hotwire.modrinth.install_named": "Install %s",
+  "oneconfig.page.hotwire.modrinth.open_named": "Open %s on Modrinth",
   "oneconfig.page.hotwire.modrinth.loading": "Searching Modrinth…",
   "oneconfig.page.hotwire.modrinth.more": "Load more",
   "oneconfig.page.hotwire.modrinth.more_failed": "Couldn't load more: %s",

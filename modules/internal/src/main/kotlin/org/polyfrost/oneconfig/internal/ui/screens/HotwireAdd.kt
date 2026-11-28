@@ -46,6 +46,7 @@ import org.polyfrost.oneconfig.api.ui.v1.components.Card
 import org.polyfrost.oneconfig.api.ui.v1.components.Chip
 import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
 import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
+import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
 import org.polyfrost.oneconfig.api.ui.v1.components.LoadState
 import org.polyfrost.oneconfig.api.ui.v1.components.ProgressBar
 import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
@@ -57,6 +58,7 @@ import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
 import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
+import org.polyfrost.oneconfig.utils.v1.NetworkUtils
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 
@@ -401,6 +403,12 @@ private fun ModrinthSource(
                     )
                 }
                 Text(translated("oneconfig.page.hotwire.modrinth.downloads", "%s downloads", "%,d".format(hit.downloads)), color = theme.textColorSecondary, fontSize = 12.sp)
+                // the button Hotwire's downloads warning promises beside each mod
+                IconButton(
+                    "external-link",
+                    translated("oneconfig.page.hotwire.modrinth.open_named", "Open %s on Modrinth", hit.title),
+                    { runCatching { NetworkUtils.browseLink("https://modrinth.com/project/${hit.projectId}") } },
+                )
                 if (update != null) {
                     TextButton(
                         translated("oneconfig.page.hotwire.modrinth.update", "Update"),
