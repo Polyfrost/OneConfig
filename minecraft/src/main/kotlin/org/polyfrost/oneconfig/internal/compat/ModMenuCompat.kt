@@ -51,7 +51,9 @@ object ModMenuCompat {
     @JvmStatic
     fun addStarted(ids: Collection<String>) = CompatLoader.queueScreenWarmup {
         val started = ModMenu.ROOT_MODS.values.filter { mod ->
-            mod.id in ids && mods.none { it.id == mod.id } && runCatching { ModMenu.hasConfigScreen(mod.id) }.getOrDefault(false)
+            // without OneConfig itself, which preLoad leaves out too
+            mod.id in ids && mod.id != ModMenuEntrypoint.MOD_ID && mods.none { it.id == mod.id } &&
+                runCatching { ModMenu.hasConfigScreen(mod.id) }.getOrDefault(false)
         }
         mods.addAll(started)
         addCards(started)
