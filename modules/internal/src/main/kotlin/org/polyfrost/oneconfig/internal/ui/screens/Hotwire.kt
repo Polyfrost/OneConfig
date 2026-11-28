@@ -525,7 +525,8 @@ private fun UpdateReviewDialog(review: HotwireUpdates.Review) {
                     // the narrator reads only controls, so the one that confirms carries what it confirms
                     contentDescription = spokenWith(
                         label,
-                        review.plans.flatMap { (name, plan) -> listOf(name) + plan.getOrNull()?.lines.orEmpty() },
+                        review.plans.filter { (_, plan) -> HotwireBridge.skipReason(plan, review.plans.size == 1) == null }
+                            .flatMap { (name, plan) -> listOf(name) + plan.getOrNull()?.lines.orEmpty() },
                     ),
                 )
             }
