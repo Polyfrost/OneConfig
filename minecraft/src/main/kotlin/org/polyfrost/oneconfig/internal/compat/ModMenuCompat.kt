@@ -160,7 +160,7 @@ object ModMenuCompat {
 
     private fun Mod.findNativeLoadedChild(): Mod? {
         return ModMenu.PARENT_MAP.get(this).firstNotNullOfOrNull { child ->
-            if (CompatLoader.nativeLoadedConfigs.contains(child.id)) {
+            if (CompatLoader.nativeLoadedConfigs.contains(child.ownId)) {
                 child
             } else {
                 child.findNativeLoadedChild()
@@ -171,14 +171,14 @@ object ModMenuCompat {
     private fun Mod.aliasNativeChildConfig(child: Mod) {
         // a child with a config entrypoint registers its trees under its own config ids rather than its mod id
         val trees = runCatching {
-            listOfNotNull(ConfigManager.active().get(child.id)) + ConfigEntrypoints.ownedTrees(child.id)
+            listOfNotNull(ConfigManager.active().get(child.ownId)) + ConfigEntrypoints.ownedTrees(child.ownId)
         }.getOrDefault(emptyList()).distinct()
         if (trees.isEmpty()) return
         // several trees keep their own titles and icons so their cards can be told apart
         if (trees.size > 1) return
         val tree = trees.single()
         tree.addMetadata("mod_card_title", name)
-        ModInfo.loadedMods.firstOrNull { it.id == id }?.extractIconFile()?.let { iconPath ->
+        ModInfo.loadedMods.firstOrNull { it.id == ownId }?.extractIconFile()?.let { iconPath ->
             tree.addMetadata("mod_card_icon_path", iconPath)
         }
     }
