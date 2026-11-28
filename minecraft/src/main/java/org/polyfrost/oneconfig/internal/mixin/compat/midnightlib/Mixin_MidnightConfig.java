@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.midnightlib;
 
-//? midnightlib_compat {
+//? if midnightlib_compat {
 import org.polyfrost.oneconfig.internal.compat.MidnightLibCompat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;

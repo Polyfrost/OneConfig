@@ -76,13 +76,13 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("keybind.Mixin_LegacySharedKeyCodes");
         *///?}
 
-        //? moul_compat {
+        //? if moul_compat {
         RelocatedMixins.INSTANCE.register(e -> {
             mixins.add(e);
             return Unit.INSTANCE;
         });
         //? }
-        //? moul_compat {
+        //? if moul_compat {
         mixins.add("compat.moulconfig.Mixin_MCConfigEditorIntegration_Firmament");
         // unrelocated targets, e.g. SoftConfig in Skysoft < 0.1.30
         mixins.add("compat.moulconfig.Mixin_ConfigProcessorDriver");
@@ -93,16 +93,16 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("compat.moulconfig.Mixin_GuiOptionEditorDropdown");
         //? }
 
-        //? dandelion_compat
+        //? if dandelion_compat
         //mixins.add("compat.DandelionScreenImplMixin");
 
-        //? odin_compat
+        //? if odin_compat
         //mixins.add("compat.odin.Mixin_OdinModuleManager");
 
-        //? rconfig_compat
+        //? if rconfig_compat
         //mixins.add("compat.rconfig.Mixin_Configurations");
 
-        //? osl_config_compat
+        //? if osl_config_compat
         //mixins.add("compat.osl.Mixin_OslConfigManager");
 
         mixins.add("Mixin_SimpleReloadInstance");
@@ -120,33 +120,33 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("Mixin_CommunityTranslations");
         //? if = 1.8.9
         //mixins.add("Mixin_LegacyCommunityTranslations");
-        //? yacl_compat
+        //? if yacl_compat
         mixins.add("compat.yacl.Mixin_YetAnotherConfigLib_Builder");
 
-        //? clothconfig_compat
+        //? if clothconfig_compat
         mixins.add("compat.cloth.Mixin_ConfigBuilderImpl");
 
-        //? midnightlib_compat
+        //? if midnightlib_compat
         mixins.add("compat.midnightlib.Mixin_MidnightConfig");
-        //? midnightlib_compat
+        //? if midnightlib_compat
         mixins.add("compat.midnightlib.SliderButtonAccessor");
 
-        //? walksylib_compat
+        //? if walksylib_compat
         mixins.add("compat.walksylib.Mixin_WalksyLib_ModEntryPointList");
 
-        //? tr7zw_compat
+        //? if tr7zw_compat
         mixins.add("compat.tr7zw.Mixin_AbstractConfigScreen");
 
-        //? ukulib_compat
+        //? if ukulib_compat
         mixins.add("compat.ukulib.Mixin_BaseConfigScreen");
 
-        //? axolotlclient_config_compat
+        //? if axolotlclient_config_compat
         mixins.add("compat.axolotlclient.Mixin_AxolotlClientConfigImpl");
 
-        //? mlib_compat
+        //? if mlib_compat
         //mixins.add("compat.mlib.Mixin_MlibOverlays");
 
-        //? skyblocker_compat {
+        //? if skyblocker_compat {
         /*Boolean skyblockerSingleton = declaresStaticMethod("de.hysky.skyblocker.skyblock.fancybars.FancyStatusBars", "initStatic");
         if (skyblockerSingleton != null) {
             mixins.add(skyblockerSingleton
@@ -157,7 +157,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("compat.skyblocker.Mixin_SkyblockerLayerBuilder");
         *///? }
 
-        //? stella_compat
+        //? if stella_compat
         //mixins.add("compat.stella.Mixin_Stella");
 
         //? if skyblock {
@@ -165,7 +165,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("compat.firmament.Mixin_FirmamentHudMeta");
         //?}
         // Firmament has no stable release for 26.2 yet
-        //? skyblock && < 26.2
+        //? if skyblock && < 26.2
         //mixins.add("compat.firmament.Mixin_FirmamentContentCapture");
 
         //? if > 1.8.9
@@ -174,7 +174,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         // master switches for mods that do not have one, see ModGates
         mixins.addAll(ToggleHooks.mixins());
 
-        //? modmenu_compat
+        //? if modmenu_compat
         mixins.add("compat.Mixin_ModMenu");
 
         mixins.add("events.Mixin_ScreenOpenEvent_Fabric");

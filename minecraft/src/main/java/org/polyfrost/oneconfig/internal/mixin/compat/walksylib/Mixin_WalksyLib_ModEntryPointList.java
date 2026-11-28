@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.walksylib;
 
-//? walksylib_compat {
+//? if walksylib_compat {
 import org.polyfrost.oneconfig.internal.compat.WalksyLibCompat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;

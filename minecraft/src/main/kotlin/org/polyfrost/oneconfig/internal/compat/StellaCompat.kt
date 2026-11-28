@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.compat
 
-//? stella_compat {
+//? if stella_compat {
 /*import co.stellarskys.stella.Stella
 import co.stellarskys.stella.api.config.core.*
 import co.stellarskys.stella.hud.HUDElement

@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.yacl;
 
-//? yacl_compat {
+//? if yacl_compat {
 import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.oneconfig.internal.compat.YACLCompat;
 import org.spongepowered.asm.mixin.Mixin;

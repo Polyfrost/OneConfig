@@ -1,4 +1,4 @@
-//? wwaypoints_compat {
+//? if wwaypoints_compat {
 package org.polyfrost.oneconfig.internal.compat
 
 import com.mojang.blaze3d.platform.InputConstants

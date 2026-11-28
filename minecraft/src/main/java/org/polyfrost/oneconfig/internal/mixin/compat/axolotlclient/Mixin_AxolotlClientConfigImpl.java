@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.axolotlclient;
 
-//? axolotlclient_config_compat {
+//? if axolotlclient_config_compat {
 import org.polyfrost.oneconfig.internal.compat.AxolotlClientConfigCompat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;

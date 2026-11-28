@@ -1,4 +1,4 @@
-//? mlib_compat {
+//? if mlib_compat {
 /*package org.polyfrost.oneconfig.internal.compat
 
 import com.teamresourceful.resourcefulconfig.api.types.ResourcefulConfig

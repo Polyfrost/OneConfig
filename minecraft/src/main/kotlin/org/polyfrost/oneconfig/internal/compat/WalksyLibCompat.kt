@@ -1,4 +1,4 @@
-//? walksylib_compat {
+//? if walksylib_compat {
 package org.polyfrost.oneconfig.internal.compat
 
 import java.awt.Color

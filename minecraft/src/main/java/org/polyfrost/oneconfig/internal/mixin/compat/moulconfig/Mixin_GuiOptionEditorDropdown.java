@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.moulconfig;
 
-//? moul_compat {
+//? if moul_compat {
 import io.github.notenoughupdates.moulconfig.gui.editors.GuiOptionEditorDropdown;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;

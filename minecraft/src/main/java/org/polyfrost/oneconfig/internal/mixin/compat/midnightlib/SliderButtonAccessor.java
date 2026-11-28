@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.midnightlib;
 
-//? midnightlib_compat {
+//? if midnightlib_compat {
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
