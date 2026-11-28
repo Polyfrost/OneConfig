@@ -11,6 +11,7 @@ class HotwireTest {
         val picked = mutableSetOf("a", "b")
         assertFalse(picked.pick("c", most = 2))
         assertTrue(picked.pick("a", most = 2))
-        assertEquals(setOf("b"), picked)
+        assertTrue(picked.pick("c", most = 2))
+        assertEquals(setOf("b", "c"), picked)
     }
 }
