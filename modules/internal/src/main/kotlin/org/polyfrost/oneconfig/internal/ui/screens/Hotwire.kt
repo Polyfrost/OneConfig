@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -31,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -823,7 +826,17 @@ private fun HotwireTile(
         translated("oneconfig.page.hotwire.tile.off", "turned off").takeUnless { mod.on },
         translated("oneconfig.page.hotwire.update_available", "Update available").takeIf { hasUpdate },
     ).joinToString(", ")
-    Card(Modifier.fillMaxWidth().height(if (list) 56.dp else 124.dp), onClick = onSelect, label = label, selected = selected) {
+    // the whole tile, as focus on its checkbox alone would only bring the checkbox clear of the switch bar
+    val wholeTile = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    Card(
+        Modifier.fillMaxWidth().height(if (list) 56.dp else 124.dp)
+            .bringIntoViewRequester(wholeTile)
+            .onFocusChanged { if (it.hasFocus) scope.launch { wholeTile.bringIntoView() } },
+        onClick = onSelect,
+        label = label,
+        selected = selected,
+    ) {
         if (list) {
             Row(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
