@@ -197,6 +197,12 @@ class HotwireBridgeTest {
     }
 
     @Test
+    fun aRefusedUpdateSaysWhyEvenWhereItWouldReopenTheWorld() {
+        val refused = Result.success(HotwireBridge.JarPlan("Alpha", "", listOf("Beta can't be added."), emptyList(), reopens = true))
+        assertEquals("Beta can't be added.", HotwireBridge.skipReason(refused))
+    }
+
+    @Test
     fun aBatchThatReopensTheWorldStaysOnePlan() {
         val plans = runBlocking { FakeHotwire { FakePlan(needsReopen = true) }.planUpdates(listOf(update("a"), update("b")), "tag") }
         assertEquals(listOf("A, B"), plans.map { it.first })
