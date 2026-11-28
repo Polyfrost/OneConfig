@@ -156,6 +156,9 @@ public final class HotwireLifecycle implements ModLifecycleListener {
     public void finishUpdate(List<String> ids) {
         try {
             refreshMods();
+            // an update can give a mod its first Mod Menu screen without anything new to start, so no start told of it
+            //? if modmenu_compat
+            if (CompatLoader.INSTANCE.hasMod("modmenu")) ModMenuCompat.addStarted(ids);
         } catch (Throwable t) {
             LOGGER.error("Failed to read the mods again after Hotwire updated {}", ids, t);
         }
