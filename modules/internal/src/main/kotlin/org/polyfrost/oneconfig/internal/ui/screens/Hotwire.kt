@@ -139,7 +139,9 @@ object HotwireUpdates {
         val bridge = HotwireBridge.instance ?: return
         bridge.awaitIdle().whenComplete { _, _ ->
             HotwireBridge.invalidate()
-            if (bridge.updateCheckOn) check() else found = found?.map { all -> all.filterNot { it.modId in changed } }
+            // an update can run as a copy, which Hotwire names apart from the mod its offer was for
+            val updated = changed + bridge.mods().filter { it.id in changed }.mapNotNull { it.copyOf }
+            if (bridge.updateCheckOn) check() else found = found?.map { all -> all.filterNot { it.modId in updated } }
         }
     }
 

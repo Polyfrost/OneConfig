@@ -23,7 +23,10 @@ import kotlin.Result as KotlinResult
  */
 @ApiStatus.Internal
 abstract class HotwireBridge {
-    /** A mod as Hotwire lists it, with [authors] from its metadata and whether Hotwire counts it a [library] */
+    /**
+     * A mod as Hotwire lists it, with [authors] from its metadata, whether Hotwire counts it a [library], and, for a copy
+     * Hotwire runs in another mod's place, the id of that mod in [copyOf]
+     */
     class ModState(
         val id: String,
         val name: String,
@@ -33,6 +36,7 @@ abstract class HotwireBridge {
         val switchable: Boolean,
         val offSinceStart: Boolean,
         val library: Boolean = false,
+        val copyOf: String? = null,
     )
 
     /**

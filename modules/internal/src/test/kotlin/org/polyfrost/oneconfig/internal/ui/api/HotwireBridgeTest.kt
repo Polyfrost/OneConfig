@@ -41,6 +41,7 @@ class HotwireBridgeTest {
     private inner class FakeHotwire(
         val answer: ((HotwireBridge.Change) -> CompletableFuture<HotwireBridge.Plan>)? = null,
         override val updateCheckOn: Boolean = true,
+        val states: List<ModState> = listOf(ModState("a", "Alpha", "1", null, on = true, switchable = true, offSinceStart = false)),
         val plans: (HotwireBridge.Change) -> HotwireBridge.Plan = { FakePlan() },
     ) : HotwireBridge() {
         override fun plan(change: Change): CompletableFuture<Plan> {
@@ -52,7 +53,7 @@ class HotwireBridgeTest {
 
         override fun updateHotwire() = done().also { calls += "update hotwire" }
 
-        override fun mods() = listOf(ModState("a", "Alpha", "1", null, on = true, switchable = true, offSinceStart = false))
+        override fun mods() = states
 
         override fun icon(modId: String) = TODO()
 
@@ -199,6 +200,15 @@ class HotwireBridgeTest {
     fun aBatchThatReopensTheWorldStaysOnePlan() {
         val plans = runBlocking { FakeHotwire { FakePlan(needsReopen = true) }.planUpdates(listOf(update("a"), update("b")), "tag") }
         assertEquals(listOf("A, B"), plans.map { it.first })
+    }
+
+    @Test
+    fun withHotwiresChecksOffAnUpdateRunAsACopyLeavesTheList() {
+        val copy = HotwireBridge.ModState("a_live1", "Alpha", "2", null, on = true, switchable = true, offSinceStart = false, copyOf = "a")
+        HotwireBridge.instance = FakeHotwire(updateCheckOn = false, states = listOf(copy))
+        HotwireUpdates.check()
+        HotwireUpdates.refreshWhenDone(listOf("a_live1"))
+        assertEquals(setOf("b"), HotwireUpdates.modIds)
     }
 
     @Test

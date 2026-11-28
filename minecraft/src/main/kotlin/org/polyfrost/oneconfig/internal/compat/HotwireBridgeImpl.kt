@@ -31,7 +31,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
         FabricLoader.getInstance().getModContainer(it.id()).ifPresent { mod ->
             authors[it.id()] = mod.metadata.authors.joinToString(", ") { person -> person.name }
         }
-        ModState(it.id(), it.name(), it.version(), authors[it.id()], it.on(), it.switchable(), it.offSinceStart(), it.library())
+        ModState(it.id(), it.name(), it.version(), authors[it.id()], it.on(), it.switchable(), it.offSinceStart(), it.library(), it.copyOf())
     }
 
     override fun icon(modId: String): String? {
