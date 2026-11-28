@@ -504,7 +504,8 @@ private fun PlanLoading(bridge: HotwireBridge, tag: String, onCancel: () -> Unit
     val percent = (download.fraction * 100).toInt()
     Text(
         when {
-            current == null -> translated("oneconfig.page.hotwire.add.reading", "Reading the jar…")
+            // a Modrinth plan asks Modrinth first, so there may not be a jar to read yet
+            current == null -> translated("oneconfig.page.hotwire.switch.checking", "Checking what this changes…")
             current.paused -> translated("oneconfig.page.hotwire.add.paused", "Paused at %s%%", percent)
             else -> translated("oneconfig.page.hotwire.add.downloading", "Downloading… %s%%", percent)
         },
