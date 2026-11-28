@@ -216,7 +216,7 @@ object HotwireUpdates {
             try {
                 for ((name, plan) in accepted.plans) {
                     updating = name
-                    val skipped = HotwireBridge.skipReason(plan)
+                    val skipped = HotwireBridge.skipReason(plan, accepted.plans.size == 1)
                     if (skipped != null) {
                         plan.getOrNull()?.onCancel()
                         problems += "$name: $skipped"
@@ -487,14 +487,17 @@ private fun UpdateReviewDialog(review: HotwireUpdates.Review) {
         title = { DialogTitle(translated("oneconfig.page.hotwire.updates.review", "Review these updates")) },
         buttons = {
             TextButton(translated("oneconfig.page.hotwire.add.back", "Back"), HotwireUpdates::dismissReview)
-            if (review.plans.any { (_, plan) -> HotwireBridge.skipReason(plan) == null }) {
+            if (review.plans.any { (_, plan) -> HotwireBridge.skipReason(plan, review.plans.size == 1) == null }) {
+                // one that reopens the world says so on its button, as the plan's own does
+                val label = review.plans.singleOrNull()?.second?.getOrNull()?.takeIf { it.reopens }?.actions?.first { it.primary }?.label
+                    ?: translated("oneconfig.page.hotwire.modrinth.update", "Update")
                 TextButton(
-                    translated("oneconfig.page.hotwire.modrinth.update", "Update"),
+                    label,
                     HotwireUpdates::acceptReview,
                     style = ControlStyle.Primary,
                     // the narrator reads only controls, so the one that confirms carries what it confirms
                     contentDescription = spokenWith(
-                        translated("oneconfig.page.hotwire.modrinth.update", "Update"),
+                        label,
                         review.plans.flatMap { (name, plan) -> listOf(name) + plan.getOrNull()?.lines.orEmpty() },
                     ),
                 )
@@ -504,7 +507,7 @@ private fun UpdateReviewDialog(review: HotwireUpdates.Review) {
         val shown = review.plans.map { (name, plan) ->
             val lines = plan.getOrNull()?.lines.orEmpty()
             // a refusal comes as the plan's own lines, so only a reason of another kind is added to them
-            val reason = HotwireBridge.skipReason(plan)?.takeIf { it != lines.joinToString(" ") }
+            val reason = HotwireBridge.skipReason(plan, review.plans.size == 1)?.takeIf { it != lines.joinToString(" ") }
             name to lines + listOfNotNull(reason)
         }
         // the narrator reads only controls, so what the review says, refusals included, is read out when it opens

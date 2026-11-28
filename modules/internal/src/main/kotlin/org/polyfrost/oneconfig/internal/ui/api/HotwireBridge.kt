@@ -289,9 +289,9 @@ abstract class HotwireBridge {
 
         fun isSelf(update: StoreUpdate) = update.modId == "hotwire"
 
-        /** Why a planned update won't be applied with the others, or null when it will */
-        fun skipReason(plan: KotlinResult<JarPlan>): String? = when {
-            plan.getOrNull()?.reopens == true -> translated("oneconfig.page.hotwire.updates.reopen", "It has to save and reopen your world, so update it on its own.")
+        /** Why a planned update won't be applied with the others, or null when it will, as one that reopens the world can [alone] */
+        fun skipReason(plan: KotlinResult<JarPlan>, alone: Boolean = false): String? = when {
+            plan.getOrNull()?.reopens == true && !alone -> translated("oneconfig.page.hotwire.updates.reopen", "It has to save and reopen your world, so update it on its own.")
             plan.getOrNull()?.actions?.any { it.primary } == true -> null
             // the refusal can come after lines saying what would have gone fine, so all of them are the reason
             else -> (plan.exceptionOrNull()?.let { it.cause ?: it }?.message ?: plan.getOrNull()?.lines?.joinToString(" ")).orEmpty()

@@ -6,6 +6,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -180,6 +181,13 @@ class HotwireBridgeTest {
         assertEquals(listOf("A", "B"), plans.map { it.first })
         assertTrue(plans.all { HotwireBridge.skipReason(it.second) == null })
         assertTrue("cancel a, b" in calls)
+    }
+
+    @Test
+    fun anUpdateThatReopensTheWorldGoesThroughOnlyOnItsOwn() {
+        val plan = Result.success(HotwireBridge.JarPlan("Alpha", "", listOf("line"), listOf(HotwireBridge.JarAction("Save and apply", true, ::done)), reopens = true))
+        assertNotNull(HotwireBridge.skipReason(plan))
+        assertNull(HotwireBridge.skipReason(plan, alone = true))
     }
 
     @Test
