@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.moulconfig;
 
-//? moul_compat {
+//? if moul_compat {
 import java.util.Objects;
 import org.polyfrost.oneconfig.relocator.annotations.MoulConfig;
 import org.polyfrost.oneconfig.relocator.annotations.RelocatedMixin;

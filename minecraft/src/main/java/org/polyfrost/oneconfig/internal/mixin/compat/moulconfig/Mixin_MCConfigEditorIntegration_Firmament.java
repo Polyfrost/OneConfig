@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.moulconfig;
 
-//? moul_compat {
+//? if moul_compat {
 import java.lang.reflect.Field;
 import java.util.Collection;
 import org.polyfrost.oneconfig.internal.compat.MoulConfigDispatch;

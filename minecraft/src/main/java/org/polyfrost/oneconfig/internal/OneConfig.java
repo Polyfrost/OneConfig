@@ -231,8 +231,10 @@ public class OneConfig implements ClientModInitializer {
     }
 
 
-    //~ if = 1.8.9 '(GuiGraphicsExtractor graphics)' -> '()'
-    public static void render(GuiGraphicsExtractor graphics) {
+    public static void render(
+            //? if > 1.8.9
+            GuiGraphicsExtractor graphics
+    ) {
         prepareHud();
         //~ if = 1.8.9 '(graphics)' -> '()'
         submitHud(graphics);
@@ -286,8 +288,10 @@ public class OneConfig implements ClientModInitializer {
     }
 
     /** Submits the legacy HUDs (unless the OneConfig menu draws them) and the GlHost HUD blit into the vanilla HUD */
-    //~ if = 1.8.9 '(GuiGraphicsExtractor graphics)' -> '()'
-    public static void submitHud(GuiGraphicsExtractor graphics) {
+    public static void submitHud(
+            //? if > 1.8.9
+            GuiGraphicsExtractor graphics
+    ) {
         if (!HudManager.isConfigUiOpen || !GlHost.INSTANCE.getDrawsGuiOverScreen()) {
             //~ if = 1.8.9 '(graphics)' -> '()'
             LegacyHudRenderer.INSTANCE.renderLive(graphics);
@@ -473,7 +477,7 @@ public class OneConfig implements ClientModInitializer {
         registerEventHandlers();
         MainMenuFpsSampler.init();
         ClassPreloader.init();
-        //? fabric
+        //? if fabric
         ModMenuShimLoader.enable();
         KaleidoCompat.enable();
 

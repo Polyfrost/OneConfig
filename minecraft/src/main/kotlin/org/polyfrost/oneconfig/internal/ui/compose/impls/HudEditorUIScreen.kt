@@ -207,8 +207,9 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
     //? if > 1.8.9 {
     //~ if >= 26.1 'render' -> 'extractRenderState'
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
-    //?} else
-    //override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
+    //?} else {
+    /*override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
+    *///?}
         // a screen drawn over this one may render it as its parent so skip that pass or it closes the screen above us
         if (Platform.screen().current<Any?>() !== this) return
         if (closeRequested && System.currentTimeMillis() - closeRequestedAt >= closeAnimationMs) {

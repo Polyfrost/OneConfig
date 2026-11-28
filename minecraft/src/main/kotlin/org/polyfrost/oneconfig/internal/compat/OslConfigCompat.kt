@@ -1,4 +1,4 @@
-//? osl_config_compat {
+//? if osl_config_compat {
 /*package org.polyfrost.oneconfig.internal.compat
 
 import java.nio.file.Path

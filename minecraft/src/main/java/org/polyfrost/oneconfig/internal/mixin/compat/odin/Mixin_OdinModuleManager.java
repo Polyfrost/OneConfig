@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.odin;
 
-//? odin_compat {
+//? if odin_compat {
 /*import com.odtheking.odin.features.ModuleManager;
 import org.polyfrost.oneconfig.internal.compat.OdinCompat;
 import org.polyfrost.oneconfig.internal.ui.hud.CompatOverlayRenderer;

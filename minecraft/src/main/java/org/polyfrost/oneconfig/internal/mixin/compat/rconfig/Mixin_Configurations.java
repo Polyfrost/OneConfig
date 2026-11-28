@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.rconfig;
 
-//? rconfig_compat {
+//? if rconfig_compat {
 /*import com.llamalad7.mixinextras.sugar.Local;
 import com.teamresourceful.resourcefulconfig.api.types.ResourcefulConfig;
 import com.teamresourceful.resourcefulconfig.common.config.Configurations;

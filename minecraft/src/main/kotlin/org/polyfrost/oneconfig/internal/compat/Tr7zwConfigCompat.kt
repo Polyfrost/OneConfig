@@ -1,4 +1,4 @@
-//? tr7zw_compat {
+//? if tr7zw_compat {
 package org.polyfrost.oneconfig.internal.compat
 
 import java.lang.reflect.Field

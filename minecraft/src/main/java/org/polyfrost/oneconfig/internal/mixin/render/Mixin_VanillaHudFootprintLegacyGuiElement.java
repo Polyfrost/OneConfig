@@ -2,7 +2,7 @@ package org.polyfrost.oneconfig.internal.mixin.render;
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.gui.GuiElement;
-import net.minecraft.client.render.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.AbstractTextureAtlasSprite;
 import org.polyfrost.oneconfig.internal.LegacyVanillaHudSampler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

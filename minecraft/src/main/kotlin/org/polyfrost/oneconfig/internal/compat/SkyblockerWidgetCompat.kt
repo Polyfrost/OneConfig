@@ -1,4 +1,4 @@
-//? skyblocker_compat {
+//? if skyblocker_compat {
 /*package org.polyfrost.oneconfig.internal.compat
 
 import com.google.gson.JsonObject

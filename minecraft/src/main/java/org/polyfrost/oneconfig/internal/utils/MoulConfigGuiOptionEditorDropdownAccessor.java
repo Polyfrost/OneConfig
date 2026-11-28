@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.utils;
 
-//? moul_compat {
+//? if moul_compat {
 import org.polyfrost.oneconfig.relocator.annotations.MoulConfig;
 
 @MoulConfig

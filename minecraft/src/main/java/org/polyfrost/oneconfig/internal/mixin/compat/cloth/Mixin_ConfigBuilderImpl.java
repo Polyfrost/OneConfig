@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.cloth;
 
-//? clothconfig_compat {
+//? if clothconfig_compat {
 import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.oneconfig.internal.compat.ClothConfigCompat;
 import org.spongepowered.asm.mixin.Mixin;

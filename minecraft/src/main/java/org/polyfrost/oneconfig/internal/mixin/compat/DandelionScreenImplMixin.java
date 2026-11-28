@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat;
 
-//? dandelion_compat {
+//? if dandelion_compat {
 /*import java.util.List;
 import net.azureaaron.dandelion.api.ConfigCategory;
 import net.azureaaron.dandelion.api.ConfigManager;

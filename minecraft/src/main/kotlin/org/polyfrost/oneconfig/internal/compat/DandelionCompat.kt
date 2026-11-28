@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.compat
 
-//? dandelion_compat {
+//? if dandelion_compat {
 /*import java.awt.Color
 import java.util.function.Function
 import java.util.function.Supplier

@@ -1,4 +1,4 @@
-//? yacl_compat {
+//? if yacl_compat {
 package org.polyfrost.oneconfig.internal.compat
 
 import java.awt.Color

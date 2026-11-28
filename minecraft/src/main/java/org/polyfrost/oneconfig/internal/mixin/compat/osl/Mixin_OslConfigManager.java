@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.osl;
 
-//? osl_config_compat {
+//? if osl_config_compat {
 /*import net.ornithemc.osl.config.api.ConfigManager;
 import net.ornithemc.osl.config.api.config.Config;
 import org.polyfrost.oneconfig.internal.compat.OslConfigCompat;

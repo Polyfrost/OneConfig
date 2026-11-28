@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.compat
 
-//? rconfig_compat {
+//? if rconfig_compat {
 /*import com.teamresourceful.resourcefulconfig.api.types.ResourcefulConfig
 import com.teamresourceful.resourcefulconfig.api.types.ResourcefulConfigButton
 import com.teamresourceful.resourcefulconfig.api.types.entries.ResourcefulConfigObjectEntry

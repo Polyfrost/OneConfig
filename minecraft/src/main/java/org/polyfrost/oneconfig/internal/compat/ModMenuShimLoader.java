@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.compat;
 
-//? fabric {
+//? if fabric {
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;

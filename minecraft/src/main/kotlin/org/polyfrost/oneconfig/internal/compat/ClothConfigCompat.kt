@@ -1,4 +1,4 @@
-//? clothconfig_compat {
+//? if clothconfig_compat {
 package org.polyfrost.oneconfig.internal.compat
 
 import com.mojang.blaze3d.platform.InputConstants

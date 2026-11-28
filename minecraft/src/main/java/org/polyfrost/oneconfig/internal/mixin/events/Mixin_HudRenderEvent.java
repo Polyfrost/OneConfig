@@ -39,15 +39,28 @@ public class Mixin_HudRenderEvent {
 
     //~ if >= 26.1 'render' -> 'extractRenderState'
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    //~ if = 1.8.9 '(GuiGraphicsExtractor ctx, DeltaTracker deltaTracker' -> '(float partialTicks'
-    private void beginVanillaFootprint(GuiGraphicsExtractor ctx, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void beginVanillaFootprint(
+            //? if > 1.8.9 {
+            GuiGraphicsExtractor ctx,
+            DeltaTracker deltaTracker,
+            //?} else
+            //float partialTicks,
+            CallbackInfo ci
+    ) {
         if (HudManager.INSTANCE.isEditorOpen()) VanillaHudFootprint.begin();
     }
 
     //~ if >= 26.1 'render' -> 'extractRenderState'
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    //~ if = 1.8.9 '(GuiGraphicsExtractor ctx, DeltaTracker deltaTracker' -> '(float partialTicks'
-    private void renderHudCallback(GuiGraphicsExtractor ctx, DeltaTracker deltaTracker, CallbackInfo ci) {
+    //~ if = 1.8.9 '(GuiGraphics ctx, DeltaTracker deltaTracker' -> '(float partialTicks'
+    private void renderHudCallback(
+            //? if > 1.8.9 {
+            GuiGraphicsExtractor ctx,
+            DeltaTracker deltaTracker,
+            //?} else
+            //float partialTicks,
+            CallbackInfo ci
+    ) {
         VanillaHudFootprint.end(HudManager.guiScreenWidth, HudManager.guiScreenHeight);
         // newer versions submit from Mixin_HudPrepareEvent, after HUD caching mods like Gnetum composite their output
         //? if = 1.8.9 {
