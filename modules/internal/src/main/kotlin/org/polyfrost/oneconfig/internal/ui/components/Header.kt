@@ -147,6 +147,8 @@ fun Header(modifier: Modifier = Modifier) {
             val pageMenu = HeaderMenus.entriesFor(entryId)
             val modMenu = title?.configId?.takeIf { hasModHeaderMenu(it, openOriginalScreen) }
                 ?.let { id -> { modHeaderMenu(id, openOriginalScreen) } }
+                // a page of OneConfig's own in place of a mod's screen, with no config to offer more for
+                ?: openOriginalScreen?.let { open -> { listOf(originalMenuEntry(open)) } }
             (pageMenu ?: modMenu)?.let { HeaderMoreButton(it) }
             IconButton("close", iconButtonLabel("close"), { closeRequest() }, Modifier.padding(start = 8.dp).size(32.dp))
         }
