@@ -23,7 +23,7 @@ import kotlin.Result as KotlinResult
  */
 @ApiStatus.Internal
 abstract class HotwireBridge {
-    /** A top-level mod as Hotwire lists it, with [authors] from its metadata and whether it calls itself a [library] */
+    /** A mod as Hotwire lists it, with [authors] from its metadata and whether Hotwire counts it a [library] */
     class ModState(
         val id: String,
         val name: String,
