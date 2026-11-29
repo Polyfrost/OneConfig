@@ -95,13 +95,7 @@ internal fun modHeaderMenu(id: String, openOriginal: Runnable?): List<MenuEntry>
         }
         if (openOriginal != null) {
             if (isNotEmpty()) add(MenuSeparator)
-            add(
-                MenuAction(
-                    translated("oneconfig.header.mod.original_menu", "Open original menu"),
-                    { openOriginal.run() },
-                    icon = "external-link",
-                ),
-            )
+            add(originalMenuEntry(openOriginal))
         }
         if (tree != null) {
             add(MenuSeparator)
@@ -116,6 +110,10 @@ internal fun modHeaderMenu(id: String, openOriginal: Runnable?): List<MenuEntry>
         }
     }
 }
+
+/** Opens the screen a mod has of its own */
+internal fun originalMenuEntry(openOriginal: Runnable) =
+    MenuAction(translated("oneconfig.header.mod.original_menu", "Open original menu"), { openOriginal.run() }, icon = "external-link")
 
 private fun copySettingsCode(config: ConfigData, tree: Tree) {
     val title = config.title.asRenderText()
