@@ -152,7 +152,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
 
         private val savePending = AtomicBoolean(false)
 
-        private fun scheduleSave() {
+        internal fun scheduleSave() {
             if (!savePending.compareAndSet(false, true)) return
             SAVE_EXECUTOR.execute {
                 savePending.set(false)
