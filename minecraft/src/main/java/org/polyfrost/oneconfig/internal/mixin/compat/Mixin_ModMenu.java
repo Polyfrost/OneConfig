@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat;
 
-//? if modmenu_compat {
+//? if modmenu_compat && > 1.8.9 {
 import com.terraformersmc.modmenu.ModMenu;
 import org.polyfrost.oneconfig.internal.compat.ModMenuCompat;
 import org.spongepowered.asm.mixin.Mixin;

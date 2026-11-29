@@ -1,5 +1,10 @@
 [versions]
 pylon = "0.2.6"
+modmenu = "0.5.0+mc1.8.9"
 
 [libraries]
 pylon = { module = "pl.tomgirl:pylon", version.ref = "pylon" }
+modmenu = { module = "com.terraformersmc:modmenu", version.ref = "modmenu" }
+
+[bundles]
+compat = ["modmenu"]
