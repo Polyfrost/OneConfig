@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.ukulib;
 
-//? ukulib_compat {
+//? if ukulib_compat {
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
