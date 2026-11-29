@@ -24,7 +24,7 @@ lwjgl = "3.3.3"
 mixin-squared = "0.3.7-beta.1"
 
 # Gradle
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.7"
 errorprone = "2.53.0"
 errorprone-plugin = "5.2.0"
 
