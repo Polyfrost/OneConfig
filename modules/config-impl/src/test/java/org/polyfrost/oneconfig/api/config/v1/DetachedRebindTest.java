@@ -55,6 +55,7 @@ class DetachedRebindTest {
     private static final String PROFILE_B = "oc_detached_profile_b";
     private static final String CONFIG = "detached_rebind_test.json";
     private static final String COMPAT = "detached_rebind_compat";
+    private static final String OWN_SAVE = "detached_rebind_own_save";
 
     @BeforeEach
     void setUp() throws Exception {
@@ -234,6 +235,28 @@ class DetachedRebindTest {
         assertEquals(1, value.get(), "and what the profile has stored for it");
     }
 
+    // no profile has a file for a tree that its mod saves itself, so a missing one does not mean a new profile
+    @Test
+    void treeThatItsModSavesItselfKeepsItsValuesWhenPutBackAfterASwitch() throws Exception {
+        ConfigManager.createProfile(PROFILE_A);
+        ConfigManager.openProfile("");
+        Property<Integer> value = Properties.simple("value", "Value", "", 1);
+        Tree tree = Tree.tree(OWN_SAVE).put(value);
+        tree.addMetadata("custom_save", (Runnable) () -> {
+        });
+        ConfigManager manager = ConfigManager.active();
+        manager.register(tree);
+        value.setAs(5);
+        manager.unregister(OWN_SAVE);
+
+        ConfigManager.openProfile(PROFILE_A);
+        trees(manager).put(OWN_SAVE, tree);
+        ConfigManager.rebindDetached();
+
+        assertSame(tree, ConfigManager.active().get(OWN_SAVE));
+        assertEquals(5, value.get());
+    }
+
     private static DetachedConfig configWith(boolean enabled) {
         DetachedConfig config = new DetachedConfig(CONFIG);
         config.initialize(false);
@@ -296,6 +319,7 @@ class DetachedRebindTest {
         configs().remove(CONFIG);
         ConfigManager.active().delete(CONFIG);
         ConfigManager.active().unregister(COMPAT);
+        ConfigManager.active().unregister(OWN_SAVE);
         CompatSnapshots.untrack(COMPAT);
         Files.deleteIfExists(ConfigManager.profileDir("").resolve(CONFIG));
         deletePath(ConfigManager.PROFILES_DIR.resolve(PROFILE_A));

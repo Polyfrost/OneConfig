@@ -574,9 +574,9 @@ public final class ConfigManager {
         // left alone if something registered it anew in the meantime, as registering over that would clear the tree
         if (backend.exists(id) && !Boolean.TRUE.equals(backend.get(id).getMetadata(Backend.UI_PLACEHOLDER_METADATA))) return;
         boolean snapshot = Boolean.TRUE.equals(tree.getMetadata(CompatSnapshots.SNAPSHOT_METADATA));
-        if (!snapshot && !Boolean.TRUE.equals(tree.getMetadata(Backend.UI_ONLY_METADATA)) && !Files.exists(getFolder().resolve(id))) {
-            Config.restoreCapturedDefaults(tree);
-        }
+        // one that its mod saves itself has no file on any profile, so a missing one says nothing about it
+        boolean stored = !snapshot && !Boolean.TRUE.equals(tree.getMetadata(Backend.UI_ONLY_METADATA)) && tree.getMetadata("custom_save") == null;
+        if (stored && !Files.exists(getFolder().resolve(id))) Config.restoreCapturedDefaults(tree);
         register(tree);
         if (snapshot) CompatSnapshots.INSTANCE.applyOrReset(tree);
     }
