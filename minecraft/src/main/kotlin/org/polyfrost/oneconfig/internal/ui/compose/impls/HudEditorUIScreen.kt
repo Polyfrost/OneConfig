@@ -59,6 +59,15 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
             screen.enteredFromOneConfig = fromOneConfig
             return screen
         }
+
+        /**
+         * Makes the editor build its scene anew at its next open, as the one it keeps is of the HUD kinds it was
+         * built with, as is what it can undo
+         */
+        @JvmStatic
+        fun forgetScene() {
+            instance?.disposeRetainedScene()
+        }
     }
 
     @Volatile private var everOpened = false
@@ -154,6 +163,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         UiSounds.releaseAmbience()
         ShellController.shared.session.stop()
         HudManager.onEditorScreenRemoved()
+        OneConfigUIScreen.scheduleSave()
         super.removed()
     }
 

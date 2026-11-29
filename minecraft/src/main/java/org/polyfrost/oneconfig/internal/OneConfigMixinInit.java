@@ -139,6 +139,8 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
 
         //? if ukulib_compat
         mixins.add("compat.ukulib.Mixin_BaseConfigScreen");
+        //? ukulib_compat
+        mixins.add("compat.ukulib.ScreenAccessor");
 
         //? if axolotlclient_config_compat
         mixins.add("compat.axolotlclient.Mixin_AxolotlClientConfigImpl");
@@ -174,7 +176,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         // master switches for mods that do not have one, see ModGates
         mixins.addAll(ToggleHooks.mixins());
 
-        //? if modmenu_compat
+        //? if modmenu_compat && > 1.8.9
         mixins.add("compat.Mixin_ModMenu");
 
         mixins.add("events.Mixin_ScreenOpenEvent_Fabric");

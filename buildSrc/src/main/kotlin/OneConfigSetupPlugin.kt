@@ -2,6 +2,7 @@ import com.google.devtools.ksp.gradle.KspExtension
 import dev.kikugie.stonecutter.build.StonecutterBuildExtension
 import gg.essential.gradle.util.RelocationTransform.Companion.registerRelocationAttribute
 import gg.essential.gradle.util.prebundle
+import groovy.json.JsonOutput
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -84,10 +85,10 @@ class OneConfigSetupPlugin : Plugin<Project> {
         }
 
         val stonecutter = project.extensions.getByName("stonecutter") as StonecutterBuildExtension
-        val loader = stonecutter.current.project.substringAfterLast("-")
-        val enableMoulRelocatorKsp = loader == "fabric" && versionedCatalog.has("moulconfig")
+        val isOrnithe = stonecutter.current.project.substringAfterLast("-") == "ornithe"
+        val enableMoulRelocatorKsp = !isOrnithe && versionedCatalog.has("moulconfig")
 
-        if (loader == "fabric") {
+        if (!isOrnithe) {
             val modMenuShimClasses = layout.buildDirectory.dir("classes/modMenuShim")
             val compileModMenuApiShimJava = tasks.register<JavaCompile>("compileModMenuApiShimJava") {
                 val mainSourceSet = sourceSets.named("main").get()
@@ -152,7 +153,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
         }
 
         val adventurePlatform = when {
-            loader != "fabric" -> null
+            isOrnithe -> null
             stonecutter.eval(stonecutter.current.version, ">= 26.3") -> "7.2.0"
             stonecutter.eval(stonecutter.current.version, ">= 26.2") -> "7.1.1"
             stonecutter.eval(stonecutter.current.version, ">= 26.1") -> "6.9.0"
@@ -201,12 +202,16 @@ class OneConfigSetupPlugin : Plugin<Project> {
             handleApiDep(versionedCatalog["snakeyaml"])
             handleApiDep(versionedCatalog.bundles["twelvemonkeys"])
             handleApiDep(versionedCatalog["java-objc-bridge"])
-            val hypixelModApiVersion = if (stonecutter.eval(stonecutter.current.version, ">= 26.1") || loader == "ornithe") "1.0.2" else "1.0.1"
+            val hypixelModApiVersion = if (stonecutter.eval(stonecutter.current.version, ">= 26.1") || isOrnithe) "1.0.2" else "1.0.1"
             // the bundled Hypixel Mod API mod ships it
             handleApiDep("net.hypixel:mod-api:$hypixelModApiVersion", bundle = false)
             handleApiDep(versionedCatalog["hypixel-data"])
 
-            if (loader == "fabric") {
+            if (isOrnithe) {
+                val hypixelOrnitheMod = "org.polyfrost:mod-api-fabric:1.0.2+build.3+mc1.8.9"
+                "modLocalRuntime"(hypixelOrnitheMod) { isTransitive = false }
+                "bundle"(hypixelOrnitheMod)
+            } else {
                 val hypixelFabricMod =
                     if (stonecutter.eval(stonecutter.current.version, ">= 26.1")) {
                         "maven.modrinth:hypixel-mod-api:1.0.2+build.1+mc26.1"
@@ -219,10 +224,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
                     "modImplementation"(hypixelFabricMod) { isTransitive = false }
                 }
                 "bundle"(hypixelFabricMod)
-            } else if (loader == "ornithe") {
-                val hypixelOrnitheMod = "org.polyfrost:mod-api-fabric:1.0.2+build.3+mc1.8.9"
-                "modLocalRuntime"(hypixelOrnitheMod) { isTransitive = false }
-                "bundle"(hypixelOrnitheMod)
             }
 
             handleApiDep(versionedCatalog["mixin-squared"])
@@ -231,7 +232,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
             handleApiDep(versionedCatalog["asm-tree"], transitive = true, bundle = false)
             handleApiDep(versionedCatalog["commonmark"])
 
-            if (loader == "fabric") {
+            if (!isOrnithe) {
                 handleApiDep(versionedCatalog["fabric-language-kotlin"], bundle = false)
                 handleApiDep(versionedCatalog["fabric-loader"], isMod = true, transitive = true, bundle = false)
 
@@ -269,6 +270,13 @@ class OneConfigSetupPlugin : Plugin<Project> {
                     capabilities { requireCapability("tech.thatgravyboat:skyblock-api-$mcVersion") }
                 }
             }
+
+            // Hotwire's API has no Minecraft types, so one of its builds serves every version. Its published jar keeps
+            // the API in a jar nested inside, which is the part to compile against
+            val hotwire = configurations.detachedConfiguration(
+                dependencies.create("maven.modrinth:irenehotwire:0.9.6.3-beta+mc26.1-26.3")
+            ).apply { isTransitive = false }
+            "compileOnly"(zipTree(hotwire.elements.map { it.single() }).matching { include("META-INF/jars/hotwire-core.jar") })
 
             "annotationProcessor"(versionedCatalog["mixin.squared"])
 
@@ -346,22 +354,34 @@ class OneConfigSetupPlugin : Plugin<Project> {
 
             val fabricProperties = buildMap {
                 put("mod_version", version)
-                put("fabric_mc_version", range)
-                put("loader_version", versionedCatalog.versions["loader"].requiredVersion)
-                put("flk_version", versionedCatalog.versions["fabric-language-kotlin"].requiredVersion)
-                put("polycompose_version", polyComposeVersion)
+                put(
+                    "deps",
+                    JsonOutput.toJson(
+                        buildMap {
+                            put("minecraft", range)
+                            put("fabricloader", ">=${versionedCatalog.versions["loader"].requiredVersion}")
+                            put("fabric-language-kotlin", ">=${versionedCatalog.versions["fabric-language-kotlin"].requiredVersion}")
+                            put("polycompose", ">=$polyComposeVersion")
+                            if (isOrnithe) {
+                                put("pylon", ">=0.2.4")
+                                put("osl-core", ">=0.10.0")
+                                put("osl-config", ">=0.6.2")
+                                put("osl-localization", ">=0.1.1")
+                                put("osl-networking", ">=0.10.0")
+                                put("osl-resource-loader", ">=0.8.0")
+                                put("osl-text-components", ">=0.1.0-alpha.5")
+                            } else {
+                                put("fabric-api", "*")
+                            }
+                        }
+                    )
+                )
             }
 
             this.inputs.properties(fabricProperties)
 
-            this.filesMatching(if (loader == "ornithe") "ornithe.mod.json" else "fabric.mod.json") {
+            this.filesMatching("fabric.mod.json") {
                 expand(fabricProperties)
-            }
-            if (loader == "ornithe") {
-                exclude("fabric.mod.json")
-                eachFile { if (path == "ornithe.mod.json") path = "fabric.mod.json" }
-            } else {
-                exclude("ornithe.mod.json")
             }
 
             val mixinCompat = if (
