@@ -381,6 +381,8 @@ class OneConfigSetupPlugin : Plugin<Project> {
             this.inputs.properties(fabricProperties)
 
             this.filesMatching("fabric.mod.json") {
+                // the source quotes `${deps}` to stay valid JSON, since Loom parses it unexpanded
+                filter { line -> line.replace("\"\${deps}\"", "\${deps}") }
                 expand(fabricProperties)
             }
 

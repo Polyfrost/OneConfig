@@ -38,7 +38,7 @@
       "org.polyfrost.oneconfig.internal.OneConfigPreLaunch"
     ]
   },
-  "depends": ${deps},
+  "depends": "${deps}",
   "breaks": {
     "autotext": "<0.1.1",
     "chattweaks": "<1.2.3",
