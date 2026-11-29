@@ -26,38 +26,38 @@
 
 package org.polyfrost.oneconfig.internal.mixin;
 
-import java.util.LinkedHashSet;
-import java.util.Set;
-import net.minecraft.server.packs.repository.RepositorySource;
 import org.polyfrost.oneconfig.internal.ui.sound.OneConfigSoundPackSource;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if > 1.8.9 {
+import java.util.LinkedHashSet;
+import java.util.Set;
 import net.minecraft.client.resources.ClientPackSource;
 import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.server.packs.repository.RepositorySource;
+import org.spongepowered.asm.mixin.Mutable;
 //?}
 
 //? if = 1.8.9 {
 /*import net.ornithemc.osl.resource.loader.api.resource.ResourceType;
+import net.ornithemc.osl.resource.loader.api.resource.repository.ResourcePackRepository;
 import net.ornithemc.osl.resource.loader.impl.resource.repository.SimpleResourcePackRepository;
 *///?}
 
 //~ if = 1.8.9 'PackRepository' -> 'SimpleResourcePackRepository'
 @Mixin(PackRepository.class)
 public abstract class Mixin_PackRepository {
+    //? if > 1.8.9 {
     @Mutable
     @Shadow
     @Final
-    //~ if = 1.8.9 'RepositorySource' -> 'ResourcePackRepository.Source'
     private Set<RepositorySource> sources;
-
-    //? if = 1.8.9 {
+    //?} else {
     /*@Shadow
     @Final
     private ResourceType type;
@@ -84,7 +84,7 @@ public abstract class Mixin_PackRepository {
     private void oneconfig$addSoundPack(CallbackInfo ci) {
         if (this.type != ResourceType.CLIENT_ASSETS) return;
 
-        this.sources.add(OneConfigSoundPackSource.INSTANCE);
+        ((ResourcePackRepository) (Object) this).addSource(OneConfigSoundPackSource.INSTANCE);
     }
     *///?}
 }
