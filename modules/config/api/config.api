@@ -181,6 +181,7 @@ public abstract class org/polyfrost/oneconfig/api/config/v1/backend/Backend {
 	public static final field UI_ONLY_METADATA Ljava/lang/String;
 	public static final field UI_PLACEHOLDER_METADATA Ljava/lang/String;
 	public fun <init> ()V
+	protected final fun canUpdate (Ljava/lang/String;)Z
 	public final fun corrupt (Ljava/lang/String;)Z
 	protected abstract fun corrupt0 (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Z
 	public final fun delete (Ljava/lang/String;)Z

@@ -39,6 +39,8 @@ import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -48,6 +50,7 @@ public class FileBackend extends Backend {
     private final Map<String, FileSerializer<String>> serializers = new HashMap<>(4);
     private volatile WatchService watcherService = null;
     private final Set<String> selfEvents = ConcurrentHashMap.newKeySet();
+    private final Map<String, byte[]> knownContent = new ConcurrentHashMap<>();
 
     @SafeVarargs
     @SuppressWarnings("this-escape") // addSerializer only touches the map initialized above
@@ -76,10 +79,14 @@ public class FileBackend extends Backend {
     }
 
     protected static void write(Path p, String s) {
+        write(p, s.getBytes(CHARSET));
+    }
+
+    private static void write(Path p, byte[] data) {
         Path tmp = p.resolveSibling(p.getFileName() + ".tmp");
         try {
             Files.createDirectories(p.getParent());
-            Files.write(tmp, s.getBytes(CHARSET));
+            Files.write(tmp, data);
             try {
                 Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException e) {
@@ -98,6 +105,7 @@ public class FileBackend extends Backend {
         if (watcherService != null) return this;
         WatchService service = folder.getFileSystem().newWatchService();
         folder.register(service, StandardWatchEventKinds.ENTRY_MODIFY, StandardWatchEventKinds.ENTRY_DELETE);
+        knownContent.clear();
         watcherService = service;
 
         Thread t = new Thread(() -> {
@@ -125,8 +133,8 @@ public class FileBackend extends Backend {
                                 if (watcherService == service && exists(id) && !Files.exists(folder.resolve(id))) save(id);
                             });
                         }
-                        if (event.kind() == StandardWatchEventKinds.ENTRY_MODIFY) {
-                            LOGGER.info("config {} modified, update requested", id);
+                        if (event.kind() == StandardWatchEventKinds.ENTRY_MODIFY && isExternalChange(id)) {
+                            LOGGER.info("config {} modified externally, reloading", id);
                             requestUpdate(id, () -> watcherService == service);
                         }
                     }
@@ -160,6 +168,32 @@ public class FileBackend extends Backend {
         t.start();
         LOGGER.info("installed watcher to ./{}", folder);
         return this;
+    }
+
+    private synchronized boolean isExternalChange(String id) {
+        if (!canUpdate(id)) return false;
+        Path p = folder.resolve(id);
+        if (!Files.isRegularFile(p)) return false;
+        byte[] digest;
+        try {
+            digest = digest(Files.readAllBytes(p));
+        } catch (IOException e) {
+            return true;
+        }
+        byte[] known = knownContent.put(id, digest);
+        if (known != null && MessageDigest.isEqual(known, digest)) {
+            LOGGER.debug("config {} modified but content is unchanged, skipping reload", id);
+            return false;
+        }
+        return true;
+    }
+
+    private static byte[] digest(byte[] data) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(data);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public boolean hasWatcher() {
@@ -218,7 +252,9 @@ public class FileBackend extends Backend {
         // saves come from both the game thread and a worker; serializing and writing under one lock keeps them
         // from sharing the .tmp file and makes the last save the one that lands on disk
         synchronized (this) {
-            write(p, serializer.serialize(tree));
+            byte[] data = serializer.serialize(tree).getBytes(CHARSET);
+            write(p, data);
+            knownContent.put(tree.getID(), digest(data));
             dodge(p.getFileName().toString());
         }
         return true;
@@ -229,6 +265,7 @@ public class FileBackend extends Backend {
         Path p = folder.resolve(tree.getID());
         if (!Files.exists(p)) return false;
         Files.delete(p);
+        knownContent.remove(tree.getID());
         return true;
     }
 
