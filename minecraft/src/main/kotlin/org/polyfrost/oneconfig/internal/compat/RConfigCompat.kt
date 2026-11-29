@@ -154,6 +154,7 @@ internal object RConfigCompat : Logger by LogManager.getLogger("OneConfig/Rconfi
             ?: "button" //todo find a better way of doing this because rconfig allows empty names
         property.description = button.description()
         property.visualizer = Visualizer.ButtonVisualizer::class.java
+        property.addMetadata("textKey", button.text())
         property.addMetadata("runnable", Runnable { button.invoke() })
         tree.put(property)
     }
