@@ -163,6 +163,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         UiSounds.releaseAmbience()
         ShellController.shared.session.stop()
         HudManager.onEditorScreenRemoved()
+        OneConfigUIScreen.scheduleSave()
         super.removed()
     }
 
