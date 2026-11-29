@@ -1,13 +1,12 @@
 package org.polyfrost.oneconfig.api.platform.v1
 
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import java.awt.Desktop
 import java.io.File
-import java.io.IOException
 import java.net.URI
-import java.util.concurrent.TimeUnit
 
 /**
- * Taken from UniversalCraft under LGPL-3.0.
+ * Originally based on code from UniversalCraft under LGPL-3.0.
  *
  * [LICENSE](https://github.com/SparkUniverse/UniversalCraft/blob/master/LICENSE)
  */
@@ -61,74 +60,28 @@ public object DesktopHelper {
         }
     }
 
+    /**
+     * Opens [uri] on a background thread.
+     */
     @JvmStatic
-    public fun browse(uri: URI): Boolean = browseDesktop(uri) || openSystemSpecific(uri.toString())
+    public fun browse(uri: URI): Boolean {
+        return Platform.desktop().browse(uri)
+    }
 
+    /**
+     * Opens [file] on a background thread.
+     */
     @JvmStatic
-    public fun open(file: File): Boolean = openDesktop(file) || openSystemSpecific(file.path)
+    public fun open(file: File): Boolean {
+        return browse(file.toPath().normalize().toUri())
+    }
 
+    @Deprecated("Use open(File) instead", ReplaceWith("open(file)"), DeprecationLevel.HIDDEN)
     @JvmStatic
-    public fun edit(file: File): Boolean = editDesktop(file) || openSystemSpecific(file.path)
+    public fun edit(file: File): Boolean = open(file)
 
     @Suppress("unused")
-    @Deprecated("Use browse(URI), open(File), edit(File) instead", ReplaceWith("browse(uri) || open(file) || edit(file)"),
+    @Deprecated("Use browse(URI), open(File) instead", ReplaceWith("browse(uri) || open(file)"),
         DeprecationLevel.HIDDEN)
     public fun executeIfDesktop(action: Desktop.Action, runnable: (Desktop) -> Unit): Boolean = false
-
-    private fun openSystemSpecific(file: String): Boolean {
-        return when {
-            isLinux -> listOf("xdg-open", "kde-open", "gnome-open").any { runCommand(it, file, checkExitStatus = true) }
-            isMac -> runCommand("open", file)
-            isWindows -> runCommand("rundll32", "url.dll,FileProtocolHandler", file)
-            else -> false
-        }
-    }
-
-    private fun browseDesktop(uri: URI): Boolean {
-        return if (!Desktop.isDesktopSupported()) false else try {
-            if (!Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) return false
-            Desktop.getDesktop().browse(uri)
-            true
-        } catch (_: Throwable) {
-            false
-        }
-    }
-
-    private fun openDesktop(file: File): Boolean {
-        return if (!Desktop.isDesktopSupported()) false else try {
-            if (!Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) return false
-            Desktop.getDesktop().open(file)
-            true
-        } catch (_: Throwable) {
-            false
-        }
-    }
-
-    private fun editDesktop(file: File): Boolean {
-        return if (!Desktop.isDesktopSupported()) false else try {
-            if (!Desktop.getDesktop().isSupported(Desktop.Action.EDIT)) return false
-            Desktop.getDesktop().edit(file)
-            true
-        } catch (_: Throwable) {
-            false
-        }
-    }
-
-    private fun runCommand(vararg command: String, checkExitStatus: Boolean = false): Boolean {
-        return try {
-            val process = Runtime.getRuntime().exec(command) ?: return false
-            if (checkExitStatus) {
-                if (process.waitFor(3, TimeUnit.SECONDS)) {
-                    process.exitValue() == 0
-                } else {
-                    true
-                }
-            } else {
-                process.isAlive
-            }
-        } catch (_: IOException) {
-            false
-        }
-    }
-
 }

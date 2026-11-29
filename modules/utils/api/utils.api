@@ -63,7 +63,7 @@ public abstract interface class org/polyfrost/oneconfig/api/platform/v1/Compatib
 public final class org/polyfrost/oneconfig/api/platform/v1/DesktopHelper {
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/platform/v1/DesktopHelper;
 	public static final fun browse (Ljava/net/URI;)Z
-	public static final fun edit (Ljava/io/File;)Z
+	public static final synthetic fun edit (Ljava/io/File;)Z
 	public final synthetic fun executeIfDesktop (Ljava/awt/Desktop$Action;Lkotlin/jvm/functions/Function1;)Z
 	public static final fun isGnome ()Z
 	public static final fun isKde ()Z
@@ -72,6 +72,10 @@ public final class org/polyfrost/oneconfig/api/platform/v1/DesktopHelper {
 	public static final fun isWindows ()Z
 	public static final fun isXdg ()Z
 	public static final fun open (Ljava/io/File;)Z
+}
+
+public abstract interface class org/polyfrost/oneconfig/api/platform/v1/DesktopPlatform {
+	public fun browse (Ljava/net/URI;)Z
 }
 
 public abstract interface class org/polyfrost/oneconfig/api/platform/v1/I18nPlatform {
@@ -218,6 +222,7 @@ public abstract interface class org/polyfrost/oneconfig/api/platform/v1/Options 
 
 public final class org/polyfrost/oneconfig/api/platform/v1/Platform {
 	public static fun compatibility ()Lorg/polyfrost/oneconfig/api/platform/v1/CompatibilityPlatform;
+	public static fun desktop ()Lorg/polyfrost/oneconfig/api/platform/v1/DesktopPlatform;
 	public static fun i18n ()Lorg/polyfrost/oneconfig/api/platform/v1/I18nPlatform;
 	public static fun loader ()Lorg/polyfrost/oneconfig/api/platform/v1/LoaderPlatform;
 	public static fun screen ()Lorg/polyfrost/oneconfig/api/platform/v1/ScreenPlatform;
