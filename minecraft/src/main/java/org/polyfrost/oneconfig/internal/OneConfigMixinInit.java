@@ -139,7 +139,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
 
         //? if ukulib_compat
         mixins.add("compat.ukulib.Mixin_BaseConfigScreen");
-        //? ukulib_compat
+        //? if ukulib_compat
         mixins.add("compat.ukulib.ScreenAccessor");
 
         //? if axolotlclient_config_compat
