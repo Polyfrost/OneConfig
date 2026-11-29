@@ -38,13 +38,7 @@
       "org.polyfrost.oneconfig.internal.OneConfigPreLaunch"
     ]
   },
-  "depends": {
-    "fabricloader": ">=${loader_version}",
-    "minecraft": "${fabric_mc_version}",
-    "fabric-api": "*",
-    "fabric-language-kotlin": ">=${flk_version}",
-    "polycompose": ">=${polycompose_version}"
-  },
+  "depends": ${deps},
   "breaks": {
     "autotext": "<0.1.1",
     "chattweaks": "<1.2.3",
