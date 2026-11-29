@@ -1,7 +1,7 @@
 /*
  * This file is part of OneConfig.
  * OneConfig - Next Generation Config Library for Minecraft: Java Edition
- * Copyright (C) 2021~2024 Polyfrost.
+ * Copyright (C) 2021~2026 Polyfrost.
  *   <https://polyfrost.org> <https://github.com/Polyfrost/>
  *
  * OneConfig is licensed under the terms of version 3 of the GNU Lesser
