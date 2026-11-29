@@ -107,7 +107,7 @@ public final class HotwireLifecycle implements ModLifecycleListener {
         try {
             sync(true);
             // the mods added while Mod Menu was off have had no card for their Mod Menu screen yet
-            //? if modmenu_compat
+            //? if modmenu_compat && > 1.8.9
             if (ids.contains("modmenu")) ModMenuCompat.addMissed();
         } catch (Throwable t) {
             LOGGER.error("Failed to bind {} to the active profile after Hotwire turned them on", ids, t);
@@ -134,12 +134,12 @@ public final class HotwireLifecycle implements ModLifecycleListener {
             if (ok) {
                 ConfigEntrypoints.registerStarted(ids);
                 // Mod Menu knows the mods by now, and its classes are only there with it
-                //? if modmenu_compat
+                //? if modmenu_compat && > 1.8.9
                 if (CompatLoader.INSTANCE.hasMod("modmenu")) ModMenuCompat.addStarted(ids);
             } else {
                 ConfigManager.pendingConfigs().forEach(ConfigManager::cancelInitialization);
                 ConfigEntrypoints.forgetStarted(ids);
-                //? if modmenu_compat
+                //? if modmenu_compat && > 1.8.9
                 if (CompatLoader.INSTANCE.hasMod("modmenu")) ModMenuCompat.forgetStarted(ids);
                 sync(false);
             }
@@ -164,7 +164,7 @@ public final class HotwireLifecycle implements ModLifecycleListener {
         try {
             refreshMods();
             // an update can give a mod its first Mod Menu screen without anything new to start, so no start told of it
-            //? if modmenu_compat
+            //? if modmenu_compat && > 1.8.9
             if (CompatLoader.INSTANCE.hasMod("modmenu")) ModMenuCompat.addStarted(ids);
         } catch (Throwable t) {
             LOGGER.error("Failed to read the mods again after Hotwire updated {}", ids, t);

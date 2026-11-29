@@ -317,6 +317,11 @@ public abstract class Backend {
         return Collections.unmodifiableCollection(trees.values());
     }
 
+    protected final boolean canUpdate(String id) {
+        Tree tree = id == null ? null : trees.get(id);
+        return tree != null && !isUiOnly(tree) && tree.getMetadata("custom_save") == null;
+    }
+
     /**
      * Request that the tree with the given ID needs to be updated for example when the file has been edited externally
      */
