@@ -115,11 +115,13 @@ public class NightConfigSerializer implements FileSerializer<String> {
         return b;
     }
 
+    // objects in lists stay plain maps: the file's "class" field doesn't get to pick what is created, the property
+    // reading them knows its own type (see TreeList)
     private static List<Object> readList(List<?> list) {
         List<Object> out = new ArrayList<>(list.size());
         for (Object v : list) {
-            if (v instanceof Config && ((Config) v).get("class") != null) {
-                out.add(ObjectSerializer.INSTANCE.deserialize(configsToMaps((Config) v)));
+            if (v instanceof Config) {
+                out.add(configsToMaps((Config) v));
             } else if (v instanceof List) {
                 out.add(readList((List<?>) v));
             } else {

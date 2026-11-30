@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Category tabs are hidden when every setting in them is hidden
-- Settings that hold a list of objects keep their entries when the config loads again
+- Tree lists keep their entries when the config loads again
 
 ## [1.11.0] - 2026-12-05
 

@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.api.config.v1
 
 import org.apache.logging.log4j.LogManager
 import org.jetbrains.annotations.ApiStatus
+import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import java.util.ArrayDeque
 import java.util.IdentityHashMap
@@ -21,6 +22,9 @@ public class TreeList<T> private constructor(
     private var keys: List<Any?> = emptyList()
     private var trees: List<Tree> = emptyList()
     private val ids = AtomicInteger()
+    private var seen: List<Any?> = emptyList()
+    private val changeListeners = CopyOnWriteArrayList<Runnable>()
+    private val entryClass: Class<*> by lazy { newEntry.get()?.javaClass ?: Any::class.java }
 
     public val property: Property<List<T>> get() = prop
 
@@ -45,6 +49,34 @@ public class TreeList<T> private constructor(
         }
         trees.forEachIndexed { index, tree -> tree[MetaKeys.TITLE] = title(index) }
         return trees
+    }
+
+    /**
+     * Notices that the entries changed without going through [property], such as a mod replacing its list after
+     * loading a preset, and tells the listeners. Returns whether they changed since the last time this looked
+     */
+    public fun pollChanges(): Boolean {
+        synchronized(this) {
+            val entries = entries()
+            if (sameEntries(entries, seen)) return false
+            seen = ArrayList<Any?>(entries)
+        }
+        notifyChanged()
+        return true
+    }
+
+    /** [listener] runs after the entries change through [property] or when [pollChanges] notices a change */
+    public fun addListener(listener: Runnable) {
+        changeListeners += listener
+    }
+
+    public fun removeListener(listener: Runnable) {
+        changeListeners -= listener
+    }
+
+    private fun notifyChanged() {
+        changeListeners.forEach { runCatching { it.run() }.onFailure { t -> LOGGER.error("tree list {} listener failed", prop.id, t) } }
+        listeners.forEach { runCatching { it.accept(this) } }
     }
 
     public fun tree(index: Int): Tree? = trees().getOrNull(index)
@@ -122,6 +154,30 @@ public class TreeList<T> private constructor(
         return tree
     }
 
+    /**
+     * Config files hold the entries as plain maps. They only become objects of the class [newEntry] makes, whatever
+     * class the file names, so a shared profile can't make OneConfig load and create a class of its choosing
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun coerce(value: List<T>?): List<T>? {
+        if (value == null || value.none { it is Map<*, *> }) return value
+        return value.mapNotNull { element ->
+            when {
+                element is Map<*, *> -> try {
+                    ObjectSerializer.INSTANCE.deserialize(element as Map<String, Any?>, entryClass) as T
+                } catch (t: Throwable) {
+                    LOGGER.error("dropped an entry of list {} that could not be read as {}", prop.id, entryClass.name, t)
+                    null
+                }
+                entryClass.isInstance(element) -> element
+                else -> {
+                    LOGGER.error("dropped an entry of list {} that is a {} instead of a {}", prop.id, element?.javaClass?.name, entryClass.name)
+                    null
+                }
+            }
+        }
+    }
+
     private fun findProperty(tree: Tree, id: String): Property<*>? {
         tree.getProp(id)?.let { return it }
         for (node in tree.map.values) {
@@ -142,6 +198,20 @@ public class TreeList<T> private constructor(
 
         private val listeners = CopyOnWriteArrayList<Consumer<TreeList<*>>>()
 
+        /**
+         * A list setting whose entries each open their own settings page
+         *
+         * [entryTree] builds the settings of one entry, bound to that entry. Its tree is kept for as long as the entry
+         * is in the list, also when it moves, so the index it is given is only where the entry was when it was built:
+         * don't put it into ids, titles or anything else that has to follow the entry. [entryTitle][ENTRY_TITLE]
+         * names entries by their current position
+         *
+         * [newEntry] makes the entry the add button inserts, and its class is the one entries are read as from config
+         * files. [defaults] makes a fresh list for reset, or leaves the list without one when null
+         *
+         * Use [setReferential][Property.setReferential] on the returned property to change the list so open screens
+         * see it straight away. A list the mod swaps on its own is picked up within a frame while it is on screen
+         */
         @JvmStatic
         @JvmOverloads
         @Suppress("UNCHECKED_CAST")
@@ -156,16 +226,21 @@ public class TreeList<T> private constructor(
             defaults: Supplier<out List<T>>? = null,
         ): Property<List<T>> {
             val list = TreeList(newEntry, entryTree, defaults)
-            val prop = Properties.functional(getter, setter, id, title, description, List::class.java as Class<List<T>>)
+            // a null still reaches the mod as before, the cast only widens the type
+            val nullable = setter as Consumer<List<T>?>
+            val prop = Properties.functional(getter, { value -> nullable.accept(list.coerce(value)) }, id, title, description, List::class.java as Class<List<T>>)
             list.prop = prop
             prop.addMetadata(KEY, list)
             prop[MetaKeys.VISUALIZER] = Visualizer.TreeListVisualizer::class.java
             prop.addCallback(Predicate { _ ->
-                listeners.forEach { runCatching { it.accept(list) } }
+                synchronized(list) { list.seen = ArrayList<Any?>(list.entries()) }
+                list.notifyChanged()
                 false
             })
             return prop
         }
+
+        private fun sameEntries(a: List<Any?>, b: List<Any?>): Boolean = a.size == b.size && a.indices.all { a[it] === b[it] }
 
         @JvmStatic
         public fun of(prop: Property<*>): TreeList<*>? = prop.getMetadata<Any?>(KEY) as? TreeList<*>

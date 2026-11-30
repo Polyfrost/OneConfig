@@ -18,10 +18,10 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.TextButton
-import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.PropertyModToggle
+import org.polyfrost.oneconfig.internal.ui.components.settings.rememberTreeListChanges
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.search.SubmenuStep
@@ -115,13 +115,7 @@ fun ModConfig(id: String, initialCategory: String? = null, submenu: String? = nu
 @Composable
 private fun FollowEntries(route: ModConfigRoute, trail: List<SubmenuStep>) {
     val navigation = LocalShell.current.navigation
-    val lists = remember(trail) { trail.mapNotNull { it.list?.property }.map { Property.recast<Any?>(it) } }
-    var changes by remember(trail) { mutableIntStateOf(0) }
-    DisposableEffect(lists) {
-        val listener = Predicate<Any?> { changes++; false }
-        lists.forEach { it.addCallback(listener) }
-        onDispose { lists.forEach { it.removeCallback(listener) } }
-    }
+    val changes = rememberTreeListChanges(remember(trail) { trail.mapNotNull { it.list } })
     LaunchedEffect(route, trail, changes) {
         val path = route.submenu ?: return@LaunchedEffect
         val now = trail.followEntries(path)

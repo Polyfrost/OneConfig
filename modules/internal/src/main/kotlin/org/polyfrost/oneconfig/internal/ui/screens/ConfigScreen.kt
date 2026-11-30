@@ -177,6 +177,7 @@ import org.polyfrost.oneconfig.internal.ui.components.settings.identitySet
 import org.polyfrost.oneconfig.internal.ui.components.settings.optionContextMenu
 import org.polyfrost.oneconfig.internal.ui.components.settings.rememberChangedFromDefault
 import org.polyfrost.oneconfig.internal.ui.components.settings.rememberOptionMenu
+import org.polyfrost.oneconfig.internal.ui.components.settings.rememberTreeListChanges
 import org.polyfrost.oneconfig.internal.ui.components.settings.resetTree
 import org.polyfrost.oneconfig.internal.ui.components.settings.treeHasDefault
 import org.polyfrost.oneconfig.internal.ui.components.translated
@@ -846,14 +847,8 @@ private fun rememberDisplayRevision(categories: List<CategoryGroup>): Int {
 
 @Composable
 private fun rememberTreeListRevision(categories: List<CategoryGroup>): Int {
-    val lists = remember(categories) { categoryProperties(categories).filter { TreeList.of(it) != null }.map { Property.recast<Any?>(it) } }
-    var revision by remember(lists) { mutableStateOf(0) }
-    DisposableEffect(lists) {
-        val listener = Predicate<Any?> { revision++; false }
-        lists.forEach { it.addCallback(listener) }
-        onDispose { lists.forEach { it.removeCallback(listener) } }
-    }
-    return revision
+    val lists = remember(categories) { categoryProperties(categories).mapNotNull { TreeList.of(it) } }
+    return rememberTreeListChanges(lists)
 }
 
 private class LocalSearchResults(

@@ -34,6 +34,7 @@ import org.polyfrost.oneconfig.api.config.v1.Tree;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -74,5 +75,39 @@ public class NightConfigYamlTest {
         assertEquals(List.of("a", "b"), out.getProp("lines").get());
         assertEquals(Mode.B, out.getProp("mode").get());
         assertEquals(10, out.getChild("position").getProp("x").get());
+    }
+
+    public static class Entry {
+        public float width = 2f;
+    }
+
+    // reading the flag mustn't initialize the canary itself, so it lives in another class
+    static class CanaryFlag {
+        static boolean loaded;
+    }
+
+    public static class Canary {
+        static {
+            CanaryFlag.loaded = true;
+        }
+    }
+
+    @Test
+    void objectsInListsComeBackAsPlainMaps() {
+        Entry entry = new Entry();
+        entry.width = 4f;
+        Tree src = Tree.tree("test.yml").put(Properties.simple("entries", null, null, List.of(entry)));
+        Tree out = NightConfigSerializer.YAML.deserialize(NightConfigSerializer.YAML.serialize(src));
+        Object read = ((List<?>) out.getProp("entries").get()).get(0);
+        Map<?, ?> map = assertInstanceOf(Map.class, read);
+        assertEquals(4.0, ((Number) map.get("width")).doubleValue());
+    }
+
+    @Test
+    void aListEntryCantPickTheClassToCreate() {
+        String src = "entries:\n  - class: " + Canary.class.getName() + "\n";
+        Object read = ((List<?>) NightConfigSerializer.YAML.deserialize(src).getProp("entries").get()).get(0);
+        assertInstanceOf(Map.class, read);
+        assertFalse(CanaryFlag.loaded);
     }
 }
