@@ -75,7 +75,6 @@ import org.polyfrost.compose.minecraft.mc.McItemIcons;
 import org.polyfrost.oneconfig.internal.ui.compose.impls.HudEditorUIScreen;
 import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen;
 import org.polyfrost.oneconfig.internal.ui.hud.BuiltinHudRegistrar;
-import org.polyfrost.oneconfig.internal.ui.hud.screens.HudDesignSession;
 import org.polyfrost.oneconfig.internal.ui.hud.LegacyHudRenderer;
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindConflicts;
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindProviderRegistry;
@@ -161,7 +160,6 @@ public class OneConfig implements ClientModInitializer {
 
     private static void openFromMainKeybind() {
         if (OneConfigConfig.hudFirst) {
-            HudDesignSession.launcherPending = true;
             HudManager.INSTANCE.openEditor();
         } else {
             OneConfigUIScreen.openLastSession();

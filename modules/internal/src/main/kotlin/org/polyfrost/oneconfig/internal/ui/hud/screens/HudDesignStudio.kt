@@ -1,7 +1,9 @@
 package org.polyfrost.oneconfig.internal.ui.hud.screens
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animate
@@ -85,6 +87,7 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.oneconfig.api.ui.v1.HudEditorLauncherButtons
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
 import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
 import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
@@ -1414,10 +1417,10 @@ fun HudDesignStudio(visible: Boolean = true) {
     var islandQuery by remember { mutableStateOf("") }
     var islandSearchFocus by remember { mutableStateOf(false) }
     var libraryFilter by remember { mutableStateOf(LibraryFilter.All) }
-    var launcherVisible by remember { mutableStateOf(false) }
-    var launcherNear by remember { mutableStateOf(true) }
     var launcherYields by remember { mutableStateOf(false) }
-    val launcherBounds = remember { arrayOfNulls<Rect>(1) }
+    val launcherBounds = remember { arrayOfNulls<Rect>(2) }
+    val launcherIntro = remember(HudManager.editorOpenRevision.intValue) { Animatable(if (Motion.reduced) 1f else 0f) }
+    LaunchedEffect(launcherIntro) { launcherIntro.animateTo(1f, tween(LAUNCHER_INTRO_MS, easing = LinearEasing)) }
     val launcherPress = remember { floatArrayOf(-1f, -1f) }
     var lingerHud by remember { mutableStateOf<Hud?>(null) }
     var dragTick by remember { mutableIntStateOf(0) }
@@ -1625,8 +1628,6 @@ fun HudDesignStudio(visible: Boolean = true) {
     }
 
     LaunchedEffect(HudManager.editorOpenRevision.intValue) {
-        launcherVisible = HudDesignSession.launcherPending && OneConfigConfig.hudFirst
-        launcherNear = true
         val pending = HudManager.pendingSelection
         val pendingAdd = HudManager.pendingAdd
         HudManager.pendingSelection = null
@@ -1876,7 +1877,6 @@ fun HudDesignStudio(visible: Boolean = true) {
 
     val densityObj = LocalDensity.current
     val actionIconPx = with(densityObj) { 24.dp.toPx() }
-    val launcherNearPx = with(densityObj) { LAUNCHER_NEAR_RADIUS.toPx() }
     val panelTopInset = with(densityObj) { ISLAND_PANEL_TOP_INSET.toPx() }
     val densityFloat = densityObj.density
     val actionBarGapPx = with(densityObj) { 8.dp.toPx() }
@@ -1919,13 +1919,19 @@ fun HudDesignStudio(visible: Boolean = true) {
             event.changes.forEach { if (!it.isConsumed) it.consume() }
         }
 
-    fun launcherYieldsAt(pos: Offset): Boolean = launcherBounds[0]?.takeIf { it.contains(pos) }?.let { logo ->
+    fun launcherYieldsAt(pos: Offset): Boolean = launcherBounds[0]?.takeIf { it.contains(pos) }?.let { button ->
         val mcToScreen = Platform.screen().mcToScreenScale()
         topHudAt(pos.x, pos.y, enteredGroup)?.let(::hudBounds)?.let { b ->
             val r = Rect(b.x, b.y, b.x + b.width, b.y + b.height).scaled(mcToScreen)
-            r.left > logo.left || r.top > logo.top || r.right < logo.right || r.bottom < logo.bottom
+            r.left > button.left || r.top > button.top || r.right < button.right || r.bottom < button.bottom
         }
     } == true
+
+    fun launcherCovers(hud: Hud): Boolean {
+        val b = hudBounds(hud) ?: return false
+        val r = Rect(b.x, b.y, b.x + b.width, b.y + b.height).scaled(Platform.screen().mcToScreenScale())
+        return launcherBounds.any { it != null && it.overlaps(r) }
+    }
 
     fun inChrome(px: Float, py: Float): Boolean {
         val point = Offset(px, py)
@@ -2289,12 +2295,8 @@ fun HudDesignStudio(visible: Boolean = true) {
             val pos = event.changes.firstOrNull()?.position ?: return@safePointerEvent
             lastPointerPos[0] = pos.x
             lastPointerPos[1] = pos.y
-            if (launcherVisible && rootSize.width > 0) {
-                val near = hypot(pos.x - rootSize.width / 2f, pos.y - rootSize.height / 2f) < launcherNearPx
-                if (near != launcherNear) launcherNear = near
-                val yields = near && launcherYieldsAt(pos)
-                if (yields != launcherYields) launcherYields = yields
-            }
+            val yields = launcherYieldsAt(pos)
+            if (yields != launcherYields) launcherYields = yields
             val alt = event.keyboardModifiers.isAltPressed
             if (alt != altHeld) altHeld = alt
             if (anchorPickSources.isNotEmpty()) {
@@ -3573,29 +3575,12 @@ fun HudDesignStudio(visible: Boolean = true) {
 
                     islandTarget != null -> {
                         val unit = unitOf(islandTarget, enteredGroup)
-                        val groupAction = groupActionFor(islandTarget)
-                        val bounds = boundsOf(unit)
-                        val mcToScreen = Platform.screen().mcToScreenScale()
-                        val region = bounds?.let {
-                            screenRegionLabel(
-                                (it.x + it.width / 2f) * mcToScreen,
-                                (it.y + it.height / 2f) * mcToScreen,
-                                rootSize.width.toFloat(),
-                                rootSize.height.toFloat(),
-                            )
-                        }
                         val mod = islandTarget.configId?.let(::modNameFor)
                         IslandHudRow(
                             IslandHudInfo(
                                 title = islandTitle(islandTarget),
-                                subtitle = listOfNotNull(mod, region).joinToString("  ·  ").ifBlank { null },
+                                subtitle = mod,
                                 hidden = unit.all { it.hidden },
-                                locked = unit.all { it.locked },
-                                groupLabel = when (groupAction) {
-                                    GroupAction.Group -> translated("oneconfig.hud.menu.group", "Group")
-                                    GroupAction.Ungroup -> translated("oneconfig.hud.menu.ungroup", "Ungroup")
-                                    null -> null
-                                },
                                 canDelete = unit.any { it.canDelete() },
                             ),
                             onSettings = {
@@ -3611,21 +3596,6 @@ fun HudDesignStudio(visible: Boolean = true) {
                                     unit.forEach { it.hidden = hide }
                                 }
                             },
-                            onToggleLocked = {
-                                Snapshot.withMutableSnapshot {
-                                    val lock = unit.any { !it.locked }
-                                    unit.forEach { it.locked = lock }
-                                }
-                            },
-                            onGroupAction = {
-                                Snapshot.withMutableSnapshot {
-                                    when (groupAction) {
-                                        GroupAction.Group -> groupSelection()
-                                        GroupAction.Ungroup -> unitGroupOf(islandTarget, enteredGroup)?.let { ungroup(listOf(it)) }
-                                        null -> {}
-                                    }
-                                }
-                            },
                             onDelete = {
                                 lingerHud = null
                                 deleteHuds(unit)
@@ -3635,10 +3605,7 @@ fun HudDesignStudio(visible: Boolean = true) {
                     }
 
                     else -> {
-                        val modCount = remember(ConfigRegistry.revision) { ConfigRegistry.modCardConfigs.size }
                         IslandIdleRow(
-                            modCount = modCount,
-                            onMods = ::openModsPage,
                             onAdd = {
                                 Snapshot.withMutableSnapshot {
                                     closeIslandSearch()
@@ -3660,20 +3627,20 @@ fun HudDesignStudio(visible: Boolean = true) {
             }
         }
 
-        val launcherReachable = launcherVisible && launcherNear && !launcherYields && !islandExpanded &&
+        val launcherReachable = !launcherYields && !islandExpanded &&
             !isDragging && !isResizing && !marqueeActive && tourStep == null
-        val launcherShown = launcherReachable && hoveredHud == null
+        val launcherShown = launcherReachable && hoveredHud?.let(::launcherCovers) != true
         LaunchedEffect(launcherReachable) { if (!launcherReachable) chromeRects.remove(CHROME_LAUNCHER) }
         val launcherAlpha by Motion.animateFloatAsState(
             if (launcherShown) 1f else 0f,
             tween(durationMillis = LAUNCHER_FADE_MS),
             label = "launcherAlpha",
         )
-        if (launcherReachable || (launcherVisible && launcherAlpha > 0.01f)) {
-            Box(Modifier.align(Alignment.Center).offset(y = 20.dp).graphicsLayer { alpha = launcherAlpha }) {
+        if (launcherReachable || launcherAlpha > 0.01f) {
+            Box(Modifier.align(Alignment.Center).graphicsLayer { alpha = launcherAlpha }) {
                 DisposableEffect(Unit) { onDispose { chromeRects.remove(CHROME_LAUNCHER) } }
-                HudLauncherLogo(
-                    onClick = {
+                HudLauncher(
+                    onMods = {
                         val press = Offset(launcherPress[0], launcherPress[1])
                         val under = if (launcherYieldsAt(press)) topHudAt(press.x, press.y, enteredGroup) else null
                         if (under != null) {
@@ -3687,9 +3654,13 @@ fun HudDesignStudio(visible: Boolean = true) {
                             openModsPage()
                         }
                     },
-                    keyName = OneConfigConfig.oneConfigKeybind.takeIf { it.isBound && !OneConfigConfig.keybindClosesGui }?.displayName(),
+                    extras = HudEditorLauncherButtons.all(),
                     interactive = launcherShown,
-                    modifier = Modifier
+                    intro = { launcherIntro.value },
+                    markModifier = Modifier.onGloballyPositioned { coords ->
+                        rootCoords[0]?.takeIf { it.isAttached }?.let { launcherBounds[1] = it.localBoundingBoxOf(coords) }
+                    },
+                    buttonsModifier = Modifier
                         .onGloballyPositioned { coords ->
                             rootCoords[0]?.takeIf { it.isAttached }?.let { launcherBounds[0] = it.localBoundingBoxOf(coords) }
                         }

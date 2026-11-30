@@ -1,6 +1,8 @@
 package org.polyfrost.oneconfig.internal.ui.hud.screens
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.EaseOutQuart
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -10,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,9 +20,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,21 +37,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -56,6 +69,8 @@ import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudPreset
+import org.polyfrost.oneconfig.api.ui.v1.HudEditorLauncherButton
+import org.polyfrost.oneconfig.api.ui.v1.HudEditorLauncherSlot
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
 import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
 import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
@@ -73,7 +88,6 @@ import org.polyfrost.oneconfig.internal.ui.components.Icon
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.backdropBlur
 import org.polyfrost.oneconfig.internal.ui.components.canRenderIcon
-import org.polyfrost.oneconfig.internal.ui.components.iconResourceBytes
 import org.polyfrost.oneconfig.internal.ui.components.rememberInteractionSource
 import org.polyfrost.oneconfig.internal.ui.components.rememberSvgResourcePainter
 import org.polyfrost.oneconfig.internal.ui.components.translated
@@ -99,18 +113,21 @@ import org.polyfrost.oneconfig.internal.ui.themes.Accent
 import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 import kotlin.math.roundToInt
 
-internal val ISLAND_WIDTH = 740.dp
+internal val ISLAND_WIDTH = 700.dp
+private val ISLAND_EXPANDED_WIDTH = 740.dp
 internal val ISLAND_TOP = 20.dp
 private val ISLAND_PADDING = 6.dp
-private val ISLAND_CONTROL = 40.dp
+private val ISLAND_CONTROL = 32.dp
+private val ISLAND_ROW = 36.dp
+private val LAUNCHER_CONTROL = 40.dp
+private val ISLAND_LEADING_WIDTH = 172.dp
 private val ISLAND_PILL_RADIUS = 26.dp
 private val ISLAND_PANEL_RADIUS = 20.dp
 private val ISLAND_GLASS_ALPHA = 0.66f
 private val BRAND_BLUE_SOFT = Color(0xFF5187F1)
-private val LAUNCHER_PLATE = Color(0x8C11171C)
-private val LAUNCHER_RIM = Color(0xE68CB4FF)
-private val LAUNCHER_MARK = Color(0xFF6A9BFF)
-private val LAUNCHER_CAPTION = Color(0x9911171C)
+private val LAUNCHER_GLASS = Color(0x9911171C)
+private val LAUNCHER_SHADOW = Color(0x2E000000)
+private val LAUNCHER_DIM = Color(0x1F000000)
 private const val DEFAULT_BRAND_ICON = "/assets/oneconfig/brand/oneconfig-icon.svg"
 
 internal fun brandIconPath(): String = OneConfigTheme.brandIconOverride ?: DEFAULT_BRAND_ICON
@@ -123,8 +140,6 @@ internal class IslandHudInfo(
     val title: String,
     val subtitle: String?,
     val hidden: Boolean,
-    val locked: Boolean,
-    val groupLabel: String?,
     val canDelete: Boolean,
 )
 
@@ -152,6 +167,7 @@ internal fun HudIslandSurface(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = OneConfigTheme.shape(if (expanded) ISLAND_PANEL_RADIUS else ISLAND_PILL_RADIUS)
+    val widen by Motion.animateFloatAsState(if (expanded) 1f else 0f, tween(ISLAND_COLLAPSE_MS, easing = FastOutSlowInEasing), label = "islandWiden")
     val progress by Motion.animateFloatAsState(
         if (collapsed) 1f else 0f,
         tween(ISLAND_COLLAPSE_MS, easing = FastOutSlowInEasing),
@@ -179,7 +195,7 @@ internal fun HudIslandSurface(
             }
         },
         modifier = modifier
-            .widthIn(max = ISLAND_WIDTH)
+            .widthIn(max = lerp(ISLAND_WIDTH, ISLAND_EXPANDED_WIDTH, widen))
             .islandGlass(shape)
             .clip(shape)
             .then(if (interactionSource != null) Modifier.hoverable(interactionSource) else Modifier),
@@ -210,9 +226,9 @@ private fun IslandButton(
 ) {
     val shape = OneConfigTheme.shape(ISLAND_CONTROL / 2)
     if (icon != null) {
-        TextButton(text, icon, onClick, modifier.height(ISLAND_CONTROL), style = style, size = ControlSize.Large, trailing = trailing, shape = shape)
+        TextButton(text, icon, onClick, modifier.height(ISLAND_CONTROL), style = style, size = ControlSize.Regular, trailing = trailing, shape = shape)
     } else {
-        TextButton(text, onClick, modifier.height(ISLAND_CONTROL), style = style, size = ControlSize.Large, trailing = trailing, shape = shape)
+        TextButton(text, onClick, modifier.height(ISLAND_CONTROL), style = style, size = ControlSize.Regular, trailing = trailing, shape = shape)
     }
 }
 
@@ -224,9 +240,9 @@ private fun IslandDivider() {
 @Composable
 private fun IslandTitle(title: String, subtitle: String?, modifier: Modifier = Modifier) {
     val theme = LocalTheme.current
-    Column(modifier.padding(start = 14.dp, end = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(title, color = theme.textColor, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (subtitle != null) Text(subtitle, color = theme.textColorSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(modifier.padding(start = 14.dp, end = 10.dp)) {
+        Text(title, color = theme.textColor, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (subtitle != null) Text(subtitle, color = theme.textColorSecondary, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -239,45 +255,50 @@ internal fun BrandMark(size: Dp, modifier: Modifier = Modifier) {
 @Composable
 private fun Wordmark(modifier: Modifier = Modifier) {
     val painter = rememberSvgResourcePainter(LocalTheme.current.logoPath) ?: return
-    Image(painter, contentDescription = null, modifier = modifier.height(11.dp).width(92.dp), alignment = Alignment.CenterStart)
+    Image(painter, contentDescription = null, modifier = modifier.size(132.dp, 15.dp))
+}
+
+@Composable
+private fun IslandBrand() {
+    Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        BrandMark(22.dp)
+        Wordmark()
+    }
+}
+
+@Composable
+private fun IslandScaffold(
+    leading: @Composable () -> Unit,
+    trailing: @Composable () -> Unit = { Spacer(Modifier.size(ISLAND_CONTROL)) },
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().height(ISLAND_ROW), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ISLAND_PADDING)) {
+        Box(Modifier.width(ISLAND_LEADING_WIDTH), contentAlignment = Alignment.CenterStart) { leading() }
+        IslandDivider()
+        Row(
+            Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ISLAND_PADDING, Alignment.CenterHorizontally),
+            content = content,
+        )
+        trailing()
+    }
 }
 
 @Composable
 internal fun IslandIdleRow(
-    modCount: Int,
-    onMods: () -> Unit,
     onAdd: () -> Unit,
     onSearch: () -> Unit,
     onPreferences: () -> Unit,
     onCollapse: () -> Unit,
 ) {
-    val theme = LocalTheme.current
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ISLAND_PADDING)) {
-        Row(Modifier.padding(start = 8.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BrandMark(26.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Wordmark()
-                Text(
-                    translated("oneconfig.hud.island.hint", "Drag a HUD to move it"),
-                    color = theme.textColorSecondary,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                )
-            }
-        }
-        IslandDivider()
-        IslandButton(
-            translated("oneconfig.hud.island.mods", "Mods"),
-            null,
-            onMods,
-            Modifier.weight(1f),
-            style = ControlStyle.Primary,
-            trailing = { Text(modCount.toString(), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp) },
-        )
-        IslandButton(translated("oneconfig.hud.island.add", "Add HUD"), "plus", onAdd)
-        IslandButton(translated("oneconfig.hud.island.search", "Search"), "search", onSearch)
-        IslandButton(translated("oneconfig.hud.island.preferences", "Preferences"), "cog", onPreferences)
-        IslandIconButton("up", translated("oneconfig.hud.island.collapse", "Hide the bar"), onCollapse)
+    IslandScaffold(
+        leading = { IslandBrand() },
+        trailing = { IslandIconButton("up", translated("oneconfig.hud.island.collapse", "Hide the bar"), onCollapse) },
+    ) {
+        IslandButton(translated("oneconfig.hud.island.add", "Add HUD"), "plus", onAdd, Modifier.weight(1f), style = ControlStyle.Primary)
+        IslandButton(translated("oneconfig.hud.island.search", "Search"), "search", onSearch, Modifier.weight(1f), style = ControlStyle.Ghost)
+        IslandButton(translated("oneconfig.hud.island.preferences", "Preferences"), "cog", onPreferences, Modifier.weight(1f), style = ControlStyle.Ghost)
     }
 }
 
@@ -316,41 +337,33 @@ internal fun IslandHudRow(
     info: IslandHudInfo,
     onSettings: () -> Unit,
     onToggleHidden: () -> Unit,
-    onToggleLocked: () -> Unit,
-    onGroupAction: () -> Unit,
     onDelete: () -> Unit,
     onCollapse: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().height(ISLAND_CONTROL), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ISLAND_PADDING)) {
-        IslandTitle(info.title, info.subtitle, Modifier.width(150.dp))
-        IslandDivider()
-        IslandButton(translated("oneconfig.hud.menu.settings", "Settings"), "settings", onSettings, Modifier.weight(1f))
+    IslandScaffold(
+        leading = { IslandTitle(info.title, info.subtitle, Modifier.fillMaxWidth()) },
+        trailing = { IslandIconButton("up", translated("oneconfig.hud.island.collapse", "Hide the bar"), onCollapse) },
+    ) {
+        IslandButton(translated("oneconfig.hud.menu.settings", "Settings"), "settings", onSettings, Modifier.weight(1f), style = ControlStyle.Primary)
         IslandButton(
             if (info.hidden) translated("oneconfig.hud.menu.show", "Show") else translated("oneconfig.hud.menu.hide", "Hide"),
             if (info.hidden) "eye-off" else "eye",
             onToggleHidden,
             Modifier.weight(1f),
+            style = ControlStyle.Ghost,
         )
-        IslandButton(
-            if (info.locked) translated("oneconfig.hud.menu.unlock", "Unlock") else translated("oneconfig.hud.menu.lock", "Lock"),
-            if (info.locked) "lock" else "unlock",
-            onToggleLocked,
-            Modifier.weight(1f),
-        )
-        if (info.groupLabel != null) IslandButton(info.groupLabel, "group", onGroupAction, Modifier.weight(1f))
         if (info.canDelete) {
             IslandButton(translated("oneconfig.hud.island.remove", "Remove"), "trash", onDelete, Modifier.weight(1f), style = ControlStyle.Danger)
+        } else {
+            Spacer(Modifier.weight(1f))
         }
-        IslandIconButton("up", translated("oneconfig.hud.island.collapse", "Hide the bar"), onCollapse)
     }
 }
 
 @Composable
 internal fun IslandDragRow(info: IslandDragInfo) {
     val theme = LocalTheme.current
-    Row(Modifier.fillMaxWidth().height(ISLAND_CONTROL), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ISLAND_PADDING)) {
-        IslandTitle(info.title, "X ${info.x}  ·  Y ${info.y}", Modifier.width(150.dp))
-        IslandDivider()
+    IslandScaffold(leading = { IslandTitle(info.title, "X ${info.x}  ·  Y ${info.y}", Modifier.fillMaxWidth()) }) {
         for ((key, label) in info.shortcuts) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                 KeyCap(key)
@@ -362,11 +375,7 @@ internal fun IslandDragRow(info: IslandDragInfo) {
 
 @Composable
 internal fun IslandFieldRow(onClose: () -> Unit, field: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().height(ISLAND_CONTROL), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ISLAND_PADDING)) {
-        Box(Modifier.size(ISLAND_CONTROL), contentAlignment = Alignment.Center) { BrandMark(24.dp) }
-        field()
-        IslandCloseButton(onClose)
-    }
+    IslandScaffold(leading = { IslandBrand() }, trailing = { IslandCloseButton(onClose) }, content = field)
 }
 
 @Composable
@@ -391,9 +400,20 @@ internal enum class LibraryFilter { All, OnScreen }
 internal val ISLAND_LIBRARY_HEIGHT = 330.dp
 internal const val ISLAND_LINGER_MS = 700L
 internal const val CHROME_LAUNCHER = "launcher"
-internal val LAUNCHER_NEAR_RADIUS = 160.dp
 internal val ISLAND_PANEL_TOP_INSET = 84.dp
 internal const val LAUNCHER_FADE_MS = 220
+internal const val LAUNCHER_INTRO_MS = 560
+private val LAUNCHER_MARK_WIDTH = 68.dp
+private val LAUNCHER_BUTTON_WIDTH = 176.dp
+private val LAUNCHER_BUTTON_GAP = 6.dp
+private val LAUNCHER_RADIUS = 10.dp
+private val LAUNCHER_GAP = 20.dp
+private val LAUNCHER_RISE = 16.dp
+private val LAUNCHER_SLIDE = 8.dp
+private val LAUNCHER_DIM_WIDTH = 620.dp
+private val LAUNCHER_DIM_HEIGHT = 420.dp
+private const val LAUNCHER_START_SCALE = 0.94f
+private val LAUNCHER_RIM_HOVER = Color(0x8CFFFFFF)
 internal const val ISLAND_COLLAPSE_MS = 280
 private const val ISLAND_BAR_ID = "bar"
 private const val ISLAND_PILL_ID = "pill"
@@ -664,160 +684,177 @@ private fun SearchHitRow(hit: IslandHit, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun HudLauncherLogo(onClick: () -> Unit, keyName: String?, interactive: Boolean, modifier: Modifier = Modifier) {
-    val iconPath = brandIconPath()
-    val painter = rememberSvgResourcePainter(iconPath) ?: return
-    val outline = remember(iconPath) { iconResourceBytes(iconPath)?.let(::svgOutline) }
+private fun LauncherMark(modifier: Modifier = Modifier) {
+    val painter = rememberSvgResourcePainter(brandIconPath()) ?: return
+    Box(modifier) {
+        Image(
+            painter,
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(LAUNCHER_SHADOW),
+            modifier = Modifier.width(LAUNCHER_MARK_WIDTH).offset(y = 1.dp).blur(6.dp, BlurredEdgeTreatment.Unbounded),
+        )
+        Image(painter, contentDescription = null, colorFilter = ColorFilter.tint(Color.White), modifier = Modifier.width(LAUNCHER_MARK_WIDTH))
+    }
+}
+
+@Composable
+private fun LauncherButton(
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    rim: () -> Float,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     val source = rememberInteractionSource()
     val hovered by source.collectIsHoveredAsState()
-    val label = translated("oneconfig.hud.island.open_mods", "Open mods")
-    Column(
-        if (interactive) modifier.oneConfigClickable(label, onClick, role = A11yRole.Button, indication = false, interactionSource = source) else modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    val pressed by source.collectIsPressedAsState()
+    val active = hovered && enabled
+    val shape = OneConfigTheme.shape(LAUNCHER_RADIUS)
+    val hover by Motion.animateFloatAsState(if (active) 1f else 0f, tween(120), label = "launcherHover")
+    val rimColor = lerp(LocalTheme.current.borderColor, LAUNCHER_RIM_HOVER, hover)
+    val fill = hover * 0.08f
+    val press by Motion.animateFloatAsState(if (pressed && enabled) 0.97f else 1f, tween(90), label = "launcherPress")
+    Box(
+        modifier
+            .graphicsLayer {
+                scaleX = press
+                scaleY = press
+            }
+            .height(LAUNCHER_CONTROL)
+            .backdropBlur(shape)
+            .background(LAUNCHER_GLASS, shape)
+            .drawWithContent {
+                val outline = shape.createOutline(size, layoutDirection, this)
+                drawOutline(outline, Color.White.copy(alpha = fill))
+                drawContent()
+                val stroke = 1.dp.toPx()
+                val inset = Size(size.width - stroke, size.height - stroke)
+                translate(stroke / 2f, stroke / 2f) {
+                    drawOutline(shape.createOutline(inset, layoutDirection, this), rimColor.copy(alpha = rimColor.alpha * rim()), style = Stroke(stroke))
+                }
+            }
+            .clip(shape)
+            .oneConfigClickable(label, onClick, role = A11yRole.Button, enabled = enabled, indication = false, interactionSource = source),
+        contentAlignment = Alignment.Center,
     ) {
-        val aspect = outline?.aspect ?: 1.12f
-        Box(Modifier.size(112.dp, 112.dp / aspect), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val points = outline?.points
-                if (points == null || points.size < 3) {
-                    drawCircle(LAUNCHER_PLATE)
-                    drawCircle(LAUNCHER_RIM, style = Stroke(1.dp.toPx()))
-                    return@Canvas
-                }
-                val path = Path().apply {
-                    moveTo(points[0].x * size.width, points[0].y * size.height)
-                    for (i in 1 until points.size) lineTo(points[i].x * size.width, points[i].y * size.height)
-                    close()
-                }
-                drawPath(path, LAUNCHER_PLATE)
-                drawPath(path, LAUNCHER_RIM, style = Stroke(1.dp.toPx()))
-            }
-            Image(
-                painter,
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(LAUNCHER_MARK),
-                modifier = Modifier.size(60.dp, 60.dp / aspect).graphicsLayer { alpha = if (hovered) 1f else 0.92f },
-            )
-        }
-        Row(
+        content()
+    }
+}
+
+private fun stage(t: Float, start: Float, length: Float): Float = ((t - start) / length).coerceIn(0f, 1f)
+
+@Composable
+internal fun HudLauncher(
+    onMods: () -> Unit,
+    extras: List<HudEditorLauncherButton>,
+    interactive: Boolean,
+    intro: () -> Float,
+    modifier: Modifier = Modifier,
+    markModifier: Modifier = Modifier,
+    buttonsModifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val rise = with(density) { LAUNCHER_RISE.toPx() }
+    val slide = with(density) { LAUNCHER_SLIDE.toPx() }
+    val rim = { EaseOutCubic.transform(stage(intro(), 0.15f, 0.5f)) }
+    val mods = translated("oneconfig.hud.island.mods", "Mods")
+    val start = extras.filter { it.slot == HudEditorLauncherSlot.Start }
+    val end = extras.filter { it.slot == HudEditorLauncherSlot.End }
+
+    @Composable
+    fun SideButton(button: HudEditorLauncherButton, direction: Float) {
+        LauncherButton(
+            button.label,
+            button.onClick,
+            interactive,
+            rim,
             Modifier
-                .background(LAUNCHER_CAPTION, OneConfigTheme.shape(16.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.1f), OneConfigTheme.shape(16.dp))
-                .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .width(LAUNCHER_CONTROL)
+                .graphicsLayer {
+                    val t = EaseOutCubic.transform(stage(intro(), 0.2f, 0.45f))
+                    alpha = t
+                    translationX = slide * direction * (1f - t)
+                },
         ) {
-            Text(label, color = Color.White, fontSize = 12.sp, maxLines = 1)
-            if (keyName != null) KeyCap(keyName)
+            Icon(button.icon, modifier = Modifier.size(18.dp), color = Color.White.copy(alpha = 0.85f))
         }
     }
-}
 
-internal class SvgOutline(val points: List<Offset>, val aspect: Float)
-
-private val viewBoxRegex = Regex("viewBox\\s*=\\s*\"([^\"]+)\"")
-private val sizeRegex = Regex("\\b(width|height)\\s*=\\s*\"([\\d.]+)")
-private val pathDataRegex = Regex("\\sd\\s*=\\s*\"([^\"]+)\"")
-private val pathTokenRegex = Regex("[A-Za-z]|-?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?")
-
-internal fun svgOutline(bytes: ByteArray): SvgOutline? = runCatching {
-    val svg = bytes.toString(Charsets.UTF_8)
-    val box = viewBoxRegex.find(svg)?.groupValues?.get(1)?.trim()?.split(Regex("[\\s,]+"))?.mapNotNull { it.toFloatOrNull() }
-    val sizes = sizeRegex.findAll(svg).associate { it.groupValues[1] to it.groupValues[2].toFloat() }
-    val (bw, bh) = if (box != null && box.size == 4) box.subList(2, 4) else listOf(sizes["width"] ?: return@runCatching null, sizes["height"] ?: return@runCatching null)
-    if (bw <= 0f || bh <= 0f) return@runCatching null
-    val samples = ArrayList<Offset>()
-    for (match in pathDataRegex.findAll(svg)) samplePath(match.groupValues[1], samples)
-    if (samples.size < 3) return@runCatching null
-    val hull = convexHull(samples)
-    val minX = hull.minOf { it.x }
-    val maxX = hull.maxOf { it.x }
-    val minY = hull.minOf { it.y }
-    val maxY = hull.maxOf { it.y }
-    val w = (maxX - minX).takeIf { it > 0f } ?: bw
-    val h = (maxY - minY).takeIf { it > 0f } ?: bh
-    SvgOutline(hull.map { Offset((it.x - minX) / w, (it.y - minY) / h) }, (w / h).coerceIn(0.5f, 2f))
-}.getOrNull()
-
-private fun samplePath(data: String, out: MutableList<Offset>) {
-    val tokens = pathTokenRegex.findAll(data).map { it.value }.toList()
-    var i = 0
-    var cmd = 'M'
-    var x = 0f
-    var y = 0f
-    var startX = 0f
-    var startY = 0f
-    var lastCx = 0f
-    var lastCy = 0f
-    fun num(): Float = tokens[i++].toFloat()
-    fun hasNum() = i < tokens.size && !tokens[i][0].isLetter()
-    fun cubic(x1: Float, y1: Float, x2: Float, y2: Float, ex: Float, ey: Float) {
-        for (step in 1..8) {
-            val t = step / 8f
-            val u = 1 - t
-            out += Offset(
-                u * u * u * x + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * ex,
-                u * u * u * y + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * ey,
+    Layout(
+        content = {
+            Canvas(
+                Modifier
+                    .size(LAUNCHER_DIM_WIDTH, LAUNCHER_DIM_HEIGHT)
+                    .graphicsLayer { alpha = EaseOutCubic.transform(stage(intro(), 0f, 0.4f)) },
+            ) {
+                drawRect(
+                    Brush.radialGradient(
+                        0f to LAUNCHER_DIM,
+                        1f to Color.Transparent,
+                        center = center,
+                        radius = size.minDimension / 2f,
+                    ),
+                    size = size,
+                )
+            }
+            LauncherMark(
+                markModifier.graphicsLayer {
+                    val t = intro()
+                    val eased = EaseOutQuart.transform(t)
+                    alpha = EaseOutCubic.transform(stage(t, 0f, 0.35f))
+                    translationY = rise * (1f - eased)
+                    val scale = LAUNCHER_START_SCALE + (1f - LAUNCHER_START_SCALE) * eased
+                    scaleX = scale
+                    scaleY = scale
+                },
             )
-        }
-        lastCx = x2; lastCy = y2; x = ex; y = ey
-    }
-    while (i < tokens.size) {
-        if (tokens[i][0].isLetter()) cmd = tokens[i++][0]
-        val rel = cmd.isLowerCase()
-        val ox = if (rel) x else 0f
-        val oy = if (rel) y else 0f
-        when (cmd.uppercaseChar()) {
-            'M' -> {
-                x = ox + num(); y = oy + num(); startX = x; startY = y; out += Offset(x, y)
-                cmd = if (rel) 'l' else 'L'
+            Layout(
+                content = {
+                    LauncherButton(mods, onMods, interactive, rim, Modifier.width(LAUNCHER_BUTTON_WIDTH)) {
+                        Text(mods, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp), color = Color.White)
+                    }
+                    start.asReversed().forEach { SideButton(it, 1f) }
+                    end.forEach { SideButton(it, -1f) }
+                },
+                modifier = buttonsModifier,
+            ) { measurables, constraints ->
+                val loose = constraints.copy(minWidth = 0, minHeight = 0)
+                val gap = LAUNCHER_BUTTON_GAP.roundToPx()
+                val main = measurables[0].measure(loose)
+                val left = measurables.subList(1, 1 + start.size).map { it.measure(loose) }
+                val right = measurables.subList(1 + start.size, measurables.size).map { it.measure(loose) }
+                val side = maxOf(left.sumOf { it.width + gap }, right.sumOf { it.width + gap })
+                val height = (left + right + main).maxOf { it.height }
+                layout(main.width + side * 2, height) {
+                    main.place(side, (height - main.height) / 2)
+                    var x = side
+                    for (p in left) {
+                        x -= gap + p.width
+                        p.place(x, (height - p.height) / 2)
+                    }
+                    x = side + main.width
+                    for (p in right) {
+                        p.place(x + gap, (height - p.height) / 2)
+                        x += gap + p.width
+                    }
+                }
             }
-            'L' -> { x = ox + num(); y = oy + num(); out += Offset(x, y) }
-            'H' -> { x = ox + num(); out += Offset(x, y) }
-            'V' -> { y = oy + num(); out += Offset(x, y) }
-            'C' -> cubic(ox + num(), oy + num(), ox + num(), oy + num(), ox + num(), oy + num())
-            'S' -> cubic(2 * x - lastCx, 2 * y - lastCy, ox + num(), oy + num(), ox + num(), oy + num())
-            'Q' -> {
-                val qx = ox + num(); val qy = oy + num(); val ex = ox + num(); val ey = oy + num()
-                cubic(x + 2f / 3f * (qx - x), y + 2f / 3f * (qy - y), ex + 2f / 3f * (qx - ex), ey + 2f / 3f * (qy - ey), ex, ey)
-            }
-            'T' -> { x = ox + num(); y = oy + num(); out += Offset(x, y) }
-            'A' -> { repeat(5) { num() }; x = ox + num(); y = oy + num(); out += Offset(x, y) }
-            'Z' -> { x = startX; y = startY }
-            else -> i++
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val dim = measurables[0].measure(loose)
+        val mark = measurables[1].measure(loose)
+        val buttons = measurables[2].measure(loose)
+        val lift = if (mark.height > 0) mark.height + LAUNCHER_GAP.roundToPx() else 0
+        val centerY = maxOf(lift + buttons.height / 2, dim.height / 2 + lift / 2)
+        val width = maxOf(dim.width, buttons.width, mark.width)
+        layout(width, centerY * 2) {
+            dim.place((width - dim.width) / 2, centerY - lift / 2 - dim.height / 2)
+            mark.place((width - mark.width) / 2, centerY - buttons.height / 2 - lift)
+            buttons.place((width - buttons.width) / 2, centerY - buttons.height / 2)
         }
-        if (cmd.uppercaseChar() != 'C' && cmd.uppercaseChar() != 'S') { lastCx = x; lastCy = y }
-        if (!hasNum() && i < tokens.size && !tokens[i][0].isLetter()) i++
     }
-}
-
-private fun convexHull(points: List<Offset>): List<Offset> {
-    val sorted = points.distinct().sortedWith(compareBy<Offset> { it.x }.thenBy { it.y })
-    if (sorted.size < 3) return sorted
-    fun cross(o: Offset, a: Offset, b: Offset) = (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
-    val lower = ArrayList<Offset>()
-    for (p in sorted) {
-        while (lower.size >= 2 && cross(lower[lower.size - 2], lower.last(), p) <= 0f) lower.removeAt(lower.lastIndex)
-        lower += p
-    }
-    val upper = ArrayList<Offset>()
-    for (p in sorted.asReversed()) {
-        while (upper.size >= 2 && cross(upper[upper.size - 2], upper.last(), p) <= 0f) upper.removeAt(upper.lastIndex)
-        upper += p
-    }
-    return lower.dropLast(1) + upper.dropLast(1)
-}
-
-internal fun screenRegionLabel(centerX: Float, centerY: Float, width: Float, height: Float): String? {
-    if (width <= 0f || height <= 0f) return null
-    val col = (centerX / width * 3).toInt().coerceIn(0, 2)
-    val row = (centerY / height * 3).toInt().coerceIn(0, 2)
-    val key = listOf("top", "middle", "bottom")[row] + "_" + listOf("left", "center", "right")[col]
-    val fallback = when (key) {
-        "middle_center" -> "Middle"
-        else -> key.replace('_', ' ').replaceFirstChar { it.uppercase() }
-    }
-    return translated("oneconfig.hud.island.region.$key", fallback)
 }
 
