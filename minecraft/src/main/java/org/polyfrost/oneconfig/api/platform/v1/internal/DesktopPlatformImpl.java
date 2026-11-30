@@ -46,7 +46,7 @@ public class DesktopPlatformImpl implements DesktopPlatform {
     private static final Logger LOGGER = LogManager.getLogger("OneConfig/UI");
 
     /**
-     * Opens {@link uri} on a background thread.
+     * Opens {@code uri} on a background thread.
      */
     @Override
     public boolean browse(@NotNull URI uri) {
