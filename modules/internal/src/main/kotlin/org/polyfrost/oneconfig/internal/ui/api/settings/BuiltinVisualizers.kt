@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.internal.ui.api.settings
 
+import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.internal.ui.components.settings.BooleanOption
 import org.polyfrost.oneconfig.internal.ui.components.settings.ButtonOption
@@ -25,7 +26,10 @@ import org.polyfrost.oneconfig.internal.ui.components.settings.RangeOption
 import org.polyfrost.oneconfig.internal.ui.components.settings.SliderOption
 import org.polyfrost.oneconfig.internal.ui.components.settings.TextListOption
 import org.polyfrost.oneconfig.internal.ui.components.settings.TextOption
+import org.polyfrost.oneconfig.internal.ui.components.settings.TreeListOption
 import org.polyfrost.oneconfig.internal.ui.components.settings.enabledAwareVisualizers
+import org.polyfrost.oneconfig.internal.ui.search.ConfigDocumentSource
+import org.polyfrost.oneconfig.internal.ui.search.SearchCorpus
 
 internal object BuiltinVisualizers {
     fun register() {
@@ -110,6 +114,10 @@ internal object BuiltinVisualizers {
         Visualizer.register(Visualizer.InfoVisualizer::class.java, Visualizer { prop ->
             InfoOption(InfoOptionData(prop))
         })
+        Visualizer.register(Visualizer.TreeListVisualizer::class.java, Visualizer { prop ->
+            TreeListOption(TreeListOptionData(prop))
+        })
+        TreeList.addChangeListener { SearchCorpus.invalidate(ConfigDocumentSource) }
     }
 
     private fun registerEnabledAware(type: Class<out Visualizer>, visualizer: Visualizer) {

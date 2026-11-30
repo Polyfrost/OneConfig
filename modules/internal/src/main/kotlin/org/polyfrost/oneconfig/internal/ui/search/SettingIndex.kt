@@ -4,6 +4,7 @@ import org.polyfrost.oneconfig.api.config.v1.MetaKeys
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.enableToggle
 import org.polyfrost.oneconfig.api.config.v1.get
 import org.polyfrost.oneconfig.api.config.v1.internal.ConfigVisualizer
@@ -133,14 +134,59 @@ internal fun Property<*>.hasVisualizer(): Boolean = this[MetaKeys.VISUALIZER] !=
 internal fun Tree.isSubmenu(): Boolean = getMetadata<Boolean>(SUBMENU) == true
 
 /** The submenus from this tree down to the one at [path] or null when a part of it is missing or no submenu */
-internal fun Tree.submenuTrail(path: String): List<Tree>? {
-    val trail = ArrayList<Tree>()
-    var current = this
-    for (id in path.split('/')) {
-        current = (current.get(id) as? Tree)?.takeIf { it.isSubmenu() } ?: return null
-        trail += current
+internal fun Tree.submenuTrail(path: String): List<Tree>? = submenuSteps(path)?.map { it.tree }
+
+internal class SubmenuStep(val path: String, val depth: Int, val tree: Tree, val list: TreeList<*>?)
+
+private val ENTRY_SEGMENT = Regex("""^(.+)\[(\d+)]$""")
+
+internal fun Tree.submenuSteps(path: String): List<SubmenuStep>? {
+    val segments = path.split('/')
+    val steps = ArrayList<SubmenuStep>()
+    var scope = this
+    for ((at, segment) in segments.withIndex()) {
+        val depth = at + 1
+        val entry = ENTRY_SEGMENT.matchEntire(segment)
+        if (entry != null) {
+            val list = (scope.get(entry.groupValues[1]) as? Property<*>)?.let { TreeList.of(it) } ?: return null
+            val tree = entry.groupValues[2].toIntOrNull()?.let { list.tree(it) } ?: return null
+            steps += SubmenuStep(segments.take(depth).joinToString("/"), depth, tree, list)
+            scope = tree
+        } else {
+            val tree = scope.get(segment) as? Tree ?: return null
+            if (tree.isSubmenu()) steps += SubmenuStep(segments.take(depth).joinToString("/"), depth, tree, null)
+            scope = tree
+        }
     }
-    return trail
+    return steps.takeIf { it.lastOrNull()?.tree === scope }
+}
+
+internal fun List<SubmenuStep>.followEntries(path: String): String? {
+    val segments = path.split('/').toMutableList()
+    var holder: String? = null
+    for (step in this) {
+        val list = step.list
+        if (list != null) {
+            val at = list.trees().indexOfFirst { it === step.tree }
+            if (at < 0) return holder
+            val last = step.depth - 1
+            segments[last] = "${segments[last].substringBeforeLast('[')}[$at]"
+        }
+        holder = segments.take(step.depth).joinToString("/")
+    }
+    return segments.joinToString("/")
+}
+
+internal fun childPath(parent: String?, segment: String): String = if (parent == null) segment else "$parent/$segment"
+
+internal fun entryPath(parent: String?, prop: Property<*>, index: Int): String = childPath(parent, "${prop.id}[$index]")
+
+internal fun treeListEntries(prop: Property<*>, parentPath: String?): List<SettingNode.Submenu> {
+    val list = TreeList.of(prop) ?: return emptyList()
+    return list.trees().mapIndexed { index, tree ->
+        val path = entryPath(parentPath, prop, index)
+        SettingNode.Submenu(tree, null, path, submenuContent(tree, path))
+    }
 }
 
 /** The rows of the page of the submenu [tree] without its own head which sits on the row opening it */
@@ -254,14 +300,31 @@ internal fun buildSearchIndex(
                 subcategory.name == ConfigVisualizer.DEFAULT_SUBCATEGORY -> trail
                 else -> "$trail / ${subcategory.name}"
             }
+            fun indexEntries(prop: Property<*>, parent: String?) {
+                treeListEntries(prop, parent).forEach { entry ->
+                    owners[entry.tree] = SearchRow(modTitle, category.name, subcategoryLabel, groupLabel, entry, mod, entry.path)
+                    val entryTrail = listOfNotNull(trail, entry.tree.localizedTitle().asRenderText()).joinToString(" / ")
+                    val named = entry.content.size > 1
+                    entry.content.forEach { inner ->
+                        val innerTrail = if (named) "$entryTrail / ${inner.name}" else entryTrail
+                        owners.putAll(buildSearchIndex(listOf(inner.copy(name = category.name)), modTitle, mod, innerTrail, entry.path))
+                    }
+                }
+            }
             subcategory.nodes.forEach { node ->
                 val row = SearchRow(modTitle, category.name, subcategoryLabel, groupLabel, node, mod, submenu)
                 when (node) {
-                    is SettingNode.Leaf -> owners[node.prop] = row
+                    is SettingNode.Leaf -> {
+                        owners[node.prop] = row
+                        indexEntries(node.prop, submenu)
+                    }
                     is SettingNode.Accordion -> {
                         owners[node.tree] = row
                         node.head?.let { owners[it] = row }
                         node.body.forEach { owners[it] = row }
+                        val scope = childPath(submenu, node.tree.id)
+                        node.head?.let { indexEntries(it, scope) }
+                        node.body.forEach { indexEntries(it, scope) }
                     }
                     is SettingNode.Submenu -> {
                         owners[node.tree] = row

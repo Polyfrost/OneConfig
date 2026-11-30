@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.internal.ui.api.settings
 import org.polyfrost.oneconfig.api.config.v1.MetaKeys
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.SliderBounds
+import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.ValueFormatter
 import org.polyfrost.oneconfig.api.config.v1.get
 import org.polyfrost.oneconfig.internal.ui.api.shown
@@ -432,6 +433,12 @@ class InfoOptionData(prop: Property<*>) : OptionData(prop) {
             "error", "danger" -> Type.Error
             else -> Type.Info
         }
+}
+
+class TreeListOptionData(prop: Property<*>) : OptionData(prop) {
+    @Suppress("UNCHECKED_CAST")
+    val list: TreeList<Any?> = TreeList.of(prop) as TreeList<Any?>
+    val addText: Any get() = localizedText(prop.getMetadata("addTextKey"), prop.getMetadata<String>("addText")?.takeIf { it.isNotBlank() } ?: "Add")
 }
 
 class DraggableListOptionData(prop: Property<*>) : OptionData(prop) {
