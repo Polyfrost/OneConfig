@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- API: `subcategoryArgs` and `categoryArgs` metadata fill the `%s` placeholders in translated subcategory and category names
+
 ### Fixed
 - Category tabs are hidden when every setting in them is hidden
 - Settings that hold a list of objects keep their entries when the config loads again
