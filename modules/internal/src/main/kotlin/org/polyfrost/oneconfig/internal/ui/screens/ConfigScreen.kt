@@ -258,6 +258,8 @@ private fun ConfigScreenContent(
     val navigation = LocalShell.current.navigation
     val groupOff = rememberSwitchValue(tree.takeIf { it.isSubmenu() }?.enableToggle) == false
     val locksAll = locked && lockExempt?.isMarkedSwitch() != false && !tree.isLockExempt()
+    val revision = rememberDisplayRevision(categories)
+    val visibleCategories = remember(categories, revision) { categories.filter { filterHiddenNodes(it) != null } }
 
     // an option jumped to from search opens on its own tab, kept once the jump is done
     val jump = navigation.pendingJump
@@ -266,7 +268,8 @@ private fun ConfigScreenContent(
     }
     SideEffect { jumpCategory?.let { navigation.rememberCategory(pageKey, it.name) } }
     val savedCategory = jumpCategory?.name ?: navigation.selectedCategory(pageKey) ?: initialCategory
-    val selectedCategory = categories.firstOrNull { it.name.equals(savedCategory, ignoreCase = true) }
+    val selectedCategory = visibleCategories.firstOrNull { it.name.equals(savedCategory, ignoreCase = true) }
+        ?: visibleCategories.firstOrNull()
         ?: categories.firstOrNull()
 
     fun selectCategory(category: CategoryGroup) {
@@ -274,11 +277,10 @@ private fun ConfigScreenContent(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
-        if (localSearchQuery.isBlank() && categories.size > 1) {
-            CategoryTabs(categories, selectedCategory, Modifier.padding(horizontal = PageGutter), ::selectCategory)
+        if (localSearchQuery.isBlank() && visibleCategories.size > 1) {
+            CategoryTabs(visibleCategories, selectedCategory, Modifier.padding(horizontal = PageGutter), ::selectCategory)
         }
 
-        val revision = rememberDisplayRevision(categories)
         val index = remember(categories) { buildSearchIndex(categories) }
         val search = rememberSearchResults(index, localSearchQuery, LocalConfigId.current ?: pageKey, pageKey)
         val results = search.results
