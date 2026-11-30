@@ -13,7 +13,7 @@ icu4j = "72.1" # compile baseline only, Minecraft provides ICU4J at runtime
 asm = "9.11.1" # compile baseline only, Fabric Loader provides ASM at runtime; keep <= what the minimum supported loader ships
 
 # Not in risk of needing to be relaunched / bumped by JiJ
-snakeyaml = "1.33"
+snakeyaml = "2.7"
 nightconfig = "3.9.0"
 java-objc-bridge = "1.3.0"
 
