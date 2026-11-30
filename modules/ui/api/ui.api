@@ -16,6 +16,31 @@ public final class org/polyfrost/oneconfig/api/ui/v1/ChangelogSources {
 public abstract interface annotation class org/polyfrost/oneconfig/api/ui/v1/ExperimentalOneConfigUiApi : java/lang/annotation/Annotation {
 }
 
+public final class org/polyfrost/oneconfig/api/ui/v1/HudEditorLauncherButton {
+	public static final field $stable I
+	public fun <init> (Lorg/polyfrost/oneconfig/api/ui/v1/HudEditorLauncherSlot;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V
+	public final fun getIcon ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getSlot ()Lorg/polyfrost/oneconfig/api/ui/v1/HudEditorLauncherSlot;
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/HudEditorLauncherButtons {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/ui/v1/HudEditorLauncherButtons;
+	public static final fun all ()Ljava/util/List;
+	public static final fun register (Lorg/polyfrost/oneconfig/api/ui/v1/HudEditorLauncherButton;)V
+	public static final fun unregister (Lorg/polyfrost/oneconfig/api/ui/v1/HudEditorLauncherButton;)Z
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/HudEditorLauncherSlot : java/lang/Enum {
+	public static final field End Lorg/polyfrost/oneconfig/api/ui/v1/HudEditorLauncherSlot;
+	public static final field Start Lorg/polyfrost/oneconfig/api/ui/v1/HudEditorLauncherSlot;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/ui/v1/HudEditorLauncherSlot;
+	public static fun values ()[Lorg/polyfrost/oneconfig/api/ui/v1/HudEditorLauncherSlot;
+}
+
 public final class org/polyfrost/oneconfig/api/ui/v1/IconSpec {
 	public static final field $stable I
 	public static final field Companion Lorg/polyfrost/oneconfig/api/ui/v1/IconSpec$Companion;
