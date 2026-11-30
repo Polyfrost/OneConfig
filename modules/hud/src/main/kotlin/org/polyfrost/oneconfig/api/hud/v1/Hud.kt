@@ -65,6 +65,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.page.PageText
 import java.lang.ref.WeakReference
+import java.nio.file.Files
 import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
@@ -2030,7 +2031,7 @@ public abstract class Hud(
         // a deleted single-instance HUD is its own provider, so its leftover values would become the new defaults
         restoreCapturedDefaults()
         val out = if (multipleInstancesAllowed()) clone() else this
-        val treeId = with?.id ?: if (multipleInstancesAllowed()) "huds/${(1000..9999).random()}-$id" else singletonTreeId
+        val treeId = with?.id ?: if (multipleInstancesAllowed()) freeInstanceId() else singletonTreeId
         if (out.defaultStaticWidth) out.staticWidth = true
         HudStyles.applyDefaultTo(out)
         val tree = ConfigManager.collect(out, treeId)
@@ -2187,6 +2188,13 @@ public abstract class Hud(
     internal fun loadStoredValues() {
         val tree = tree ?: return
         ConfigManager.active().load(tree.id)?.let { tree.overwrite(it, true) }
+    }
+
+     // unregistered files belong to HUDs whose provider failed to load, so they must not be reused either
+    private fun freeInstanceId(): String {
+        val manager = ConfigManager.active()
+        return generateSequence { "huds/${(1000..9999).random()}-$id" }
+            .first { !manager.exists(it) && !Files.exists(manager.folder.resolve(it)) }
     }
 
     protected open fun addCallbacks(tree: Tree) {}

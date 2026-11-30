@@ -31,9 +31,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager;
+import org.polyfrost.oneconfig.api.config.v1.Tree;
+import org.polyfrost.oneconfig.api.config.v1.backend.Backend;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -149,6 +152,23 @@ class HudDeletionPersistenceTest {
         assertEquals(defaultColor, remade.getBgColor(), "a re-added HUD must not keep the deleted one's settings");
         Object captured = remade.getTree().getProp("bgColor").getMetadata("default");
         assertEquals((Object) defaultColor, captured, "reset to default must go back to the code default");
+    }
+
+    @Test
+    void newInstanceNeverTakesAnIdThatIsAlreadyUsed() throws Exception {
+        ConfigManager manager = ConfigManager.active();
+        for (int n = 1000; n < 9998; n++) {
+            Tree taken = Tree.tree("huds/" + n + "-test-deletion");
+            taken.addMetadata(Backend.UI_ONLY_METADATA, true);
+            manager.register(taken);
+        }
+        // HUDs whose provider is gone stay on disk without being registered
+        Path orphan = manager.getFolder().resolve("huds/9998-test-deletion");
+        Files.createDirectories(orphan.getParent());
+        Files.write(orphan, "hudClass: removed.Hud\n".getBytes(StandardCharsets.UTF_8));
+
+        Hud made = new TestHud().make(null);
+        assertEquals("huds/9999-test-deletion", made.getTree().getID());
     }
 
     /**
