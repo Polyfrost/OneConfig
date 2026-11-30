@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 public final class LegacyVideoModeFormat {
     public static final String OPTION_PREFIX = "fullscreenResolution:";
     private static final Pattern LEGACY = Pattern.compile("(\\d+)x(\\d+)(?:@(\\d+)(?::(\\d+))?)?");
+    private static final Pattern JSON_BITS = Pattern.compile("\"(?:red|green|blue)_bits\"\\s*:\\s*(\\d+)");
     private static final Pattern JSON_FIELD = Pattern.compile("\"(width|height|refresh_rate)\"\\s*:\\s*(\\d+(?:\\.\\d+)?)");
 
     private LegacyVideoModeFormat() {}
@@ -28,6 +29,19 @@ public final class LegacyVideoModeFormat {
         } catch (NumberFormatException e) {
             return mode;
         }
+    }
+
+    public static String toLegacy(String mode) {
+        if (mode == null || LEGACY.matcher(mode.trim()).matches()) return mode;
+        int[] size = toSize(mode);
+        if (size == null) return mode;
+        int bits = 0, channels = 0;
+        Matcher m = JSON_BITS.matcher(mode);
+        while (m.find()) {
+            bits += Integer.parseInt(m.group(1));
+            channels++;
+        }
+        return size[0] + "x" + size[1] + "@" + size[2] + ":" + (channels == 3 ? bits : 24);
     }
 
     public static int[] toSize(String mode) {

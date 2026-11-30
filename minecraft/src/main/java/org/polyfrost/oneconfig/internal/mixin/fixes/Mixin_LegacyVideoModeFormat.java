@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.fixes;
 
-//? if >= 26.3 {
+//? if > 1.8.9 {
 import com.mojang.blaze3d.platform.VideoMode;
 import org.polyfrost.oneconfig.internal.utils.LegacyVideoModeFormat;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,7 +11,10 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public class Mixin_LegacyVideoModeFormat {
     @ModifyVariable(method = "read", at = @At("HEAD"), argsOnly = true)
     private static String oneconfig$readLegacyFormat(String mode) {
+        //? if >= 26.3 {
         return LegacyVideoModeFormat.toJson(mode);
+        //?} else
+        //return LegacyVideoModeFormat.toLegacy(mode);
     }
 }
 //?}

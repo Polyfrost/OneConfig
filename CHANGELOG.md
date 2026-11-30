@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `OneImage` now closes the files it reads and writes, and throws an `IOException` instead of a `NullPointerException` for unreadable images
 
 ### Fixed
+- Fullscreen mode and resolution are kept when switching Minecraft versions, and Sodium and Cubes Without Borders no longer turn exclusive fullscreen back on at startup
 - Merged HUDs stay in place when one of them changes size (#1431)
 - Keybinds are no longer saved every frame while FastQuit saves the world (#1429)
 - On 1.8.9, OneConfig no longer declares a Mod Menu entrypoint that fails to load (#1427)

@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.fixes;
 
-//? if >= 26.3 {
+//? if > 1.8.9 {
 import com.mojang.blaze3d.platform.Monitor;
 import com.mojang.blaze3d.platform.VideoMode;
 import java.util.List;
@@ -17,14 +17,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class Mixin_MonitorNearestRefresh {
     @Shadow @Final private List<VideoMode> videoModes;
 
+    //? if >= 26.3 {
     @Inject(method = "getPreferredVideoMode", at = @At("HEAD"), cancellable = true)
+    //?} else
+    //@Inject(method = "getPreferredVidMode", at = @At("HEAD"), cancellable = true)
     private void oneconfig$nearestRefresh(Optional<VideoMode> expectedMode, CallbackInfoReturnable<VideoMode> cir) {
         if (expectedMode.isEmpty()) return;
         int index = oneconfig$nearest(expectedMode.get());
         if (index >= 0) cir.setReturnValue(this.videoModes.get(index));
     }
 
+    //? if >= 26.2 {
     @Inject(method = "indexOfMode", at = @At("RETURN"), cancellable = true)
+    //?} else
+    //@Inject(method = "getVideoModeIndex", at = @At("RETURN"), cancellable = true)
     private void oneconfig$nearestIndex(VideoMode expectedMode, CallbackInfoReturnable<Integer> cir) {
         if (cir.getReturnValueI() < 0) cir.setReturnValue(oneconfig$nearest(expectedMode));
     }
@@ -34,7 +40,10 @@ public class Mixin_MonitorNearestRefresh {
         int exact = this.videoModes.indexOf(want);
         if (exact >= 0) return exact;
         int best = -1;
+        //? if >= 26.3 {
         float bestDiff = 1.0F;
+        //?} else
+        //float bestDiff = 1.5F;
         for (int i = 0; i < this.videoModes.size(); i++) {
             VideoMode mode = this.videoModes.get(i);
             float diff = Math.abs(mode.getRefreshRate() - want.getRefreshRate());
