@@ -182,15 +182,9 @@ public final class EventManager {
         List<EventHandler<?>> handles = handlers.computeIfAbsent(
                 handler.getEventClass(),
                 k -> new CopyOnWriteArrayList<>());
-        if (handles.isEmpty()) {
-            handles.add(handler);
-            return;
-        }
-        int idx = Collections.binarySearch(handles, handler);
-        if (idx < 0) {
-            handles.add(-idx - 1, handler);
-        } else {
-            handles.add(idx, handler);
+        synchronized (handles) {
+            int idx = Collections.binarySearch(handles, handler);
+            handles.add(idx < 0 ? -idx - 1 : idx, handler);
         }
     }
 
@@ -206,10 +200,9 @@ public final class EventManager {
         if (set == null) {
             return false;
         }
-        if (!set.remove(handler)) {
-            return false;
+        synchronized (set) {
+            return set.remove(handler);
         }
-        return true;
     }
 
     /**
@@ -261,7 +254,9 @@ public final class EventManager {
             }
             try {
                 if (handler.handle(event)) {
-                    handles.remove(handler);
+                    synchronized (handles) {
+                        handles.remove(handler);
+                    }
                 }
             } catch (EventException ex) {
                 throw ex;
