@@ -32,7 +32,7 @@ import java.net.URI;
 
 public interface DesktopPlatform {
     /**
-     * Opens {@link uri} on a background thread.
+     * Opens {@code uri} on a background thread.
      */
     default boolean browse(@NotNull URI uri) {
         throw new UnsupportedOperationException();
