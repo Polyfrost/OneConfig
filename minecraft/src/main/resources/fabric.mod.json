@@ -39,6 +39,9 @@
     ]
   },
   "depends": "${deps}",
+  "suggests": {
+    "controlify": "*"
+  },
   "breaks": {
     "autotext": "<0.1.1",
     "chattweaks": "<1.2.3",
