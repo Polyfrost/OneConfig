@@ -47,7 +47,6 @@ stonecutter {
             this["tr7zw_compat"] = true
             this["ukulib_compat"] = current.project.endsWith("-fabric")
             this["axolotlclient_config_compat"] = true
-            this["wwaypoints_compat"] = current.project.endsWith("-fabric")
             this["vulkanmod"] = current.project.endsWith("-fabric") && catalogue.has("vulkanmod")
         }
 
