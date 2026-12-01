@@ -5,6 +5,14 @@ All notable changes to OneConfig are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.1] - 2026-12-01
+
+### Fixed
+- The first and last options of a settings section can be clicked again
+- In the HUD editor, the Island no longer switches to the Tab List, Boss Bar or other HUDs near it while you move the mouse onto it
+- With the glass theme, the first and last rows of a section no longer get an outline with all four corners rounded
+- Opening the menu no longer brings the game window in front of other apps
+
 ## [1.10.0] - 2026-12-01
 
 ### Added
