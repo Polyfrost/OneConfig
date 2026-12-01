@@ -20,9 +20,11 @@ import static org.lwjgl.sdl.SDLClipboard.SDL_ClearClipboardData;
 import static org.lwjgl.sdl.SDLClipboard.SDL_GetClipboardText;
 import static org.lwjgl.sdl.SDLClipboard.SDL_SetClipboardData;
 import static org.lwjgl.sdl.SDLClipboard.SDL_SetClipboardText;
+import static org.lwjgl.system.MemoryUtil.NULL;
 import static org.lwjgl.system.MemoryUtil.memByteBuffer;
 import static org.lwjgl.system.MemoryUtil.memGetAddress;
 import static org.lwjgl.system.MemoryUtil.memPutAddress;
+import static org.lwjgl.system.MemoryUtil.memUTF8Safe;
 import static org.lwjgl.system.MemoryUtil.nmemAllocChecked;
 import static org.lwjgl.system.Pointer.POINTER_SIZE;
 //?}
@@ -57,7 +59,7 @@ public final class SdlClipboardImpl implements SdlClipboard {
             memPutAddress(data, png.length);
             memByteBuffer(data + POINTER_SIZE, png.length).put(png);
             try (MemoryStack stack = MemoryStack.stackPush()) {
-                return SDL_SetClipboardData(ImageCallbacks.DATA, ImageCallbacks.CLEANUP, data, stack.pointers(stack.UTF8("image/png")));
+                return SDL_SetClipboardData(ImageCallbacks.DATA, ImageCallbacks.CLEANUP, data, stack.pointers(stack.UTF8(ImageCallbacks.IMAGE_MIME)));
             }
         });
     }
@@ -76,7 +78,12 @@ public final class SdlClipboardImpl implements SdlClipboard {
 
     // shared by every image and never freed as SDL can ask for the data whenever something pastes it
     private static final class ImageCallbacks {
+        private static final String IMAGE_MIME = "image/png";
         private static final SDL_ClipboardDataCallback DATA = SDL_ClipboardDataCallback.create((userdata, mimeType, size) -> {
+            if (!IMAGE_MIME.equals(memUTF8Safe(mimeType))) {
+                memPutAddress(size, 0L);
+                return NULL;
+            }
             memPutAddress(size, memGetAddress(userdata));
             return userdata + POINTER_SIZE;
         });
