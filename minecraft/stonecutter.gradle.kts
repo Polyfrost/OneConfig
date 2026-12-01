@@ -49,7 +49,6 @@ stonecutter {
             this["ukulib_compat"] = current.project.endsWith("-fabric")
             this["axolotlclient_config_compat"] = true
             this["wwaypoints_compat"] = current.project.endsWith("-fabric")
-            this["cinnabar"] = catalogue.has("cinnabar") && rootProject.hasProperty("minecraft.vulkan")
             this["vulkanmod"] = current.project.endsWith("-fabric") && catalogue.has("vulkanmod")
         }
 

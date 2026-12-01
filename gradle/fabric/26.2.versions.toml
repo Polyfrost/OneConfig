@@ -1,5 +1,4 @@
 [versions]
-# 26.2 uses Minecraft's native Vulkan renderer -> no Cinnabar.
 modmenu = "20.0.0-beta.4"
 yacl = "3.9.4+26.2-fabric"
 moulconfig = "3.11.0"
