@@ -171,14 +171,6 @@ internal object ModGates {
             }
         }),
         Gate("tooltipscroll", onToggle = { callStatic("com.provismet.tooltipscroll.ScrollTracker", "reset") }),
-        Gate(
-            "custom-block-highlight",
-            // the 1.8.9 build hides the vanilla outline from a mixin of its own that reads this option
-            mask = ConfigMask(
-                "tektonikal.customblockhighlight.config.CBHOneConfig", listOf("custom-block-highlight.json"),
-                mapOf("globalModToggle" to false, "vanillaOutline" to true),
-            ),
-        ),
         Gate("wwaypoints"),
         Gate("appleskin"),
         Gate("detailabreconst"),
@@ -188,7 +180,6 @@ internal object ModGates {
         Gate("legacy-skin-layers", cards = listOf("legacy_skin_layers")),
         Gate("legacy-waveycapes", cards = listOf("legacy_waveycapes")),
         Gate("zoomify"),
-        Gate("fovchanger"),
         Gate("chatblock"),
         Gate("hymod"),
         Gate(

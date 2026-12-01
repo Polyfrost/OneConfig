@@ -50,13 +50,11 @@ public final class ToggleHooks {
         hook("bobby", "Bobby");
         hook("chatblock", "ChatBlockLegacy", "ChatBlockReceiving", "ChatBlockSending");
         hook("controlify", "Controlify");
-        hook("custom-block-highlight", "BlockHighlight", "BlockHighlightLegacy", "BlockHighlightOutline");
         hook("detailabreconst", "DetailArmorBar", "DetailArmorBarDurability", "DetailArmorBarInventory", "DetailArmorBarRenderer");
         //? if >= 1.21.1 && < 1.21.10
         //hook("detailabreconst", "DetailArmorBarVanilla");
         hook("effecttimerplus", "EffectTimerPlusSave");
         hook("flashback", "Flashback");
-        hook("fovchanger", "FovChanger");
         hook("freelook", "Freelook");
         hook("gammautils", "GammaUtilsGamma", "GammaUtilsGammaManager", "GammaUtilsNightVision", "GammaUtilsNightVisionManager");
         hook("hybedwars", "HyBedWarsConfig", "HyBedWarsHud", "HyBedWarsLocation");
