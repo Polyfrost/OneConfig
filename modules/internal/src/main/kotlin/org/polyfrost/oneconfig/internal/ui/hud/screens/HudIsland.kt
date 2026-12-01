@@ -113,12 +113,14 @@ import org.polyfrost.oneconfig.internal.ui.themes.Accent
 import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 import kotlin.math.roundToInt
 
-internal val ISLAND_WIDTH = 700.dp
+internal val ISLAND_WIDTH = 620.dp
 private val ISLAND_EXPANDED_WIDTH = 740.dp
 internal val ISLAND_TOP = 20.dp
 private val ISLAND_PADDING = 6.dp
-private val ISLAND_CONTROL = 32.dp
-private val ISLAND_ROW = 36.dp
+private val ISLAND_CONTROL = 28.dp
+private val ISLAND_ROW = 32.dp
+private val ISLAND_LABEL = TextStyle(fontSize = 12.sp)
+private val ISLAND_LABEL_GAP = 6.dp
 private val LAUNCHER_CONTROL = 40.dp
 private val ISLAND_LEADING_WIDTH = 172.dp
 private val ISLAND_PILL_RADIUS = 26.dp
@@ -226,9 +228,15 @@ private fun IslandButton(
 ) {
     val shape = OneConfigTheme.shape(ISLAND_CONTROL / 2)
     if (icon != null) {
-        TextButton(text, icon, onClick, modifier.height(ISLAND_CONTROL), style = style, size = ControlSize.Regular, trailing = trailing, shape = shape)
+        TextButton(
+            text, icon, onClick, modifier.height(ISLAND_CONTROL), style = style, size = ControlSize.Compact, trailing = trailing,
+            labelStyle = ISLAND_LABEL, shape = shape, contentSpacing = ISLAND_LABEL_GAP,
+        )
     } else {
-        TextButton(text, onClick, modifier.height(ISLAND_CONTROL), style = style, size = ControlSize.Regular, trailing = trailing, shape = shape)
+        TextButton(
+            text, onClick, modifier.height(ISLAND_CONTROL), style = style, size = ControlSize.Compact, trailing = trailing,
+            labelStyle = ISLAND_LABEL, shape = shape, contentSpacing = ISLAND_LABEL_GAP,
+        )
     }
 }
 
