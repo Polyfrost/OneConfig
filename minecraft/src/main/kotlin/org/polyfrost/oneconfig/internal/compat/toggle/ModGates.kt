@@ -181,7 +181,6 @@ internal object ModGates {
         Gate("legacy-waveycapes", cards = listOf("legacy_waveycapes")),
         Gate("zoomify"),
         Gate("chatblock"),
-        Gate("hymod"),
         Gate(
             "bobby",
             // it only decides whether to keep chunks around when a world is joined

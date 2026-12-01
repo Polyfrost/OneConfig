@@ -62,7 +62,6 @@ public final class ToggleHooks {
         hook("hychatter", "HyChatterConfig", "HyChatterLocation", "HyChatterWaypoints");
         hook("hyinfo", "HyInfoLocation", "HyInfoNametags");
         hook("hylobby", "HyLobby");
-        hook("hymod", "HyModConfig", "HyModLocation");
         hook("jade", "Jade");
         hook("lambdabettergrass", "LambdaBetterGrassLayer", "LambdaBetterGrassMode");
         hook("lambdynlights", "LambDynamicLights");
