@@ -34,18 +34,18 @@ fun TreeListOption(data: TreeListOptionData) {
     val enabled = LocalOptionEnabled.current
 
     // the entries the rows were last made from, so an edit made on rows the mod has replaced since is not written back
-    val basis = remember(data.prop) { arrayOf<List<Any?>>(list.entries()) }
+    val basis = remember(data.prop) { arrayOf<List<Any?>>(ArrayList(list.entries())) }
     val state = remember(data.prop) {
         var created: ListEntriesState<Any?>? = null
         val rows = ListEntriesState(basis[0]) { values ->
             val owner = created ?: return@ListEntriesState
             if (!sameEntries(list.entries(), basis[0])) {
-                basis[0] = list.entries()
+                basis[0] = ArrayList(list.entries())
                 owner.sync(basis[0])
                 return@ListEntriesState
             }
             if (!list.replace(values) || !sameEntries(list.entries(), owner.values)) owner.sync(list.entries())
-            basis[0] = list.entries()
+            basis[0] = ArrayList(list.entries())
         }
         created = rows
         rows
@@ -54,7 +54,7 @@ fun TreeListOption(data: TreeListOptionData) {
     LaunchedEffect(changes) {
         val current = list.entries()
         if (sameEntries(current, basis[0])) return@LaunchedEffect
-        basis[0] = current
+        basis[0] = ArrayList(current)
         state.sync(current)
     }
 
