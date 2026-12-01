@@ -20,6 +20,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a controller, the first-launch message points to the pause menu button instead of a key
 - The HUD editor works with a controller. The bumpers pick a HUD, the right stick or d-pad moves it, the triggers resize it, and A opens its settings. Start keeps the current HUD selected so the bumpers can add more to it. X opens the HUD menu, where Anchor pins it to another HUD with the d-pad
 - API: kit helpers for controller support in custom pages: `isControllerMode`, `Modifier.keyNavigable`, `Modifier.onArrowKeys`, `Modifier.controllerShortcut` and `Modifier.controllerAdjust`. Existing `Modifier.contextMenu` menus open on X with no code changes
+- The config menu is reworked. A command palette (Ctrl/Cmd + K, or Search in the sidebar) finds mods, settings, keybinds and pages from anywhere, and page search bars filter the page you're on
+- Mod pages have a header menu for copying, pasting and resetting settings, and for opening the mod's own screen
+- Settings and keybind pages use collapsible sections, and options that differ from their default are marked
+- The Mods page has category tabs with counts, a filter, and sorting by enabled or disabled first
+- The Profiles page is redesigned, with zip import, favorites and per-profile keybinds
+- The HUD editor's panels are replaced by the Island at the top of the screen, for adding HUDs and presets, searching, and acting on the hovered or selected HUD. It shows keyboard shortcuts while you drag and can shrink to a small pill
+- A Start in the HUD Editor preference (off by default) makes the OneConfig keybind open the HUD editor. Click the logo in the middle of the screen to get to your mods
+- Undo all in the HUD editor goes back to the layout you had when you opened it, and redo brings it back one step at a time
+- Each HUD can have a visibility keybind that shows or hides it without changing its saved setting: while held, as a toggle, or on a quick press
+- HUD groups can draw one background around the whole group instead of one per HUD
+- Mods can offer several HUDs as one preset card in the HUD library. It adds them all at once in one group, and can add Arrange actions such as Horizontal or Vertical to the group
+- HUDs can take up no space while they aren't drawn, so HUDs anchored to them close the gap
+- You can reset a whole accordion from its context menu
+- API: HUD presets with `HudGroups.registerPreset`, `HudPreset`, `HudPresetLayout`, `HudPresetAction` and `HudPresetArrangement` (experimental)
+- API: `HudGroups.hasSingleBackground`, `HudGroups.setSingleBackground`, `HudGroups.isBackgroundTakenOver` and `Hud.groupBackground`
+- API: `Hud.collapsesWhenNotShown` and `Hud.isCollapsed`
+- API: `HudEditorLauncherButtons` adds buttons to the start or end of the HUD editor's launcher (experimental)
 
 ### Changed
 - Marked as incompatible with Hotwire versions below 0.9.6.3-beta
@@ -28,17 +45,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Deprecated `DesktopHelper.edit`, only kept for binary compatibility. Use `DesktopHelper.open` instead
 - API: `OneImage` now closes the files it reads and writes, and throws an `IOException` instead of a `NullPointerException` for unreadable images
 - Needs PolyCompose 3.1.0 or newer
+- Italic text uses real italic fonts instead of slanted regular text
+- Key combos with the Meta key show Cmd on macOS and Win elsewhere
+- The HUD editor no longer draws placeholders for vanilla titles and subtitles
+- OneConfig keybinds fire on the frame you press them instead of waiting for the next game tick
 
 ### Fixed
 - Fullscreen mode and resolution are kept when switching Minecraft versions, and Sodium and Cubes Without Borders no longer turn exclusive fullscreen back on at startup
 - Merged HUDs stay in place when one of them changes size (#1431)
 - Keybinds are no longer saved every frame while FastQuit saves the world (#1429)
-- On 1.8.9, OneConfig no longer declares a Mod Menu entrypoint that fails to load (#1427)
+- On 1.8.9, OneConfig's Mod Menu entry no longer fails to load, and the UI sound pack works with OSL's resource loader 0.12 (#1427, #1443)
 - With wWaypoints 0.9 and newer, the per-type default settings it no longer has are hidden instead of snapping back to Icon (#1428)
 - With Gnetum, HUDs draw above the vanilla HUD elements it caches, such as the chat and tab list, instead of under them
 - Fixed YAML config and HUD files (including those in shared profiles) being able to create arbitrary Java objects when loaded
 - Fixed renaming a profile to only change the case of its name failing on Windows and macOS
-- Fixed command error messages and other combined chat text showing in white instead of the colour they inherit on 1.8.9
+- Fixed nested chat text on 1.8.9, such as command error messages, showing in white or losing the formatting it inherits, including when other mods edit it
 - Fixed unreadable config files being backed up to the wrong folder when a mod migrated from them, which could overwrite another backup
 - Fixed scaled HUDs that can only be resized horizontally ending up wider or narrower than dragged in the HUD editor
 - Fixed renaming or deleting a profile folder whose name starts or ends with a space acting on a different profile instead
@@ -47,30 +68,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed Hypixel location, party and rank info from a previous connection still being reported to mods after disconnecting
 - Fixed options in accordions not being migrated from a mod's old config when another option in the config had the same name
 - Fixed a spurious "Command node ... is null" warning being logged when registering annotated commands with aliases
-- Fixed nested text losing the colour and formatting it inherits on 1.8.9, such as in command error messages edited by other mods
-- Fixed Hypixel player and party info being re-requested on every access while waiting for a reply, including on other servers and in singleplayer
 - Fixed unreadable config files being overwritten without a backup when they could not be renamed to `.corrupted`
 - Fixed config values holding lists of numbers being reset on load when they mixed small and very large numbers
 - Fixed a crash when a mod created its config with aliases, migrations or imported settings after OneConfig had finished loading
 - Exporting or cloning the Default profile no longer includes other mods' config files
 - Exporting a profile into the profiles folder is now refused, since the archive would be imported and deleted automatically
 - Fixed subcommands of annotation-based mod commands doing nothing
-- Fixed YAML config and HUD files occasionally being saved broken (and later reset as corrupted) or loaded with missing values when several were saved or loaded at once
+- Fixed config and HUD files occasionally being saved broken or cut off (and later reset as corrupted), or loaded with missing values, when several saves or loads overlapped, such as closing the menu right before quitting the game
 - Fixed annotation-based mod commands rejecting input when they take more than one argument, and their aliases doing nothing when used on their own
 - Fixed toggling chroma or changing its speed on HUDs with merged backgrounds not applying until a HUD moved
 - Fixed deleted single-instance HUDs keeping their old settings as their defaults when added back
 - Fixed dropdown, radio button and multi-select options with a blank label selecting the wrong value
 - Fixed keybinds conflicting with the OneConfig keybind not being unbound again after a launch without their mod reset them, such as ImproperUI
-- Fixed config saves occasionally failing or getting cut off when several saves of the same file overlapped, such as closing the menu right before quitting the game
+- Fixed HUD positions being lost when the launcher closed the game right after editing them
+- Fixed ukulib buttons, such as TierTagger's tier list, replacing the OneConfig menu with an old screen
+- Fixed ResourcefulConfig buttons showing as blank squares with no label
+- Fixed options that can't be used on this game version overwriting values that other versions sharing the config folder still use
+- Fixed config files being reloaded when another mod wrote to its own folder or a file was saved without changes
+- Fixed a snapped HUD sliding off its guide when its size changed (#1391)
+- Fixed a new HUD sometimes taking the ID, and with it the settings, of an existing HUD or of one whose mod failed to load
+- Fixed copied screenshots showing up as text in some Linux clipboard managers on Wayland
 - API: `ShutdownEvent` is posted once when the client stops instead of every frame while FastQuit waits on the world save (#1429)
 - API: Fixed `WrappingUtils.richCast` failing to convert lists of numbers to boxed number arrays such as `Long[]`, which also prevented config fields of those types from loading
 - API: Fixed `OneImage.scale` and `scaleToSize` throwing when an image was scaled to less than 1 pixel
 - API: `NetworkUtils.downloadFile` now only replaces the target file once a download has completed, instead of leaving a partially written file behind on failure
 - API: Annotation-based command handlers with an unsupported parameter type after the first are now skipped entirely, like those with an unsupported first parameter, instead of being registered and failing when run
-- API: `HypixelUtils` player, party and location info (including the previous location) is now cleared on disconnect
 - API: Fixed `HypixelUtils.getPartyInfo()` requesting player info instead of party info, so it never reported a party
 - API: Fixed `OneImage` flips always throwing, rotations returning a blank image and `uploadToImgur` returning a broken link or `null`
 - Screens built with `focusRoot`, such as PolyPlus's lobby and first-launch screens, can be navigated with Tab again. Moving focus into them used to fail with an error
+- API: Fixed `MHUtils.invokeCatching` and `invokeExactCatching` passing the arguments as one array instead of spreading them
+- API: Fixed event handlers registered from several threads at once getting lost
 
 ## [1.9.5] - 2026-11-25
 
