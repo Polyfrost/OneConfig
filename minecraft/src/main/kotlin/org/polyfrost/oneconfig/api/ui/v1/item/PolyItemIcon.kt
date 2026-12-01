@@ -11,7 +11,7 @@ import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.internal.ui.components.item.MinecraftItemCatalogService
 
 /** Draws the item identified by its registry ID, or a placeholder while it is unavailable. */
-@Deprecated("Use NodeMcItemIcon from PolyCompose")
+@Deprecated("Use NodeMcItemIcon from PolyCompose", level = DeprecationLevel.HIDDEN)
 @Composable
 fun PolyItemIcon(
     id: String,
@@ -31,7 +31,11 @@ fun PolyItemIcon(
 }
 
 /** Draws the default icon for [item]. */
-@Deprecated("Use NodeMcItemIcon from PolyCompose", ReplaceWith("NodeMcItemIcon(item, size, modifier)", "org.polyfrost.compose.minecraft.mc.NodeMcItemIcon"))
+@Deprecated(
+    "Use NodeMcItemIcon from PolyCompose",
+    ReplaceWith("NodeMcItemIcon(item, size, modifier)", "org.polyfrost.compose.minecraft.mc.NodeMcItemIcon"),
+    DeprecationLevel.HIDDEN,
+)
 @Composable
 fun PolyItemIcon(item: Item, size: Float = 16f, modifier: PolyModifier = PolyModifier) {
     NodeMcItemIcon(item, size, modifier)
@@ -45,6 +49,7 @@ fun PolyItemIcon(item: Item, size: Float = 16f, modifier: PolyModifier = PolyMod
 @Deprecated(
     "Use NodeMcItemIcon from PolyCompose",
     ReplaceWith("NodeMcItemIcon(stack, size, modifier, decorations, countOverride)", "org.polyfrost.compose.minecraft.mc.NodeMcItemIcon"),
+    DeprecationLevel.HIDDEN,
 )
 @Composable
 fun PolyItemIcon(
