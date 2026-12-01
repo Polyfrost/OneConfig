@@ -250,10 +250,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
                 "modApi"("net.fabricmc.fabric-api:fabric-api:$fullFabricApiVersion")
             }
 
-            if (versionedCatalog.has("cinnabar") && project.hasProperty("minecraft.vulkan")) {
-                handleApiDep(versionedCatalog["cinnabar"])
-            }
-
             if (versionedCatalog.has("vulkanmod")) {
                 "modCompileOnly"(versionedCatalog["vulkanmod"]) { isTransitive = false }
                 "compileOnly"(versionedCatalog["lwjgl-vulkan"])
