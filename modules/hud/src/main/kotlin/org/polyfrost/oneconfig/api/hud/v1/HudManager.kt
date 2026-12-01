@@ -720,7 +720,7 @@ public object HudManager {
             }
         }
         for (it in activeInstances) {
-            if (it.mergeLinkX?.parent === hud || it.mergeLinkY?.parent === hud) cleanup { it.clearMergeLink() }
+            if (it.mergeLinkX?.parent === hud || it.mergeLinkY?.parent === hud) cleanup { it.clearMergeLinks(clearX = true, clearY = true, keepSaved = !delete) }
         }
         lastMergeKey = null
         notShowing.remove(hud)
@@ -1432,6 +1432,7 @@ public object HudManager {
             else zOrdered(activeInstances.filter { it in mergeable || it in collapsed }) {
                 floatArrayOf(it.x, it.y, it.scaledWidth, it.scaledHeight)
             }
+            restoreMergeLinks(linkable)
             var groups = HudBackgroundMerge.computeGroups(linkable, refW, refH)
             if (releaseStaleMergeLinks(groups)) groups = HudBackgroundMerge.computeGroups(linkable, refW, refH)
             updateMergeLinks(groups)
@@ -1573,6 +1574,22 @@ public object HudManager {
             }
             releaseStaleMergeLinks(groups)
             for (hud in activeInstances) hud.keepMergedPosition()
+        }
+    }
+
+    private fun restoreMergeLinks(linkable: List<Hud>) {
+        var pending = false
+        for (hud in linkable) {
+            if ((hud.savedMergeLinkX.isNotEmpty() && hud.mergeLinkX == null) || (hud.savedMergeLinkY.isNotEmpty() && hud.mergeLinkY == null)) {
+                pending = true
+                break
+            }
+        }
+        if (!pending) return
+        val candidates = Collections.newSetFromMap(IdentityHashMap<Hud, Boolean>())
+        for (hud in linkable) if (HudBackgroundMerge.canMerge(hud)) candidates.add(hud)
+        Snapshot.withMutableSnapshot {
+            for (hud in candidates) hud.restoreMergeLinks { it in candidates }
         }
     }
 
