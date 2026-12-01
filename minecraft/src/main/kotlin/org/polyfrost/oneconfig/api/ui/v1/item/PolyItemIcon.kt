@@ -10,7 +10,6 @@ import org.polyfrost.compose.minecraft.mc.NodeMcItemIcon
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.internal.ui.components.item.MinecraftItemCatalogService
 
-/** Draws the item identified by its registry ID, or a placeholder while it is unavailable. */
 @Deprecated("Use NodeMcItemIcon from PolyCompose", level = DeprecationLevel.HIDDEN)
 @Composable
 fun PolyItemIcon(
@@ -30,7 +29,6 @@ fun PolyItemIcon(
     }
 }
 
-/** Draws the default icon for [item]. */
 @Deprecated(
     "Use NodeMcItemIcon from PolyCompose",
     ReplaceWith("NodeMcItemIcon(item, size, modifier)", "org.polyfrost.compose.minecraft.mc.NodeMcItemIcon"),
@@ -41,11 +39,6 @@ fun PolyItemIcon(item: Item, size: Float = 16f, modifier: PolyModifier = PolyMod
     NodeMcItemIcon(item, size, modifier)
 }
 
-/**
- * Draws a live stack including its optional count, durability, and cooldown decorations.
- *
- * @param countOverride text shown instead of the stack count, or `null` to show the normal vanilla count
- */
 @Deprecated(
     "Use NodeMcItemIcon from PolyCompose",
     ReplaceWith("NodeMcItemIcon(stack, size, modifier, decorations, countOverride)", "org.polyfrost.compose.minecraft.mc.NodeMcItemIcon"),
