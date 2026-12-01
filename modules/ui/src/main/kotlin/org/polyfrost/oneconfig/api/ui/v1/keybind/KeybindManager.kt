@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.api.ui.v1.keybind
 
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
+import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
 import org.polyfrost.oneconfig.api.event.v1.events.KeyInputEvent
 import org.polyfrost.oneconfig.api.event.v1.events.MouseInputEvent
 import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent
@@ -41,6 +42,7 @@ public object KeybindManager {
     private val downKeys = HashSet<Int>()
     private val downMouse = HashSet<Int>()
     private var mods: Byte = KeyModifiers.NONE
+    private var inputChanged = false
 
     init {
         eventHandler { (key, _, state): KeyInputEvent ->
@@ -54,6 +56,7 @@ public object KeybindManager {
                 mods = if (down) (mods or mod) else (mods and mod.inv())
             }
             if (down) downKeys.add(key) else downKeys.remove(key)
+            inputChanged = true
         }
 
         eventHandler { (btn, state): MouseInputEvent ->
@@ -62,10 +65,15 @@ public object KeybindManager {
             } else {
                 downMouse -= btn
             }
+            inputChanged = true
         }
 
         eventHandler { _: TickEvent.End ->
             checkBinds()
+        }
+
+        eventHandler { _: FramebufferRenderEvent.End ->
+            if (inputChanged) checkBinds()
         }
 
         eventHandler { (screen): ScreenOpenEvent ->
@@ -238,6 +246,7 @@ public object KeybindManager {
 
     @OptIn(ExperimentalOneConfigUiApi::class)
     private fun checkBinds() {
+        inputChanged = false
         val typing = TextInputFocus.isTyping
         val captured = isInputCaptured()
         for (bind in binds) {
