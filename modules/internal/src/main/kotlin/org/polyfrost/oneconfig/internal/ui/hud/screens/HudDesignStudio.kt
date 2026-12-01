@@ -1502,6 +1502,7 @@ fun HudDesignStudio(visible: Boolean = true) {
     var islandSearchFocus by remember { mutableStateOf(false) }
     var libraryFilter by remember { mutableStateOf(LibraryFilter.All) }
     var launcherYields by remember { mutableStateOf(false) }
+    var pointerNearIsland by remember { mutableStateOf(false) }
     val launcherBounds = remember { arrayOfNulls<Rect>(2) }
     val launcherIntro = remember(HudManager.editorOpenRevision.intValue) { Animatable(if (Motion.reduced) 1f else 0f) }
     LaunchedEffect(launcherIntro) { launcherIntro.animateTo(1f, tween(LAUNCHER_INTRO_MS, easing = LinearEasing)) }
@@ -2130,6 +2131,13 @@ fun HudDesignStudio(visible: Boolean = true) {
         val b = hudBounds(hud) ?: return false
         val r = Rect(b.x, b.y, b.x + b.width, b.y + b.height).scaled(Platform.screen().mcToScreenScale())
         return launcherBounds.any { it != null && it.overlaps(r) }
+    }
+
+    // the pointer crosses HUDs here on its way to the island, so following their hover would hide Add HUD
+    fun nearIslandAt(pos: Offset): Boolean {
+        val island = chromeRects[CHROME_LIBRARY] ?: return false
+        val margin = with(densityObj) { ISLAND_TOP.toPx() }
+        return island.inflate(margin).contains(pos)
     }
 
     fun inChrome(px: Float, py: Float): Boolean {
@@ -2824,6 +2832,8 @@ fun HudDesignStudio(visible: Boolean = true) {
             lastPointerPos[1] = pos.y
             val yields = launcherYieldsAt(pos)
             if (yields != launcherYields) launcherYields = yields
+            val nearIsland = nearIslandAt(pos)
+            if (nearIsland != pointerNearIsland) pointerNearIsland = nearIsland
             val alt = event.keyboardModifiers.isAltPressed
             if (alt != altHeld) altHeld = alt
             if (anchorPickSources.isNotEmpty()) {
@@ -4097,16 +4107,16 @@ fun HudDesignStudio(visible: Boolean = true) {
             }
         }
 
-        LaunchedEffect(hoveredHud, islandHovered) {
-            val hovered = hoveredHud
-            if (hovered != null) {
-                lingerHud = hovered
+        val hoverTarget = hoveredHud?.takeUnless { pointerNearIsland }
+        LaunchedEffect(hoverTarget, islandHovered) {
+            if (hoverTarget != null) {
+                lingerHud = hoverTarget
             } else if (!islandHovered) {
                 delay(ISLAND_LINGER_MS)
                 lingerHud = null
             }
         }
-        val islandTarget = (hoveredHud ?: lingerHud ?: primaryHud())?.takeIf { it in HudManager.activeInstances }
+        val islandTarget = (hoverTarget ?: lingerHud ?: primaryHud())?.takeIf { it in HudManager.activeInstances }
         val draggingHud = draggedHud?.takeIf { isDragging }
         val islandExpanded = libraryVisible || islandSearchOpen
         Box(
