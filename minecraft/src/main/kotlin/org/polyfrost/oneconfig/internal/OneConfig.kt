@@ -112,11 +112,6 @@ import org.polyfrost.oneconfig.internal.compat.PauseMenuButton
 import org.polyfrost.oneconfig.internal.compat.ModMenuShimLoader
 //?}
 
-//? if wwaypoints_compat {
-import org.polyfrost.oneconfig.internal.compat.WWaypointsCompat
-
-//?}
-
 open class OneConfig : ClientModInitializer {
 
     override fun onInitializeClient() {
@@ -587,8 +582,6 @@ open class OneConfig : ClientModInitializer {
                 ModGates.register()
                 //? if > 1.8.9
                 ArmorHudCompat.register()
-                //? if wwaypoints_compat
-                WWaypointsCompat.register()
                 ThemeRegistry.loadFromConfig()
                 // names Hotwire's types, so it cannot be loaded without Hotwire
                 if (FabricLoader.getInstance().isModLoaded("hotwire")) HotwireLifecycle.register()
