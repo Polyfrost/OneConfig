@@ -1,6 +1,5 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.toggle;
 
-import org.polyfrost.oneconfig.api.ui.v1.ModToggles;
 import org.polyfrost.oneconfig.internal.compat.toggle.ModGates;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;

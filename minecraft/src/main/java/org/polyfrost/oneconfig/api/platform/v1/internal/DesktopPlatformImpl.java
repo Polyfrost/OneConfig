@@ -30,13 +30,13 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.polyfrost.oneconfig.api.platform.v1.DesktopPlatform;
-import org.polyfrost.oneconfig.utils.v1.Multithreading;
 
 import java.net.URI;
 
 //? if sdl {
 import org.lwjgl.sdl.SDLError;
 import org.lwjgl.sdl.SDLMisc;
+import org.polyfrost.oneconfig.utils.v1.Multithreading;
 //?} elif >= 1.21.11
 //import net.minecraft.util.Util;
 //? else

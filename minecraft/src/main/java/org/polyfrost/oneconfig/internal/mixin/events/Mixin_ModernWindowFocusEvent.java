@@ -37,7 +37,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.mojang.blaze3d.platform.Window;
 //?}
 
-//? if < 26.1 {
+//? if > 1.8.9 && < 26.1 {
 /*import net.minecraft.client.Minecraft;
 *///?}
 

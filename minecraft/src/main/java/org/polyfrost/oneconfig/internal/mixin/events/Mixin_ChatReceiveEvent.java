@@ -1,6 +1,5 @@
 package org.polyfrost.oneconfig.internal.mixin.events;
 
-import net.minecraft.network.chat.Component;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
@@ -35,6 +34,7 @@ import net.kyori.adventure.platform.modcommon.MinecraftClientAudiences;
 
 //? if > 1.8.9 {
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
 //?}
 
@@ -47,7 +47,8 @@ import net.minecraft.network.chat.MessageSignature;
 *///?}
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.gui.chat.ChatGui;
+/*import net.kyori.adventure.text.Component;
+import net.minecraft.client.gui.chat.ChatGui;
 import net.minecraft.text.Text;
 *///?}
 
@@ -58,6 +59,7 @@ public abstract class Mixin_ChatReceiveEvent {
     @Unique private ChatEvent.Receive ocfg$chatEvent;
     //~ if = 1.8.9 'Component' -> 'Text'
     @Unique private Component ocfg$nativeMessage;
+    //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component'
     @Unique private net.kyori.adventure.text.Component ocfg$postedMessage;
 
     @Inject(
@@ -108,6 +110,7 @@ public abstract class Mixin_ChatReceiveEvent {
             return false;
         }
 
+        //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component'
         net.kyori.adventure.text.Component adventure;
         try {
             adventure = ocfg$toAdventure(message);
@@ -133,6 +136,7 @@ public abstract class Mixin_ChatReceiveEvent {
     //~ if = 1.8.9 'Component' -> 'Text'
     private Component ocfg$consume(Component message) {
         ChatEvent.Receive event = ocfg$chatEvent;
+        //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component'
         net.kyori.adventure.text.Component posted = ocfg$postedMessage;
         //~ if = 1.8.9 'Component' -> 'Text'
         Component original = ocfg$nativeMessage;
@@ -141,6 +145,7 @@ public abstract class Mixin_ChatReceiveEvent {
         ocfg$nativeMessage = null;
 
         if (event == null) return message;
+        //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component'
         net.kyori.adventure.text.Component result = event.getMessage();
         if (result == posted || result.equals(posted)) return original != null ? original : message;
         try {
@@ -167,7 +172,7 @@ public abstract class Mixin_ChatReceiveEvent {
     }
 
     @Unique
-    //~ if = 1.8.9 'Component component' -> 'Text text'
+    //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component', 'Component component' -> 'Text text'
     private static net.kyori.adventure.text.Component ocfg$toAdventure(Component component) {
         //? if >= 26.1 {
         JsonElement tree = ComponentSerialization.CODEC
@@ -214,7 +219,7 @@ public abstract class Mixin_ChatReceiveEvent {
     //?}
 
     @Unique
-    //~ if = 1.8.9 'static Component' -> 'static Text'
+    //~ if = 1.8.9 'static Component' -> 'static Text', 'net.kyori.adventure.text.Component' -> 'Component'
     private static Component ocfg$toNative(net.kyori.adventure.text.Component component) {
         //? if >=1.21.4 {
         return MinecraftClientAudiences.of().asNative(component);

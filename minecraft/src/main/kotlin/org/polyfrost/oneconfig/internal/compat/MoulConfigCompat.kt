@@ -34,8 +34,6 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.compat.CompatIds.idPart
 import org.polyfrost.oneconfig.internal.compat.CompatIds.uniqueId
-// do not remove this import even though the IDE marks it redundant
-import org.polyfrost.oneconfig.internal.compat.MoulPropertyBuilder
 import org.polyfrost.oneconfig.internal.utils.MoulConfigGuiOptionEditorDropdownAccessor
 import org.polyfrost.oneconfig.relocator.annotations.MoulConfig as Moulconfig
 

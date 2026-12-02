@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 //? if >= 1.21.10 {
 import net.minecraft.client.input.KeyEvent;
@@ -21,6 +20,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 
 //? if > 1.8.9 {
 import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 //?}
 
 //? if >= 1.21.10 && < 26.3 {
@@ -28,8 +28,7 @@ import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
 *///?}
 
 //? if = 1.8.9 {
-/*import org.lwjgl.input.Mouse;
-import org.polyfrost.oneconfig.internal.legacy.KeyCodes;
+/*import org.polyfrost.oneconfig.internal.legacy.KeyCodes;
 *///?}
 
 //? if sdl {
@@ -146,8 +145,7 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
         //?} elif > 1.8.9 {
         /*long window = Platform.compatibility().windowHandle();
         for (int b : oneconfig$mouse) if (GLFW.glfwGetMouseButton(window, b) != InputConstants.RELEASE) return;
-        *///?} else
-        //for (int b : oneconfig$mouse) if (Mouse.isButtonDown(KeyCodes.mouseToLegacy(b))) return;
+        *///?}
         oneconfig$commit();
     }
 

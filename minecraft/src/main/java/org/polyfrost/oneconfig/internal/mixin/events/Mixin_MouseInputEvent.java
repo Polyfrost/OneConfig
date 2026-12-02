@@ -1,21 +1,21 @@
 package org.polyfrost.oneconfig.internal.mixin.events;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.Minecraft;
-import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.MouseInputEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if >= 1.21.10 {
 import net.minecraft.client.input.MouseButtonInfo;
 //?}
 
 //? if > 1.8.9 {
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import org.polyfrost.oneconfig.api.event.v1.EventManager;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //?}
 
 //? if = 1.8.9 {

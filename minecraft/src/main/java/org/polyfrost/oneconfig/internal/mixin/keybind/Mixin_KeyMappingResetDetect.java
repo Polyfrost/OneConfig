@@ -1,6 +1,5 @@
 package org.polyfrost.oneconfig.internal.mixin.keybind;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindBridgeImpl;
 import org.polyfrost.oneconfig.internal.ui.keybind.VanillaKeyMappingProperties;
@@ -8,6 +7,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+//? if > 1.8.9
+import com.mojang.blaze3d.platform.InputConstants;
 
 @Mixin(KeyMapping.class)
 public class Mixin_KeyMappingResetDetect {

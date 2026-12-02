@@ -2,7 +2,6 @@ package org.polyfrost.oneconfig.internal.legacy.compat;
 
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
 import com.mojang.blaze3d.platform.TextInputManager;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.server.packs.resources.ResourceManager;

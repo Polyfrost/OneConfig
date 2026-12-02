@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.toggle;
 
+//? if > 1.8.9 {
 //? if >= 1.21.10 {
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -10,7 +11,7 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.CapeLayer;
 import net.minecraft.client.renderer.entity.state.PlayerRenderState;
-*///?} elif >= 1.21.1 {
+*///?} else {
 /*import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -77,3 +78,4 @@ public class Mixin_Toggle_WaveyCapes {
     }
     *///?}
 }
+//?}

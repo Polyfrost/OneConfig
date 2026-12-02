@@ -10,7 +10,6 @@ import org.polyfrost.oneconfig.api.hud.v1.HudClickInput
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudMouseButton
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.platform.v1.ScreenPlatform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
 internal object HudFrameHooks {

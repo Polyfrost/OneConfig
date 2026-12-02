@@ -23,7 +23,6 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.MinecraftKeybindBridge;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind;
-import org.polyfrost.oneconfig.internal.mixin.keybind.KeyMappingAccessor;
 import org.polyfrost.oneconfig.internal.mixin.keybind.KeyMappingRegistryAccessor;
 import org.polyfrost.oneconfig.internal.mixin.keybind.OptionsAccessor;
 
@@ -35,6 +34,10 @@ import net.minecraft.resources.Identifier;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.concurrent.ConcurrentHashMap;
+//?}
+
+//? if > 1.8.9 {
+import org.polyfrost.oneconfig.internal.mixin.keybind.KeyMappingAccessor;
 //?}
 
 //? if = 1.21.10 {
