@@ -94,6 +94,7 @@ private fun variantOf(base: UITheme, dark: Boolean, keepAccent: Boolean, opaque:
         buttonShape = base.buttonShape,
         popupShape = base.popupShape,
         circleShape = base.circleShape,
+        typography = base.typography,
     ).withControlTrackColor(sibling.controlTrackColor)
     return if (opaque) shaped.withOpaqueSurfaces() else shaped
 }

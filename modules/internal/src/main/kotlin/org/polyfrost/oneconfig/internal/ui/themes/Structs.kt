@@ -169,6 +169,8 @@ data class UITheme(
 
     val isMinecraftStyle: Boolean get() = previewImage in minecraftStyleThemes
 
+    val pixelFont: Boolean get() = typography == MinecraftTypography
+
     fun withMinecraftStyle(): UITheme =
         also { minecraftStyleThemes += previewImage }
 
