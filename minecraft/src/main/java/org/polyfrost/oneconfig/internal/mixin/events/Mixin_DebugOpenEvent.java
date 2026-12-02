@@ -1,6 +1,5 @@
 package org.polyfrost.oneconfig.internal.mixin.events;
 
-import net.minecraft.client.Minecraft;
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.HudEvent;
 import org.polyfrost.oneconfig.internal.OneConfig;
@@ -18,7 +17,8 @@ import net.minecraft.client.gui.components.debug.DebugScreenEntryList;
 *///?}
 
 //? if = 1.8.9 {
-/*import org.objectweb.asm.Opcodes;
+/*import net.minecraft.client.Minecraft;
+import org.objectweb.asm.Opcodes;
 *///?}
 
 //? if < 1.21.10 {

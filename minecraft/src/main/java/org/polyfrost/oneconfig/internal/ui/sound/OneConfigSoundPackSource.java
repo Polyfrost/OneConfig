@@ -29,9 +29,7 @@ package org.polyfrost.oneconfig.internal.ui.sound;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Optional;
 import java.util.function.Consumer;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.repository.RepositorySource;
 
 //? if >= 26.3 {
@@ -40,6 +38,8 @@ import net.minecraft.server.packs.PackMetadataResources;
 //?}
 
 //? if > 1.8.9 {
+import java.util.Optional;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackSelectionConfig;

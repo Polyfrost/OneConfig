@@ -29,7 +29,7 @@ import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
 //?}
-//? if sdl
+//? if >= 26.3
 import org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode
 
 object ComposeUiHarness_Test {

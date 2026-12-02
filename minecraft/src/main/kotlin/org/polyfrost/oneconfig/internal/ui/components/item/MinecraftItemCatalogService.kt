@@ -1,15 +1,15 @@
 package org.polyfrost.oneconfig.internal.ui.components.item
 
-import net.minecraft.network.chat.Component
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.Items
 import org.polyfrost.compose.minecraft.mc.McItemIconHandle
 import org.polyfrost.compose.minecraft.mc.McItemIcons
 import org.polyfrost.compose.render.RenderContext
 
 //? if > 1.8.9 {
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.network.chat.Component
+import net.minecraft.world.item.Items
 //?}
 
 class MinecraftItemCatalogService : ItemCatalogService {
