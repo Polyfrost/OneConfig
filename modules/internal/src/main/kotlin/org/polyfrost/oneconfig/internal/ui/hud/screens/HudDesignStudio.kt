@@ -2136,7 +2136,13 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     }
 
     fun grabThroughLauncher(origin: Offset): Boolean {
-        val hud = topHudAt(origin.x, origin.y, enteredGroup) ?: return false
+        if (anchorPickSources.isNotEmpty()) return false
+        val stack = hudStackAt(origin.x, origin.y, enteredGroup)
+        val hud = primaryHud()?.takeIf { it in stack && !unitLocked(it, enteredGroup) }
+            ?: stack.lastOrNull { it in selectedHuds && !unitLocked(it, enteredGroup) }
+            ?: stack.lastOrNull()
+            ?: return false
+        if (unitLocked(hud, enteredGroup?.takeIf { it in HudGroups.chainOf(hud) })) return false
         val s = Platform.screen().screenToMcScale()
         Snapshot.withMutableSnapshot {
             if (enteredGroup?.let { it !in HudGroups.chainOf(hud) } == true) enteredGroup = null
@@ -4467,7 +4473,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                         .safePointerEvent(PointerEventType.Press, PointerEventPass.Initial) { event ->
                             val local = event.changes.firstOrNull()?.position ?: return@safePointerEvent
                             val origin = launcherBounds[0]?.topLeft ?: return@safePointerEvent
-                            launcherPress[0] = if (event.buttons.isPrimaryPressed) origin + local else null
+                            val plain = !event.keyboardModifiers.isShiftPressed && !KeybindUtils.isActionModifierPressed(event.keyboardModifiers)
+                            launcherPress[0] = if (event.buttons.isPrimaryPressed && plain) origin + local else null
                         }
                         .safePointerEvent(PointerEventType.Move, PointerEventPass.Initial) { event ->
                             val press = launcherPress[0] ?: return@safePointerEvent
