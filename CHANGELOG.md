@@ -5,6 +5,19 @@ All notable changes to OneConfig are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.3] - 2026-12-02
+
+### Added
+- Custom themes can use the Poppins or Minecraft font
+
+### Changed
+- HUDs on 1.21.8 and 1.21.10 are drawn through Blaze, as on 1.21.11 and newer
+- Updated PolyCompose to 3.1.2
+
+### Fixed
+- OneConfig no longer starts twice on Fabric, which made every click count twice (for example in a CPS HUD)
+- Fixed Gamma Utils 2.5.10 crashing every launch when its gamma step is 0
+
 ## [1.10.2] - 2026-12-02
 
 ### Fixed
