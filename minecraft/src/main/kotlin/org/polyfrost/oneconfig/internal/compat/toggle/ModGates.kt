@@ -16,6 +16,7 @@ import org.polyfrost.oneconfig.api.toggle.v1.ModToggle
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
 //? if > 1.8.9
 import org.polyfrost.oneconfig.internal.compat.ArmorHudCompat
+import org.polyfrost.oneconfig.internal.compat.ConfigEntrypoints
 import org.polyfrost.oneconfig.internal.ui.api.ModToggleStore
 import org.polyfrost.oneconfig.internal.ui.api.PropertyModToggle
 import org.polyfrost.oneconfig.internal.ui.api.findMarkedSwitch
@@ -176,9 +177,13 @@ internal object ModGates {
             it.getMetadata<Any>(Backend.UI_ONLY_METADATA) != true &&
                 it.getMetadata<Any>(CompatSnapshots.SNAPSHOT_METADATA) != true &&
                 it.findMarkedSwitch() != null
-        }.mapNotNullTo(HashSet()) { it.id?.removeSuffix(".json") }
+        }
+        val ids = switched.mapNotNullTo(HashSet()) { it.id?.removeSuffix(".json") }
         return gates.filter { gate ->
-            gate.id in loaded && switched.any { it == gate.id || it in gate.cards }
+            gate.id in loaded && (
+                ids.any { it == gate.id || it in gate.cards } ||
+                    ConfigEntrypoints.ownedTrees(gate.id).any(switched::contains)
+                )
         }.mapTo(HashSet()) { it.id }
     }
 
