@@ -22,9 +22,9 @@ import org.polyfrost.oneconfig.internal.ui.components.RetainedVisibility
 import org.polyfrost.compose.minecraft.mc.McItemIcons
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.oneconfig.internal.ui.compose.OneConfigComposeHooks
-//? if >= 1.21.11
+//? if >= 1.21.8
 import org.polyfrost.compose.minecraft.render.blaze.BlazeHud
-//? if < 1.21.11
+//? if < 1.21.8
 //import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.internal.ui.guiCloseAnimationMillis
 import org.polyfrost.oneconfig.internal.ui.hud.screens.HudDesignStudio
@@ -87,7 +87,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
     }
 
     // in a world the game's HUD pass draws the HUDs before the blur, so off it they're drawn the same way here
-    //? if >= 1.21.11 {
+    //? if >= 1.21.8 {
     override fun extractBeneathBlur(ctx: GuiGraphicsExtractor): Boolean {
         if (client.level != null) return false
         if (prepareHudsOffWorld()) BlazeHud.markDirty()
@@ -227,7 +227,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
             return
         }
         // newer versions prepare them in extractBeneathBlur, as the background is drawn first
-        //? if < 1.21.11
+        //? if < 1.21.8
         //if (client.level == null) prepareHudsOffWorld()
         HudEditorViewport.update(Platform.screen().windowWidth(), Platform.screen().windowHeight())
         //? if > 1.8.9 {

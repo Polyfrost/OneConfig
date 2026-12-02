@@ -70,7 +70,7 @@ import org.polyfrost.oneconfig.internal.ui.api.ConfigSource;
 import org.polyfrost.oneconfig.internal.ui.api.ThirdPartyModCategories;
 import org.polyfrost.oneconfig.internal.ui.compose.McFontService;
 import org.polyfrost.oneconfig.internal.ui.compose.OneConfigComposeHooks;
-//? if >= 1.21.11
+//? if >= 1.21.8
 import org.polyfrost.compose.minecraft.render.blaze.BlazeHud;
 import org.polyfrost.compose.minecraft.render.gl.GlHost;
 import org.polyfrost.compose.minecraft.mc.McItemIcons;
@@ -105,7 +105,7 @@ import org.polyfrost.oneconfig.internal.compat.FirmamentHudCompat;
 import org.polyfrost.oneconfig.internal.compat.ModMenuShimLoader;
 //?}
 
-//? if < 1.21.11 {
+//? if < 1.21.8 {
 /*import kotlin.Unit;
 *///?}
 
@@ -282,7 +282,7 @@ public class OneConfig implements ClientModInitializer {
             HudManager.invalidate();
             return;
         }
-        //? if >= 1.21.11 {
+        //? if >= 1.21.8 {
         if (HudManager.INSTANCE.beginFrame(sw, sh, McItemIcons::renderPending, true, true)) BlazeHud.markDirty();
         //?} else {
         /*//~ if = 1.8.9 'GlHost.vanillaPipeline' -> 'true'
@@ -306,7 +306,7 @@ public class OneConfig implements ClientModInitializer {
         }
         if (GlHost.INSTANCE.unavailableReason() != null || HudManager.isConfigUiOpen) return;
         // a HudViewport is in framebuffer pixels, so drop the pose the caller drew the vanilla HUD with
-        //? if >= 1.21.11 {
+        //? if >= 1.21.8 {
         boolean absolute = HudManager.viewport != null;
         if (absolute) graphics.pose().pushMatrix().identity();
         try {
@@ -314,15 +314,7 @@ public class OneConfig implements ClientModInitializer {
         } finally {
             if (absolute) graphics.pose().popMatrix();
         }
-        //?} elif >= 1.21.8 {
-        /*boolean absolute = HudManager.viewport != null;
-        if (absolute) graphics.pose().pushMatrix().identity();
-        try {
-            GlHost.INSTANCE.blitHud(graphics);
-        } finally {
-            if (absolute) graphics.pose().popMatrix();
-        }
-        *///?} elif > 1.8.9 {
+        //?} elif > 1.8.9 {
         /*boolean absolute = HudManager.viewport != null;
         if (absolute) {
             graphics.pose().pushPose();
