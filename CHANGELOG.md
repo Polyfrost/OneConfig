@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - OneConfig no longer adds an on/off toggle for Crosshair Tweaks, Presence Footsteps, Screenshot Message Enhancer, and Simple Block Overlay
 
+### Fixed
+- Fixed the on/off toggle that some mods provide themselves, such as Legacy 3D Skin Layers, not showing on their mod card
+
 ## [1.10.4] - 2026-12-02
 
 ### Changed

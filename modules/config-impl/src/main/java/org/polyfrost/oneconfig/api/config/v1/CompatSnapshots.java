@@ -56,6 +56,8 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
 
     public static final String SNAPSHOT_METADATA = "oc_compat_snapshot";
     public static final String CUSTOM_RESET_METADATA = "custom_reset";
+    /** The id of the mod a compat tree was extracted from, for when the tree's own id differs from it */
+    public static final String OWNER_METADATA = "oc_compat_owner";
     private static final String TAG = SNAPSHOT_METADATA;
 
     private final CompatSnapshotStore store = new CompatSnapshotStore();

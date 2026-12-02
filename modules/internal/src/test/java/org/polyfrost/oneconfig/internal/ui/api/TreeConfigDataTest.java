@@ -28,13 +28,17 @@ package org.polyfrost.oneconfig.internal.ui.api;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots;
 import org.polyfrost.oneconfig.api.config.v1.Tree;
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo;
+import org.polyfrost.oneconfig.api.toggle.v1.ModToggle;
+import org.polyfrost.oneconfig.api.ui.v1.ModToggles;
 import org.polyfrost.oneconfig.internal.ui.TestCompatibilityPlatform;
 
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 class TreeConfigDataTest {
     private static void installed(String version) {
@@ -78,5 +82,15 @@ class TreeConfigDataTest {
         TestCompatibilityPlatform.mods = Set.of();
         ModInfo.forgetLoadedMods();
         assertEquals("1.0", card.getVersion());
+    }
+
+    @Test
+    void aCompatCardShowsTheSwitchItsModRegistered() {
+        ModToggle toggle = ModToggles.handle("tcd-owner");
+        ModToggles.register("tcd-owner", toggle);
+        Tree tree = Tree.tree("tcd_owner");
+        tree.addMetadata(CompatSnapshots.OWNER_METADATA, "tcd-owner");
+
+        assertSame(toggle, new TreeConfigData(tree, ConfigSource.Compat, null).getToggle());
     }
 }
