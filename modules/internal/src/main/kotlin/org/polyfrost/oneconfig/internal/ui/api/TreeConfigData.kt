@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.internal.ui.api
 
+import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
@@ -69,7 +70,9 @@ class TreeConfigData(
             ?: modInfo?.description?.nonBlankOrNull()
 
     override val toggle: ModToggle?
-        get() = ModToggles.toggleFor(id) ?: tree.findMasterSwitch()?.let(::PropertyModToggle)
+        get() = ModToggles.toggleFor(id)
+            ?: tree.getMetadata<String>(CompatSnapshots.OWNER_METADATA)?.let(ModToggles::toggleFor)
+            ?: tree.findMasterSwitch()?.let(::PropertyModToggle)
 
     // with the list it was found in, which the loader replaces when a mod is added or updated while the game runs
     private var resolved: Pair<Set<ModInfo>, ModInfo?>? = null

@@ -82,6 +82,7 @@ internal object RConfigCompat : Logger by LogManager.getLogger("OneConfig/Rconfi
         mod?.extractIconFile()?.let {
             tree.addMetadata("icon_path", it)
         }
+        mod?.id?.let { tree.addMetadata(CompatSnapshots.OWNER_METADATA, it) }
 
         val usedIds = HashSet<String>()
         config.categories().values.forEach {

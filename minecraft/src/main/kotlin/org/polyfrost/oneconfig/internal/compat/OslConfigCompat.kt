@@ -71,6 +71,7 @@ internal object OslConfigCompat {
             }
         })
         mod?.extractIconFile()?.let { tree.addMetadata("icon_path", it) }
+        mod?.id?.let { tree.addMetadata(CompatSnapshots.OWNER_METADATA, it) }
 
         val usedIds = HashSet<String>()
         var added = 0
