@@ -5415,7 +5415,9 @@ private fun singleGeometry(
         val (minW, minH) = hud.minimumSize()
         (if (minW > 0f) minW else LEGACY_PREVIEW_FALLBACK_SIZE) to
                 (if (minH > 0f) minH else LEGACY_PREVIEW_FALLBACK_SIZE)
-    } else previews.getValue(hud).let { it.naturalWidth to it.naturalHeight }
+    } else previews.getValue(hud).let {
+        if (it.failed) LEGACY_PREVIEW_FALLBACK_SIZE to LEGACY_PREVIEW_FALLBACK_SIZE else it.naturalWidth to it.naturalHeight
+    }
     if (naturalW <= 0f || naturalH <= 0f) return null
     val scale = previewScaleFor(naturalW, naturalH, maxCardWidth, density)
     val size = previewCardSize(naturalW, naturalH, scale, maxCardWidth, density, hud is LegacyHud)
