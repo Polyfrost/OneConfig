@@ -717,6 +717,7 @@ public object HudManager {
         treeId?.let { gone ->
             for (it in activeInstances) {
                 if (it.anchorTargetId == gone) cleanup { it.clearAnchor() }
+                if (delete) cleanup { it.forgetSavedMergeLinksTo(gone) }
             }
         }
         for (it in activeInstances) {
@@ -1526,6 +1527,7 @@ public object HudManager {
         val next = huds.toList()
         if (next.size == mergeExclusions.size && next.indices.all { next[it] === mergeExclusions[it] }) return
         mergeExclusions = next
+        val excludedIds = next.mapNotNull { it.tree?.id }
         invalidate()
         // unlink right away so moving an excluded HUD never drags its neighbours with it
         Snapshot.withMutableSnapshot {
@@ -1535,6 +1537,11 @@ public object HudManager {
                     clearX = excluded || hud.mergeLinkX?.parent?.let(::isMergeExcluded) == true,
                     clearY = excluded || hud.mergeLinkY?.parent?.let(::isMergeExcluded) == true,
                 )
+                for (id in excludedIds) hud.forgetSavedMergeLinksTo(id)
+                if (excluded) {
+                    hud.savedMergeLinkX = ""
+                    hud.savedMergeLinkY = ""
+                }
             }
         }
         lastMergeKey = null
@@ -1589,7 +1596,8 @@ public object HudManager {
         val candidates = Collections.newSetFromMap(IdentityHashMap<Hud, Boolean>())
         for (hud in linkable) if (HudBackgroundMerge.canMerge(hud)) candidates.add(hud)
         Snapshot.withMutableSnapshot {
-            for (hud in candidates) hud.restoreMergeLinks { it in candidates }
+            for (hud in candidates) hud.restoreMergeLinks(candidates)
+            for (hud in candidates) hud.keepMergedPosition()
         }
     }
 
