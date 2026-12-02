@@ -37,6 +37,8 @@ enum class CustomBase { POLYFROSTED, POLYGLASS, MINECRAFT }
 
 enum class CustomCorners { ROUNDED, SOFT, SQUARE }
 
+enum class CustomFont { POPPINS, MINECRAFT }
+
 @Immutable
 data class CustomThemeSpec(
     val id: String,
@@ -51,6 +53,7 @@ data class CustomThemeSpec(
     val accent: Color?,
     val corners: CustomCorners,
     val glass: Int,
+    val font: CustomFont = nativeFont(base),
 ) {
     val themeId: String get() = "custom-$id"
 
@@ -80,6 +83,7 @@ data class CustomThemeSpec(
             buttonShape = shapes.small,
             popupShape = shapes.medium,
             circleShape = shapes.circle,
+            typography = fontTypography(font),
         )
         UITheme.copyExtras(baseTheme.previewImage, themeId)
         if (glassBase && glass <= 0) theme.withoutGlassEffects()
@@ -120,6 +124,7 @@ data class CustomThemeSpec(
         })
         addProperty("corners", corners.name.lowercase())
         addProperty("glass", glass.coerceIn(0, 100))
+        addProperty("font", font.name.lowercase())
     }
 
     companion object {
@@ -169,6 +174,7 @@ data class CustomThemeSpec(
             val c = root.get("c")?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
             val accentRaw = c.get("accent")
             val accent = if (accentRaw == null || accentRaw.isJsonNull) null else parseHex(accentRaw)?.copy(alpha = 1f) ?: return null
+            val font = root.string("font")?.let { f -> CustomFont.entries.firstOrNull { it.name.equals(f, true) } } ?: nativeFont(base)
             val corners = when (val raw = root.string("corners")) {
                 null -> CustomCorners.ROUNDED
                 else -> CustomCorners.entries.firstOrNull { it.name.equals(raw, true) } ?: return null
@@ -186,6 +192,7 @@ data class CustomThemeSpec(
                 accent = accent,
                 corners = corners,
                 glass = (root.int("glass") ?: 0).coerceIn(0, 100),
+                font = font,
             )
         }.getOrNull()
 
@@ -382,6 +389,7 @@ object CustomThemes {
                 textSecondary = theme.textColorSecondary,
                 border = theme.borderColor,
                 accent = theme.palette?.let(PaletteAccent::resolve),
+                font = if (theme.pixelFont) CustomFont.MINECRAFT else CustomFont.POPPINS,
             )
         }
         val named = spec.copy(name = CustomThemeSpec.sanitizeName(name ?: "${source?.name ?: theme.name} copy"))
@@ -503,6 +511,14 @@ internal fun baseTheme(base: CustomBase, light: Boolean): UITheme = when (base) 
     CustomBase.POLYFROSTED -> if (light) PolyfrostedLight else PolyfrostedDark
     CustomBase.POLYGLASS -> if (light) PolyGlassLight else PolyGlassDark
     CustomBase.MINECRAFT -> if (light) MinecraftLight else MinecraftDark
+}
+
+fun nativeFont(base: CustomBase): CustomFont =
+    if (base == CustomBase.MINECRAFT) CustomFont.MINECRAFT else CustomFont.POPPINS
+
+private fun fontTypography(font: CustomFont): UITypography = when (font) {
+    CustomFont.POPPINS -> PolyfrostedDark.typography
+    CustomFont.MINECRAFT -> MinecraftTypography
 }
 
 private class CornerShapes(
