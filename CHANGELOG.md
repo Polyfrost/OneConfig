@@ -5,6 +5,15 @@ All notable changes to OneConfig are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.4] - 2026-12-02
+
+### Changed
+- The HUD editor Island only shows the selected HUD, so it no longer switches to HUDs you move the mouse over on the way to Add HUD
+- The OneClient logo and Mods button are hidden when the HUD editor is opened from the OneConfig menu
+
+### Fixed
+- HUDs added by clicking them in the library are no longer placed under the OneClient logo and Mods button
+
 ## [1.10.3] - 2026-12-02
 
 ### Added
