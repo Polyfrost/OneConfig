@@ -1501,12 +1501,10 @@ fun HudDesignStudio(visible: Boolean = true) {
     var islandQuery by remember { mutableStateOf("") }
     var islandSearchFocus by remember { mutableStateOf(false) }
     var libraryFilter by remember { mutableStateOf(LibraryFilter.All) }
-    var launcherYields by remember { mutableStateOf(false) }
     var pointerNearIsland by remember { mutableStateOf(false) }
     val launcherBounds = remember { arrayOfNulls<Rect>(2) }
     val launcherIntro = remember(HudManager.editorOpenRevision.intValue) { Animatable(if (Motion.reduced) 1f else 0f) }
     LaunchedEffect(launcherIntro) { launcherIntro.animateTo(1f, tween(LAUNCHER_INTRO_MS, easing = LinearEasing)) }
-    val launcherPress = remember { floatArrayOf(-1f, -1f) }
     var lingerHud by remember { mutableStateOf<Hud?>(null) }
     var dragTick by remember { mutableIntStateOf(0) }
     val islandInteraction = remember { MutableInteractionSource() }
@@ -2118,14 +2116,6 @@ fun HudDesignStudio(visible: Boolean = true) {
         .safePointerEvent(PointerEventType.Release, PointerEventPass.Final) { event ->
             event.changes.forEach { if (!it.isConsumed) it.consume() }
         }
-
-    fun launcherYieldsAt(pos: Offset): Boolean = launcherBounds[0]?.takeIf { it.contains(pos) }?.let { button ->
-        val mcToScreen = Platform.screen().mcToScreenScale()
-        topHudAt(pos.x, pos.y, enteredGroup)?.let(::hudBounds)?.let { b ->
-            val r = Rect(b.x, b.y, b.x + b.width, b.y + b.height).scaled(mcToScreen)
-            r.left > button.left || r.top > button.top || r.right < button.right || r.bottom < button.bottom
-        }
-    } == true
 
     fun launcherCovers(hud: Hud): Boolean {
         val b = hudBounds(hud) ?: return false
@@ -2830,8 +2820,6 @@ fun HudDesignStudio(visible: Boolean = true) {
             val pos = event.changes.firstOrNull()?.position ?: return@safePointerEvent
             lastPointerPos[0] = pos.x
             lastPointerPos[1] = pos.y
-            val yields = launcherYieldsAt(pos)
-            if (yields != launcherYields) launcherYields = yields
             val nearIsland = nearIslandAt(pos)
             if (nearIsland != pointerNearIsland) pointerNearIsland = nearIsland
             val alt = event.keyboardModifiers.isAltPressed
@@ -4432,7 +4420,7 @@ fun HudDesignStudio(visible: Boolean = true) {
             }
         }
 
-        val launcherReachable = !launcherYields && !islandExpanded &&
+        val launcherReachable = !islandExpanded &&
             !isDragging && !isResizing && !marqueeActive && tourStep == null
         val launcherShown = launcherReachable && hoveredHud?.let(::launcherCovers) != true
         LaunchedEffect(launcherReachable) { if (!launcherReachable) chromeRects.remove(CHROME_LAUNCHER) }
@@ -4445,20 +4433,7 @@ fun HudDesignStudio(visible: Boolean = true) {
             Box(Modifier.align(Alignment.Center).graphicsLayer { alpha = launcherAlpha }) {
                 DisposableEffect(Unit) { onDispose { chromeRects.remove(CHROME_LAUNCHER) } }
                 HudLauncher(
-                    onMods = {
-                        val press = Offset(launcherPress[0], launcherPress[1])
-                        val under = if (launcherYieldsAt(press)) topHudAt(press.x, press.y, enteredGroup) else null
-                        if (under != null) {
-                            UiSounds.play(UiSoundEvent.HUD_SELECT)
-                            Snapshot.withMutableSnapshot {
-                                launcherYields = true
-                                selectedHuds = unitOf(under, enteredGroup)
-                                hoveredHud = under
-                            }
-                        } else if (launcherShown) {
-                            openModsPage()
-                        }
-                    },
+                    onMods = { if (launcherShown) openModsPage() },
                     extras = HudEditorLauncherButtons.all(),
                     interactive = launcherShown,
                     intro = { launcherIntro.value },
@@ -4468,12 +4443,6 @@ fun HudDesignStudio(visible: Boolean = true) {
                     buttonsModifier = Modifier
                         .onGloballyPositioned { coords ->
                             rootCoords[0]?.takeIf { it.isAttached }?.let { launcherBounds[0] = it.localBoundingBoxOf(coords) }
-                        }
-                        .safePointerEvent(PointerEventType.Press, PointerEventPass.Initial) { event ->
-                            val local = event.changes.firstOrNull()?.position ?: return@safePointerEvent
-                            val origin = launcherBounds[0]?.topLeft ?: Offset.Zero
-                            launcherPress[0] = origin.x + local.x
-                            launcherPress[1] = origin.y + local.y
                         }
                         .then(if (launcherReachable) Modifier.chromeBlocker(CHROME_LAUNCHER) else Modifier),
                 )
