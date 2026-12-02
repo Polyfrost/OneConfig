@@ -1451,11 +1451,19 @@ private fun tourMenuRect(hud: Rect, menu: IntSize, root: IntSize, gap: Float): R
     return Rect(Offset(x.coerceAtLeast(gap), y), Size(menu.width.toFloat(), menu.height.toFloat()))
 }
 
-private fun placeHudCentered(provider: Hud): Hud? = try {
+/** [avoid] is a screen-centred band in gui units, such as the launcher, that the new HUD goes below or above */
+private const val PLACE_GAP = 4f
+
+private fun placeHudCentered(provider: Hud, avoid: ClosedFloatingPointRange<Float>? = null): Hud? = try {
     val instance = if (provider.isReal) provider else provider.make()
     HudManager.markProviderKnown(instance)
     val (w, h) = HudGroups.estimatedSize(instance, null)
-    instance.setAbsolutePosition((HudManager.guiScreenWidth - w) / 2f, (HudManager.guiScreenHeight - h) / 2f)
+    val screenH = HudManager.guiScreenHeight
+    var y = (screenH - h) / 2f
+    if (avoid != null && y < avoid.endInclusive && y + h > avoid.start) {
+        y = if (avoid.endInclusive + PLACE_GAP + h <= screenH) avoid.endInclusive + PLACE_GAP else avoid.start - PLACE_GAP - h
+    }
+    instance.setAbsolutePosition((HudManager.guiScreenWidth - w) / 2f, y.coerceAtLeast(0f))
     HudManager.addInstance(instance)
     instance
 } catch (e: Throwable) {
@@ -1465,7 +1473,7 @@ private fun placeHudCentered(provider: Hud): Hud? = try {
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun HudDesignStudio(visible: Boolean = true) {
+fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     HudEditorViewport.observe()
     var activeCategory by remember { mutableStateOf(StudioCategory.Settings) }
     var selectedHuds by remember { mutableStateOf<Set<Hud>>(emptySet(), primaryAwareSelection) }
@@ -1501,14 +1509,17 @@ fun HudDesignStudio(visible: Boolean = true) {
     var islandQuery by remember { mutableStateOf("") }
     var islandSearchFocus by remember { mutableStateOf(false) }
     var libraryFilter by remember { mutableStateOf(LibraryFilter.All) }
-    var pointerNearIsland by remember { mutableStateOf(false) }
     val launcherBounds = remember { arrayOfNulls<Rect>(2) }
+    fun launcherBand(): ClosedFloatingPointRange<Float>? {
+        if (!showLauncher) return null
+        val rects = launcherBounds.filterNotNull().ifEmpty { return null }
+        val scale = Platform.screen().mcToScreenScale()
+        return rects.minOf { it.top } / scale..rects.maxOf { it.bottom } / scale
+    }
+
     val launcherIntro = remember(HudManager.editorOpenRevision.intValue) { Animatable(if (Motion.reduced) 1f else 0f) }
     LaunchedEffect(launcherIntro) { launcherIntro.animateTo(1f, tween(LAUNCHER_INTRO_MS, easing = LinearEasing)) }
-    var lingerHud by remember { mutableStateOf<Hud?>(null) }
     var dragTick by remember { mutableIntStateOf(0) }
-    val islandInteraction = remember { MutableInteractionSource() }
-    val islandHovered by islandInteraction.collectIsHoveredAsState()
     var searchText by remember { mutableStateOf("") }
     var searchFocusTarget by remember { mutableStateOf<StudioSearch?>(null) }
     var pendingLibraryScroll by remember { mutableStateOf<String?>(null) }
@@ -1765,7 +1776,7 @@ fun HudDesignStudio(visible: Boolean = true) {
         if (tourDeferred && tourStep != null) endTour()
         if (pendingAdd != null) {
             snapshotFlow { HudEditorViewport.screenWidth }.first { it > 0 }
-            val instance = placeHudCentered(pendingAdd)
+            val instance = placeHudCentered(pendingAdd, launcherBand())
             if (instance != null) {
                 Snapshot.withMutableSnapshot {
                     selectedHuds = setOf(instance)
@@ -2121,13 +2132,6 @@ fun HudDesignStudio(visible: Boolean = true) {
         val b = hudBounds(hud) ?: return false
         val r = Rect(b.x, b.y, b.x + b.width, b.y + b.height).scaled(Platform.screen().mcToScreenScale())
         return launcherBounds.any { it != null && it.overlaps(r) }
-    }
-
-    // the pointer crosses HUDs here on its way to the island, so following their hover would hide Add HUD
-    fun nearIslandAt(pos: Offset): Boolean {
-        val island = chromeRects[CHROME_LIBRARY] ?: return false
-        val margin = with(densityObj) { ISLAND_TOP.toPx() }
-        return island.inflate(margin).contains(pos)
     }
 
     fun inChrome(px: Float, py: Float): Boolean {
@@ -2820,8 +2824,6 @@ fun HudDesignStudio(visible: Boolean = true) {
             val pos = event.changes.firstOrNull()?.position ?: return@safePointerEvent
             lastPointerPos[0] = pos.x
             lastPointerPos[1] = pos.y
-            val nearIsland = nearIslandAt(pos)
-            if (nearIsland != pointerNearIsland) pointerNearIsland = nearIsland
             val alt = event.keyboardModifiers.isAltPressed
             if (alt != altHeld) altHeld = alt
             if (anchorPickSources.isNotEmpty()) {
@@ -3380,11 +3382,10 @@ fun HudDesignStudio(visible: Boolean = true) {
                     stepOutOfGroup()
                     return@onKeyEvent true
                 }
-                if (keyEvent.key == Key.Escape && (selectedHuds.isNotEmpty() || panelOpen || lingerHud != null)) {
+                if (keyEvent.key == Key.Escape && (selectedHuds.isNotEmpty() || panelOpen)) {
                     Snapshot.withMutableSnapshot {
                         selectedHuds = emptySet()
                         panelOpen = false
-                        lingerHud = null
                     }
                     return@onKeyEvent true
                 }
@@ -4055,7 +4056,6 @@ fun HudDesignStudio(visible: Boolean = true) {
         fun collapseIsland() {
             Snapshot.withMutableSnapshot {
                 HudDesignSession.islandCollapsed = true
-                lingerHud = null
             }
         }
 
@@ -4068,16 +4068,14 @@ fun HudDesignStudio(visible: Boolean = true) {
                 UiSounds.play(UiSoundEvent.HUD_SELECT)
                 Snapshot.withMutableSnapshot {
                     lastLibraryPicks[hud::class.java] = existing
-                    lingerHud = null
                     selectedHuds = unitOf(existing, null)
                     closeLibrary()
                 }
                 return
             }
-            val instance = placeHudCentered(hud) ?: return
+            val instance = placeHudCentered(hud, launcherBand()) ?: return
             UiSounds.play(UiSoundEvent.HUD_SELECT)
             Snapshot.withMutableSnapshot {
-                lingerHud = null
                 selectedHuds = setOf(instance)
                 panelOpen = true
                 closeLibrary()
@@ -4088,23 +4086,14 @@ fun HudDesignStudio(visible: Boolean = true) {
             val group = HudGroups.addPreset(preset, naturalSize) ?: return
             UiSounds.play(UiSoundEvent.HUD_SELECT)
             Snapshot.withMutableSnapshot {
-                lingerHud = null
                 selectedHuds = group.huds.toSet()
                 panelOpen = true
                 closeLibrary()
             }
         }
 
-        val hoverTarget = hoveredHud?.takeUnless { pointerNearIsland }
-        LaunchedEffect(hoverTarget, islandHovered) {
-            if (hoverTarget != null) {
-                lingerHud = hoverTarget
-            } else if (!islandHovered) {
-                delay(ISLAND_LINGER_MS)
-                lingerHud = null
-            }
-        }
-        val islandTarget = (hoverTarget ?: lingerHud ?: primaryHud())?.takeIf { it in HudManager.activeInstances }
+        // the island follows the selection only, since the pointer crosses HUDs on its way to Add HUD
+        val islandTarget = primaryHud()?.takeIf { it in HudManager.activeInstances }
         val draggingHud = draggedHud?.takeIf { isDragging }
         val islandExpanded = libraryVisible || islandSearchOpen
         Box(
@@ -4128,7 +4117,6 @@ fun HudDesignStudio(visible: Boolean = true) {
                 collapsed = HudDesignSession.islandCollapsed && !islandExpanded,
                 onExpand = { HudDesignSession.islandCollapsed = false },
                 modifier = Modifier.chromeBlocker(CHROME_LIBRARY),
-                interactionSource = islandInteraction,
             ) {
                 when {
                     libraryVisible -> {
@@ -4318,7 +4306,6 @@ fun HudDesignStudio(visible: Boolean = true) {
                                 } else {
                                     UiSounds.play(UiSoundEvent.HUD_SELECT)
                                     Snapshot.withMutableSnapshot {
-                                        lingerHud = null
                                         selectedHuds = unitOf(existing, null)
                                     }
                                 }
@@ -4389,7 +4376,6 @@ fun HudDesignStudio(visible: Boolean = true) {
                             },
                             onDelete = {
                                 leaveIsland {
-                                    lingerHud = null
                                     deleteHuds(unit)
                                 }
                             },
@@ -4420,7 +4406,7 @@ fun HudDesignStudio(visible: Boolean = true) {
             }
         }
 
-        val launcherReachable = !islandExpanded &&
+        val launcherReachable = showLauncher && !islandExpanded &&
             !isDragging && !isResizing && !marqueeActive && tourStep == null
         val launcherShown = launcherReachable && hoveredHud?.let(::launcherCovers) != true
         LaunchedEffect(launcherReachable) { if (!launcherReachable) chromeRects.remove(CHROME_LAUNCHER) }

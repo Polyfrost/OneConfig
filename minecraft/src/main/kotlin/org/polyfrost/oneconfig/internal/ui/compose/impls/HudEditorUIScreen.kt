@@ -127,7 +127,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
 
     @Volatile private var returningToOneConfig = false
 
-    private var enteredFromOneConfig = false
+    private var enteredFromOneConfig by mutableStateOf(false)
 
     private fun returnToOneConfig() {
         returningToOneConfig = true
@@ -273,7 +273,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
                 LocalShell provides ShellController.shared,
             ) {
                 Theme(pixelGrid = true) {
-                    HudDesignStudio(visible)
+                    HudDesignStudio(visible, showLauncher = !enteredFromOneConfig)
                 }
             }
         }

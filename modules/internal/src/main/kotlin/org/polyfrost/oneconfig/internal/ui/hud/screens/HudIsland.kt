@@ -406,7 +406,6 @@ private fun IslandCloseButton(onClose: () -> Unit) {
 internal enum class LibraryFilter { All, OnScreen }
 
 internal val ISLAND_LIBRARY_HEIGHT = 330.dp
-internal const val ISLAND_LINGER_MS = 700L
 internal const val CHROME_LAUNCHER = "launcher"
 internal val ISLAND_PANEL_TOP_INSET = 84.dp
 internal const val LAUNCHER_FADE_MS = 220
