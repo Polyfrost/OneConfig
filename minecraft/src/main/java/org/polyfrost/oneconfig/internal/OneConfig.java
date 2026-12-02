@@ -118,10 +118,10 @@ public class OneConfig implements ClientModInitializer {
     public static final OneConfig INSTANCE = new OneConfig();
     private static final Logger LOGGER = LogManager.getLogger("OneConfig");
     private static final String CONTROLLER_CATEGORY = "oneconfig.controller.category";
-    private boolean initialized = false;
+    private static boolean initialized = false;
 
     public static boolean isInitialized() {
-        return INSTANCE.initialized;
+        return initialized;
     }
 
     private static void registerCommands() {
