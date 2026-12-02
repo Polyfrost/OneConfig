@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -47,6 +48,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -438,7 +440,7 @@ public fun RadialMenu(
 
     val colors = wheelColors(theme, glass, surfaceAlpha, hubAlpha)
     val text = wheelText(theme, square, pixelRatio)
-    val shape: Shape = theme.shapes.circle
+    val shape: Shape = if (square) RectangleShape else CircleShape
     val latestSelect by rememberUpdatedState(onSelect)
     val latestDismiss by rememberUpdatedState(onDismiss)
     val latestScroll by rememberUpdatedState(onScroll)
