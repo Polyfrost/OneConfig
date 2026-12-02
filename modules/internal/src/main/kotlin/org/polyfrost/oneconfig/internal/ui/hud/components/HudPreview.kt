@@ -56,7 +56,10 @@ private fun Hud.updateForPreview() {
     }
 }
 
-internal class HudPreviewState(val runtime: PolyComposeRuntime) {
+internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRuntime) {
+    var failed by mutableStateOf(false)
+        private set
+
     var naturalWidth by mutableStateOf(0f)
         internal set
     var naturalHeight by mutableStateOf(0f)
@@ -64,7 +67,19 @@ internal class HudPreviewState(val runtime: PolyComposeRuntime) {
     var measured by mutableStateOf(false)
         internal set
 
-    val ready: Boolean get() = naturalWidth > 0f && naturalHeight > 0f
+    val ready: Boolean get() = !failed && naturalWidth > 0f && naturalHeight > 0f
+
+    fun guard(block: () -> Unit) {
+        if (failed) return
+        try {
+            block()
+        } catch (failure: Throwable) {
+            if (failure.isFatalPreviewFailure()) throw failure
+            failed = true
+            measured = true
+            LOGGER.error("HUD preview for ${hud.title} failed; showing its title instead", failure)
+        }
+    }
 
     fun dispose() {
         runtime.dispose()
@@ -115,26 +130,28 @@ internal fun rememberHudPreview(hud: Hud): HudPreviewState {
     val state = remember(hud, revision, released) {
         HudPreviewCache.get(hud, revision) {
             hud.updateForPreview()
-            HudPreviewState(
-                PolyComposeRuntime(PolyComposeHost.previews).also { rt ->
-                    rt.setContent { hud.Content() }
-                }
-            )
+            HudPreviewState(hud, PolyComposeRuntime(PolyComposeHost.previews)).also {
+                it.guard { it.runtime.setContent { hud.Content() } }
+            }
         }
     }
     LaunchedEffect(state) {
+        if (state.failed) return@LaunchedEffect
         val static = hud.staticWidth && hud.staticW > 0f && hud.staticH > 0f
         if (!state.ready) {
             hud.updateForPreview()
-            if (static) {
-                state.runtime.frame(hud.staticW, hud.staticH)
-                state.naturalWidth = hud.staticW
-                state.naturalHeight = hud.staticH
-            } else {
-                state.runtime.frame(MEASURE_BOUNDS, MEASURE_BOUNDS)
-                state.naturalWidth = state.runtime.root.width
-                state.naturalHeight = state.runtime.root.height
+            state.guard {
+                if (static) {
+                    state.runtime.frame(hud.staticW, hud.staticH)
+                    state.naturalWidth = hud.staticW
+                    state.naturalHeight = hud.staticH
+                } else {
+                    state.runtime.frame(MEASURE_BOUNDS, MEASURE_BOUNDS)
+                    state.naturalWidth = state.runtime.root.width
+                    state.naturalHeight = state.runtime.root.height
+                }
             }
+            if (state.failed) return@LaunchedEffect
             // Zero-size previews still count as measured so they don't block shortcut navigation
             state.measured = true
         }
@@ -142,10 +159,12 @@ internal fun rememberHudPreview(hud: Hud): HudPreviewState {
         // whenever a value flips between digit counts.
         snapshotFlow { HudManager.previewRevision.intValue }.collect {
             // text is read outside composition, so even fixed-size previews need a layout pass to pick up new values
-            if (static) return@collect state.runtime.layout(hud.staticW, hud.staticH)
-            state.runtime.layout(MEASURE_BOUNDS, MEASURE_BOUNDS)
-            state.naturalWidth = maxOf(state.naturalWidth, state.runtime.root.width)
-            state.naturalHeight = maxOf(state.naturalHeight, state.runtime.root.height)
+            state.guard {
+                if (static) return@guard state.runtime.layout(hud.staticW, hud.staticH)
+                state.runtime.layout(MEASURE_BOUNDS, MEASURE_BOUNDS)
+                state.naturalWidth = maxOf(state.naturalWidth, state.runtime.root.width)
+                state.naturalHeight = maxOf(state.naturalHeight, state.runtime.root.height)
+            }
         }
     }
     return state
@@ -187,7 +206,7 @@ internal fun HudPreviewCanvas(
             r.save()
             r.clipRect(0f, 0f, w, h)
             r.scale(scale, scale)
-            Snapshot.withoutReadObservation { state.runtime.root.render(ctx) }
+            state.guard { Snapshot.withoutReadObservation { state.runtime.root.render(ctx) } }
             r.restore()
         }
     }
@@ -218,7 +237,7 @@ internal fun HudPresetPreviewCanvas(
                 r.save()
                 r.translate(part.x, part.y)
                 r.scale(part.scale, part.scale)
-                Snapshot.withoutReadObservation { part.state.runtime.root.render(ctx) }
+                part.state.guard { Snapshot.withoutReadObservation { part.state.runtime.root.render(ctx) } }
                 r.restore()
             }
             r.restore()
