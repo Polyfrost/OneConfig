@@ -76,7 +76,6 @@ import org.polyfrost.oneconfig.internal.ui.themes.UITheme
 import org.polyfrost.oneconfig.internal.ui.themes.contrastRatio
 import org.polyfrost.oneconfig.internal.ui.themes.customSpec
 import org.polyfrost.oneconfig.internal.ui.themes.isCustom
-import org.polyfrost.oneconfig.internal.ui.themes.nativeFont
 import org.polyfrost.oneconfig.internal.ui.themes.previewAsset
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper
 import kotlin.math.roundToInt
@@ -479,12 +478,7 @@ internal fun CustomThemeEditor(spec: CustomThemeSpec, noticeState: MutableState<
                 SegmentedChips(
                     CustomBase.entries,
                     spec.base,
-                    { base ->
-                        if (base != spec.base) {
-                            val font = if (spec.font == nativeFont(spec.base)) nativeFont(base) else spec.font
-                            update(spec.copy(base = base, font = font))
-                        }
-                    },
+                    { if (it != spec.base) update(spec.copy(base = it)) },
                     label = ::baseLabel,
                     size = ControlSize.Compact,
                 )
