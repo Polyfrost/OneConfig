@@ -48,38 +48,24 @@ public final class ToggleHooks {
         hook("betterhurtcam", "BetterHurtCam");
         hook("blur", "Blur", "BlurAnimation", "MidnightSave", "MidnightLoad");
         hook("bobby", "Bobby");
-        hook("chatblock", "ChatBlockLegacy", "ChatBlockReceiving", "ChatBlockSending");
         hook("controlify", "Controlify");
         hook("detailabreconst", "DetailArmorBar", "DetailArmorBarDurability", "DetailArmorBarInventory", "DetailArmorBarRenderer");
         //? if >= 1.21.1 && < 1.21.10
         //hook("detailabreconst", "DetailArmorBarVanilla");
         hook("effecttimerplus", "EffectTimerPlusSave");
         hook("flashback", "Flashback");
-        hook("freelook", "Freelook");
         hook("gammautils", "GammaUtilsGamma", "GammaUtilsGammaManager", "GammaUtilsNightVision", "GammaUtilsNightVisionManager");
-        hook("hybedwars", "HyBedWarsConfig", "HyBedWarsHud", "HyBedWarsLocation");
-        hook("hybridge", "HyBridgeConfig", "HyBridgeLocation");
-        hook("hychatter", "HyChatterConfig", "HyChatterLocation", "HyChatterWaypoints");
-        hook("hyinfo", "HyInfoLocation", "HyInfoNametags");
-        hook("hylobby", "HyLobby");
         hook("jade", "Jade");
         hook("lambdabettergrass", "LambdaBetterGrassLayer", "LambdaBetterGrassMode");
         hook("lambdynlights", "LambDynamicLights");
-        hook("mountopacity", "MountOpacity");
-        hook("legacy-skin-layers", "LegacySkinLayers");
-        hook("legacy-waveycapes", "LegacyWaveyCapes");
-        hook("presencefootsteps", "PresenceFootsteps");
         hook("sciophobia", "Sciophobia");
         hook("shulkerboxtooltip", "ShulkerBoxTooltip", "ShulkerBoxTooltipJoin", "ShulkerBoxTooltipSave");
         hook("skinlayers3d", "SkinLayers", "SkinLayersHeads");
         //? if >= 1.21.1
         hook("skinlayers3d", "SkinLayersSkulls");
         hook("status-effect-bars", "StatusEffectBars");
-        // has a switch of its own that one part of it ignores
-        hook("tipper", "Tipper");
         hook("tooltipscroll", "TooltipScroll");
         hook("viewmodel", "Viewmodel");
-        hook("vignettetweaks", "VignetteAir", "VignetteHealth", "VignetteHunger", "VignetteTotem");
         //? if >= 1.21.1
         hook("waveycapes", "WaveyCapes");
         hook("wwaypoints", "WWaypoints", "WWaypointsToasts");
