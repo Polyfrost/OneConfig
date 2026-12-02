@@ -1289,18 +1289,29 @@ public abstract class Hud(
 
     internal var savedMergeLinkY: String get() = _savedMergeLinkY.value; set(v) { _savedMergeLinkY.put(v) }
 
-    internal fun restoreMergeLinks(canLink: (Hud) -> Boolean) {
-        if (isAnchored) return
-        if (_mergeLinkX.value == null) restoreMergeLink(savedMergeLinkX, MergeAxis.X, canLink)?.let { _mergeLinkX.put(it) }
-        if (_mergeLinkY.value == null) restoreMergeLink(savedMergeLinkY, MergeAxis.Y, canLink)?.let { _mergeLinkY.put(it) }
+    internal fun forgetSavedMergeLinksTo(id: String) {
+        val prefix = "$id$MERGE_LINK_SEPARATOR"
+        if (savedMergeLinkX.startsWith(prefix)) savedMergeLinkX = ""
+        if (savedMergeLinkY.startsWith(prefix)) savedMergeLinkY = ""
     }
 
-    private fun restoreMergeLink(saved: String, axis: MergeAxis, canLink: (Hud) -> Boolean): MergeLink? {
+    internal fun restoreMergeLinks(candidates: Set<Hud>) {
+        if (isAnchored) return
+        if (_mergeLinkX.value == null) restoreMergeLink(savedMergeLinkX, MergeAxis.X, candidates)?.let { _mergeLinkX.put(it) }
+        if (_mergeLinkY.value == null) restoreMergeLink(savedMergeLinkY, MergeAxis.Y, candidates)?.let { _mergeLinkY.put(it) }
+    }
+
+    private fun restoreMergeLink(saved: String, axis: MergeAxis, candidates: Set<Hud>): MergeLink? {
         if (saved.isEmpty()) return null
         val parts = saved.split(MERGE_LINK_SEPARATOR)
         if (parts.size != 4) return null
         val parent = HudManager.instanceById(parts[0])?.takeUnless { it === this } ?: return null
-        if (!canLink(parent) || parent.anchorChainContains(this) || parent.mergeChainContains(this, axis)) return null
+        if (parent !in candidates) return null
+        if (!HudBackgroundMerge.canFuse(this, parent)) {
+            if (axis == MergeAxis.X) savedMergeLinkX = "" else savedMergeLinkY = ""
+            return null
+        }
+        if (parent.anchorChainContains(this) || parent.mergeChainContains(this, axis)) return null
         val self = HudAnchor.entries.firstOrNull { it.name == parts[1] } ?: return null
         val target = HudAnchor.entries.firstOrNull { it.name == parts[2] } ?: return null
         val offset = parts[3].toFloatOrNull()?.takeIf { it.isFinite() } ?: return null
@@ -1318,7 +1329,7 @@ public abstract class Hud(
         return false
     }
 
-    private fun mergeLink(axis: MergeAxis) = if (axis == MergeAxis.X) mergeLinkX else mergeLinkY
+    internal fun mergeLink(axis: MergeAxis) = if (axis == MergeAxis.X) mergeLinkX else mergeLinkY
 
     private val resolvedAnchorX: ResolvedAnchor? get() = resolvedAnchor(MergeAxis.X)
 
@@ -2093,6 +2104,7 @@ public abstract class Hud(
         // a deleted single-instance HUD is its own provider, so its leftover values would become the new defaults
         restoreCapturedDefaults()
         val out = if (multipleInstancesAllowed()) clone() else this
+        out.releaseMergeLinks(clearX = true, clearY = true)
         val treeId = with?.id ?: if (multipleInstancesAllowed()) freeInstanceId() else singletonTreeId
         if (out.defaultStaticWidth) out.staticWidth = true
         HudStyles.applyDefaultTo(out)
