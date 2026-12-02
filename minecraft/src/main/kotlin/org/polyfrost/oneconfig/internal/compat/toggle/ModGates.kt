@@ -55,52 +55,10 @@ internal object ModGates {
 
     private val gates = listOf(
         Gate(
-            "droppeditemtweaks", cards = listOf("droppeditemtweaksv2"),
-            mask = ConfigMask(
-                "${tweaks("droppeditemtweaks")}.DroppedItemTweaksConfig", listOf("droppeditemtweaksv2.json"),
-                mapOf("staticItems" to false, "dropStackCount" to 0, "itemScale" to 1f, "uhcOverlay" to 0f),
-            ),
-        ),
-        Gate(
             "scrolltweaks",
             mask = ConfigMask(
                 "${tweaks("scrolltweaks")}.ScrollTweaksConfig", listOf("scrolltweaks.json"),
                 mapOf("disableScroll" to false, "reverseScroll" to false, "preventOverflowScroll" to false),
-            ),
-        ),
-        Gate(
-            "crosshairtweaks",
-            mask = ConfigMask(
-                "${tweaks("crosshairtweaks")}.CrosshairTweaksConfig", listOf("crosshairtweaks.json"),
-                listOf(
-                    "disableCrosshair", "hideCrosshairInContainers", "showCrosshairInPerspective",
-                    "hideCrosshairInPerspective", "showCrosshairInSpectator", "removeCrosshairBlendingFirstPerson",
-                    "removeCrosshairBlendingThirdPerson", "disableAttackIndicator",
-                    "removeAttackIndicatorBlendingFirstPerson", "removeAttackIndicatorBlendingThirdPerson",
-                    "debugCrosshairAttackIndicator", "removeCrosshairBlending", "removeAttackIndicatorBlending",
-                    "useNormalCrosshair", "useDebugCrosshair", "fixDebugCooldown",
-                ).associateWith { false } + listOf(
-                    "crosshairOpacity", "attackIndicatorOpacity",
-                    "crosshairOpacityFirstPerson", "crosshairOpacityThirdPerson",
-                    "attackIndicatorOpacityFirstPerson", "attackIndicatorOpacityThirdPerson",
-                ).associateWith { 100f } + ("debugCrosshairSize" to 10),
-            ),
-        ),
-        Gate(
-            "mountopacity",
-            mask = ConfigMask(
-                "${tweaks("mountopacity")}.MountOpacityConfig", listOf("mountopacity.json"),
-                listOf(
-                    "horseOpacity", "pigOpacity", "llamaOpacity", "striderOpacity", "camelOpacity",
-                    "nautilusOpacity", "happyGhastOpacity", "defaultOpacity",
-                ).associateWith { 100f } + mapOf("onlyInFirstPerson" to false, "useLookDirection" to false),
-            ),
-        ),
-        Gate(
-            "betternightvision",
-            mask = ConfigMask(
-                "${tweaks("betternightvision")}.BetterNightVisionConfig", listOf("betternightvision.json"),
-                mapOf("disableNightVision" to false, "cleanerNightVision" to false),
             ),
         ),
         Gate(
@@ -111,27 +69,6 @@ internal object ModGates {
                     "removeShadows" to false, "forceShadows" to false, "alternateShadows" to false,
                     "fullShadow" to false,
                 ),
-            ),
-        ),
-        Gate(
-            "simpleblockoverlay",
-            mask = ConfigMask(
-                "${tweaks("simpleblockoverlay")}.SimpleBlockOverlayConfig", listOf("simpleblockoverlay.json"),
-                mapOf(
-                    "useVanillaOverlay" to true, "alwaysRenderOutline" to false, "hideBarrierBlocks" to false,
-                    "hideTallGrass" to false, "renderInAdventure" to false, "renderInSpectator" to false,
-                    "renderInHiddenHud" to false,
-                    "disableMod" to true, "customRenderer" to false, "disableOutline" to false,
-                    "disableOverlay" to true, "chroma" to false, "disableDepth" to false,
-                    "solidColor" to 0x66000000,
-                ),
-            ),
-        ),
-        Gate(
-            "vignettetweaks",
-            mask = ConfigMask(
-                "org.codeberg.chromatic.vignettetweaks.config.VignetteConfig", listOf("vignettetweaks.json"),
-                mapOf("type" to 1, "strengthMultiplier" to 1f, "minimumStrength" to 0f, "maximumStrength" to 100f),
             ),
         ),
         Gate(
@@ -177,38 +114,16 @@ internal object ModGates {
         Gate("status-effect-bars"),
         Gate("waveycapes"),
         Gate("skinlayers3d"),
-        Gate("legacy-skin-layers", cards = listOf("legacy_skin_layers")),
-        Gate("legacy-waveycapes", cards = listOf("legacy_waveycapes")),
         Gate("zoomify"),
-        Gate("chatblock"),
         Gate(
             "bobby",
             // it only decides whether to keep chunks around when a world is joined
             onToggle = { if (inWorld()) Notifications.info("Bobby", "Rejoin the world for this to take effect.") },
         ),
-        Gate("presencefootsteps"),
         Gate("jade"),
         Gate("viewmodel"),
         Gate("flashback", onToggle = { enabled -> if (!enabled) finishFlashbackRecording() }),
-        Gate("freelook"),
-        Gate(
-            "screenshotmessageenhancer",
-            // 2.x replaces the vanilla screenshot message whatever its options say, so this only strips the extras
-            mask = ConfigMask(
-                "tomeko.screenshotmessageenhancer.config.ScreenshotMessageEnhancerConfig",
-                listOf("screenshotmessageenhancer.json"),
-                listOf(
-                    "modifyScreenshotMessageEnabled", "showCopyButton", "showOpenButton", "showOpenFolderButton",
-                    "showDeleteButton", "showUploadButton", "autoCopyScreenshot", "compressScreenshots",
-                ).associateWith { false } + ("showName" to true),
-            ),
-        ),
         Gate("betterhurtcam", cards = listOf("betterhurtcam.toml")),
-        Gate("hybedwars"),
-        Gate("hybridge"),
-        Gate("hychatter"),
-        Gate("hyinfo"),
-        Gate("hylobby"),
     )
 
     private val byId = gates.associateBy { it.id }
@@ -483,42 +398,9 @@ internal object ModGates {
         }
     }
 
-    private val freelook by lazy {
-        runCatching {
-            val type = Class.forName(
-                "org.codeberg.chromatic.freelook.handler.FreelookHandler", true, ModGates::class.java.classLoader,
-            )
-            type.getDeclaredField("freelookToggled").also { it.isAccessible = true } to type.getMethod("stop")
-        }.getOrNull()
-    }
-
-    /** Hands the camera back when Freelook is switched off mid-look */
-    @JvmStatic
-    fun stopFreelook(handler: Any) {
-        try {
-            val (looking, stop) = freelook ?: return
-            if (looking.getBoolean(handler)) stop.invoke(handler)
-        } catch (_: Throwable) {
-        }
-    }
-
     private fun classExists(name: String): Boolean = runCatching {
         Class.forName(name, false, ModGates::class.java.classLoader)
     }.isSuccess
-
-    private val tipperEnabled by lazy {
-        runCatching {
-            val type = Class.forName("org.codeberg.awruff.tipper.config.TipperConfig", true, ModGates::class.java.classLoader)
-            type.getField("INSTANCE").get(null) to type.getMethod("getEnabled")
-        }.getOrNull()
-    }
-
-    @JvmStatic
-    fun tipperDisabled(): Boolean = try {
-        tipperEnabled?.let { (config, enabled) -> enabled.invoke(config) == false } ?: false
-    } catch (_: Throwable) {
-        false
-    }
 
     @JvmStatic
     fun dropController(controlify: Any) {
