@@ -100,7 +100,7 @@ var uiScalePercent by mutableStateOf(100f)
 
 var pixelGridMode by mutableStateOf(0)
 
-private val UITheme.isMinecraft get() = isMinecraftStyle
+private val UITheme.isMinecraft get() = isMinecraftStyle || pixelFont
 
 private fun scrollbarStyle(theme: UITheme) = themedScrollbarStyle(theme.textColorSecondary, theme.scrollBarShape)
 
@@ -214,6 +214,7 @@ internal fun syncNotificationTheme(source: UITheme) {
     val accent = Accent
     val theme = if (ReduceTransparency.enabled) source.withOpaqueSurfaces() else source
     val pixel = theme.style == ThemeStyle.Pixel
+    val pixelText = theme.pixelFont
     val unitDensity = Density(1f)
 
     fun poly(color: Color): PolyColor = PolyColor(color.toArgb())
@@ -230,12 +231,12 @@ internal fun syncNotificationTheme(source: UITheme) {
             .filterIsInstance<PolyFontSource>()
             .filter { it.style == FontStyle.Normal }
             .minByOrNull { abs(it.weight.weight - wanted) } ?: return null
-        val key = if (pixel) "${font.key}#pixel" else font.key
+        val key = if (pixelText) "${font.key}#pixel" else font.key
         if (FontManager.fontData(key) != null) return key
-        val loaded = FontManager.fontData(font.key)?.let { runCatching { FontManager.register(key, it, pixel) }.isSuccess }
+        val loaded = FontManager.fontData(font.key)?.let { runCatching { FontManager.register(key, it, pixelText) }.isSuccess }
             ?: when {
-                font.key.startsWith("res:") -> FontManager.loadFromResource(font.key.removePrefix("res:"), key, pixelAligned = pixel)
-                font.key.startsWith("file:") -> runCatching { FontManager.register(key, File(font.key.removePrefix("file:")).readBytes(), pixel) }.isSuccess
+                font.key.startsWith("res:") -> FontManager.loadFromResource(font.key.removePrefix("res:"), key, pixelAligned = pixelText)
+                font.key.startsWith("file:") -> runCatching { FontManager.register(key, File(font.key.removePrefix("file:")).readBytes(), pixelText) }.isSuccess
                 else -> false
             }
         return key.takeIf { loaded }

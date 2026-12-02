@@ -66,6 +66,7 @@ import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.themes.Accent
 import org.polyfrost.oneconfig.internal.ui.themes.CustomBase
 import org.polyfrost.oneconfig.internal.ui.themes.CustomCorners
+import org.polyfrost.oneconfig.internal.ui.themes.CustomFont
 import org.polyfrost.oneconfig.internal.ui.themes.CustomThemeSpec
 import org.polyfrost.oneconfig.internal.ui.themes.CustomThemes
 import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
@@ -75,6 +76,7 @@ import org.polyfrost.oneconfig.internal.ui.themes.UITheme
 import org.polyfrost.oneconfig.internal.ui.themes.contrastRatio
 import org.polyfrost.oneconfig.internal.ui.themes.customSpec
 import org.polyfrost.oneconfig.internal.ui.themes.isCustom
+import org.polyfrost.oneconfig.internal.ui.themes.nativeFont
 import org.polyfrost.oneconfig.internal.ui.themes.previewAsset
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper
 import kotlin.math.roundToInt
@@ -218,6 +220,11 @@ private fun cornersLabel(corners: CustomCorners): String = when (corners) {
     CustomCorners.ROUNDED -> translated("oneconfig.themes.custom.corners.rounded", "Rounded")
     CustomCorners.SOFT -> translated("oneconfig.themes.custom.corners.soft", "Soft")
     CustomCorners.SQUARE -> translated("oneconfig.themes.custom.corners.square", "Square")
+}
+
+private fun fontLabel(font: CustomFont): String = when (font) {
+    CustomFont.POPPINS -> translated("oneconfig.themes.custom.font.poppins", "Poppins")
+    CustomFont.MINECRAFT -> translated("oneconfig.themes.custom.font.minecraft", "Minecraft")
 }
 
 private fun fixContrast(color: Color, background: Color, target: Float): Color {
@@ -472,7 +479,12 @@ internal fun CustomThemeEditor(spec: CustomThemeSpec, noticeState: MutableState<
                 SegmentedChips(
                     CustomBase.entries,
                     spec.base,
-                    { if (it != spec.base) update(spec.copy(base = it)) },
+                    { base ->
+                        if (base != spec.base) {
+                            val font = if (spec.font == nativeFont(spec.base)) nativeFont(base) else spec.font
+                            update(spec.copy(base = base, font = font))
+                        }
+                    },
                     label = ::baseLabel,
                     size = ControlSize.Compact,
                 )
@@ -548,6 +560,15 @@ internal fun CustomThemeEditor(spec: CustomThemeSpec, noticeState: MutableState<
                 spec.corners,
                 { if (it != spec.corners) update(spec.copy(corners = it)) },
                 label = ::cornersLabel,
+                size = ControlSize.Compact,
+            )
+        }
+        EditorRow(translated("oneconfig.themes.custom.font", "Font")) {
+            SegmentedChips(
+                CustomFont.entries,
+                spec.font,
+                { if (it != spec.font) update(spec.copy(font = it)) },
+                label = ::fontLabel,
                 size = ControlSize.Compact,
             )
         }
