@@ -1243,9 +1243,6 @@ public abstract class Hud(
      *
      * Rebuilt from the merge groups every time the layout changes
      *
-     * Saved as [savedMergeLinkX] and [savedMergeLinkY] so the shape comes back flush on the next load
-     * even when a HUD in it starts out at another width than it was saved at
-     *
      * Unmerging the HUDs drops it again
      */
     internal class MergeLink(
@@ -1286,19 +1283,12 @@ public abstract class Hud(
 
     private var _savedMergeLinkX: MutableState<String> = mutableStateOf("")
 
-    /** [mergeLinkX] as stored in the config, restored by [restoreMergeLinks] once both HUDs are drawn */
     internal var savedMergeLinkX: String get() = _savedMergeLinkX.value; set(v) { _savedMergeLinkX.put(v) }
 
     private var _savedMergeLinkY: MutableState<String> = mutableStateOf("")
 
     internal var savedMergeLinkY: String get() = _savedMergeLinkY.value; set(v) { _savedMergeLinkY.put(v) }
 
-    /**
-     * Brings back the merge links saved with this HUD whose parent [canLink] accepts
-     *
-     * Runs before the merge groups are worked out so a HUD whose width differs from when it was
-     * saved still lands flush against its neighbour instead of overlapping it or leaving a gap
-     */
     internal fun restoreMergeLinks(canLink: (Hud) -> Boolean) {
         if (isAnchored) return
         if (_mergeLinkX.value == null) restoreMergeLink(savedMergeLinkX, MergeAxis.X, canLink)?.let { _mergeLinkX.put(it) }
@@ -1427,11 +1417,7 @@ public abstract class Hud(
         savedMergeLinkY = ""
     }
 
-    /**
-     * Drops the merge link on the given axes leaving the HUD where it currently sits on screen
-     *
-     * [keepSaved] keeps the saved links so they come back once the parent is registered again
-     */
+    /** Drops the merge link on the given axes leaving the HUD where it currently sits on screen */
     internal fun clearMergeLinks(clearX: Boolean, clearY: Boolean, keepSaved: Boolean = false) {
         val dropX = clearX && mergeLinkX != null
         val dropY = clearY && mergeLinkY != null
