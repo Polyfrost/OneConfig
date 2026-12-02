@@ -176,6 +176,8 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
 
         //? if > 1.8.9
         mixins.add("compat.armorhud.Mixin_ArmorHudWidgetShown");
+        //? if > 1.8.9
+        mixins.add("compat.gammautils.Mixin_GammaUtilsStepGuard");
 
         // master switches for mods that do not have one, see ModGates
         mixins.addAll(ToggleHooks.mixins());
