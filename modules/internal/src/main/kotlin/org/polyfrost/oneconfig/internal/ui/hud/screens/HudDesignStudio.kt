@@ -1521,6 +1521,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     var islandSearchFocus by remember { mutableStateOf(false) }
     var libraryFilter by remember { mutableStateOf(LibraryFilter.All) }
     val launcherBounds = remember { arrayOfNulls<Rect>(2) }
+    val launcherPress = remember { arrayOfNulls<Offset>(1) }
     fun launcherBand(): ClosedFloatingPointRange<Float>? {
         if (!showLauncher) return null
         val rects = launcherBounds.filterNotNull().ifEmpty { return null }
@@ -2156,6 +2157,39 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         val b = hudBounds(hud) ?: return false
         val r = Rect(b.x, b.y, b.x + b.width, b.y + b.height).scaled(Platform.screen().mcToScreenScale())
         return launcherBounds.any { it != null && it.overlaps(r) }
+    }
+
+    fun grabThroughLauncher(origin: Offset): Boolean {
+        val hud = topHudAt(origin.x, origin.y, enteredGroup) ?: return false
+        val s = Platform.screen().screenToMcScale()
+        Snapshot.withMutableSnapshot {
+            if (enteredGroup?.let { it !in HudGroups.chainOf(hud) } == true) enteredGroup = null
+            val unit = unitOf(hud, enteredGroup)
+            val selectionBefore = selectedHuds
+            val wasSelected = unit.all { it in selectedHuds }
+            if (!wasSelected) {
+                UiSounds.play(UiSoundEvent.HUD_SELECT)
+                selectedHuds = unit
+            }
+            closeLibrary()
+            hoveredHud = hud
+            if (!unitLocked(hud, enteredGroup)) {
+                pressOnCanvas = true
+                pendingPress = PendingPress(
+                    hud = hud,
+                    unit = unit,
+                    origin = origin,
+                    wasSelected = wasSelected,
+                    narrowsSelection = false,
+                    detachIntent = false,
+                    selectionBefore = selectionBefore,
+                    cyclesOnClick = false,
+                )
+                dragOffsetX = origin.x * s - hud.x
+                dragOffsetY = origin.y * s - hud.y
+            }
+        }
+        return true
     }
 
     fun inChrome(px: Float, py: Float): Boolean {
@@ -4453,6 +4487,23 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     buttonsModifier = Modifier
                         .onGloballyPositioned { coords ->
                             rootCoords[0]?.takeIf { it.isAttached }?.let { launcherBounds[0] = it.localBoundingBoxOf(coords) }
+                        }
+                        .safePointerEvent(PointerEventType.Press, PointerEventPass.Initial) { event ->
+                            val local = event.changes.firstOrNull()?.position ?: return@safePointerEvent
+                            val origin = launcherBounds[0]?.topLeft ?: return@safePointerEvent
+                            launcherPress[0] = if (event.buttons.isPrimaryPressed) origin + local else null
+                        }
+                        .safePointerEvent(PointerEventType.Move, PointerEventPass.Initial) { event ->
+                            val press = launcherPress[0] ?: return@safePointerEvent
+                            val local = event.changes.firstOrNull()?.position ?: return@safePointerEvent
+                            val origin = launcherBounds[0]?.topLeft ?: return@safePointerEvent
+                            if (event.changes.none { it.pressed }) {
+                                launcherPress[0] = null
+                                return@safePointerEvent
+                            }
+                            if ((origin + local - press).getDistance() <= DRAG_SLOP_PX) return@safePointerEvent
+                            launcherPress[0] = null
+                            if (launcherReachable && grabThroughLauncher(press)) event.changes.forEach { it.consume() }
                         }
                         .then(if (launcherReachable) Modifier.chromeBlocker(CHROME_LAUNCHER) else Modifier),
                 )
