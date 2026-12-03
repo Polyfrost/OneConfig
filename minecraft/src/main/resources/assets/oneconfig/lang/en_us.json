@@ -55,6 +55,8 @@
   "oneconfig.preferences.hud_marquee_anim_duration.description": "The duration of the fade animation for the drag selection rectangle in milliseconds.",
 
   "oneconfig.preferences.category.huds": "HUDs",
+  "oneconfig.preferences.keep_hud_sharp_behind_blur.title": "Keep HUD Sharp Behind Blur",
+  "oneconfig.preferences.keep_hud_sharp_behind_blur.description": "Draws the HUD on top of Blur+'s menu blur instead of blurring it, and hides the crosshair while a menu is open.",
   "oneconfig.preferences.hud_toggle_all_keybind.title": "Hide All HUDs",
   "oneconfig.preferences.hud_toggle_all_keybind.description": "Temporarily hides every HUD. Each HUD can also have its own key in its Visibility settings.",
   "oneconfig.preferences.hud_toggle_all_mode.title": "Hide All HUDs Mode",
