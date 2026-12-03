@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.CardBorder
 import org.polyfrost.design.ui.components.ControlSize
@@ -55,8 +54,6 @@ private val FontRowHeight = ControlSize.Compact.height
 private val FontHeaderActionSize = 22.dp
 
 private const val FontSizeStep = 0.05f
-
-private const val FontSizeCommitDelayMs = 300L
 
 private fun slotLabel(slot: FontSlot): String = when (slot) {
     FontSlot.Sans -> translated("oneconfig.themes.fonts.slot.sans", "Font")
@@ -190,12 +187,6 @@ private fun FontSlotRow(slot: FontSlot, families: List<String>) {
 private fun FontSizeSlider(slot: FontSlot, saved: Float, label: String) {
     val theme = LocalTheme.current
     var adjust by remember(slot, saved) { mutableStateOf(saved) }
-    LaunchedEffect(slot, adjust) {
-        if (adjust != saved) {
-            delay(FontSizeCommitDelayMs)
-            UiFonts.setSizeAdjust(slot, adjust)
-        }
-    }
     Slider(
         adjust,
         { adjust = UiFonts.clampSize(it) },

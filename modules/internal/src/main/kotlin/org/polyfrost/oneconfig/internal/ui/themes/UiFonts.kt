@@ -14,10 +14,15 @@ import org.polyfrost.design.ui.theme.FontSlotSpec
 import org.polyfrost.design.ui.theme.LoadedFonts
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.oneconfig.internal.ui.screens.THEMES_ID
+import org.polyfrost.oneconfig.utils.v1.Multithreading
+import java.lang.ref.WeakReference
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicInteger
 
 object UiFonts {
     const val MIN_SIZE_ADJUST = 0.75f
@@ -26,7 +31,14 @@ object UiFonts {
 
     val folder: Path by lazy { ConfigManager.core().folder.resolve("OneConfig").resolve("fonts") }
 
-    private val loader by lazy { FontLoader(folder, emptyList()) }
+    private var fontLoader: FontLoader? = null
+
+    private val loader: FontLoader
+        get() = fontLoader ?: FontLoader(folder, emptyList()).also { fontLoader = it }
+
+    internal var background: Executor = Executor { Multithreading.submit(it) }
+
+    internal var ui: Executor = Executor { Platform.screen().runOnUiThread(it) }
 
     var picks by mutableStateOf<Map<FontSlot, FontSlotSpec>>(emptyMap())
         private set
@@ -34,37 +46,76 @@ object UiFonts {
     var families by mutableStateOf<List<String>>(emptyList())
         private set
 
+    internal var onLoaded: () -> Unit = {}
+
     private var loaded by mutableStateOf(LoadedFonts.None)
 
+    private val loadRequest = AtomicInteger()
+
+    private val scanRequest = AtomicInteger()
+
+    private val work = Any()
+
     private class Applied(val base: UITheme, val fonts: LoadedFonts, val theme: UITheme)
+
+    private class Produced(theme: UITheme, val base: UITheme) {
+        val theme = WeakReference(theme)
+    }
 
     @Volatile
     private var applied: Applied? = null
 
+    private val produced = ArrayList<Produced>()
+
     fun apply(theme: UITheme): UITheme {
+        val base = unwrap(theme)
         val fonts = loaded
-        if (fonts.slots.isEmpty()) return theme
-        applied?.let { if (it.base === theme && it.fonts === fonts) return it.theme }
-        val result = fonts.applyTo(theme) as? UITheme ?: theme
-        applied = Applied(theme, fonts, result)
+        if (fonts.slots.isEmpty()) return base
+        applied?.let { if (it.base === base && it.fonts === fonts) return it.theme }
+        val result = fonts.applyTo(base) as? UITheme ?: base
+        applied = Applied(base, fonts, result)
+        if (result !== base) {
+            synchronized(produced) {
+                produced.removeAll { it.theme.get() == null }
+                produced += Produced(result, base)
+            }
+        }
         return result
     }
 
-    fun unwrap(theme: UITheme): UITheme = applied?.takeIf { it.theme === theme }?.base ?: theme
+    fun unwrap(theme: UITheme): UITheme = synchronized(produced) {
+        produced.firstOrNull { it.theme.get() === theme }?.base ?: theme
+    }
 
     fun problems(slot: FontSlot): List<FontProblem> = loaded.problems.filter { it.slot == slot }
 
     fun loadFromConfig() {
-        picks = FontSlot.entries.mapNotNull { slot ->
-            val saved = stored(slot)
-            saved.family.trim().takeIf { it.isNotEmpty() }?.let { slot to FontSlotSpec(it, sizeAdjust = clampSize(saved.size)) }
-        }.toMap()
+        usePicks(
+            FontSlot.entries.mapNotNull { slot ->
+                val saved = stored(slot)
+                saved.family.trim().takeIf { it.isNotEmpty() }?.let { slot to FontSlotSpec(it, sizeAdjust = clampSize(saved.size)) }
+            }.toMap(),
+        )
+    }
+
+    internal fun usePicks(next: Map<FontSlot, FontSlotSpec>) {
+        picks = next
         reload()
     }
 
+    internal fun useLoader(loader: FontLoader) {
+        fontLoader = loader
+    }
+
     fun rescan() {
-        ensureFolder()
-        families = loader.families(includeSystem = false).map { it.name }
+        val request = scanRequest.incrementAndGet()
+        background.execute {
+            val found = synchronized(work) {
+                ensureFolder()
+                loader.families(includeSystem = false).map { it.name }
+            }
+            ui.execute { if (scanRequest.get() == request) families = found }
+        }
         reload()
     }
 
@@ -96,7 +147,21 @@ object UiFonts {
 
     private fun reload() {
         val current = picks
-        loaded = if (current.isEmpty()) LoadedFonts.None else loader.load(emptyMap(), current)
+        val request = loadRequest.incrementAndGet()
+        if (current.isEmpty()) {
+            publish(request, LoadedFonts.None)
+            return
+        }
+        background.execute {
+            val fonts = synchronized(work) { loader.load(emptyMap(), current) }
+            ui.execute { publish(request, fonts) }
+        }
+    }
+
+    private fun publish(request: Int, fonts: LoadedFonts) {
+        if (loadRequest.get() != request || loaded === fonts) return
+        loaded = fonts
+        onLoaded()
     }
 
     private class Stored(val family: String, val size: Float)

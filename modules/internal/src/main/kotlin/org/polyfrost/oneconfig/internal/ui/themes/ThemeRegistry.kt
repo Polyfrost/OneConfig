@@ -30,7 +30,7 @@ object ThemeRegistry {
     var activeTheme: UITheme?
         get() = selectedTheme?.let(UiFonts::apply)
         internal set(value) {
-            selectedTheme = value
+            selectedTheme = value?.let(UiFonts::unwrap)
         }
 
     private const val DEFAULT_THEME_NAME = "Polyfrosted Dark"
@@ -61,6 +61,7 @@ object ThemeRegistry {
 
         activeTheme = PolyfrostedDark
         syncNotificationTheme(PolyfrostedDark)
+        UiFonts.onLoaded = { selectedTheme?.let { syncNotificationTheme(UiFonts.apply(it)) } }
 
         BuiltinVisualizers.register()
 
