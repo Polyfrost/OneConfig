@@ -16,6 +16,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -58,15 +59,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -85,6 +90,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -96,6 +102,36 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.CardBorder
+import org.polyfrost.design.ui.components.Confirm
+import org.polyfrost.design.ui.components.ControlDefaults
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.LoadState
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SectionChevron
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.SectionHeaderDefaults
+import org.polyfrost.design.ui.components.Switch
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipDefaults
+import org.polyfrost.design.ui.components.cardSurface
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.controllerShortcut
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.components.hoverGlow
+import org.polyfrost.design.ui.internal.components.polyGlassSurface
+import org.polyfrost.design.ui.internal.components.rememberInteractionSource
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.cornerRadiusOrNull
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.theme.ThemeStyle
 import org.polyfrost.oneconfig.api.config.v1.MetaKeys
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -108,28 +144,6 @@ import org.polyfrost.oneconfig.api.ui.v1.SettingRowDecorator
 import org.polyfrost.oneconfig.api.ui.v1.SettingRowDecorators
 import org.polyfrost.oneconfig.api.ui.v1.TreeHeaderDecorator
 import org.polyfrost.oneconfig.api.ui.v1.TreeHeaderDecorators
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.CardBorder
-import org.polyfrost.oneconfig.api.ui.v1.components.Confirm
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.LoadState
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionChevron
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeaderDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.Switch
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.cardSurface
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.controllerShortcut
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
@@ -139,13 +153,11 @@ import org.polyfrost.oneconfig.internal.ui.api.isMarkedSwitch
 import org.polyfrost.oneconfig.internal.ui.api.shown
 import org.polyfrost.oneconfig.internal.ui.components.ContentSlide
 import org.polyfrost.oneconfig.internal.ui.components.ContentSlide.tabSlide
-import org.polyfrost.oneconfig.internal.ui.components.Icon
 import org.polyfrost.oneconfig.internal.ui.components.StripTab
 import org.polyfrost.oneconfig.internal.ui.components.TabStrip
 import org.polyfrost.oneconfig.internal.ui.components.isEmptyText
 import org.polyfrost.oneconfig.internal.ui.components.localizedDescription
 import org.polyfrost.oneconfig.internal.ui.components.localizedTitle
-import org.polyfrost.oneconfig.internal.ui.components.rememberInteractionSource
 import org.polyfrost.oneconfig.internal.ui.components.scrollFade
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOptionEnabled
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOptionWidth
@@ -187,8 +199,6 @@ import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
 import org.polyfrost.oneconfig.internal.ui.shell.rememberRestorableLazyListState
-import org.polyfrost.oneconfig.internal.ui.themes.Accent
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -660,14 +670,22 @@ internal fun <T> LazyListScope.groupedSection(
 
 private const val SECTION_FOLD_MS = 150
 private const val SECTION_EXPAND_WAIT_MS = 1000L
+private val SECTION_RIM_SLACK = 2.dp
 
 @Composable
 private fun Modifier.sectionSegment(top: Boolean, bottom: Boolean): Modifier {
     val theme = LocalTheme.current
     val shape = segmentShape(theme.modCardShape, top, bottom)
     val border = theme.borderColor
-    return fillMaxWidth()
-        .cardSurface(shape, border = CardBorder.None)
+    val surface = if (theme.style == ThemeStyle.Glass) {
+        fillMaxWidth()
+            .sectionGlassRim(theme.modCardShape, top, bottom)
+            .clipDrawing(shape)
+            .background(theme.modCardBackground, shape)
+    } else {
+        fillMaxWidth().cardSurface(shape, border = CardBorder.None)
+    }
+    return surface
         .drawWithContent {
             drawContent()
             val stroke = 1.dp.toPx()
@@ -678,6 +696,37 @@ private fun Modifier.sectionSegment(top: Boolean, bottom: Boolean): Modifier {
                 translate(stroke / 2f, stroke / 2f - above) { drawOutline(outline, border, style = Stroke(stroke)) }
             }
         }
+}
+
+@Composable
+private fun Modifier.sectionGlassRim(shape: Shape, top: Boolean, bottom: Boolean): Modifier {
+    if (top && bottom) return hoverGlow(shape).polyGlassSurface(shape)
+    val reach = with(LocalDensity.current) { ((shape.cornerRadiusOrNull() ?: 0.dp) + SECTION_RIM_SLACK).roundToPx() }
+    val above = if (top) 0 else reach
+    val below = if (bottom) 0 else reach
+    return drawWithContent {
+        clipRect(
+            left = -size.width,
+            top = if (top) -size.height else 0f,
+            right = size.width * 2f,
+            bottom = if (bottom) size.height * 2f else size.height,
+        ) { this@drawWithContent.drawContent() }
+    }
+        .layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints.offset(vertical = above + below))
+            layout(placeable.width, placeable.height - above - below) { placeable.place(0, -above) }
+        }
+        .hoverGlow(shape)
+        .polyGlassSurface(shape)
+        .layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints.offset(vertical = -above - below))
+            layout(placeable.width, placeable.height + above + below) { placeable.place(0, above) }
+        }
+}
+
+private fun Modifier.clipDrawing(shape: Shape): Modifier = drawWithCache {
+    val clip = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+    onDrawWithContent { clipPath(clip) { this@onDrawWithContent.drawContent() } }
 }
 
 private fun segmentShape(base: Shape, top: Boolean, bottom: Boolean): Shape {
@@ -713,7 +762,7 @@ private fun SectionHeading(
             .fillMaxWidth()
             .then(
                 if (collapsible) {
-                    Modifier.oneConfigClickable(title.asPlainLabel(), onToggle, indication = false, interactionSource = source)
+                    Modifier.control(title.asPlainLabel(), onToggle, indication = false, interactionSource = source)
                 } else {
                     Modifier
                 },
@@ -929,7 +978,7 @@ private fun CategoryHeader(title: String, modifier: Modifier = Modifier) {
         modifier,
         contentPadding = PaddingValues(top = 8.dp, bottom = 2.dp),
         textStyle = SectionHeaderDefaults.labelStyle,
-        color = OneConfigTheme.current.textColorSecondary,
+        color = PolyTheme.current.textColorSecondary,
         uppercase = false,
     )
 }
@@ -1254,7 +1303,7 @@ private fun GroupHeaderContent(
                     Modifier
                 },
             )
-            .oneConfigClickable(tree.localizedTitle().asPlainLabel(), onClick, indication = false, interactionSource = interaction)
+            .control(tree.localizedTitle().asPlainLabel(), onClick, indication = false, interactionSource = interaction)
     ) {
         val switch = head != null && isSwitchHead(tree, head)
         val control = head?.takeIf { switch || headDisplay != Property.Display.HIDDEN }
