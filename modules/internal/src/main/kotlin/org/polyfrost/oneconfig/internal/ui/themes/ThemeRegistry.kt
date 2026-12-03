@@ -4,6 +4,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import org.polyfrost.design.ui.internal.themes.MinecraftDark
+import org.polyfrost.design.ui.internal.themes.MinecraftLight
+import org.polyfrost.design.ui.internal.themes.PolyGlassDark
+import org.polyfrost.design.ui.internal.themes.PolyGlassLight
+import org.polyfrost.design.ui.internal.themes.PolyfrostedDark
+import org.polyfrost.design.ui.internal.themes.PolyfrostedLight
+import org.polyfrost.design.ui.internal.themes.UITheme
+import org.polyfrost.design.ui.internal.themes.clearPalette
+import org.polyfrost.design.ui.internal.themes.isCustom
+import org.polyfrost.design.ui.internal.themes.updateAccent
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.internal.ThemeConfig
@@ -15,7 +25,13 @@ import org.polyfrost.oneconfig.internal.ui.sound.UiSounds
 
 object ThemeRegistry {
     internal val registry = mutableStateListOf<UITheme>()
-    internal var activeTheme by mutableStateOf<UITheme?>(null)
+    private var selectedTheme by mutableStateOf<UITheme?>(null)
+
+    var activeTheme: UITheme?
+        get() = selectedTheme?.let(UiFonts::apply)
+        internal set(value) {
+            selectedTheme = value
+        }
 
     private const val DEFAULT_THEME_NAME = "Polyfrosted Dark"
 
@@ -62,11 +78,12 @@ object ThemeRegistry {
         registry += theme
     }
 
-    fun activate(theme: UITheme) {
+    fun activate(picked: UITheme) {
+        val theme = UiFonts.unwrap(picked)
         val previous = activeTheme
         activeTheme = theme
         ThemeConfig.activeTheme = theme.configKey
-        syncNotificationTheme(theme)
+        syncNotificationTheme(UiFonts.apply(theme))
         saveThemeToConfig()
         if (previous != null) {
             if (UiSoundTheme.resolve(previous) != UiSoundTheme.resolve(theme)) {
@@ -79,6 +96,9 @@ object ThemeRegistry {
 
     fun loadFromConfig() {
         updateAccent()
+        try {
+            UiFonts.loadFromConfig()
+        } catch (_: Exception) {}
         val selected = selectedCustomId()
         val imports = CustomThemes.adoptProfileThemes(selected)
         try {
@@ -90,7 +110,7 @@ object ThemeRegistry {
             if (theme != null) {
                 activeTheme = theme
                 if (resolved != null || !saved.startsWith(CUSTOM_KEY_PREFIX)) ThemeConfig.activeTheme = theme.configKey
-                syncNotificationTheme(theme)
+                syncNotificationTheme(UiFonts.apply(theme))
             }
             if (moved != null) saveThemeToConfig()
             if (!ThemeConfig.polyfrostedRenameApplied && ConfigManager.active().exists(THEMES_ID)) {
@@ -115,7 +135,7 @@ object ThemeRegistry {
         if (index >= 0) registry[index] = theme else registry += theme
         if (activeTheme?.previewImage == theme.previewImage) {
             activeTheme = theme
-            syncNotificationTheme(theme)
+            syncNotificationTheme(UiFonts.apply(theme))
             UiSounds.syncAmbienceTheme()
         }
     }
