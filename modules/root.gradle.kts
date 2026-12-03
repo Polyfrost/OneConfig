@@ -2,6 +2,7 @@
 
 import com.diffplug.gradle.spotless.SpotlessExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
@@ -142,6 +143,7 @@ subprojects {
     val kotlinModuleName = project.name
     val seesUiApi = name in listOf("ui", "hud", "internal")
     tasks.withType<KotlinCompile>().configureEach {
+        returnValueCheckerMode.set(ReturnValueCheckerMode.Disabled)
         compilerOptions.moduleName = kotlinModuleName
         if (seesUiApi) compilerOptions.optIn.add("org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi")
         if (name.contains("Test")) {
