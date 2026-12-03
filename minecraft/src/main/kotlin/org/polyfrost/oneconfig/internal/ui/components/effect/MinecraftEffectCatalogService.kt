@@ -58,6 +58,8 @@ class MinecraftEffectCatalogService : EffectCatalogService {
                 MobEffectCategory.BENEFICIAL -> EffectCategory.BENEFICIAL
                 MobEffectCategory.NEUTRAL -> EffectCategory.NEUTRAL
                 MobEffectCategory.HARMFUL -> EffectCategory.HARMFUL
+                //? if < 1.21.11
+                //else -> return@mapNotNull null
             }
             EffectDescriptor(id.toString(), effect.displayName.string, category)
         }
