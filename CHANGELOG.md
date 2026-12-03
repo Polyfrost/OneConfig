@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Better Night Vision, ChatBlock, Dropped Item Tweaks, Freelook, HyBedWars, HyBridge, HyChatter, HyInfo, HyLobby, Legacy 3D Skin Layers, Legacy WaveyCapes, Mount Opacity, Tipper, and Vignette Tweaks now provide their own OneConfig on/off toggle, so OneConfig no longer adds one for them
+- Updated Kotlin to 2.5.0. OneConfig now requires Fabric Language Kotlin 1.14.4+kotlin.2.5.0 or above
 
 ### Removed
 - OneConfig no longer adds an on/off toggle for Crosshair Tweaks, Presence Footsteps, Screenshot Message Enhancer, and Simple Block Overlay

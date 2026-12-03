@@ -34,6 +34,7 @@ import org.gradle.kotlin.dsl.withType
 import org.gradle.language.jvm.tasks.ProcessResources
 import org.gradle.plugins.signing.SigningExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
+import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 class OneConfigSetupPlugin : Plugin<Project> {
@@ -421,6 +422,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
         }
 
         tasks.withType<KotlinCompile>().configureEach {
+            returnValueCheckerMode.set(ReturnValueCheckerMode.Disabled)
             // FixedScrollConfig relies on Compose internals, for which there is no public alternative
             compilerOptions.freeCompilerArgs.add("-Xdont-warn-on-error-suppression")
             compilerOptions.optIn.add("org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi")

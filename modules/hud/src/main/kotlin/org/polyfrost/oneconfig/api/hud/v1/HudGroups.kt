@@ -813,7 +813,9 @@ public object HudGroups {
             startY = FloatArray(members.size) { members[it].y }
             startW = FloatArray(members.size) { members[it].renderedW }
             startH = FloatArray(members.size) { members[it].renderedH }
+            @Suppress("CAN_BE_VAL") // KT-90674
             var lo = 0f
+            @Suppress("CAN_BE_VAL") // KT-90674
             var hi = Float.POSITIVE_INFINITY
             for (i in members.indices) {
                 val s = startScale[i]
