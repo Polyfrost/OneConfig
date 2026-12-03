@@ -36,17 +36,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.host.controller.isFromController
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ControlDefaults
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.FieldDefaults
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.formControlString
+import org.polyfrost.design.ui.components.formFrame
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.oneconfig.api.ui.v1.internal.keybindRecordingBridge
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 
 private const val RECORDING_FILL_ALPHA = 0.2f
 private const val HOVER_FILL_ALPHA = 0.8f
@@ -54,6 +63,7 @@ private const val HOVER_BORDER_ALPHA = 0.2f
 
 @ExperimentalOneConfigUiApi
 @Composable
+@Suppress("DEPRECATION")
 public fun KeybindField(
     keybind: OneConfigKeybind?,
     onChange: (OneConfigKeybind?) -> Unit,
@@ -64,8 +74,8 @@ public fun KeybindField(
     interactionSource: MutableInteractionSource? = null,
     size: ControlSize = ControlSize.Regular,
 ) {
-    val theme = OneConfigTheme.current
-    val accent = OneConfigTheme.accent
+    val theme = PolyTheme.current
+    val accent = PolyTheme.accent
     val latestKeybind by rememberUpdatedState(keybind)
     val latestOnChange by rememberUpdatedState(onChange)
     val source = interactionSource ?: remember { MutableInteractionSource() }
@@ -170,7 +180,7 @@ public fun KeybindField(
         Motion.colorSpec(),
         label = "keybindText",
     )
-    val metrics = ControlDefaults.metrics(size)
+    val metrics = ControlDefaults.metrics(size.toKit())
 
     val shown = when {
         recording && recordedKeys.isEmpty() && recordedMouse.isEmpty() -> formControlString("oneconfig.keybind.recording", "Press keys...")
@@ -184,7 +194,7 @@ public fun KeybindField(
     Row(
         modifier = modifier
             .graphicsLayer { alpha = if (enabled) 1f else theme.disabledAlpha }
-            .heightIn(min = size.height)
+            .heightIn(min = size.toKit().height)
             .onPreviewKeyEvent { event ->
                 if (recording && event.isFromController) {
                     if (event.type == KeyEventType.KeyUp) cancel()
@@ -194,7 +204,7 @@ public fun KeybindField(
             .focusRequester(focusRequester)
             .onFocusChanged { if (!it.hasFocus && recording && Controllers.isActive) cancel() }
             .formFrame(shape, theme.accentBrush, fill = { fill }, border = { border })
-            .oneConfigClickable(
+            .control(
                 shown,
                 { if (!recording) recording = true },
                 role = A11yRole.Button,
@@ -212,7 +222,7 @@ public fun KeybindField(
             shown,
             Modifier,
             content,
-            OneConfigTheme.typography.body.copy(fontSize = typography.label.fontSize, fontWeight = typography.label.fontWeight ?: FontWeight.Normal),
+            PolyTheme.typography.body.copy(fontSize = typography.label.fontSize, fontWeight = typography.label.fontWeight ?: FontWeight.Normal),
             Int.MAX_VALUE,
             TextOverflow.Clip,
             textAlign = TextAlign.Start,

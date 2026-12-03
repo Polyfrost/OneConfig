@@ -1,9 +1,11 @@
 @file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.components
 
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.design.ui.components.localized
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -41,18 +43,18 @@ public object OptionMenuContributors {
         return buildList {
             add(
                 MenuAction(
-                    kitString("oneconfig.menu.option.reset", "Reset to default"),
+                    localized("oneconfig.menu.option.reset", "Reset to default"),
                     { if (onReset != null) onReset() else resetToDefault(property) },
                     icon = "refresh",
                     enabled = !locked && resettable,
                 ),
             )
             if (value is PolyColor) {
-                add(MenuAction(kitString("oneconfig.menu.option.copy_hex", "Copy hex"), { ClipboardHelper.setString(colorHex(value)) }, icon = "copy"))
+                add(MenuAction(localized("oneconfig.menu.option.copy_hex", "Copy hex"), { ClipboardHelper.setString(colorHex(value)) }, icon = "copy"))
                 val pasted = ClipboardHelper.getString()?.let(::parseColor)
                 add(
                     MenuAction(
-                        kitString("oneconfig.menu.option.paste_hex", "Paste hex"),
+                        localized("oneconfig.menu.option.paste_hex", "Paste hex"),
                         { if (pasted != null) writeValue(property, pasted) },
                         icon = "clipboard",
                         enabled = !locked && pasted != null,
@@ -64,7 +66,7 @@ public object OptionMenuContributors {
             val copied = value?.let(codec.format)
             add(
                 MenuAction(
-                    kitString("oneconfig.menu.option.copy_value", "Copy value"),
+                    localized("oneconfig.menu.option.copy_value", "Copy value"),
                     { if (copied != null) ClipboardHelper.setString(copied) },
                     icon = "copy",
                     enabled = copied != null,
@@ -73,7 +75,7 @@ public object OptionMenuContributors {
             val pasted = ClipboardHelper.getString()?.let(codec.parse)
             add(
                 MenuAction(
-                    kitString("oneconfig.menu.option.paste_value", "Paste value"),
+                    localized("oneconfig.menu.option.paste_value", "Paste value"),
                     { if (pasted != null) writeValue(property, pasted) },
                     icon = "clipboard",
                     enabled = !locked && pasted != null && pasted != value,

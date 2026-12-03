@@ -6,7 +6,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -15,6 +14,24 @@ import androidx.compose.ui.unit.dp
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import org.polyfrost.design.ui.internal.themes.MinecraftDark
+import org.polyfrost.design.ui.internal.themes.MinecraftLight
+import org.polyfrost.design.ui.internal.themes.MinecraftTypography
+import org.polyfrost.design.ui.internal.themes.PaletteAccent
+import org.polyfrost.design.ui.internal.themes.PaletteAccentOption
+import org.polyfrost.design.ui.internal.themes.PaletteInfo
+import org.polyfrost.design.ui.internal.themes.PolyGlassDark
+import org.polyfrost.design.ui.internal.themes.PolyGlassLight
+import org.polyfrost.design.ui.internal.themes.PolyfrostedDark
+import org.polyfrost.design.ui.internal.themes.PolyfrostedLight
+import org.polyfrost.design.ui.internal.themes.Radii
+import org.polyfrost.design.ui.internal.themes.UITheme
+import org.polyfrost.design.ui.internal.themes.UITypography
+import org.polyfrost.design.ui.internal.themes.clearPalette
+import org.polyfrost.design.ui.internal.themes.isCustom
+import org.polyfrost.design.ui.internal.themes.palette
+import org.polyfrost.design.ui.internal.themes.readableOn
+import org.polyfrost.design.ui.internal.themes.withPalette
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.utils.v1.JsonUtils
 import org.polyfrost.oneconfig.utils.v1.Multithreading
@@ -378,7 +395,7 @@ object CustomThemes {
         val source = theme.customSpec
         val spec = source?.copy(id = id) ?: run {
             val base = when {
-                theme.liquidGlass -> CustomBase.POLYGLASS
+                theme.isPolyGlass -> CustomBase.POLYGLASS
                 theme.isMinecraftStyle -> CustomBase.MINECRAFT
                 else -> CustomBase.POLYFROSTED
             }
@@ -488,30 +505,35 @@ object CustomThemes {
     }
 }
 
-val UITheme.isCustom: Boolean get() = previewImage.startsWith("custom-")
-
 val UITheme.customSpec: CustomThemeSpec? get() = if (isCustom) CustomThemes.specs.firstOrNull { it.themeId == previewImage } else null
 
-internal fun UITheme.accentTextOn(accent: Color): Color =
-    if (isCustom || contrastRatio(accentTextColor, accent) < 3f) readableOn(accent) else accentTextColor
-
 val UITheme.previewAsset: String get() = customSpec?.let { baseTheme(it.base, it.light).previewImage } ?: previewImage
-
-fun contrastRatio(foreground: Color, background: Color): Float {
-    val bg = background.copy(alpha = 1f)
-    val la = foreground.compositeOver(bg).luminance()
-    val lb = bg.luminance()
-    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
-}
-
-internal fun readableOn(color: Color): Color =
-    if (contrastRatio(Color.White, color) >= contrastRatio(Color.Black, color)) Color.White else Color.Black
 
 internal fun baseTheme(base: CustomBase, light: Boolean): UITheme = when (base) {
     CustomBase.POLYFROSTED -> if (light) PolyfrostedLight else PolyfrostedDark
     CustomBase.POLYGLASS -> if (light) PolyGlassLight else PolyGlassDark
     CustomBase.MINECRAFT -> if (light) MinecraftLight else MinecraftDark
 }
+
+fun siblingTheme(theme: UITheme, light: Boolean): UITheme {
+    val themes = ThemeRegistry.registry.toList()
+    theme.palette?.group?.let { group ->
+        themes.firstOrNull { it.palette?.group == group && it.isLight == light }?.let { return it }
+    }
+    theme.customSpec?.let { return baseTheme(it.base, light) }
+    if (!theme.isCustom) {
+        val family = familyName(theme.name)
+        themes.firstOrNull { !it.isCustom && familyName(it.name) == family && it.isLight == light }?.let { return it }
+    }
+    val style = when {
+        theme.isPolyGlass -> CustomBase.POLYGLASS
+        theme.isMinecraftStyle -> CustomBase.MINECRAFT
+        else -> CustomBase.POLYFROSTED
+    }
+    return baseTheme(style, light)
+}
+
+private fun familyName(name: String): String = name.removeSuffix(" Light").removeSuffix(" Dark")
 
 fun nativeFont(base: CustomBase): CustomFont =
     if (base == CustomBase.MINECRAFT) CustomFont.MINECRAFT else CustomFont.POPPINS

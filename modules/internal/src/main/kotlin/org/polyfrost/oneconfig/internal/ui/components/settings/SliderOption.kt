@@ -12,8 +12,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.components.NumberField
-import org.polyfrost.oneconfig.api.ui.v1.components.Slider
+import org.polyfrost.design.ui.components.NumberField
+import org.polyfrost.design.ui.components.Slider
 import org.polyfrost.oneconfig.internal.ui.api.settings.SliderOptionData
 import org.polyfrost.oneconfig.internal.ui.api.shown
 

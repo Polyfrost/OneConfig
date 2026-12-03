@@ -27,23 +27,23 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.design.ui.components.ColorSwatchButton
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.NumberField
+import org.polyfrost.design.ui.components.RadioGroup
+import org.polyfrost.design.ui.components.Switch
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.hud.v1.Font
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ColorSwatchButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.NumberField
-import org.polyfrost.oneconfig.api.ui.v1.components.RadioGroup
-import org.polyfrost.oneconfig.api.ui.v1.components.Switch
 import org.polyfrost.oneconfig.internal.ui.components.settings.Dropdown
 import org.polyfrost.oneconfig.internal.ui.hud.HudSettingTarget
 import org.polyfrost.oneconfig.internal.ui.hud.HudSettingsContent
 import org.polyfrost.oneconfig.internal.ui.hud.hudOptionsCanReset
 import org.polyfrost.oneconfig.internal.ui.hud.repairHudStaticSize
 import org.polyfrost.oneconfig.internal.ui.hud.resetHudOptions
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 
 private val TEXT_OPTIONS = listOf(
     "font", "textScale", "textBold", "textItalic", "textUnderline", "textWeight", "caseType", "textColor", "textChroma",

@@ -13,13 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.TabBadgePlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.TabRow
-import org.polyfrost.oneconfig.api.ui.v1.components.TabStyle
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
-
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.TabBadgePlacement
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.TabRow
+import org.polyfrost.design.ui.components.TabStyle
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 internal class StripTab<T>(val value: T, val label: String, val count: Int? = null)
 
 @Composable

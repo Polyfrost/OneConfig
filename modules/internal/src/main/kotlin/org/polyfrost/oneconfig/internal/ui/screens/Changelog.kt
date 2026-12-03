@@ -52,20 +52,22 @@ import org.commonmark.node.Link
 import org.commonmark.node.Node
 import org.commonmark.node.SoftLineBreak
 import org.commonmark.node.StrongEmphasis
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeTone
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.LoadState
+import org.polyfrost.design.ui.components.MasterDetailLayout
+import org.polyfrost.design.ui.components.NavItem
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.SectionHeaderDefaults
+import org.polyfrost.design.ui.components.StatusDot
+import org.polyfrost.design.ui.components.keyNavigable
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.ui.v1.ChangelogSource
 import org.polyfrost.oneconfig.api.ui.v1.ChangelogSources
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.BadgeTone
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.LoadState
-import org.polyfrost.oneconfig.api.ui.v1.components.MasterDetailLayout
-import org.polyfrost.oneconfig.api.ui.v1.components.NavItem
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeaderDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.StatusDot
-import org.polyfrost.oneconfig.api.ui.v1.components.keyNavigable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.internal.ui.api.ChangeKind
 import org.polyfrost.oneconfig.internal.ui.api.ChangelogData
 import org.polyfrost.oneconfig.internal.ui.api.ChangelogEntry
@@ -78,8 +80,6 @@ import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.search.searchMatches
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
-import org.polyfrost.oneconfig.internal.ui.themes.Accent
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 import org.polyfrost.oneconfig.utils.v1.NetworkUtils
 import java.net.URI
 import java.time.LocalDate
@@ -204,7 +204,7 @@ private fun VersionList(releases: List<ChangelogRelease>, selected: ChangelogRel
                         Modifier.width(VersionListWidth - 16.dp),
                         contentPadding = PaddingValues(start = 6.dp, top = if (i == 0) 0.dp else 14.dp, bottom = 2.dp),
                         textStyle = SectionHeaderDefaults.labelStyle,
-                        color = OneConfigTheme.current.textColor.copy(0.8f),
+                        color = PolyTheme.current.textColor.copy(0.8f),
                         uppercase = false,
                     )
                 }
@@ -266,7 +266,7 @@ private fun ReleaseDetail(release: ChangelogRelease) {
                     translated("oneconfig.changelog.developers", "For mod developers"),
                     eyebrow = false,
                     contentPadding = PaddingValues(top = 32.dp),
-                    textStyle = OneConfigTheme.current.typography.titleSmall,
+                    textStyle = PolyTheme.current.typography.titleSmall,
                 )
                 forDevelopers.forEach { KindSection(it, developers = true) }
             }
@@ -280,7 +280,7 @@ private fun KindSection(group: ChangelogGroup, developers: Boolean) {
         group.kind.label(),
         contentPadding = PaddingValues(top = if (developers) 16.dp else 24.dp, bottom = 8.dp, start = 2.dp),
         textStyle = SectionHeaderDefaults.labelStyle,
-        color = OneConfigTheme.current.textColor.copy(0.8f),
+        color = PolyTheme.current.textColor.copy(0.8f),
     )
     EntryList(group.entries, depth = 0)
 }

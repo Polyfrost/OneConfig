@@ -32,6 +32,7 @@ dependencies {
     api(project(":modules:config"))
     api(project(":modules:events"))
     api(project(":modules:mod-toggles"))
+    api(project(":modules:ui-compat"))
     api(libs.polycompose.core)
     implementation(project(":modules:notifications"))
 }

@@ -12,11 +12,11 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.NumberField
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.NumberField
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.internal.ui.api.settings.NumberOptionData
 import org.polyfrost.oneconfig.internal.ui.api.shown
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 import java.math.BigDecimal
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -34,19 +34,6 @@ fun isIntegralType(type: Class<*>): Boolean = when (type) {
     Int::class.java, Int::class.javaObjectType, Long::class.java, Long::class.javaObjectType,
     Short::class.java, Short::class.javaObjectType, Byte::class.java, Byte::class.javaObjectType -> true
     else -> false
-}
-
-fun filterNumberInput(input: String): String {
-    val sb = StringBuilder()
-    var hasDot = false
-    for ((i, c) in input.withIndex()) {
-        when {
-            c == '-' && i == 0 -> sb.append(c)
-            c == '.' && !hasDot -> { hasDot = true; sb.append(c) }
-            c.isDigit() -> sb.append(c)
-        }
-    }
-    return sb.toString()
 }
 
 /** How far a spinner's arrows move when the option has no step of its own, whole bounds step by 1 and others by 0.1 */

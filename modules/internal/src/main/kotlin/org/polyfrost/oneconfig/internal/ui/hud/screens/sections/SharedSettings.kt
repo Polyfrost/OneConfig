@@ -20,14 +20,15 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.polyfrost.design.ui.components.NumberField
+import org.polyfrost.design.ui.components.RadioGroup
+import org.polyfrost.design.ui.components.Switch
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.internal.ConfigVisualizer
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudGroup
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
-import org.polyfrost.oneconfig.api.ui.v1.components.NumberField
-import org.polyfrost.oneconfig.api.ui.v1.components.RadioGroup
-import org.polyfrost.oneconfig.api.ui.v1.components.Switch
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.settings.Dropdown
 import org.polyfrost.oneconfig.internal.ui.hud.HudSettingsContent
@@ -42,7 +43,6 @@ import org.polyfrost.oneconfig.internal.ui.search.ConfigListEntry
 import org.polyfrost.oneconfig.internal.ui.search.SettingNode
 import org.polyfrost.oneconfig.internal.ui.search.SubcategoryGroup
 import org.polyfrost.oneconfig.internal.ui.search.nodeGroup
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 import java.util.function.Consumer
 
 /** Counts edits so rows read the HUDs again after one, since plain HUD fields cannot tell compose they changed */

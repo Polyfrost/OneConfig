@@ -82,6 +82,36 @@ import org.polyfrost.compose.host.controller.controllerPan
 import org.polyfrost.compose.host.controller.hidesFocusRing
 import org.polyfrost.compose.host.controller.isFromController
 import org.polyfrost.compose.render.RenderContext
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.IconButtonStyle
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.PanelHeader
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SearchField
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.UiSound
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.controllerAdjust
+import org.polyfrost.design.ui.components.controllerShortcut
+import org.polyfrost.design.ui.components.isControllerMode
+import org.polyfrost.design.ui.components.popupSurface
+import org.polyfrost.design.ui.components.rememberContextMenuState
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.components.rememberInteractionSource
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.Radii
+import org.polyfrost.design.ui.internal.themes.Theme
+import org.polyfrost.design.ui.internal.themes.accentTextOn
+import org.polyfrost.design.ui.internal.themes.animateAccentColorAsState
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -101,32 +131,10 @@ import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.HudEditorLauncherButtons
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.PanelHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SearchField
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.UiSound
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.controllerAdjust
-import org.polyfrost.oneconfig.api.ui.v1.components.controllerShortcut
-import org.polyfrost.oneconfig.api.ui.v1.components.isControllerMode
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.popupSurface
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberContextMenuState
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindUtils
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigDestination
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPages
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
@@ -171,9 +179,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.ranges.coerceAtLeast
 import kotlin.ranges.coerceAtMost
+import org.polyfrost.design.ui.components.IconButton as KitIconButton
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker as LegacyHud
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton as KitIconButton
-
 private val LOGGER = LogManager.getLogger("OneConfig/HudDesignStudio")
 
 /** How far the cursor must travel while pressing a HUD before it counts as a drag attempt */
@@ -3179,7 +3186,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     val theme = LocalTheme.current
     val badgeRadius = hudBadgeRadius()
     val canvasColors = rememberStudioCanvasColors()
-    val marqueeShape = OneConfigTheme.shape(Radii.SM)
+    val marqueeShape = PolyTheme.shape(Radii.SM)
 
     fun hudScreenBox(hud: Hud): Rect? {
         val b = hudBounds(hud) ?: return null
@@ -3946,7 +3953,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                                 val root = rootCoords[0]?.takeIf { it.isAttached } ?: return@onGloballyPositioned
                                 if (shortcutPill) shortcutPillRect = root.localBoundingBoxOf(coords)
                             }
-                            .oneConfigClickable(
+                            .control(
                                 translated("oneconfig.hud.shortcuts.pill", "Keyboard shortcuts"),
                                 { shortcutsOpen = true },
                                 shape = theme.backgroundShape,
@@ -3965,7 +3972,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     if (hint != null) {
-                        Text(hint, color = theme.textColorSecondary, fontSize = OneConfigTheme.typography.small.fontSize, maxLines = 1)
+                        Text(hint, color = theme.textColorSecondary, fontSize = PolyTheme.typography.small.fontSize, maxLines = 1)
                     } else {
                         HudShortcutsPill(shortcutsKey)
                     }
@@ -5363,7 +5370,7 @@ private fun rememberHudLibraryLayout(sections: List<HudLibrarySection>, maxCardW
         if (hud !is LegacyHud) previews[hud] = key(hud) { rememberHudPreview(hud) }
     }
     val textMeasurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(fontSize = OneConfigTheme.typography.caption.fontSize, fontFamily = LocalTheme.current.typography.family)
+    val labelStyle = TextStyle(fontSize = PolyTheme.typography.caption.fontSize, fontFamily = LocalTheme.current.typography.family)
     // Preview dimensions can arrive after composition, repack only when sizes or layout inputs change
     return remember(sections, previews, maxCardWidth, density, textMeasurer, labelStyle) {
         derivedStateOf {
@@ -5511,7 +5518,7 @@ private fun HudLibraryPanel(
             translated("oneconfig.hud.library.hint", "Click to add  ·  Drag to place it yourself"),
             modifier = Modifier.padding(horizontal = StudioPanelGutter),
             color = theme.textColorSecondary,
-            fontSize = OneConfigTheme.typography.caption.fontSize,
+            fontSize = PolyTheme.typography.caption.fontSize,
         )
         Box(Modifier.fillMaxWidth().weight(1f)) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -5792,7 +5799,7 @@ private fun HudLibraryCard(
                 pressPos = null
                 dragStarted = false
             }
-            .oneConfigClickable(
+            .control(
                 label,
                 { if (!dragStarted) onClick() },
                 role = A11yRole.Button,
@@ -5844,7 +5851,7 @@ private fun LegacyHudCardContent(
         Text(
             label,
             color = LocalTheme.current.textColor.copy(0.85f),
-            fontSize = OneConfigTheme.typography.small.fontSize,
+            fontSize = PolyTheme.typography.small.fontSize,
             modifier = Modifier.padding(PREVIEW_CARD_PADDING),
         )
     }
@@ -5885,7 +5892,7 @@ private fun ComposeHudCardContent(
                 label,
                 modifier = Modifier.height(HUD_LABEL_HEIGHT).padding(horizontal = PREVIEW_CARD_PADDING),
                 color = LocalTheme.current.textColorSecondary,
-                fontSize = OneConfigTheme.typography.caption.fontSize,
+                fontSize = PolyTheme.typography.caption.fontSize,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -5931,14 +5938,14 @@ private fun PresetCardContent(
                     preset.name,
                     modifier = Modifier.weight(1f, fill = false),
                     color = theme.textColor,
-                    fontSize = OneConfigTheme.typography.caption.fontSize,
+                    fontSize = PolyTheme.typography.caption.fontSize,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     presetCountLabel(entry),
                     color = theme.textColorSecondary,
-                    fontSize = OneConfigTheme.typography.caption.fontSize,
+                    fontSize = PolyTheme.typography.caption.fontSize,
                     maxLines = 1,
                 )
             }
@@ -5951,7 +5958,7 @@ private fun ModFilterIcon(iconName: String, label: String, selected: Boolean, on
     val interactionSource = rememberInteractionSource()
     val isHovered by interactionSource.collectIsHoveredAsState()
     val theme = LocalTheme.current
-    val barShape = OneConfigTheme.shape(FILTER_BAR_RADIUS)
+    val barShape = PolyTheme.shape(FILTER_BAR_RADIUS)
     val iconAlpha by Motion.animateFloatAsState(
         if (selected) 1f else if (isHovered) 0.8f else 0.7f,
         label = "modFilterIconAlpha",
@@ -5970,7 +5977,7 @@ private fun ModFilterIcon(iconName: String, label: String, selected: Boolean, on
                     }
                 }
             }
-            .oneConfigClickable(
+            .control(
                 label = label,
                 onClick = onClick,
                 selected = selected,

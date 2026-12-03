@@ -16,8 +16,8 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ThemeConfig
-import org.polyfrost.oneconfig.internal.ui.components.BackdropUsers
-import org.polyfrost.oneconfig.internal.ui.components.RetainedVisibility
+import org.polyfrost.design.ui.internal.components.BackdropUsers
+import org.polyfrost.design.ui.internal.components.RetainedVisibility
 import org.polyfrost.compose.minecraft.mc.McItemIcons
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.oneconfig.internal.ui.compose.OneConfigComposeHooks
@@ -34,8 +34,8 @@ import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
 import org.polyfrost.oneconfig.internal.ui.sound.UiSoundEvent
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds
-import org.polyfrost.oneconfig.internal.ui.themes.Theme
-import org.polyfrost.oneconfig.internal.ui.themes.updateAccent
+import org.polyfrost.design.ui.internal.themes.Theme
+import org.polyfrost.design.ui.internal.themes.updateAccent
 
 //? if > 1.8.9 {
 import net.minecraft.client.gui.GuiGraphicsExtractor

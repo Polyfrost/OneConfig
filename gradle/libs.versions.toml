@@ -32,6 +32,7 @@ log4j-api = "2.0-beta9" # used because this is the version that 1.8.9 supports, 
 
 # Compose
 polycompose = "3.1.2"
+design = "0.1.0"
 # keep in sync with PolyCompose, whose MC-agnostic polycompose-core doesn't expose these
 compose-navigation = "2.10.0-rc01"
 lifecycle = "2.11.0"
@@ -92,6 +93,8 @@ jetbrains-lifecycle = { module = "org.jetbrains.androidx.lifecycle:lifecycle-run
 jetbrains-viewmodel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "viewmodel" }
 
 polycompose-core = { module = "org.polyfrost:polycompose-core", version.ref = "polycompose" }
+design-ui = { module = "org.polyfrost.design:design-ui", version.ref = "design" }
+design-tokens = { module = "org.polyfrost.design:design-tokens", version.ref = "design" }
 
 commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
 

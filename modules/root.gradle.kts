@@ -30,6 +30,9 @@ subprojects {
         maven("https://repo.polyfrost.org/releases")
         maven("https://repo.polyfrost.org/snapshots")
         google()
+        mavenLocal {
+            content { includeGroup("org.polyfrost.design") }
+        }
     }
 
     configure<JavaPluginExtension> {
@@ -141,11 +144,17 @@ subprojects {
     }
 
     val kotlinModuleName = project.name
-    val seesUiApi = name in listOf("ui", "hud", "internal")
+    val seesUiApi = name in listOf("ui", "ui-compat", "hud", "internal")
     tasks.withType<KotlinCompile>().configureEach {
         returnValueCheckerMode.set(ReturnValueCheckerMode.Disabled)
         compilerOptions.moduleName = kotlinModuleName
-        if (seesUiApi) compilerOptions.optIn.add("org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi")
+        if (seesUiApi) {
+            compilerOptions.optIn.addAll(
+                "org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi",
+                "org.polyfrost.design.ui.InternalDesignUiApi",
+                "org.polyfrost.design.ui.ExperimentalDesignUiApi",
+            )
+        }
         if (name.contains("Test")) {
             // JUnit 6's nullable assertion parameters get misread as non-null
             compilerOptions.freeCompilerArgs.add("-Xjspecify-annotations=ignore")

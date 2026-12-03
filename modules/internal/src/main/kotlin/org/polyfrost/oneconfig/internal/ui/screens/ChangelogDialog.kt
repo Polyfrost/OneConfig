@@ -40,22 +40,22 @@ import org.commonmark.node.Node
 import org.commonmark.node.OrderedList
 import org.commonmark.node.Paragraph
 import org.commonmark.node.ThematicBreak
-import org.polyfrost.oneconfig.api.ui.v1.components.CodeBlock
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.DialogTitle
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.LoadState
-import org.polyfrost.oneconfig.api.ui.v1.components.ModalDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
+import org.polyfrost.design.ui.components.CodeBlock
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.DialogTitle
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.LoadState
+import org.polyfrost.design.ui.components.ModalDialog
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.internal.components.shellTransition
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.internal.ui.api.ModrinthChangelog
 import org.polyfrost.oneconfig.internal.ui.api.ModrinthChangelogs
 import org.polyfrost.oneconfig.internal.ui.api.ModrinthVersionLink
-import org.polyfrost.oneconfig.internal.ui.components.shellTransition
 import org.polyfrost.oneconfig.internal.ui.components.translated
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 import org.polyfrost.oneconfig.utils.v1.NetworkUtils
 
 private val DialogMaxWidth = 680.dp

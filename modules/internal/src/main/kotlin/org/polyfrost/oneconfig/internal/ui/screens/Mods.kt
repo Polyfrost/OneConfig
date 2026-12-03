@@ -65,6 +65,48 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import org.polyfrost.compose.host.controller.ControllerButton
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.Card
+import org.polyfrost.design.ui.components.Confirm
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.Divider
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonDefaults
+import org.polyfrost.design.ui.components.IconButtonStyle
+import org.polyfrost.design.ui.components.InteractionStateSource
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuSeparator
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SectionChevron
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.controllerShortcut
+import org.polyfrost.design.ui.components.hiddenUntilHover
+import org.polyfrost.design.ui.components.keyNavigable
+import org.polyfrost.design.ui.components.rememberGridReorderState
+import org.polyfrost.design.ui.components.reorderAutoScroll
+import org.polyfrost.design.ui.components.reorderContainer
+import org.polyfrost.design.ui.components.reorderOverlay
+import org.polyfrost.design.ui.components.reorderableItem
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.components.accentSheen
+import org.polyfrost.design.ui.internal.components.canRenderIcon
+import org.polyfrost.design.ui.internal.components.glassHover
+import org.polyfrost.design.ui.internal.components.polyGlassSurface
+import org.polyfrost.design.ui.internal.components.rememberInteractionSource
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.AccentBrush
+import org.polyfrost.design.ui.internal.themes.AccentEnd
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.concentric
+import org.polyfrost.design.ui.internal.themes.contrastRatio
+import org.polyfrost.design.ui.internal.themes.cornerRadiusOrNull
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
@@ -73,36 +115,8 @@ import org.polyfrost.oneconfig.api.ui.v1.ModToggles
 import org.polyfrost.oneconfig.api.ui.v1.ModsPageDecorator
 import org.polyfrost.oneconfig.api.ui.v1.ModsPageDecorators
 import org.polyfrost.oneconfig.api.ui.v1.ReadOnlyModToggle
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.Card
-import org.polyfrost.oneconfig.api.ui.v1.components.Confirm
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.Divider
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.InteractionStateSource
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuSeparator
 import org.polyfrost.oneconfig.api.ui.v1.components.ModCardMenuContributors
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionChevron
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.controllerShortcut
-import org.polyfrost.oneconfig.api.ui.v1.components.hiddenUntilHover
-import org.polyfrost.oneconfig.api.ui.v1.components.keyNavigable
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberGridReorderState
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderAutoScroll
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderOverlay
-import org.polyfrost.oneconfig.api.ui.v1.components.reorderableItem
+import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
@@ -119,18 +133,12 @@ import org.polyfrost.oneconfig.internal.ui.api.buildModGridEntries
 import org.polyfrost.oneconfig.internal.ui.api.modCardOrder
 import org.polyfrost.oneconfig.internal.ui.api.modFavoriteAt
 import org.polyfrost.oneconfig.internal.ui.api.modGroupBounds
-import org.polyfrost.oneconfig.internal.ui.components.Icon
 import org.polyfrost.oneconfig.internal.ui.components.ModToggleFlips
 import org.polyfrost.oneconfig.internal.ui.components.StripTab
 import org.polyfrost.oneconfig.internal.ui.components.TabStrip
 import org.polyfrost.oneconfig.internal.ui.components.Text
-import org.polyfrost.oneconfig.internal.ui.components.accentSheen
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
-import org.polyfrost.oneconfig.internal.ui.components.canRenderIcon
-import org.polyfrost.oneconfig.internal.ui.components.glassHover
-import org.polyfrost.oneconfig.internal.ui.components.liquidGlass
 import org.polyfrost.oneconfig.internal.ui.components.localizedLabel
-import org.polyfrost.oneconfig.internal.ui.components.rememberInteractionSource
 import org.polyfrost.oneconfig.internal.ui.components.rememberModEnabled
 import org.polyfrost.oneconfig.internal.ui.components.scrollFade
 import org.polyfrost.oneconfig.internal.ui.components.settings.identitySet
@@ -144,13 +152,6 @@ import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.ShellNavigation
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
 import org.polyfrost.oneconfig.internal.ui.shell.rememberRestorableLazyGridState
-import org.polyfrost.oneconfig.internal.ui.themes.Accent
-import org.polyfrost.oneconfig.internal.ui.themes.AccentBrush
-import org.polyfrost.oneconfig.internal.ui.themes.AccentEnd
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
-import org.polyfrost.oneconfig.internal.ui.themes.concentric
-import org.polyfrost.oneconfig.internal.ui.themes.contrastRatio
-import org.polyfrost.oneconfig.internal.ui.themes.cornerRadiusOrNull
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper
 
 enum class ModCategory(
@@ -466,7 +467,7 @@ private fun modCardMenu(mod: ConfigData, navigation: ShellNavigation): List<Menu
     val tree = ConfigRegistry.findTree(mod.id)
     val resettable = mod.source == ConfigSource.OC && tree != null && tree.getMetadata<Boolean>("ui_only") != true
     val hasHud = HudManager.providers().any { it.configId == mod.id } || HudManager.instances().any { it.configId == mod.id }
-    val contributed = ModCardMenuContributors.entriesFor(mod.id)
+    val contributed = ModCardMenuContributors.entriesFor(mod.id).map { it.toKit() }
     return buildList {
         add(
             MenuAction(
@@ -705,7 +706,7 @@ fun ModCard(
                             Modifier
                                 .padding(start = 5.dp, end = 5.dp, bottom = 5.dp)
                                 .glassHover(insetFooterShape, pull = 0.75.dp)
-                                .liquidGlass(insetFooterShape)
+                                .polyGlassSurface(insetFooterShape)
                                 .clip(insetFooterShape)
                         } else {
                             Modifier
@@ -720,7 +721,7 @@ fun ModCard(
                         if (toggle != null && interactive && !locked) {
                             Modifier
                                 .focusProperties { canFocus = false }
-                                .oneConfigClickable(
+                                .control(
                                     mod.title.asRenderText(),
                                     flip,
                                     role = A11yRole.Switch,

@@ -50,38 +50,38 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.NavHost
 import org.polyfrost.compose.backend.PolyImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.components.ReducedMotion
+import org.polyfrost.design.ui.internal.components.accentGradientFill
+import org.polyfrost.design.ui.internal.components.drawLive
+import org.polyfrost.design.ui.internal.components.polyGlassSurface
+import org.polyfrost.design.ui.internal.components.rememberAccentBrandTint
+import org.polyfrost.design.ui.internal.components.rememberInteractionSource
+import org.polyfrost.design.ui.internal.components.rememberSvgResourcePainter
+import org.polyfrost.design.ui.internal.components.splitFrostedGlass
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.DEFAULT_PAGE_OPACITY
+import org.polyfrost.design.ui.internal.themes.DEFAULT_SIDEBAR_OPACITY
+import org.polyfrost.design.ui.internal.themes.DESIGN_HEIGHT_DP
+import org.polyfrost.design.ui.internal.themes.DESIGN_WIDTH_DP
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.glassOpacity
+import org.polyfrost.design.ui.internal.themes.surfaceOpacity
+import org.polyfrost.design.ui.internal.util.cachedDropShadow
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
 import org.polyfrost.oneconfig.internal.OneConfigConfig
-import org.polyfrost.oneconfig.internal.ui.DESIGN_HEIGHT_DP
-import org.polyfrost.oneconfig.internal.ui.DESIGN_WIDTH_DP
 import org.polyfrost.oneconfig.internal.ui.components.ContentSlide
 import org.polyfrost.oneconfig.internal.ui.components.GlobalSearchBar
 import org.polyfrost.oneconfig.internal.ui.components.Header
-import org.polyfrost.oneconfig.internal.ui.components.Icon
-import org.polyfrost.oneconfig.internal.ui.components.ReducedMotion
 import org.polyfrost.oneconfig.internal.ui.components.Sidebar
 import org.polyfrost.oneconfig.internal.ui.components.SidebarWidth
 import org.polyfrost.oneconfig.internal.ui.components.Text
-import org.polyfrost.oneconfig.internal.ui.components.accentGradientFill
-import org.polyfrost.oneconfig.internal.ui.components.drawLive
-import org.polyfrost.oneconfig.internal.ui.components.liquidGlass
-import org.polyfrost.oneconfig.internal.ui.components.rememberAccentBrandTint
-import org.polyfrost.oneconfig.internal.ui.components.rememberInteractionSource
-import org.polyfrost.oneconfig.internal.ui.components.rememberSvgResourcePainter
-import org.polyfrost.oneconfig.internal.ui.components.splitFrostedGlass
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.navigation
 import org.polyfrost.oneconfig.internal.ui.screens.SearchResultsScreen
-import org.polyfrost.oneconfig.internal.ui.themes.Accent
-import org.polyfrost.oneconfig.internal.ui.themes.DEFAULT_PAGE_OPACITY
-import org.polyfrost.oneconfig.internal.ui.themes.DEFAULT_SIDEBAR_OPACITY
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
-import org.polyfrost.oneconfig.internal.ui.themes.glassOpacity
-import org.polyfrost.oneconfig.internal.ui.themes.surfaceOpacity
-import org.polyfrost.oneconfig.internal.ui.util.cachedDropShadow
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -267,7 +267,7 @@ fun Shell(
         ).let { mod ->
                 if (theme.shadowEnabled) mod.cachedDropShadow(theme.backgroundShape, backgroundShadow, hole = glowAlpha > 0f) else mod
             }.clip(theme.backgroundShape)
-            .liquidGlass(theme.backgroundShape)
+            .polyGlassSurface(theme.backgroundShape)
             .splitFrostedGlass(
                 theme.backgroundShape,
                 SidebarWidth,
@@ -368,7 +368,7 @@ private fun MinimalShell() {
         Column(
             Modifier.padding(top = 120.dp).width(MinimalWidth)
                 .clip(theme.backgroundShape)
-                .liquidGlass(theme.backgroundShape)
+                .polyGlassSurface(theme.backgroundShape)
                 .background(theme.surfaceOpacity(theme.pageBackground, shell.appearance.pageOpacity, DEFAULT_PAGE_OPACITY))
                 .border(1.dp, theme.borderColor, theme.backgroundShape)
                 .padding(12.dp),
@@ -417,7 +417,7 @@ private fun MinimalAction(icon: String, label: String, keyHint: String? = null, 
     val hovered by interactionSource.collectIsHoveredAsState()
     val color = if (hovered) theme.textColor else theme.textColorSecondary
     Row(
-        Modifier.oneConfigClickable(label, onClick, indication = false, interactionSource = interactionSource).padding(horizontal = 4.dp, vertical = 2.dp),
+        Modifier.control(label, onClick, indication = false, interactionSource = interactionSource).padding(horizontal = 4.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

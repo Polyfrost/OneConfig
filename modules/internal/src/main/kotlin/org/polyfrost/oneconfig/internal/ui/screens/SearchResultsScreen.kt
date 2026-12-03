@@ -23,21 +23,21 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.LoadState
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.SectionHeaderDefaults
+import org.polyfrost.design.ui.internal.components.blockInteraction
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.LoadState
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeaderDefaults
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.api.ModFavorites
 import org.polyfrost.oneconfig.internal.ui.api.PropertyModToggle
 import org.polyfrost.oneconfig.internal.ui.api.isLockExempt
 import org.polyfrost.oneconfig.internal.ui.api.locksOptions
-import org.polyfrost.oneconfig.internal.ui.components.blockInteraction
 import org.polyfrost.oneconfig.internal.ui.components.rememberModEnabled
 import org.polyfrost.oneconfig.internal.ui.components.scrollFade
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOpenOptionPage
@@ -130,7 +130,7 @@ fun SearchResultsScreen(query: String, columns: Int = MOD_GRID_COLUMNS) {
                         translated("oneconfig.search.mods_header", "MODS"),
                         Modifier.searchReveal(revealed, listState, "header:mods", headerOrder),
                         textStyle = SectionHeaderDefaults.labelStyle,
-                        color = OneConfigTheme.current.textColorSecondary,
+                        color = PolyTheme.current.textColorSecondary,
                         uppercase = false,
                     )
                 }
@@ -162,7 +162,7 @@ fun SearchResultsScreen(query: String, columns: Int = MOD_GRID_COLUMNS) {
                         group.asPlainLabel(),
                         Modifier.searchReveal(revealed, listState, "header:opts:$group", groupOrder).padding(top = 4.dp),
                         textStyle = SectionHeaderDefaults.labelStyle,
-                        color = OneConfigTheme.current.textColorSecondary,
+                        color = PolyTheme.current.textColorSecondary,
                     )
                 }
                 nodes.forEachIndexed { idx, (node, row) ->

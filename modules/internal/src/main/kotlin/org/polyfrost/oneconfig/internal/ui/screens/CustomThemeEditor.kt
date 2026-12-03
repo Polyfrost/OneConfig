@@ -35,47 +35,47 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import org.polyfrost.oneconfig.api.ui.v1.components.ArmedConfirmButton
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.ColorPickerPopup
-import org.polyfrost.oneconfig.api.ui.v1.components.Confirm
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.DropdownMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuHeading
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuSeparator
-import org.polyfrost.oneconfig.api.ui.v1.components.SegmentedChips
-import org.polyfrost.oneconfig.api.ui.v1.components.Slider
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberColorPickerModel
-import org.polyfrost.oneconfig.internal.ui.components.Icon
+import org.polyfrost.design.ui.components.ArmedConfirmButton
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.ColorPickerPopup
+import org.polyfrost.design.ui.components.Confirm
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.DropdownMenu
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonStyle
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuHeading
+import org.polyfrost.design.ui.components.MenuSeparator
+import org.polyfrost.design.ui.components.SegmentedChips
+import org.polyfrost.design.ui.components.Slider
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberColorPickerModel
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.components.glassHover
+import org.polyfrost.design.ui.internal.components.polyGlassSurface
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.PlayerAccent
+import org.polyfrost.design.ui.internal.themes.UITheme
+import org.polyfrost.design.ui.internal.themes.contrastRatio
+import org.polyfrost.design.ui.internal.themes.isCustom
 import org.polyfrost.oneconfig.internal.ui.components.Text
-import org.polyfrost.oneconfig.internal.ui.components.glassHover
 import org.polyfrost.oneconfig.internal.ui.components.layout.FlexibleLayout
-import org.polyfrost.oneconfig.internal.ui.components.liquidGlass
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
-import org.polyfrost.oneconfig.internal.ui.themes.Accent
 import org.polyfrost.oneconfig.internal.ui.themes.CustomBase
 import org.polyfrost.oneconfig.internal.ui.themes.CustomCorners
 import org.polyfrost.oneconfig.internal.ui.themes.CustomFont
 import org.polyfrost.oneconfig.internal.ui.themes.CustomThemeSpec
 import org.polyfrost.oneconfig.internal.ui.themes.CustomThemes
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
-import org.polyfrost.oneconfig.internal.ui.themes.PlayerAccent
 import org.polyfrost.oneconfig.internal.ui.themes.ThemeRegistry
-import org.polyfrost.oneconfig.internal.ui.themes.UITheme
-import org.polyfrost.oneconfig.internal.ui.themes.contrastRatio
 import org.polyfrost.oneconfig.internal.ui.themes.customSpec
-import org.polyfrost.oneconfig.internal.ui.themes.isCustom
 import org.polyfrost.oneconfig.internal.ui.themes.previewAsset
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper
 import kotlin.math.roundToInt
@@ -93,7 +93,7 @@ private val EditorFieldWidth = 320.dp
 private val EditorGap = 8.dp
 
 private fun baseOf(theme: UITheme): CustomBase = theme.customSpec?.base ?: when {
-    theme.liquidGlass -> CustomBase.POLYGLASS
+    theme.isPolyGlass -> CustomBase.POLYGLASS
     theme.isMinecraftStyle -> CustomBase.MINECRAFT
     else -> CustomBase.POLYFROSTED
 }
@@ -649,11 +649,11 @@ private fun ColorField(label: String?, color: Color, selected: Boolean, onChange
         Row(
             Modifier
                 .height(EditorControlHeight)
-                .liquidGlass(shape)
+                .polyGlassSurface(shape)
                 .background(theme.componentBackground, shape)
                 .border(if (selected) 2.dp else 1.dp, if (selected) Accent else theme.borderColor, shape)
                 .glassHover(shape, pull = 0.75.dp)
-                .oneConfigClickable(
+                .control(
                     if (label == null) hex else "$label $hex",
                     { expanded = !expanded },
                     shape = shape,

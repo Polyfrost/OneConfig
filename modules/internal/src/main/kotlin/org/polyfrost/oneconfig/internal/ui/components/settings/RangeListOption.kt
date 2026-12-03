@@ -9,8 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.RangeSlider
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.RangeSlider
 import org.polyfrost.oneconfig.internal.ui.api.settings.RangeListOptionData
 import org.polyfrost.oneconfig.internal.ui.api.settings.RangeOptionData
 
