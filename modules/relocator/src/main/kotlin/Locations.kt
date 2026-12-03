@@ -7,8 +7,8 @@ internal object Locations {
     val relocations = mapOf<KClass<out Annotation>, Location>(
         MoulConfig::class to Location(
             "io.github.notenoughupdates.moulconfig",
-            TargetLocation("skyhanni", "at.hannibal2.skyhanni.deps.moulconfig", Newer("1.21.4")),
-            TargetLocation("firmament", "moe.nea.firmament.deps.moulconfig", Newer("1.21.5")),
+            TargetLocation("skyhanni", "at.hannibal2.skyhanni.deps.moulconfig", Newer("26.1")),
+            TargetLocation("firmament", "moe.nea.firmament.deps.moulconfig", Newer("26.1")),
             TargetLocation("skysoft", "com.skysoft.deps.softconfig", Newer("26.1")),
         )
     )
