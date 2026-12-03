@@ -79,7 +79,9 @@ import org.polyfrost.design.ui.internal.themes.updateAccent
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 
 //? if > 1.8.9 {
+import java.nio.file.Path
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import org.polyfrost.oneconfig.api.platform.v1.internal.ScreenPlatformImpl
 //?}
 
 //? if < 1.21.11 && > 1.8.9 {
@@ -385,6 +387,12 @@ class OneConfigUIScreen @JvmOverloads constructor(
     }
 
     override fun isPauseScreen(): Boolean = OneConfigConfig.pauseGame
+
+    //? if > 1.8.9 {
+    override fun onFilesDrop(paths: List<Path>) {
+        (Platform.screen() as ScreenPlatformImpl).dispatchFileDrop(paths)
+    }
+    //?}
 
     private fun handleOneConfigKeybind(onRelease: Boolean = false): Boolean {
         if (closeRequested) return cancelClose()

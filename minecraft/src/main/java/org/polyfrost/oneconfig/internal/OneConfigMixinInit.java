@@ -189,6 +189,9 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
 
         mixins.add("events.Mixin_ModernWindowFocusEvent");
 
+        //? if sdl
+        mixins.add("events.Mixin_FileDrop");
+
         mixins.add("render.Mixin_HudFrameState");
         mixins.add("render.Mixin_VanillaHudElements");
         //? if > 1.8.9 {
