@@ -77,7 +77,6 @@ fun SearchResultsScreen(query: String, columns: Int = MOD_GRID_COLUMNS) {
         searchedQuery = query
     }
 
-    // Favorite mods first, keeping the provider's ranking within each group (stable sort)
     val matchingMods: List<ConfigData> = remember(results) {
         results[null].orEmpty().map { it.payload }.filterIsInstance<ConfigData>()
             .sortedWith(compareByDescending<ConfigData> { ModFavorites.isFavorite(it.id) })

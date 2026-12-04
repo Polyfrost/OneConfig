@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Fixed the on/off toggle that some mods provide themselves, such as Legacy 3D Skin Layers, not showing on their mod card
 - The mod menu no longer closes with a rendering error when a mod made for an older OneConfig draws item icons, such as Mint
+- Favorited mods now show first in search results
 
 ## [1.10.4] - 2026-12-02
 
