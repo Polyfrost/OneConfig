@@ -166,6 +166,9 @@ abstract class HotwireBridge {
 
     abstract fun updateHotwire(): CompletableFuture<Result>
 
+    /** The version of a newer Hotwire, or blank while none is known */
+    abstract fun newerHotwire(): String
+
     /** Has Hotwire write a bug report zip, with the game log and what it did and personal details taken out */
     abstract fun writeReport(reason: String): CompletableFuture<Path>
 

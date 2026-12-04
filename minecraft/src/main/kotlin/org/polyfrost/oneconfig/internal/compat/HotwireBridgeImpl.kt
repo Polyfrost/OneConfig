@@ -134,6 +134,8 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun updateHotwire() = api.updateHotwire().thenApply(::result)
 
+    override fun newerHotwire(): String = api.findNewerHotwire()
+
     override fun writeReport(reason: String): CompletableFuture<Path> = api.writeReport(reason)
 
     override fun awaitIdle(): CompletableFuture<*> = api.awaitIdle()
