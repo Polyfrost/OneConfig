@@ -48,6 +48,8 @@ jobs:
         with:
           java-version: 25
           distribution: temurin
+          mvn-mirrors:
+            central-mirror:https://maven-central.storage-download.googleapis.com/maven2/:central
 
       - &setup-gradle
         name: Setup Gradle
