@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalDesignUiApi::class)
+
 package org.polyfrost.oneconfig.internal.ui.screens
 
 import androidx.compose.foundation.ScrollState
@@ -40,6 +42,7 @@ import org.commonmark.node.Node
 import org.commonmark.node.OrderedList
 import org.commonmark.node.Paragraph
 import org.commonmark.node.ThematicBreak
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.CodeBlock
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.DialogTitle
@@ -52,6 +55,7 @@ import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.internal.components.shellTransition
 import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.theme.fontSized
 import org.polyfrost.oneconfig.internal.ui.api.ModrinthChangelog
 import org.polyfrost.oneconfig.internal.ui.api.ModrinthChangelogs
 import org.polyfrost.oneconfig.internal.ui.api.ModrinthVersionLink
@@ -161,18 +165,18 @@ private fun MarkdownBlock(node: Node, lists: Int) {
         is Heading -> {
             val text = inline(node, styles)
             if (text.isNotBlank()) {
-                val base = changelogBodyStyle(0)
+                val base = changelogBodyStyle(0).copy(fontFamily = theme.typography.heading.fontFamily)
                 val style = when (node.level) {
                     1 -> base.copy(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium)
                     2 -> base.copy(fontSize = theme.typography.titleSmall.fontSize, lineHeight = 22.sp, fontWeight = theme.typography.titleSmall.fontWeight)
                     else -> base.copy(fontWeight = FontWeight.Medium)
                 }
-                BasicText(text, Modifier.padding(top = 8.dp), style = style)
+                BasicText(text, Modifier.padding(top = 8.dp), style = style.fontSized(LocalDensity.current))
             }
         }
         is Paragraph -> {
             val text = inline(node, styles)
-            if (text.isNotBlank()) BasicText(text, style = changelogBodyStyle(depth))
+            if (text.isNotBlank()) BasicText(text, style = changelogBodyStyle(depth).fontSized(LocalDensity.current))
         }
         is BulletList, is OrderedList -> {
             val nested = lists + 1
@@ -182,7 +186,7 @@ private fun MarkdownBlock(node: Node, lists: Int) {
                 childrenOf(node).filterIsInstance<ListItem>().forEachIndexed { index, item ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (node is OrderedList) {
-                            BasicText("${start + index}.", style = changelogBodyStyle(itemDepth).copy(color = theme.textColorSecondary))
+                            BasicText("${start + index}.", style = changelogBodyStyle(itemDepth).copy(color = theme.textColorSecondary).fontSized(LocalDensity.current))
                         } else {
                             Box(
                                 Modifier.padding(start = 4.dp, top = if (itemDepth == 0) 8.dp else 7.dp)
@@ -204,7 +208,7 @@ private fun MarkdownBlock(node: Node, lists: Int) {
         is ThematicBreak -> Divider(Modifier.padding(vertical = 4.dp))
         is HtmlBlock -> {
             val text = htmlText(node.literal.orEmpty())
-            if (text.isNotBlank()) BasicText(text, style = changelogBodyStyle(depth))
+            if (text.isNotBlank()) BasicText(text, style = changelogBodyStyle(depth).fontSized(LocalDensity.current))
         }
         else -> Unit
     }
