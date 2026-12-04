@@ -95,6 +95,20 @@ abstract class HotwireBridge {
         val acceptAndOpenHotwire: () -> Unit,
     )
 
+    /** A change Hotwire finishes when the game closes, as its Pending tasks list it */
+    class PendingTask(val modId: String, val name: String, val kind: Kind) {
+        enum class Kind {
+            Update,
+            OffAtStart,
+
+            /** Added while the game ran, and copied into the mods folder for the next launch */
+            Copied,
+
+            /** Updated, with its earlier version set aside to go back to */
+            Revertable,
+        }
+    }
+
     class StoreCategory(val name: String, val parts: List<String>)
 
     class StoreHit(
@@ -171,6 +185,11 @@ abstract class HotwireBridge {
 
     /** Has Hotwire write a bug report zip, with the game log and what it did and personal details taken out */
     abstract fun writeReport(reason: String): CompletableFuture<Path>
+
+    abstract fun pendingTasks(): List<PendingTask>
+
+    /** Undoes the pending task of [modId], or returns false when Hotwire couldn't */
+    abstract fun cancelPendingTask(modId: String): Boolean
 
     /** Completes once nothing is switching, adding or updating */
     abstract fun awaitIdle(): CompletableFuture<*>
