@@ -25,7 +25,8 @@ import kotlin.Result as KotlinResult
 abstract class HotwireBridge {
     /**
      * A mod as Hotwire lists it, with [authors] from its metadata, whether Hotwire counts it a [library], and, for a copy
-     * Hotwire runs in another mod's place, the id of that mod in [copyOf]
+     * Hotwire runs in another mod's place, the id of that mod in [copyOf]; [blocked] says why it isn't [switchable], in
+     * Hotwire's words, and [nested] is a jar inside another mod's, which only goes on and off with that mod
      */
     class ModState(
         val id: String,
@@ -36,6 +37,8 @@ abstract class HotwireBridge {
         val switchable: Boolean,
         val library: Boolean = false,
         val copyOf: String? = null,
+        val blocked: String = "",
+        val nested: Boolean = false,
     )
 
     /**
@@ -116,6 +119,12 @@ abstract class HotwireBridge {
     abstract fun icon(modId: String): String?
 
     abstract fun plan(change: Change): CompletableFuture<Plan>
+
+    /** Why Hotwire wouldn't turn [id] [on] or off on its own right now, in its words, or null when it would */
+    abstract fun refusal(id: String, on: Boolean): String?
+
+    /** Why [mod] can't be picked to switch, in Hotwire's words, or null when it can */
+    fun pickRefusal(mod: ModState): String? = if (mod.switchable) refusal(mod.id, !mod.on) else mod.blocked
 
     /** How far the running switch, add or update is, from 0 to 1, or null while Hotwire isn't busy */
     abstract fun progress(): Float?

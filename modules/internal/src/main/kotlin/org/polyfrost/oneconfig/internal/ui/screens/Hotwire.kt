@@ -405,7 +405,8 @@ fun Hotwire() {
     val query = pageSearchQuery().trim()
     val mods = remember(states, query, onlyUpdates, showLibraries, availableUpdates) {
         states
-            .filter { it.switchable && (showLibraries || !it.library) }
+            // a jar inside another mod's has no switch of its own, as Hotwire's own list shows it only under that mod
+            .filter { !it.nested && (showLibraries || !it.library) }
             .filter { (query.isEmpty() || it.name.contains(query, true) || it.id.contains(query, true)) && (!onlyUpdates || it.id in availableUpdates) }
             .sortedBy { it.name.lowercase() }
     }
@@ -468,7 +469,17 @@ fun Hotwire() {
                             ) {
                                 items(mods, key = { it.id }) { mod ->
                                     HotwireTile(bridge, mod, mod.id in availableUpdates, listLayout, mod.id in selected) {
-                                        if (!selected.pick(mod.id, MaxSwitchedMods)) notifyPickLimit()
+                                        val refusal = if (mod.id in selected) null else bridge.pickRefusal(mod)
+                                        when {
+                                            refusal != null -> notifyCantPick(refusal)
+                                            !selected.pick(mod.id, MaxSwitchedMods) -> notifyCantPick(
+                                                translated(
+                                                    "oneconfig.page.hotwire.switch.pick_limit",
+                                                    "You can pick up to %s mods at once. Switch these first, then pick more.",
+                                                    MaxSwitchedMods,
+                                                ),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -795,19 +806,14 @@ private const val MaxSwitchedMods = 5
 /** Picks [id], or unpicks it when it was picked, and returns false instead when picking it would go past [most] */
 internal fun MutableSet<String>.pick(id: String, most: Int): Boolean = remove(id) || (size < most && add(id))
 
-private var pickLimitToast: Notification? = null
+private var pickToast: Pair<String, Notification>? = null
 
-/** Says why a pick was refused, keeping the toast up rather than stacking another */
-private fun notifyPickLimit() {
-    val message = translated(
-        "oneconfig.page.hotwire.switch.pick_limit",
-        "You can pick up to %s mods at once. Switch these first, then pick more.",
-        MaxSwitchedMods,
-    )
+/** Says why a pick was refused, keeping the toast up rather than stacking another that says the same */
+private fun notifyCantPick(message: String) {
     // read out too, as notifications aren't
     A11y.announce(message)
-    pickLimitToast?.let { if (NotificationsManager.contains(it)) return }
-    pickLimitToast = Notifications.info("Hotwire", message)
+    pickToast?.let { (shown, toast) -> if (shown == message && NotificationsManager.contains(toast)) return }
+    pickToast = message to Notifications.info("Hotwire", message)
 }
 
 @Composable
@@ -823,13 +829,22 @@ private fun HotwireTile(
     // the icon of a mod Hotwire turned off is greyed out, while its name stays readable, and it stays selectable so it can
     // be turned back on
     val iconAlpha = if (mod.on) 1f else 0.4f
-    val nameColor = if (mod.on) theme.textColor else theme.textColorSecondary
-    // what the dimming and the update dot show is read out too
+    val nameColor = if (mod.on && mod.switchable) theme.textColor else theme.textColorSecondary
+    // what the dimming, the lock and the update dot show is read out too
     val label = listOfNotNull(
         mod.name,
         translated("oneconfig.page.hotwire.tile.off", "turned off").takeUnless { mod.on },
+        mod.blocked.takeUnless { mod.switchable },
         translated("oneconfig.page.hotwire.update_available", "Update available").takeIf { hasUpdate },
     ).joinToString(", ")
+    // where a picked mod has its checkbox, one Hotwire won't switch has a lock saying why
+    val mark: @Composable () -> Unit = {
+        if (mod.switchable) {
+            Checkbox(selected, { onSelect() }, label = mod.name)
+        } else {
+            TooltipBox(mod.blocked) { Icon("lock", color = theme.textColorSecondary, modifier = Modifier.size(16.dp)) }
+        }
+    }
     // the whole tile, as focus on its checkbox alone would only bring the checkbox clear of the switch bar
     val wholeTile = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
@@ -847,7 +862,7 @@ private fun HotwireTile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Checkbox(selected, { onSelect() }, label = mod.name)
+                mark()
                 Box(Modifier.alpha(iconAlpha)) { ModIcon(bridge, mod.id, mod.version, 36) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(mod.name, color = nameColor, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -867,9 +882,7 @@ private fun HotwireTile(
                 Box(Modifier.alpha(iconAlpha)) { ModIcon(bridge, mod.id, mod.version, 56) }
                 Text(mod.name, Modifier.fillMaxWidth(), nameColor, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Box(Modifier.align(Alignment.TopStart).padding(8.dp)) {
-                Checkbox(selected, { onSelect() }, label = mod.name)
-            }
+            Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { mark() }
             if (hasUpdate) {
                 Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) {
                     TooltipBox(translated("oneconfig.page.hotwire.update_available", "Update available")) {
