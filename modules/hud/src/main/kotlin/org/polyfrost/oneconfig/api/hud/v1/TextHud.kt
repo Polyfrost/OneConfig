@@ -60,15 +60,15 @@ public abstract class TextHud(
     id: String,
     title: String,
     category: Category,
-    @TextAnnotation(title = "Text Prefix") public var prefix: String,
-    @TextAnnotation(title = "Text Suffix") public var suffix: String = "",
+    @TextAnnotation(title = "Text Before", description = "Shown before the value, like \"FPS: \".") public var prefix: String,
+    @TextAnnotation(title = "Text After", description = "Shown after the value, like \" FPS\".") public var suffix: String = "",
 ) : Hud(id, title, category) {
 
     public companion object {
         private const val UNMEASURED = -1f
     }
 
-    @Switch(title = "Brackets")
+    @Switch(title = "Show in [Brackets]")
     public var brackets: Boolean = false
 
     init {

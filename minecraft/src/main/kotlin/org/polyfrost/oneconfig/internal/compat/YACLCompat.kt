@@ -377,7 +377,15 @@ object YACLCompat {
         val baseSetter: (Any?) -> Boolean
 
         if (pendingMethod != null && requestSetMethod != null) {
-            getter = { pendingMethod.invoke(option) }
+            // the binding is the saved value, so it also follows writes that skip YACL, like a mod's own
+            // OneConfig mod toggle, which would leave pendingValue stale
+            val bindingGetter = binding?.let { b ->
+                b::class.java.methods.firstOrNull { it.name == "getValue" && it.parameterCount == 0 }?.apply { isAccessible = true }
+            }
+            getter = {
+                val saved = bindingGetter?.let { runCatching { it.invoke(binding) } }
+                if (saved != null && saved.isSuccess) saved.getOrNull() else pendingMethod.invoke(option)
+            }
             baseSetter = { value ->
                 requestSetMethod.invoke(option, value)
                 applyValueMethod?.let { it.invoke(option) as? Boolean } ?: true

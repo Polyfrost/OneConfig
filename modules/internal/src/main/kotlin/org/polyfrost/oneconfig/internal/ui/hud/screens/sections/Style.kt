@@ -68,7 +68,7 @@ enum class Modifiers(val icon: String) {
 internal enum class ShadowMode(val title: String) {
     Off("Off"),
     Normal("Normal"),
-    Full("Full");
+    Full("Outline");
 }
 
 internal enum class MergeMode(val title: String) {
@@ -123,7 +123,7 @@ fun Style(hud: Hud?, query: String) {
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CardSection(
-            hudPanelText("text", "Text"), query, hudPanelText("font", "Font"), hudPanelText("size", "Size"), "Font size", hudPanelText("modifiers", "Modifiers"), "Bold", "Italic", "Underline", hudPanelText("weight", "Weight"), hudPanelText("case", "Case"), "Case Type",
+            hudPanelText("text", "Text"), query, hudPanelText("font", "Font"), hudPanelText("size", "Size"), "Font size", hudPanelText("modifiers", "Font style"), "Bold", "Italic", "Underline", hudPanelText("weight", "Weight"), hudPanelText("case", "Case"), "Case Type",
             hudPanelText("color", "Color"), "Text Color", hudPanelText("shadow", "Shadow"), hudPanelText("mode.normal", "Normal"), hudPanelText("mode.full", "Full"), hudPanelText("shadow_color", "Shadow color"),
             onReset = { resetHudOptions(hud, TEXT_OPTIONS) },
             canReset = hudOptionsCanReset(hud, TEXT_OPTIONS),
@@ -152,7 +152,7 @@ fun Style(hud: Hud?, query: String) {
                 },
                 third = {
                     HudSettingTarget(hud, "textBold") {
-                        LabeledControl(hudPanelText("modifiers", "Modifiers")) {
+                        LabeledControl(hudPanelText("modifiers", "Font style")) {
                             ModifierButtons(
                                 listOf(
                                     ModifierToggle(Modifiers.Bold.icon, hudPanelText("bold", "Bold"), textBold) {
@@ -271,7 +271,7 @@ fun Style(hud: Hud?, query: String) {
 
         CardSection(
             hudPanelText("background", "Background"), query, "Show Background", hudPanelText("radius", "Radius"), hudPanelText("color", "Color"), "Background Color", "Merge",
-            hudPanelText("merge", "Merge with neighbours"), hudPanelText("mode.diagonal", "Diagonal"), hudPanelText("merge_colours", "Merge with different colours"), hudPanelText("keep_hidden", "Keep hidden"), "Keep Background When Hidden", hudPanelText("border", "Border"), hudPanelText("border_size", "Border size"),
+            hudPanelText("merge", "Merge with neighbors"), hudPanelText("mode.diagonal", "Diagonal"), hudPanelText("merge_colours", "Merge with different colors"), hudPanelText("keep_hidden", "Keep background when hidden"), "Keep Background When Hidden", hudPanelText("border", "Border"), hudPanelText("border_size", "Border size"),
             hudPanelText("border_color", "Border color"),
             checked = showBackground,
             onCheckedChange = { Snapshot.withMutableSnapshot { showBackground = it; hud.showBackground = it } },
@@ -363,7 +363,7 @@ fun Style(hud: Hud?, query: String) {
                 GridRow(
                     col1,
                     wide = {
-                        LabeledControl(hudPanelText("merge", "Merge with neighbours")) {
+                        LabeledControl(hudPanelText("merge", "Merge with neighbors")) {
                             val mergeMode = when {
                                 !mergeBackground -> MergeMode.Off
                                 mergeDiagonally -> MergeMode.Diagonal
@@ -392,7 +392,7 @@ fun Style(hud: Hud?, query: String) {
                     third = {
                         FadingCell(mergeBackground) {
                             HudSettingTarget(hud, "keepBgWhenHidden") {
-                                LabeledControl(hudPanelText("keep_hidden", "Keep hidden")) {
+                                LabeledControl(hudPanelText("keep_hidden", "Keep background when hidden")) {
                                     Switch(keepBgWhenHidden, {
                                         Snapshot.withMutableSnapshot { keepBgWhenHidden = it; hud.keepBgWhenHidden = it }
                                     }, stateLabel = true)
@@ -406,7 +406,7 @@ fun Style(hud: Hud?, query: String) {
                     wide = {
                         FadingCell(mergeBackground) {
                             HudSettingTarget(hud, "mergeAcrossColours") {
-                                LabeledControl(hudPanelText("merge_colours", "Merge with different colours")) {
+                                LabeledControl(hudPanelText("merge_colours", "Merge with different colors")) {
                                     Switch(mergeAcrossColours, {
                                         Snapshot.withMutableSnapshot { mergeAcrossColours = it; hud.mergeAcrossColours = it }
                                     }, stateLabel = true)
