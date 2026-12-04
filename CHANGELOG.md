@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Marked as incompatible with Hotwire versions below 0.9.7.3-beta
+- The Hotwire page lists the mods Hotwire won't switch with a lock that says why, and picking a mod Hotwire can't switch right now says why instead of picking it
 
 ## [1.11.2] - 2026-12-08
 

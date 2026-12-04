@@ -28,10 +28,12 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     private val authors = HashMap<String, String>()
 
     override fun mods() = api.mods.map {
-        FabricLoader.getInstance().getModContainer(it.id()).ifPresent { mod ->
+        val loaded = FabricLoader.getInstance().getModContainer(it.id())
+        loaded.ifPresent { mod ->
             authors[it.id()] = mod.metadata.authors.joinToString(", ") { person -> person.name }
         }
-        ModState(it.id(), it.name(), it.version(), authors[it.id()], it.on(), it.switchable(), it.library(), it.copyOf())
+        val nested = loaded.flatMap { mod -> mod.containingMod }.isPresent
+        ModState(it.id(), it.name(), it.version(), authors[it.id()], it.on(), it.switchable(), it.library(), it.copyOf(), it.blocked(), nested)
     }
 
     override fun icon(modId: String): String? {
@@ -49,6 +51,9 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
         change.add?.let { request = request.add(it) }
         return api.planChange(request).thenApply(::PlanImpl)
     }
+
+    override fun refusal(id: String, on: Boolean) =
+        (if (on) api.previewOn(listOf(id)) else api.previewOff(listOf(id))).takeUnless { it.possible() }?.message()
 
     private class PlanImpl(private val plan: ChangePlan) : Plan {
         override val lines: List<String> = plan.lines

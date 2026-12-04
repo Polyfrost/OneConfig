@@ -49,6 +49,8 @@ class HotwireBridgeTest {
             return answer?.invoke(change) ?: CompletableFuture.completedFuture(plans(change))
         }
 
+        override fun refusal(id: String, on: Boolean) = "Won't turn $id ${if (on) "on" else "off"}."
+
         override fun saveToDownloads(idOrSlug: String) = done().also { calls += "save $idOrSlug" }
 
         override fun updateHotwire() = done().also { calls += "update hotwire" }
@@ -99,6 +101,17 @@ class HotwireBridgeTest {
 
     private fun jarPlan(reopens: Boolean = false) =
         HotwireBridge.JarPlan("Alpha", "", listOf("line"), listOf(HotwireBridge.JarAction("Apply", true, ::done)), reopens = reopens)
+
+    @Test
+    fun aModHotwireWontSwitchIsRefusedWithItsReason() {
+        val locked = HotwireBridge.ModState("a", "Alpha", "1", null, on = true, switchable = false, blocked = "Required by Beta.")
+        assertEquals("Required by Beta.", FakeHotwire().pickRefusal(locked))
+    }
+
+    @Test
+    fun aModThatIsOffIsRefusedWithWhyItCantTurnOn() {
+        assertEquals("Won't turn a on.", FakeHotwire().pickRefusal(HotwireBridge.ModState("a", "Alpha", "1", null, on = false, switchable = true)))
+    }
 
     @Test
     fun theMainButtonGoesLiveWhereItCanEvenWhenPartNeedsARestart() {
