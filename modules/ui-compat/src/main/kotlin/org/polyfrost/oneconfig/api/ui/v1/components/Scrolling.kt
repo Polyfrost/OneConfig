@@ -30,14 +30,14 @@ import org.polyfrost.design.ui.components.fadingEdgesMask as kitFadingEdgesMask
 import org.polyfrost.design.ui.components.smoothWheelScroll as kitSmoothWheelScroll
 import org.polyfrost.design.ui.components.themedScrollbarStyle as kitThemedScrollbarStyle
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.smoothWheelScroll.", ReplaceWith("this.smoothWheelScroll(state = state, orientation = orientation)", "org.polyfrost.design.ui.components.smoothWheelScroll"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.smoothWheelScroll. This will be removed in a later release.", ReplaceWith("this.smoothWheelScroll(state = state, orientation = orientation)", "org.polyfrost.design.ui.components.smoothWheelScroll"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.smoothWheelScroll(
     state: ScrollableState,
     orientation: Orientation = Orientation.Vertical,
 ): Modifier = this.kitSmoothWheelScroll(state = state, orientation = orientation)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ScrollContainer.", ReplaceWith("ScrollContainer(state = state, modifier = modifier, orientation = orientation, scrollbar = scrollbar, fadingEdges = fadingEdges, gutter = gutter, smoothWheel = smoothWheel, content = content)", "org.polyfrost.design.ui.components.ScrollContainer"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ScrollContainer. This will be removed in a later release.", ReplaceWith("ScrollContainer(state = state, modifier = modifier, orientation = orientation, scrollbar = scrollbar, fadingEdges = fadingEdges, gutter = gutter, smoothWheel = smoothWheel, content = content)", "org.polyfrost.design.ui.components.ScrollContainer"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ScrollContainer(
@@ -53,7 +53,7 @@ public fun ScrollContainer(
     KitScrollContainer(state = state, modifier = modifier, orientation = orientation, scrollbar = scrollbar, fadingEdges = fadingEdges, gutter = gutter, smoothWheel = smoothWheel, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ScrollContainer.", ReplaceWith("ScrollContainer(state = state, modifier = modifier, gutter = gutter, scrollbar = scrollbar, fadingEdges = fadingEdges, adapter = adapter, reserveGutter = reserveGutter, smoothWheel = smoothWheel, content = content)", "org.polyfrost.design.ui.components.ScrollContainer"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ScrollContainer. This will be removed in a later release.", ReplaceWith("ScrollContainer(state = state, modifier = modifier, gutter = gutter, scrollbar = scrollbar, fadingEdges = fadingEdges, adapter = adapter, reserveGutter = reserveGutter, smoothWheel = smoothWheel, content = content)", "org.polyfrost.design.ui.components.ScrollContainer"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ScrollContainer(
@@ -70,7 +70,7 @@ public fun ScrollContainer(
     KitScrollContainer(state = state, modifier = modifier, gutter = gutter, scrollbar = scrollbar, fadingEdges = fadingEdges, adapter = adapter, reserveGutter = reserveGutter, smoothWheel = smoothWheel, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ScrollContainer.", ReplaceWith("ScrollContainer(state = state, modifier = modifier, gutter = gutter, scrollbar = scrollbar, fadingEdges = fadingEdges, adapter = adapter, reserveGutter = reserveGutter, smoothWheel = smoothWheel, content = content)", "org.polyfrost.design.ui.components.ScrollContainer"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ScrollContainer. This will be removed in a later release.", ReplaceWith("ScrollContainer(state = state, modifier = modifier, gutter = gutter, scrollbar = scrollbar, fadingEdges = fadingEdges, adapter = adapter, reserveGutter = reserveGutter, smoothWheel = smoothWheel, content = content)", "org.polyfrost.design.ui.components.ScrollContainer"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ScrollContainer(
@@ -87,7 +87,7 @@ public fun ScrollContainer(
     KitScrollContainer(state = state, modifier = modifier, gutter = gutter, scrollbar = scrollbar, fadingEdges = fadingEdges, adapter = adapter, reserveGutter = reserveGutter, smoothWheel = smoothWheel, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Scrollbar.", ReplaceWith("Scrollbar(state = state, modifier = modifier)", "org.polyfrost.design.ui.components.Scrollbar"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Scrollbar. This will be removed in a later release.", ReplaceWith("Scrollbar(state = state, modifier = modifier)", "org.polyfrost.design.ui.components.Scrollbar"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Scrollbar(
@@ -97,7 +97,7 @@ public fun Scrollbar(
     KitScrollbar(state = state, modifier = modifier)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Scrollbar.", ReplaceWith("Scrollbar(state = state, modifier = modifier)", "org.polyfrost.design.ui.components.Scrollbar"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Scrollbar. This will be removed in a later release.", ReplaceWith("Scrollbar(state = state, modifier = modifier)", "org.polyfrost.design.ui.components.Scrollbar"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Scrollbar(
@@ -107,19 +107,19 @@ public fun Scrollbar(
     KitScrollbar(state = state, modifier = modifier)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.fadingEdgesMask.", ReplaceWith("this.fadingEdgesMask(state = state, length = length)", "org.polyfrost.design.ui.components.fadingEdgesMask"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.fadingEdgesMask. This will be removed in a later release.", ReplaceWith("this.fadingEdgesMask(state = state, length = length)", "org.polyfrost.design.ui.components.fadingEdgesMask"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.fadingEdgesMask(
     state: ScrollableState,
     length: Dp = 24.dp,
 ): Modifier = this.kitFadingEdgesMask(state = state, length = length)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.themedScrollbarStyle.", ReplaceWith("themedScrollbarStyle()", "org.polyfrost.design.ui.components.themedScrollbarStyle"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.themedScrollbarStyle. This will be removed in a later release.", ReplaceWith("themedScrollbarStyle()", "org.polyfrost.design.ui.components.themedScrollbarStyle"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun themedScrollbarStyle(): ScrollbarStyle = kitThemedScrollbarStyle()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.themedScrollbarStyle.", ReplaceWith("themedScrollbarStyle(color = color, shape = shape, thickness = thickness, minimalHeight = minimalHeight, hoverDurationMillis = hoverDurationMillis)", "org.polyfrost.design.ui.components.themedScrollbarStyle"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.themedScrollbarStyle. This will be removed in a later release.", ReplaceWith("themedScrollbarStyle(color = color, shape = shape, thickness = thickness, minimalHeight = minimalHeight, hoverDurationMillis = hoverDurationMillis)", "org.polyfrost.design.ui.components.themedScrollbarStyle"))
 @ExperimentalOneConfigUiApi
 public fun themedScrollbarStyle(
     color: Color,

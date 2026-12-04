@@ -22,7 +22,7 @@ import org.polyfrost.design.ui.components.ConfirmPopover as KitConfirmPopover
 import org.polyfrost.design.ui.components.ConfirmPopoverDefaults as KitConfirmPopoverDefaults
 import org.polyfrost.design.ui.components.ConfirmRequest as KitConfirmRequest
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ConfirmRequest.", ReplaceWith("ConfirmRequest", "org.polyfrost.design.ui.components.ConfirmRequest"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ConfirmRequest. This will be removed in a later release.", ReplaceWith("ConfirmRequest", "org.polyfrost.design.ui.components.ConfirmRequest"))
 @ExperimentalOneConfigUiApi
 public class ConfirmRequest private constructor(
     internal val kit: KitConfirmRequest,
@@ -53,7 +53,7 @@ public class ConfirmRequest private constructor(
     public fun cancel(): Boolean = kit.cancel()
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Confirm.", ReplaceWith("Confirm", "org.polyfrost.design.ui.components.Confirm"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Confirm. This will be removed in a later release.", ReplaceWith("Confirm", "org.polyfrost.design.ui.components.Confirm"))
 @ExperimentalOneConfigUiApi
 public object Confirm {
     @JvmStatic
@@ -82,7 +82,7 @@ public object Confirm {
     }
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ConfirmDefaults.", ReplaceWith("ConfirmDefaults", "org.polyfrost.design.ui.components.ConfirmDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ConfirmDefaults. This will be removed in a later release.", ReplaceWith("ConfirmDefaults", "org.polyfrost.design.ui.components.ConfirmDefaults"))
 @ExperimentalOneConfigUiApi
 public object ConfirmDefaults {
     public const val timeoutMillis: Long = 3000L
@@ -95,7 +95,7 @@ public object ConfirmDefaults {
     ): String = KitConfirmDefaults.armedText(text = text)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ConfirmPopoverDefaults.", ReplaceWith("ConfirmPopoverDefaults", "org.polyfrost.design.ui.components.ConfirmPopoverDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ConfirmPopoverDefaults. This will be removed in a later release.", ReplaceWith("ConfirmPopoverDefaults", "org.polyfrost.design.ui.components.ConfirmPopoverDefaults"))
 @ExperimentalOneConfigUiApi
 public object ConfirmPopoverDefaults {
     public val width: Dp
@@ -111,7 +111,7 @@ public object ConfirmPopoverDefaults {
         get() = KitConfirmPopoverDefaults.gap
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ConfirmPopover.", ReplaceWith("ConfirmPopover(text = text, confirmLabel = confirmLabel, onConfirm = onConfirm, onDismiss = onDismiss, modifier = modifier, title = title, dismissLabel = dismissLabel, style = style, icon = icon, width = width, padding = padding, spacing = spacing, size = size)", "org.polyfrost.design.ui.components.ConfirmPopover"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ConfirmPopover. This will be removed in a later release.", ReplaceWith("ConfirmPopover(text = text, confirmLabel = confirmLabel, onConfirm = onConfirm, onDismiss = onDismiss, modifier = modifier, title = title, dismissLabel = dismissLabel, style = style, icon = icon, width = width, padding = padding, spacing = spacing, size = size)", "org.polyfrost.design.ui.components.ConfirmPopover"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ConfirmPopover(
@@ -132,7 +132,7 @@ public fun ConfirmPopover(
     KitConfirmPopover(text = text, confirmLabel = confirmLabel, onConfirm = onConfirm, onDismiss = onDismiss, modifier = modifier, title = title, dismissLabel = dismissLabel, style = style.toKit(), icon = icon, width = width, padding = padding, spacing = spacing, size = size.toKit())
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.AnchoredConfirm.", ReplaceWith("AnchoredConfirm(expanded = expanded, onDismiss = onDismiss, text = text, confirmLabel = confirmLabel, onConfirm = onConfirm, modifier = modifier, title = title, dismissLabel = dismissLabel, style = style, icon = icon, placement = placement, gap = gap, width = width, popupSounds = popupSounds)", "org.polyfrost.design.ui.components.AnchoredConfirm"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.AnchoredConfirm. This will be removed in a later release.", ReplaceWith("AnchoredConfirm(expanded = expanded, onDismiss = onDismiss, text = text, confirmLabel = confirmLabel, onConfirm = onConfirm, modifier = modifier, title = title, dismissLabel = dismissLabel, style = style, icon = icon, placement = placement, gap = gap, width = width, popupSounds = popupSounds)", "org.polyfrost.design.ui.components.AnchoredConfirm"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun AnchoredConfirm(
@@ -154,7 +154,7 @@ public fun AnchoredConfirm(
     KitAnchoredConfirm(expanded = expanded, onDismiss = onDismiss, text = text, confirmLabel = confirmLabel, onConfirm = onConfirm, modifier = modifier, title = title, dismissLabel = dismissLabel, style = style.toKit(), icon = icon, placement = placement.toKit(), gap = gap, width = width, popupSounds = popupSounds)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArmedConfirmButton.", ReplaceWith("ArmedConfirmButton(text = text, onConfirm = onConfirm, modifier = modifier, armedText = armedText, timeoutMillis = timeoutMillis, style = style, size = size, enabled = enabled, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.ArmedConfirmButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArmedConfirmButton. This will be removed in a later release.", ReplaceWith("ArmedConfirmButton(text = text, onConfirm = onConfirm, modifier = modifier, armedText = armedText, timeoutMillis = timeoutMillis, style = style, size = size, enabled = enabled, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.ArmedConfirmButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ArmedConfirmButton(
@@ -171,7 +171,7 @@ public fun ArmedConfirmButton(
     KitArmedConfirmButton(text = text, onConfirm = onConfirm, modifier = modifier, armedText = armedText, timeoutMillis = timeoutMillis, style = style.toKit(), size = size.toKit(), enabled = enabled, interactionSource = interactionSource)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArmedConfirmButton.", ReplaceWith("ArmedConfirmButton(text = text, onConfirm = onConfirm, modifier = modifier, armedText = armedText, timeoutMillis = timeoutMillis, style = style, size = size, enabled = enabled, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.ArmedConfirmButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArmedConfirmButton. This will be removed in a later release.", ReplaceWith("ArmedConfirmButton(text = text, onConfirm = onConfirm, modifier = modifier, armedText = armedText, timeoutMillis = timeoutMillis, style = style, size = size, enabled = enabled, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.ArmedConfirmButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ArmedConfirmButton(
@@ -188,7 +188,7 @@ public fun ArmedConfirmButton(
     KitArmedConfirmButton(text = text, onConfirm = onConfirm, modifier = modifier, armedText = armedText, timeoutMillis = timeoutMillis, style = style.toKit(), size = size.toKit(), enabled = enabled, interactionSource = interactionSource)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArmedConfirmButton.", ReplaceWith("ArmedConfirmButton(text = text, icon = icon, onConfirm = onConfirm, modifier = modifier, armedText = armedText, timeoutMillis = timeoutMillis, style = style, size = size, enabled = enabled, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.ArmedConfirmButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArmedConfirmButton. This will be removed in a later release.", ReplaceWith("ArmedConfirmButton(text = text, icon = icon, onConfirm = onConfirm, modifier = modifier, armedText = armedText, timeoutMillis = timeoutMillis, style = style, size = size, enabled = enabled, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.ArmedConfirmButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ArmedConfirmButton(
@@ -206,7 +206,7 @@ public fun ArmedConfirmButton(
     KitArmedConfirmButton(text = text, icon = icon, onConfirm = onConfirm, modifier = modifier, armedText = armedText, timeoutMillis = timeoutMillis, style = style.toKit(), size = size.toKit(), enabled = enabled, interactionSource = interactionSource)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArmedConfirmButton.", ReplaceWith("ArmedConfirmButton(text = text, icon = icon, onConfirm = onConfirm, modifier = modifier, armedText = armedText, timeoutMillis = timeoutMillis, style = style, size = size, enabled = enabled, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.ArmedConfirmButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArmedConfirmButton. This will be removed in a later release.", ReplaceWith("ArmedConfirmButton(text = text, icon = icon, onConfirm = onConfirm, modifier = modifier, armedText = armedText, timeoutMillis = timeoutMillis, style = style, size = size, enabled = enabled, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.ArmedConfirmButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ArmedConfirmButton(

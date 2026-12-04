@@ -12,7 +12,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.design.ui.components.DropdownMenu as KitDropdownMenu
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DropdownMenu.", ReplaceWith("DropdownMenu(expanded = expanded, onDismiss = onDismiss, entries = entries, modifier = modifier, placement = placement, matchAnchorWidth = matchAnchorWidth, maxHeight = maxHeight, gap = gap, flip = flip, tabNavigation = tabNavigation, sound = sound, popupSounds = popupSounds)", "org.polyfrost.design.ui.components.DropdownMenu"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DropdownMenu. This will be removed in a later release.", ReplaceWith("DropdownMenu(expanded = expanded, onDismiss = onDismiss, entries = entries, modifier = modifier, placement = placement, matchAnchorWidth = matchAnchorWidth, maxHeight = maxHeight, gap = gap, flip = flip, tabNavigation = tabNavigation, sound = sound, popupSounds = popupSounds)", "org.polyfrost.design.ui.components.DropdownMenu"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun DropdownMenu(
@@ -32,7 +32,7 @@ public fun DropdownMenu(
     KitDropdownMenu(expanded = expanded, onDismiss = onDismiss, entries = entries.map { it.toKit() }, modifier = modifier, placement = placement.toKit(), matchAnchorWidth = matchAnchorWidth, maxHeight = maxHeight, gap = gap, flip = flip, tabNavigation = tabNavigation, sound = sound?.toKit(), popupSounds = popupSounds)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DropdownMenu.", ReplaceWith("DropdownMenu(expanded = expanded, onDismiss = onDismiss, modifier = modifier, placement = placement, matchAnchorWidth = matchAnchorWidth, gap = gap, flip = flip, tabNavigation = tabNavigation, sound = sound, popupSounds = popupSounds, content = content)", "org.polyfrost.design.ui.components.DropdownMenu"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DropdownMenu. This will be removed in a later release.", ReplaceWith("DropdownMenu(expanded = expanded, onDismiss = onDismiss, modifier = modifier, placement = placement, matchAnchorWidth = matchAnchorWidth, gap = gap, flip = flip, tabNavigation = tabNavigation, sound = sound, popupSounds = popupSounds, content = content)", "org.polyfrost.design.ui.components.DropdownMenu"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun DropdownMenu(

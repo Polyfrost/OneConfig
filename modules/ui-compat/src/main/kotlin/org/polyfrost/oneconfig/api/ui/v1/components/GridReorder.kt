@@ -20,7 +20,7 @@ import org.polyfrost.design.ui.components.reorderContainer as kitReorderContaine
 import org.polyfrost.design.ui.components.reorderOverlay as kitReorderOverlay
 import org.polyfrost.design.ui.components.reorderableItem as kitReorderableItem
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.GridReorderState.", ReplaceWith("GridReorderState", "org.polyfrost.design.ui.components.GridReorderState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.GridReorderState. This will be removed in a later release.", ReplaceWith("GridReorderState", "org.polyfrost.design.ui.components.GridReorderState"))
 @ExperimentalOneConfigUiApi
 public class GridReorderState private constructor(
     internal val kit: KitGridReorderState,
@@ -47,7 +47,7 @@ public class GridReorderState private constructor(
     ): Boolean = kit.moveBy(key = key, delta = delta)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberGridReorderState.", ReplaceWith("rememberGridReorderState(lazyState = lazyState, onMove = onMove, onDragEnd = onDragEnd, dropRange = dropRange, onClick = onClick, crossAxisPadding = crossAxisPadding, axisLock = axisLock, lift = lift, sound = sound, maxScrollSpeed = maxScrollSpeed, keyboardReorder = keyboardReorder)", "org.polyfrost.design.ui.components.rememberGridReorderState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberGridReorderState. This will be removed in a later release.", ReplaceWith("rememberGridReorderState(lazyState = lazyState, onMove = onMove, onDragEnd = onDragEnd, dropRange = dropRange, onClick = onClick, crossAxisPadding = crossAxisPadding, axisLock = axisLock, lift = lift, sound = sound, maxScrollSpeed = maxScrollSpeed, keyboardReorder = keyboardReorder)", "org.polyfrost.design.ui.components.rememberGridReorderState"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun rememberGridReorderState(
@@ -64,7 +64,7 @@ public fun rememberGridReorderState(
     keyboardReorder: Boolean = true,
 ): GridReorderState = kitRememberGridReorderState(lazyState = lazyState, onMove = onMove, onDragEnd = onDragEnd, dropRange = dropRange, onClick = onClick, crossAxisPadding = crossAxisPadding, axisLock = axisLock, lift = lift, sound = sound?.toKit(), maxScrollSpeed = maxScrollSpeed, keyboardReorder = keyboardReorder).toOld()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberGridReorderState.", ReplaceWith("rememberGridReorderState(lazyState = lazyState, onMove = onMove, onDragEnd = onDragEnd, dropRange = dropRange, onClick = onClick, crossAxisPadding = crossAxisPadding, axisLock = axisLock, lift = lift, sound = sound, maxScrollSpeed = maxScrollSpeed, keyboardReorder = keyboardReorder)", "org.polyfrost.design.ui.components.rememberGridReorderState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberGridReorderState. This will be removed in a later release.", ReplaceWith("rememberGridReorderState(lazyState = lazyState, onMove = onMove, onDragEnd = onDragEnd, dropRange = dropRange, onClick = onClick, crossAxisPadding = crossAxisPadding, axisLock = axisLock, lift = lift, sound = sound, maxScrollSpeed = maxScrollSpeed, keyboardReorder = keyboardReorder)", "org.polyfrost.design.ui.components.rememberGridReorderState"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun rememberGridReorderState(
@@ -81,13 +81,13 @@ public fun rememberGridReorderState(
     keyboardReorder: Boolean = true,
 ): GridReorderState = kitRememberGridReorderState(lazyState = lazyState, onMove = onMove, onDragEnd = onDragEnd, dropRange = dropRange, onClick = onClick, crossAxisPadding = crossAxisPadding, axisLock = axisLock, lift = lift, sound = sound?.toKit(), maxScrollSpeed = maxScrollSpeed, keyboardReorder = keyboardReorder).toOld()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderContainer.", ReplaceWith("this.reorderContainer(state = state)", "org.polyfrost.design.ui.components.reorderContainer"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderContainer. This will be removed in a later release.", ReplaceWith("this.reorderContainer(state = state)", "org.polyfrost.design.ui.components.reorderContainer"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.reorderContainer(
     state: GridReorderState,
 ): Modifier = this.kitReorderContainer(state = state.toKit())
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderableItem.", ReplaceWith("this.reorderableItem(state = state, key = key, index = index, enabled = enabled)", "org.polyfrost.design.ui.components.reorderableItem"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderableItem. This will be removed in a later release.", ReplaceWith("this.reorderableItem(state = state, key = key, index = index, enabled = enabled)", "org.polyfrost.design.ui.components.reorderableItem"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.reorderableItem(
     state: GridReorderState,
@@ -96,13 +96,13 @@ public fun Modifier.reorderableItem(
     enabled: Boolean = true,
 ): Modifier = this.kitReorderableItem(state = state.toKit(), key = key, index = index, enabled = enabled)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderOverlay.", ReplaceWith("this.reorderOverlay(state = state)", "org.polyfrost.design.ui.components.reorderOverlay"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderOverlay. This will be removed in a later release.", ReplaceWith("this.reorderOverlay(state = state)", "org.polyfrost.design.ui.components.reorderOverlay"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.reorderOverlay(
     state: GridReorderState,
 ): Modifier = this.kitReorderOverlay(state = state.toKit())
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderAutoScroll.", ReplaceWith("this.reorderAutoScroll(state = state)", "org.polyfrost.design.ui.components.reorderAutoScroll"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderAutoScroll. This will be removed in a later release.", ReplaceWith("this.reorderAutoScroll(state = state)", "org.polyfrost.design.ui.components.reorderAutoScroll"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.reorderAutoScroll(
     state: GridReorderState,

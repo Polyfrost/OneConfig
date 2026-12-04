@@ -13,7 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.jetbrains.annotations.ApiStatus
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.InteractionStateSource.", ReplaceWith("InteractionStateSource", "org.polyfrost.design.ui.components.InteractionStateSource"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.InteractionStateSource. This will be removed in a later release.", ReplaceWith("InteractionStateSource", "org.polyfrost.design.ui.components.InteractionStateSource"))
 @Stable
 @ApiStatus.Internal
 public class InteractionStateSource(

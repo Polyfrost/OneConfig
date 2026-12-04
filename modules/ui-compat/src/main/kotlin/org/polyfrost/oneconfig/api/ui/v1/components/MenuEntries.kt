@@ -10,11 +10,11 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.page.PageText
 import org.polyfrost.oneconfig.api.ui.v1.page.translate
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuEntry.", ReplaceWith("MenuEntry", "org.polyfrost.design.ui.components.MenuEntry"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuEntry. This will be removed in a later release.", ReplaceWith("MenuEntry", "org.polyfrost.design.ui.components.MenuEntry"))
 @ExperimentalOneConfigUiApi
 public sealed interface MenuEntry 
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuAction.", ReplaceWith("MenuAction", "org.polyfrost.design.ui.components.MenuAction"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuAction. This will be removed in a later release.", ReplaceWith("MenuAction", "org.polyfrost.design.ui.components.MenuAction"))
 @ExperimentalOneConfigUiApi
 public class MenuAction(
     label: PageText,
@@ -80,17 +80,17 @@ public class MenuAction(
     ) : this(label, onClick, icon = icon, detail = detail, enabled = enabled, danger = danger)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuSeparator.", ReplaceWith("MenuSeparator", "org.polyfrost.design.ui.components.MenuSeparator"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuSeparator. This will be removed in a later release.", ReplaceWith("MenuSeparator", "org.polyfrost.design.ui.components.MenuSeparator"))
 @ExperimentalOneConfigUiApi
 public data object MenuSeparator : MenuEntry
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuHeading.", ReplaceWith("MenuHeading", "org.polyfrost.design.ui.components.MenuHeading"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuHeading. This will be removed in a later release.", ReplaceWith("MenuHeading", "org.polyfrost.design.ui.components.MenuHeading"))
 @ExperimentalOneConfigUiApi
 public class MenuHeading(
     public val text: String,
 ) : MenuEntry 
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuRadioGroup.", ReplaceWith("MenuRadioGroup", "org.polyfrost.design.ui.components.MenuRadioGroup"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuRadioGroup. This will be removed in a later release.", ReplaceWith("MenuRadioGroup", "org.polyfrost.design.ui.components.MenuRadioGroup"))
 @ExperimentalOneConfigUiApi
 public class MenuRadioGroup<T>(
     public val options: List<T>,
@@ -100,13 +100,13 @@ public class MenuRadioGroup<T>(
     public val closeOnSelect: Boolean = true,
 ) : MenuEntry 
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuIconRow.", ReplaceWith("MenuIconRow", "org.polyfrost.design.ui.components.MenuIconRow"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuIconRow. This will be removed in a later release.", ReplaceWith("MenuIconRow", "org.polyfrost.design.ui.components.MenuIconRow"))
 @ExperimentalOneConfigUiApi
 public class MenuIconRow(
     public val items: List<MenuAction>,
 ) : MenuEntry 
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuCustomItem.", ReplaceWith("MenuCustomItem", "org.polyfrost.design.ui.components.MenuCustomItem"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuCustomItem. This will be removed in a later release.", ReplaceWith("MenuCustomItem", "org.polyfrost.design.ui.components.MenuCustomItem"))
 @ExperimentalOneConfigUiApi
 public class MenuCustomItem(
     public val content: @Composable () -> Unit,

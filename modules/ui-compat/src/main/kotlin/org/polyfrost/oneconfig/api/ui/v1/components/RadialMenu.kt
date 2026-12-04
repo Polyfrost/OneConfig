@@ -21,7 +21,7 @@ import org.polyfrost.design.ui.components.RadialMenuDefaults as KitRadialMenuDef
 import org.polyfrost.design.ui.components.RadialMenuState as KitRadialMenuState
 import org.polyfrost.design.ui.components.rememberRadialMenuState as kitRememberRadialMenuState
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadialMenuItem.", ReplaceWith("RadialMenuItem", "org.polyfrost.design.ui.components.RadialMenuItem"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadialMenuItem. This will be removed in a later release.", ReplaceWith("RadialMenuItem", "org.polyfrost.design.ui.components.RadialMenuItem"))
 @ExperimentalOneConfigUiApi
 @Immutable
 public class RadialMenuItem(
@@ -33,14 +33,14 @@ public class RadialMenuItem(
     public val drawIcon: (DrawScope.(size: Size, tint: Color) -> Unit)? = null,
 ) 
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadialMenuInput.", ReplaceWith("RadialMenuInput", "org.polyfrost.design.ui.components.RadialMenuInput"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadialMenuInput. This will be removed in a later release.", ReplaceWith("RadialMenuInput", "org.polyfrost.design.ui.components.RadialMenuInput"))
 @ExperimentalOneConfigUiApi
 public enum class RadialMenuInput {
     Pointer,
     Steered;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadialMenuSounds.", ReplaceWith("RadialMenuSounds", "org.polyfrost.design.ui.components.RadialMenuSounds"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadialMenuSounds. This will be removed in a later release.", ReplaceWith("RadialMenuSounds", "org.polyfrost.design.ui.components.RadialMenuSounds"))
 @ExperimentalOneConfigUiApi
 @Immutable
 public class RadialMenuSounds(
@@ -50,7 +50,7 @@ public class RadialMenuSounds(
     public val dismiss: UiSound? = UiSound.Close,
 ) 
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadialMenuDefaults.", ReplaceWith("RadialMenuDefaults", "org.polyfrost.design.ui.components.RadialMenuDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadialMenuDefaults. This will be removed in a later release.", ReplaceWith("RadialMenuDefaults", "org.polyfrost.design.ui.components.RadialMenuDefaults"))
 @ExperimentalOneConfigUiApi
 public object RadialMenuDefaults {
     public const val fadeMillis: Int = 120
@@ -84,7 +84,7 @@ public object RadialMenuDefaults {
     ): String = KitRadialMenuDefaults.numberHint(count = count)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadialMenuState.", ReplaceWith("RadialMenuState", "org.polyfrost.design.ui.components.RadialMenuState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadialMenuState. This will be removed in a later release.", ReplaceWith("RadialMenuState", "org.polyfrost.design.ui.components.RadialMenuState"))
 @ExperimentalOneConfigUiApi
 @Stable
 public class RadialMenuState private constructor(
@@ -147,12 +147,12 @@ public class RadialMenuState private constructor(
     }
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberRadialMenuState.", ReplaceWith("rememberRadialMenuState()", "org.polyfrost.design.ui.components.rememberRadialMenuState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberRadialMenuState. This will be removed in a later release.", ReplaceWith("rememberRadialMenuState()", "org.polyfrost.design.ui.components.rememberRadialMenuState"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun rememberRadialMenuState(): RadialMenuState = kitRememberRadialMenuState().toOld()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadialMenu.", ReplaceWith("RadialMenu(items = items, state = state, modifier = modifier, onSelect = onSelect, onDismiss = onDismiss, title = title, subtitle = subtitle, eyebrow = eyebrow, input = input, hint = hint, showNumbers = showNumbers, showCursor = showCursor, glass = glass, surfaceAlpha = surfaceAlpha, hubAlpha = hubAlpha, sounds = sounds, pixelRatio = pixelRatio, minDiameter = minDiameter, maxDiameter = maxDiameter, onScroll = onScroll, center = center, below = below, slot = slot)", "org.polyfrost.design.ui.components.RadialMenu"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadialMenu. This will be removed in a later release.", ReplaceWith("RadialMenu(items = items, state = state, modifier = modifier, onSelect = onSelect, onDismiss = onDismiss, title = title, subtitle = subtitle, eyebrow = eyebrow, input = input, hint = hint, showNumbers = showNumbers, showCursor = showCursor, glass = glass, surfaceAlpha = surfaceAlpha, hubAlpha = hubAlpha, sounds = sounds, pixelRatio = pixelRatio, minDiameter = minDiameter, maxDiameter = maxDiameter, onScroll = onScroll, center = center, below = below, slot = slot)", "org.polyfrost.design.ui.components.RadialMenu"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun RadialMenu(
@@ -183,7 +183,7 @@ public fun RadialMenu(
     KitRadialMenu(items = items.map { it.toKit() }, state = state.toKit(), modifier = modifier, onSelect = onSelect, onDismiss = onDismiss, title = title, subtitle = subtitle, eyebrow = eyebrow, input = input.toKit(), hint = hint, showNumbers = showNumbers, showCursor = showCursor, glass = glass, surfaceAlpha = surfaceAlpha, hubAlpha = hubAlpha, sounds = sounds.toKit(), pixelRatio = pixelRatio, minDiameter = minDiameter, maxDiameter = maxDiameter, onScroll = onScroll, center = if (center == null) null else center.let { f -> { a0 -> f(a0?.toOld()) } }, below = below, slot = if (slot == null) null else slot.let { f -> { a0, a1, a2, a3 -> f(a0.toOld(), a1, a2, a3) } })
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PageDots.", ReplaceWith("PageDots(count = count, index = index, modifier = modifier, framed = framed, glass = glass)", "org.polyfrost.design.ui.components.PageDots"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PageDots. This will be removed in a later release.", ReplaceWith("PageDots(count = count, index = index, modifier = modifier, framed = framed, glass = glass)", "org.polyfrost.design.ui.components.PageDots"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun PageDots(

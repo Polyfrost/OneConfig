@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.theme.ThemeBuilder as KitThemeBuilder
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.ThemeBuilder.", ReplaceWith("ThemeBuilder", "org.polyfrost.design.ui.theme.ThemeBuilder"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.ThemeBuilder. This will be removed in a later release.", ReplaceWith("ThemeBuilder", "org.polyfrost.design.ui.theme.ThemeBuilder"))
 @ExperimentalOneConfigUiApi
 public class ThemeBuilder private constructor(
     internal val kit: KitThemeBuilder,

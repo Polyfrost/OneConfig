@@ -10,7 +10,7 @@ import org.polyfrost.design.ui.components.FeedbackHosts as KitFeedbackHosts
 import org.polyfrost.design.ui.components.WithoutFeedbackHosts as KitWithoutFeedbackHosts
 import org.polyfrost.design.ui.components.releaseFeedback as kitReleaseFeedback
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FeedbackHosts.", ReplaceWith("FeedbackHosts(content = content)", "org.polyfrost.design.ui.components.FeedbackHosts"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FeedbackHosts. This will be removed in a later release.", ReplaceWith("FeedbackHosts(content = content)", "org.polyfrost.design.ui.components.FeedbackHosts"))
 @InternalOneConfigUiApi
 @ExperimentalOneConfigUiApi
 @Composable
@@ -20,7 +20,7 @@ public fun FeedbackHosts(
     KitFeedbackHosts(content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FeedbackHosts.", ReplaceWith("FeedbackHosts(owner = owner, content = content)", "org.polyfrost.design.ui.components.FeedbackHosts"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FeedbackHosts. This will be removed in a later release.", ReplaceWith("FeedbackHosts(owner = owner, content = content)", "org.polyfrost.design.ui.components.FeedbackHosts"))
 @InternalOneConfigUiApi
 @ExperimentalOneConfigUiApi
 @Composable
@@ -31,7 +31,7 @@ public fun FeedbackHosts(
     KitFeedbackHosts(owner = owner, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.WithoutFeedbackHosts.", ReplaceWith("WithoutFeedbackHosts(content = content)", "org.polyfrost.design.ui.components.WithoutFeedbackHosts"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.WithoutFeedbackHosts. This will be removed in a later release.", ReplaceWith("WithoutFeedbackHosts(content = content)", "org.polyfrost.design.ui.components.WithoutFeedbackHosts"))
 @InternalOneConfigUiApi
 @ExperimentalOneConfigUiApi
 @Composable
@@ -41,7 +41,7 @@ public fun WithoutFeedbackHosts(
     KitWithoutFeedbackHosts(content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.releaseFeedback.", ReplaceWith("releaseFeedback(owner = owner)", "org.polyfrost.design.ui.components.releaseFeedback"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.releaseFeedback. This will be removed in a later release.", ReplaceWith("releaseFeedback(owner = owner)", "org.polyfrost.design.ui.components.releaseFeedback"))
 @InternalOneConfigUiApi
 @ExperimentalOneConfigUiApi
 public fun releaseFeedback(

@@ -17,7 +17,7 @@ import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.design.ui.components.AnchoredPopupButton as KitAnchoredPopupButton
 import org.polyfrost.design.ui.components.ProvidePopupSounds as KitProvidePopupSounds
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.AnchoredPopupButton.", ReplaceWith("AnchoredPopupButton(icon = icon, contentDescription = contentDescription, modifier = modifier, placement = placement, gap = gap, enabled = enabled, style = style, size = size, interactionSource = interactionSource, selectedWhenOpen = selectedWhenOpen, tooltip = tooltip, tooltipPlacement = tooltipPlacement, sound = sound, popupSounds = popupSounds, content = content)", "org.polyfrost.design.ui.components.AnchoredPopupButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.AnchoredPopupButton. This will be removed in a later release.", ReplaceWith("AnchoredPopupButton(icon = icon, contentDescription = contentDescription, modifier = modifier, placement = placement, gap = gap, enabled = enabled, style = style, size = size, interactionSource = interactionSource, selectedWhenOpen = selectedWhenOpen, tooltip = tooltip, tooltipPlacement = tooltipPlacement, sound = sound, popupSounds = popupSounds, content = content)", "org.polyfrost.design.ui.components.AnchoredPopupButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun AnchoredPopupButton(
@@ -40,7 +40,7 @@ public fun AnchoredPopupButton(
     KitAnchoredPopupButton(icon = icon, contentDescription = contentDescription, modifier = modifier, placement = placement.toKit(), gap = gap, enabled = enabled, style = style.toKit(), size = size.toKit(), interactionSource = interactionSource, selectedWhenOpen = selectedWhenOpen, tooltip = tooltip, tooltipPlacement = tooltipPlacement.toKit(), sound = sound?.toKit(), popupSounds = popupSounds, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.AnchoredPopupButton.", ReplaceWith("AnchoredPopupButton(painter = painter, contentDescription = contentDescription, modifier = modifier, placement = placement, gap = gap, enabled = enabled, style = style, size = size, interactionSource = interactionSource, selectedWhenOpen = selectedWhenOpen, tooltip = tooltip, tooltipPlacement = tooltipPlacement, sound = sound, popupSounds = popupSounds, content = content)", "org.polyfrost.design.ui.components.AnchoredPopupButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.AnchoredPopupButton. This will be removed in a later release.", ReplaceWith("AnchoredPopupButton(painter = painter, contentDescription = contentDescription, modifier = modifier, placement = placement, gap = gap, enabled = enabled, style = style, size = size, interactionSource = interactionSource, selectedWhenOpen = selectedWhenOpen, tooltip = tooltip, tooltipPlacement = tooltipPlacement, sound = sound, popupSounds = popupSounds, content = content)", "org.polyfrost.design.ui.components.AnchoredPopupButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun AnchoredPopupButton(
@@ -63,7 +63,7 @@ public fun AnchoredPopupButton(
     KitAnchoredPopupButton(painter = painter, contentDescription = contentDescription, modifier = modifier, placement = placement.toKit(), gap = gap, enabled = enabled, style = style.toKit(), size = size.toKit(), interactionSource = interactionSource, selectedWhenOpen = selectedWhenOpen, tooltip = tooltip, tooltipPlacement = tooltipPlacement.toKit(), sound = sound?.toKit(), popupSounds = popupSounds, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.AnchoredPopupButton.", ReplaceWith("AnchoredPopupButton(contentDescription = contentDescription, trigger = trigger, modifier = modifier, placement = placement, gap = gap, enabled = enabled, popupSounds = popupSounds, content = content)", "org.polyfrost.design.ui.components.AnchoredPopupButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.AnchoredPopupButton. This will be removed in a later release.", ReplaceWith("AnchoredPopupButton(contentDescription = contentDescription, trigger = trigger, modifier = modifier, placement = placement, gap = gap, enabled = enabled, popupSounds = popupSounds, content = content)", "org.polyfrost.design.ui.components.AnchoredPopupButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun AnchoredPopupButton(
@@ -102,7 +102,7 @@ private val POPUP_GAP = 6.dp
 
 internal val LocalPopupSounds = staticCompositionLocalOf { false }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProvidePopupSounds.", ReplaceWith("ProvidePopupSounds(enabled = enabled, content = content)", "org.polyfrost.design.ui.components.ProvidePopupSounds"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProvidePopupSounds. This will be removed in a later release.", ReplaceWith("ProvidePopupSounds(enabled = enabled, content = content)", "org.polyfrost.design.ui.components.ProvidePopupSounds"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ProvidePopupSounds(

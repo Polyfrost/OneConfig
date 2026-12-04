@@ -15,23 +15,23 @@ import org.polyfrost.design.ui.components.isControllerMode as kitIsControllerMod
 import org.polyfrost.design.ui.components.keyNavigable as kitKeyNavigable
 import org.polyfrost.design.ui.components.onArrowKeys as kitOnArrowKeys
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.isControllerMode.", ReplaceWith("isControllerMode()", "org.polyfrost.design.ui.components.isControllerMode"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.isControllerMode. This will be removed in a later release.", ReplaceWith("isControllerMode()", "org.polyfrost.design.ui.components.isControllerMode"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun isControllerMode(): Boolean = kitIsControllerMode()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.keyNavigable.", ReplaceWith("this.keyNavigable()", "org.polyfrost.design.ui.components.keyNavigable"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.keyNavigable. This will be removed in a later release.", ReplaceWith("this.keyNavigable()", "org.polyfrost.design.ui.components.keyNavigable"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.keyNavigable(): Modifier = this.kitKeyNavigable()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.onArrowKeys.", ReplaceWith("this.onArrowKeys(enabled = enabled, onArrow = onArrow)", "org.polyfrost.design.ui.components.onArrowKeys"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.onArrowKeys. This will be removed in a later release.", ReplaceWith("this.onArrowKeys(enabled = enabled, onArrow = onArrow)", "org.polyfrost.design.ui.components.onArrowKeys"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.onArrowKeys(
     enabled: Boolean = true,
     onArrow: (dx: Int, dy: Int) -> Boolean,
 ): Modifier = this.kitOnArrowKeys(enabled = enabled, onArrow = onArrow)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.controllerShortcut.", ReplaceWith("this.controllerShortcut(button = button, labelKey = labelKey, fallback = fallback, enabled = enabled, requireFocus = requireFocus, onPress = onPress)", "org.polyfrost.design.ui.components.controllerShortcut"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.controllerShortcut. This will be removed in a later release.", ReplaceWith("this.controllerShortcut(button = button, labelKey = labelKey, fallback = fallback, enabled = enabled, requireFocus = requireFocus, onPress = onPress)", "org.polyfrost.design.ui.components.controllerShortcut"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.controllerShortcut(
     button: ControllerButton,
@@ -42,7 +42,7 @@ public fun Modifier.controllerShortcut(
     onPress: () -> Unit,
 ): Modifier = this.kitControllerShortcut(button = button, labelKey = labelKey, fallback = fallback, enabled = enabled, requireFocus = requireFocus, onPress = onPress)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.controllerAdjust.", ReplaceWith("this.controllerAdjust(enabled = enabled, step = step, shape = shape, onAdjust = onAdjust)", "org.polyfrost.design.ui.components.controllerAdjust"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.controllerAdjust. This will be removed in a later release.", ReplaceWith("this.controllerAdjust(enabled = enabled, step = step, shape = shape, onAdjust = onAdjust)", "org.polyfrost.design.ui.components.controllerAdjust"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.controllerAdjust(
     enabled: Boolean = true,

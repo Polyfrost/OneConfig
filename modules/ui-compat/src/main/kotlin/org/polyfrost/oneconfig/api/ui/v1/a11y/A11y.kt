@@ -19,7 +19,7 @@ import org.polyfrost.design.ui.a11y.focusRing as kitFocusRing
 import org.polyfrost.design.ui.a11y.isKeyboardMode as kitIsKeyboardMode
 import org.polyfrost.design.ui.a11y.notFocusable as kitNotFocusable
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.A11yRole.", ReplaceWith("A11yRole", "org.polyfrost.design.ui.a11y.A11yRole"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.A11yRole. This will be removed in a later release.", ReplaceWith("A11yRole", "org.polyfrost.design.ui.a11y.A11yRole"))
 @ExperimentalOneConfigUiApi
 public enum class A11yRole {
     Button,
@@ -41,7 +41,7 @@ public enum class A11yRole {
         get() = toKit().spoken
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.A11y.", ReplaceWith("A11y", "org.polyfrost.design.ui.a11y.A11y"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.A11y. This will be removed in a later release.", ReplaceWith("A11y", "org.polyfrost.design.ui.a11y.A11y"))
 @ExperimentalOneConfigUiApi
 public object A11y {
     @JvmStatic
@@ -106,12 +106,12 @@ public object A11y {
     }
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.isKeyboardMode.", ReplaceWith("isKeyboardMode()", "org.polyfrost.design.ui.a11y.isKeyboardMode"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.isKeyboardMode. This will be removed in a later release.", ReplaceWith("isKeyboardMode()", "org.polyfrost.design.ui.a11y.isKeyboardMode"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun isKeyboardMode(): Boolean = kitIsKeyboardMode()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.Announce.", ReplaceWith("Announce(text = text)", "org.polyfrost.design.ui.a11y.Announce"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.Announce. This will be removed in a later release.", ReplaceWith("Announce(text = text)", "org.polyfrost.design.ui.a11y.Announce"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Announce(
@@ -120,31 +120,31 @@ public fun Announce(
     KitAnnounce(text = text)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.focusRing.", ReplaceWith("this.focusRing()", "org.polyfrost.design.ui.a11y.focusRing"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.focusRing. This will be removed in a later release.", ReplaceWith("this.focusRing()", "org.polyfrost.design.ui.a11y.focusRing"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.focusRing(): Modifier = this.kitFocusRing()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.focusRing.", ReplaceWith("this.focusRing(shape = shape)", "org.polyfrost.design.ui.a11y.focusRing"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.focusRing. This will be removed in a later release.", ReplaceWith("this.focusRing(shape = shape)", "org.polyfrost.design.ui.a11y.focusRing"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.focusRing(
     shape: Shape?,
 ): Modifier = this.kitFocusRing(shape = shape)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.focusRing.", ReplaceWith("this.focusRing(shape = shape, visible = visible)", "org.polyfrost.design.ui.a11y.focusRing"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.focusRing. This will be removed in a later release.", ReplaceWith("this.focusRing(shape = shape, visible = visible)", "org.polyfrost.design.ui.a11y.focusRing"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.focusRing(
     shape: Shape?,
     visible: Boolean,
 ): Modifier = this.kitFocusRing(shape = shape, visible = visible)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.a11y.", ReplaceWith("this.a11y(label = label, role = role)", "org.polyfrost.design.ui.a11y.a11y"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.a11y. This will be removed in a later release.", ReplaceWith("this.a11y(label = label, role = role)", "org.polyfrost.design.ui.a11y.a11y"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.a11y(
     label: String?,
     role: A11yRole,
 ): Modifier = this.kitA11y(label = label, role = role.toKit())
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.a11y.", ReplaceWith("this.a11y(label = label, role = role, selected = selected, checked = checked, shape = shape, ring = ring)", "org.polyfrost.design.ui.a11y.a11y"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.a11y. This will be removed in a later release.", ReplaceWith("this.a11y(label = label, role = role, selected = selected, checked = checked, shape = shape, ring = ring)", "org.polyfrost.design.ui.a11y.a11y"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.a11y(
     label: String?,
@@ -155,12 +155,12 @@ public fun Modifier.a11y(
     ring: Boolean,
 ): Modifier = this.kitA11y(label = label, role = role.toKit(), selected = selected, checked = checked, shape = shape, ring = ring)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.a11yField.", ReplaceWith("this.a11yField(label = label)", "org.polyfrost.design.ui.a11y.a11yField"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.a11yField. This will be removed in a later release.", ReplaceWith("this.a11yField(label = label)", "org.polyfrost.design.ui.a11y.a11yField"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.a11yField(
     label: String?,
 ): Modifier = this.kitA11yField(label = label)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.notFocusable.", ReplaceWith("this.notFocusable()", "org.polyfrost.design.ui.a11y.notFocusable"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.notFocusable. This will be removed in a later release.", ReplaceWith("this.notFocusable()", "org.polyfrost.design.ui.a11y.notFocusable"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.notFocusable(): Modifier = this.kitNotFocusable()

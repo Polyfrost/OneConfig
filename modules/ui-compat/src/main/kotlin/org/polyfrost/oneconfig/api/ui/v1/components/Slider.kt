@@ -15,7 +15,7 @@ import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toOld
 import org.polyfrost.design.ui.components.Slider as KitSlider
 import org.polyfrost.design.ui.components.SliderDefaults as KitSliderDefaults
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SliderDefaults.", ReplaceWith("SliderDefaults", "org.polyfrost.design.ui.components.SliderDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SliderDefaults. This will be removed in a later release.", ReplaceWith("SliderDefaults", "org.polyfrost.design.ui.components.SliderDefaults"))
 @ExperimentalOneConfigUiApi
 public object SliderDefaults {
     public val size: ControlSize
@@ -38,7 +38,7 @@ public object SliderDefaults {
         @Composable get() = KitSliderDefaults.mutedFillColor
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Slider.", ReplaceWith("Slider(value = value, onValueChange = onValueChange, modifier = modifier, range = range, step = step, enabled = enabled, label = label, valueText = valueText, interactionSource = interactionSource, onValueChangeFinished = onValueChangeFinished, size = size, keyStep = keyStep, contentDescription = contentDescription, valueDescription = valueDescription, muted = muted, trackColor = trackColor, sound = sound, fillColor = fillColor)", "org.polyfrost.design.ui.components.Slider"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Slider. This will be removed in a later release.", ReplaceWith("Slider(value = value, onValueChange = onValueChange, modifier = modifier, range = range, step = step, enabled = enabled, label = label, valueText = valueText, interactionSource = interactionSource, onValueChangeFinished = onValueChangeFinished, size = size, keyStep = keyStep, contentDescription = contentDescription, valueDescription = valueDescription, muted = muted, trackColor = trackColor, sound = sound, fillColor = fillColor)", "org.polyfrost.design.ui.components.Slider"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Slider(

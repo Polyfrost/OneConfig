@@ -73,14 +73,14 @@ public fun IconButton(
     LegacyIconButtonFrame(tooltip, label, modifier, background, placement, onClick, glyph)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToggleControl.", ReplaceWith("ToggleControl", "org.polyfrost.design.ui.components.ToggleControl"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToggleControl. This will be removed in a later release.", ReplaceWith("ToggleControl", "org.polyfrost.design.ui.components.ToggleControl"))
 @ExperimentalOneConfigUiApi
 public enum class ToggleControl {
     Switch,
     Checkbox;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToggleRowDefaults.", ReplaceWith("ToggleRowDefaults", "org.polyfrost.design.ui.components.ToggleRowDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToggleRowDefaults. This will be removed in a later release.", ReplaceWith("ToggleRowDefaults", "org.polyfrost.design.ui.components.ToggleRowDefaults"))
 @ExperimentalOneConfigUiApi
 public object ToggleRowDefaults {
     public val size: ControlSize
@@ -96,7 +96,7 @@ public object ToggleRowDefaults {
         get() = KitToggleRowDefaults.contentSpacing
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToggleRow.", ReplaceWith("ToggleRow(label = label, checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, description = description, enabled = enabled, control = control, framed = framed, size = size, interactionSource = interactionSource, trackColor = trackColor, contentPadding = contentPadding)", "org.polyfrost.design.ui.components.ToggleRow"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToggleRow. This will be removed in a later release.", ReplaceWith("ToggleRow(label = label, checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, description = description, enabled = enabled, control = control, framed = framed, size = size, interactionSource = interactionSource, trackColor = trackColor, contentPadding = contentPadding)", "org.polyfrost.design.ui.components.ToggleRow"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ToggleRow(
@@ -116,7 +116,7 @@ public fun ToggleRow(
     KitToggleRow(label = label, checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, description = description, enabled = enabled, control = control.toKit(), framed = framed, size = size.toKit(), interactionSource = interactionSource, trackColor = trackColor, contentPadding = contentPadding)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ControlRow.", ReplaceWith("ControlRow(label = label, modifier = modifier, description = description, enabled = enabled, size = size, trailing = trailing)", "org.polyfrost.design.ui.components.ControlRow"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ControlRow. This will be removed in a later release.", ReplaceWith("ControlRow(label = label, modifier = modifier, description = description, enabled = enabled, size = size, trailing = trailing)", "org.polyfrost.design.ui.components.ControlRow"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ControlRow(

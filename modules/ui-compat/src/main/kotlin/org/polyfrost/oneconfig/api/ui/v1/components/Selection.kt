@@ -25,7 +25,7 @@ import org.polyfrost.design.ui.components.selectableCard as kitSelectableCard
 import org.polyfrost.design.ui.components.selectableRow as kitSelectableRow
 import org.polyfrost.design.ui.components.selectableSwatch as kitSelectableSwatch
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ItemSelectionStyle.", ReplaceWith("ItemSelectionStyle", "org.polyfrost.design.ui.components.ItemSelectionStyle"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ItemSelectionStyle. This will be removed in a later release.", ReplaceWith("ItemSelectionStyle", "org.polyfrost.design.ui.components.ItemSelectionStyle"))
 @ExperimentalOneConfigUiApi
 public enum class ItemSelectionStyle {
     Accent,
@@ -33,14 +33,14 @@ public enum class ItemSelectionStyle {
     Translucent;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SelectionRingTone.", ReplaceWith("SelectionRingTone", "org.polyfrost.design.ui.components.SelectionRingTone"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SelectionRingTone. This will be removed in a later release.", ReplaceWith("SelectionRingTone", "org.polyfrost.design.ui.components.SelectionRingTone"))
 @ExperimentalOneConfigUiApi
 public enum class SelectionRingTone {
     Accent,
     Text;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.CardSelectionStyle.", ReplaceWith("CardSelectionStyle", "org.polyfrost.design.ui.components.CardSelectionStyle"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.CardSelectionStyle. This will be removed in a later release.", ReplaceWith("CardSelectionStyle", "org.polyfrost.design.ui.components.CardSelectionStyle"))
 @ExperimentalOneConfigUiApi
 @Immutable
 public class CardSelectionStyle(
@@ -57,7 +57,7 @@ public class CardSelectionStyle(
     ): CardSelectionStyle = toKit().copy(ringWidth = ringWidth, fillAlpha = fillAlpha, gap = gap, ringTone = ringTone.toKit()).toOld()
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SelectionDefaults.", ReplaceWith("SelectionDefaults", "org.polyfrost.design.ui.components.SelectionDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SelectionDefaults. This will be removed in a later release.", ReplaceWith("SelectionDefaults", "org.polyfrost.design.ui.components.SelectionDefaults"))
 @ExperimentalOneConfigUiApi
 public object SelectionDefaults {
     public val Card: CardSelectionStyle
@@ -84,7 +84,7 @@ public object SelectionDefaults {
     ): Color = KitSelectionDefaults.itemSecondaryColor(selected = selected, style = style.toKit(), rest = rest)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.selectableRow.", ReplaceWith("this.selectableRow(selected = selected, onClick = onClick, label = label, shape = shape, enabled = enabled, style = style, role = role, sound = sound, recipe = recipe, hoverBorder = hoverBorder, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.selectableRow"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.selectableRow. This will be removed in a later release.", ReplaceWith("this.selectableRow(selected = selected, onClick = onClick, label = label, shape = shape, enabled = enabled, style = style, role = role, sound = sound, recipe = recipe, hoverBorder = hoverBorder, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.selectableRow"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.selectableRow(
     selected: Boolean,
@@ -100,7 +100,7 @@ public fun Modifier.selectableRow(
     interactionSource: MutableInteractionSource? = null,
 ): Modifier = this.kitSelectableRow(selected = selected, onClick = onClick, label = label, shape = shape, enabled = enabled, style = style?.toKit(), role = role.toKit(), sound = sound?.toKit(), recipe = recipe.toKit(), hoverBorder = hoverBorder, interactionSource = interactionSource)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.selectableCard.", ReplaceWith("this.selectableCard(selected = selected, onClick = onClick, label = label, shape = shape, enabled = enabled, style = style, role = role, sound = sound, recipe = recipe, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.selectableCard"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.selectableCard. This will be removed in a later release.", ReplaceWith("this.selectableCard(selected = selected, onClick = onClick, label = label, shape = shape, enabled = enabled, style = style, role = role, sound = sound, recipe = recipe, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.selectableCard"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.selectableCard(
     selected: Boolean,
@@ -115,7 +115,7 @@ public fun Modifier.selectableCard(
     interactionSource: MutableInteractionSource? = null,
 ): Modifier = this.kitSelectableCard(selected = selected, onClick = onClick, label = label, shape = shape, enabled = enabled, style = style.toKit(), role = role.toKit(), sound = sound?.toKit(), recipe = recipe?.toKit(), interactionSource = interactionSource)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.selectableSwatch.", ReplaceWith("this.selectableSwatch(selected = selected, onClick = onClick, label = label, circle = circle, enabled = enabled, style = style, role = role, sound = sound)", "org.polyfrost.design.ui.components.selectableSwatch"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.selectableSwatch. This will be removed in a later release.", ReplaceWith("this.selectableSwatch(selected = selected, onClick = onClick, label = label, circle = circle, enabled = enabled, style = style, role = role, sound = sound)", "org.polyfrost.design.ui.components.selectableSwatch"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.selectableSwatch(
     selected: Boolean,
@@ -128,7 +128,7 @@ public fun Modifier.selectableSwatch(
     sound: UiSound? = UiSound.Click,
 ): Modifier = this.kitSelectableSwatch(selected = selected, onClick = onClick, label = label, circle = circle, enabled = enabled, style = style.toKit(), role = role.toKit(), sound = sound?.toKit())
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.cardSelection.", ReplaceWith("this.cardSelection(selected = selected, shape = shape, style = style)", "org.polyfrost.design.ui.components.cardSelection"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.cardSelection. This will be removed in a later release.", ReplaceWith("this.cardSelection(selected = selected, shape = shape, style = style)", "org.polyfrost.design.ui.components.cardSelection"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.cardSelection(
     selected: Boolean,
@@ -136,7 +136,7 @@ public fun Modifier.cardSelection(
     style: CardSelectionStyle = SelectionDefaults.Card,
 ): Modifier = this.kitCardSelection(selected = selected, shape = shape, style = style.toKit())
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.itemSelection.", ReplaceWith("this.itemSelection(selected = selected, style = style, shape = shape, hovered = hovered)", "org.polyfrost.design.ui.components.itemSelection"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.itemSelection. This will be removed in a later release.", ReplaceWith("this.itemSelection(selected = selected, style = style, shape = shape, hovered = hovered)", "org.polyfrost.design.ui.components.itemSelection"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.itemSelection(
     selected: Boolean,
@@ -145,7 +145,7 @@ public fun Modifier.itemSelection(
     hovered: Boolean = false,
 ): Modifier = this.kitItemSelection(selected = selected, style = style.toKit(), shape = shape, hovered = hovered)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SelectionBar.", ReplaceWith("SelectionBar(count = count, onClear = onClear, modifier = modifier, actions = actions)", "org.polyfrost.design.ui.components.SelectionBar"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SelectionBar. This will be removed in a later release.", ReplaceWith("SelectionBar(count = count, onClear = onClear, modifier = modifier, actions = actions)", "org.polyfrost.design.ui.components.SelectionBar"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun SelectionBar(

@@ -11,7 +11,7 @@ import androidx.compose.ui.semantics.contentDescription
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.components.Icon as KitIcon
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Icon.", ReplaceWith("Icon(name = name, contentDescription = contentDescription, modifier = modifier, tint = tint, tintProducer = tintProducer, fitAspectRatio = fitAspectRatio)", "org.polyfrost.design.ui.components.Icon"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Icon. This will be removed in a later release.", ReplaceWith("Icon(name = name, contentDescription = contentDescription, modifier = modifier, tint = tint, tintProducer = tintProducer, fitAspectRatio = fitAspectRatio)", "org.polyfrost.design.ui.components.Icon"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Icon(
@@ -25,7 +25,7 @@ public fun Icon(
     KitIcon(name = name, contentDescription = contentDescription, modifier = modifier, tint = tint, tintProducer = tintProducer, fitAspectRatio = fitAspectRatio)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Icon.", ReplaceWith("Icon(painter = painter, contentDescription = contentDescription, modifier = modifier, tint = tint)", "org.polyfrost.design.ui.components.Icon"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Icon. This will be removed in a later release.", ReplaceWith("Icon(painter = painter, contentDescription = contentDescription, modifier = modifier, tint = tint)", "org.polyfrost.design.ui.components.Icon"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Icon(

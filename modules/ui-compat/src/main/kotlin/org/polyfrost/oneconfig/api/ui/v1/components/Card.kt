@@ -16,7 +16,7 @@ import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.design.ui.components.Card as KitCard
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Card.", ReplaceWith("Card(modifier = modifier, onClick = onClick, label = label, selected = selected, enabled = enabled, shape = shape, hoverGlow = hoverGlow, border = border, borderColor = borderColor, role = role, sound = sound, recipe = recipe, selectionStyle = selectionStyle, interactionSource = interactionSource, contentPadding = contentPadding, content = content)", "org.polyfrost.design.ui.components.Card"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Card. This will be removed in a later release.", ReplaceWith("Card(modifier = modifier, onClick = onClick, label = label, selected = selected, enabled = enabled, shape = shape, hoverGlow = hoverGlow, border = border, borderColor = borderColor, role = role, sound = sound, recipe = recipe, selectionStyle = selectionStyle, interactionSource = interactionSource, contentPadding = contentPadding, content = content)", "org.polyfrost.design.ui.components.Card"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Card(

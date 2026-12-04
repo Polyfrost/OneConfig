@@ -25,7 +25,7 @@ import org.polyfrost.design.ui.components.LabeledField as KitLabeledField
 import org.polyfrost.design.ui.components.TextField as KitTextField
 import org.polyfrost.design.ui.components.TextFieldDefaults as KitTextFieldDefaults
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextFieldDefaults.", ReplaceWith("TextFieldDefaults", "org.polyfrost.design.ui.components.TextFieldDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextFieldDefaults. This will be removed in a later release.", ReplaceWith("TextFieldDefaults", "org.polyfrost.design.ui.components.TextFieldDefaults"))
 @ExperimentalOneConfigUiApi
 public object TextFieldDefaults {
     public val size: ControlSize
@@ -64,7 +64,7 @@ public object TextFieldDefaults {
     ): Dp = KitTextFieldDefaults.iconSize(size = size.toKit())
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextField.", ReplaceWith("TextField(value = value, onValueChange = onValueChange, modifier = modifier, placeholder = placeholder, enabled = enabled, invalid = invalid, singleLine = singleLine, size = size, label = label, leadingIcon = leadingIcon, leading = leading, trailing = trailing, masked = masked, maxLength = maxLength, framed = framed, fontSize = fontSize, focusRequester = focusRequester, onSubmit = onSubmit, interactionSource = interactionSource, visualTransformation = visualTransformation, hidePlaceholderWhenFocused = hidePlaceholderWhenFocused)", "org.polyfrost.design.ui.components.TextField"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextField. This will be removed in a later release.", ReplaceWith("TextField(value = value, onValueChange = onValueChange, modifier = modifier, placeholder = placeholder, enabled = enabled, invalid = invalid, singleLine = singleLine, size = size, label = label, leadingIcon = leadingIcon, leading = leading, trailing = trailing, masked = masked, maxLength = maxLength, framed = framed, fontSize = fontSize, focusRequester = focusRequester, onSubmit = onSubmit, interactionSource = interactionSource, visualTransformation = visualTransformation, hidePlaceholderWhenFocused = hidePlaceholderWhenFocused)", "org.polyfrost.design.ui.components.TextField"))
 @Suppress("DEPRECATION")
 @ExperimentalOneConfigUiApi
 @Composable
@@ -94,7 +94,7 @@ public fun TextField(
     KitTextField(value = value, onValueChange = onValueChange, modifier = modifier, placeholder = placeholder, enabled = enabled, invalid = invalid, singleLine = singleLine, size = size.toKit(), label = label, leadingIcon = leadingIcon, leading = leading, trailing = trailing, masked = masked, maxLength = maxLength, framed = framed, fontSize = fontSize, focusRequester = focusRequester, onSubmit = onSubmit, interactionSource = interactionSource, visualTransformation = visualTransformation, hidePlaceholderWhenFocused = hidePlaceholderWhenFocused)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextField.", ReplaceWith("TextField(value = value, onValueChange = onValueChange, modifier = modifier, placeholder = placeholder, enabled = enabled, invalid = invalid, singleLine = singleLine, size = size, label = label, leadingIcon = leadingIcon, leading = leading, trailing = trailing, masked = masked, maxLength = maxLength, framed = framed, fontSize = fontSize, focusRequester = focusRequester, onSubmit = onSubmit, interactionSource = interactionSource, visualTransformation = visualTransformation, hidePlaceholderWhenFocused = hidePlaceholderWhenFocused)", "org.polyfrost.design.ui.components.TextField"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextField. This will be removed in a later release.", ReplaceWith("TextField(value = value, onValueChange = onValueChange, modifier = modifier, placeholder = placeholder, enabled = enabled, invalid = invalid, singleLine = singleLine, size = size, label = label, leadingIcon = leadingIcon, leading = leading, trailing = trailing, masked = masked, maxLength = maxLength, framed = framed, fontSize = fontSize, focusRequester = focusRequester, onSubmit = onSubmit, interactionSource = interactionSource, visualTransformation = visualTransformation, hidePlaceholderWhenFocused = hidePlaceholderWhenFocused)", "org.polyfrost.design.ui.components.TextField"))
 @Suppress("DEPRECATION")
 @ExperimentalOneConfigUiApi
 @Composable
@@ -124,7 +124,7 @@ public fun TextField(
     KitTextField(value = value, onValueChange = onValueChange, modifier = modifier, placeholder = placeholder, enabled = enabled, invalid = invalid, singleLine = singleLine, size = size.toKit(), label = label, leadingIcon = leadingIcon, leading = leading, trailing = trailing, masked = masked, maxLength = maxLength, framed = framed, fontSize = fontSize, focusRequester = focusRequester, onSubmit = onSubmit, interactionSource = interactionSource, visualTransformation = visualTransformation, hidePlaceholderWhenFocused = hidePlaceholderWhenFocused)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FieldLabel.", ReplaceWith("FieldLabel(text = text, modifier = modifier)", "org.polyfrost.design.ui.components.FieldLabel"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FieldLabel. This will be removed in a later release.", ReplaceWith("FieldLabel(text = text, modifier = modifier)", "org.polyfrost.design.ui.components.FieldLabel"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun FieldLabel(
@@ -134,7 +134,7 @@ public fun FieldLabel(
     KitFieldLabel(text = text, modifier = modifier)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LabeledField.", ReplaceWith("LabeledField(label = label, modifier = modifier, content = content)", "org.polyfrost.design.ui.components.LabeledField"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LabeledField. This will be removed in a later release.", ReplaceWith("LabeledField(label = label, modifier = modifier, content = content)", "org.polyfrost.design.ui.components.LabeledField"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun LabeledField(

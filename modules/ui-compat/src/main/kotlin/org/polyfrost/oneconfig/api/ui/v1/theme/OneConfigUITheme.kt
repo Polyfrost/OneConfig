@@ -22,7 +22,7 @@ import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toOld
 import org.polyfrost.design.ui.theme.ThemeStyle as KitThemeStyle
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.PolyThemeData.", ReplaceWith("PolyThemeData", "org.polyfrost.design.ui.theme.PolyThemeData"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.PolyThemeData. This will be removed in a later release.", ReplaceWith("PolyThemeData", "org.polyfrost.design.ui.theme.PolyThemeData"))
 @ExperimentalOneConfigUiApi
 public abstract class OneConfigUITheme @InternalOneConfigUiApi constructor() {
     public abstract val name: String

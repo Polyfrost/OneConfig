@@ -12,7 +12,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.components.Switch as KitSwitch
 import org.polyfrost.design.ui.components.SwitchDefaults as KitSwitchDefaults
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SwitchDefaults.", ReplaceWith("SwitchDefaults", "org.polyfrost.design.ui.components.SwitchDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SwitchDefaults. This will be removed in a later release.", ReplaceWith("SwitchDefaults", "org.polyfrost.design.ui.components.SwitchDefaults"))
 @ExperimentalOneConfigUiApi
 public object SwitchDefaults {
     public val trackWidth: Dp
@@ -44,7 +44,7 @@ public fun Switch(
     Switch(checked, onCheckedChange, modifier, enabled, interactionSource, label, trackColor, stateLabel, mixed = false)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Switch.", ReplaceWith("Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled, interactionSource = interactionSource, label = label, trackColor = trackColor, stateLabel = stateLabel, mixed = mixed)", "org.polyfrost.design.ui.components.Switch"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Switch. This will be removed in a later release.", ReplaceWith("Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled, interactionSource = interactionSource, label = label, trackColor = trackColor, stateLabel = stateLabel, mixed = mixed)", "org.polyfrost.design.ui.components.Switch"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Switch(

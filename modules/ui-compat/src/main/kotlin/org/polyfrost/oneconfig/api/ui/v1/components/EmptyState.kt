@@ -12,7 +12,7 @@ import org.polyfrost.oneconfig.api.ui.v1.page.PageText
 import org.polyfrost.oneconfig.api.ui.v1.page.resolve
 import org.polyfrost.design.ui.components.EmptyState as KitEmptyState
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LoadState.", ReplaceWith("LoadState", "org.polyfrost.design.ui.components.LoadState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LoadState. This will be removed in a later release.", ReplaceWith("LoadState", "org.polyfrost.design.ui.components.LoadState"))
 @ExperimentalOneConfigUiApi
 public sealed class LoadState {
     public data object Idle : LoadState()
@@ -24,7 +24,7 @@ public sealed class LoadState {
     ) : LoadState() 
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.EmptyState.", ReplaceWith("EmptyState(title = title, modifier = modifier, icon = icon, text = text, state = state, onRetry = onRetry, action = action)", "org.polyfrost.design.ui.components.EmptyState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.EmptyState. This will be removed in a later release.", ReplaceWith("EmptyState(title = title, modifier = modifier, icon = icon, text = text, state = state, onRetry = onRetry, action = action)", "org.polyfrost.design.ui.components.EmptyState"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun EmptyState(
@@ -39,7 +39,7 @@ public fun EmptyState(
     KitEmptyState(title = title, modifier = modifier, icon = icon, text = text, state = state.toKit(), onRetry = onRetry, action = action)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.EmptyState.", ReplaceWith("EmptyState(title = title, icon = icon, modifier = modifier, text = text, state = state, onRetry = onRetry, action = action)", "org.polyfrost.design.ui.components.EmptyState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.EmptyState. This will be removed in a later release.", ReplaceWith("EmptyState(title = title, icon = icon, modifier = modifier, text = text, state = state, onRetry = onRetry, action = action)", "org.polyfrost.design.ui.components.EmptyState"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun EmptyState(
@@ -54,7 +54,7 @@ public fun EmptyState(
     KitEmptyState(title = title, icon = icon, modifier = modifier, text = text, state = state.toKit(), onRetry = onRetry, action = action)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.EmptyState.", ReplaceWith("EmptyState(title = title, modifier = modifier, icon = icon, text = text, state = state, onRetry = onRetry, action = action)", "org.polyfrost.design.ui.components.EmptyState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.EmptyState. This will be removed in a later release.", ReplaceWith("EmptyState(title = title, modifier = modifier, icon = icon, text = text, state = state, onRetry = onRetry, action = action)", "org.polyfrost.design.ui.components.EmptyState"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun EmptyState(
@@ -69,7 +69,7 @@ public fun EmptyState(
     EmptyState(title.resolve(), modifier, icon, text?.resolve(), state, onRetry, action)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.EmptyState.", ReplaceWith("EmptyState(title = title, icon = icon, modifier = modifier, text = text, state = state, onRetry = onRetry, action = action)", "org.polyfrost.design.ui.components.EmptyState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.EmptyState. This will be removed in a later release.", ReplaceWith("EmptyState(title = title, icon = icon, modifier = modifier, text = text, state = state, onRetry = onRetry, action = action)", "org.polyfrost.design.ui.components.EmptyState"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun EmptyState(

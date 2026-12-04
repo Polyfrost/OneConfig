@@ -18,7 +18,7 @@ import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toOld
 import org.polyfrost.design.ui.components.Chip as KitChip
 import org.polyfrost.design.ui.components.ChipDefaults as KitChipDefaults
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ChipDefaults.", ReplaceWith("ChipDefaults", "org.polyfrost.design.ui.components.ChipDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ChipDefaults. This will be removed in a later release.", ReplaceWith("ChipDefaults", "org.polyfrost.design.ui.components.ChipDefaults"))
 @ExperimentalOneConfigUiApi
 public object ChipDefaults {
     public val size: ControlSize
@@ -57,7 +57,7 @@ public object ChipDefaults {
     ): Color = KitChipDefaults.contentColor(selected = selected)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Chip.", ReplaceWith("Chip(label = label, selected = selected, onClick = onClick, modifier = modifier, icon = icon, enabled = enabled, size = size, role = role, contentDescription = contentDescription, leading = leading, trailing = trailing, interactionSource = interactionSource, sound = sound)", "org.polyfrost.design.ui.components.Chip"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Chip. This will be removed in a later release.", ReplaceWith("Chip(label = label, selected = selected, onClick = onClick, modifier = modifier, icon = icon, enabled = enabled, size = size, role = role, contentDescription = contentDescription, leading = leading, trailing = trailing, interactionSource = interactionSource, sound = sound)", "org.polyfrost.design.ui.components.Chip"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Chip(

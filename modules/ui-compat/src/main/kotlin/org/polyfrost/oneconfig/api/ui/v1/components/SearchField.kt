@@ -13,7 +13,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.design.ui.components.SearchField as KitSearchField
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SearchField.", ReplaceWith("SearchField(query = query, onQueryChange = onQueryChange, modifier = modifier, placeholder = placeholder, onSubmit = onSubmit, clearable = clearable, size = size, enabled = enabled, focusRequester = focusRequester, interactionSource = interactionSource, onDismiss = onDismiss, hidePlaceholderWhenFocused = hidePlaceholderWhenFocused)", "org.polyfrost.design.ui.components.SearchField"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SearchField. This will be removed in a later release.", ReplaceWith("SearchField(query = query, onQueryChange = onQueryChange, modifier = modifier, placeholder = placeholder, onSubmit = onSubmit, clearable = clearable, size = size, enabled = enabled, focusRequester = focusRequester, interactionSource = interactionSource, onDismiss = onDismiss, hidePlaceholderWhenFocused = hidePlaceholderWhenFocused)", "org.polyfrost.design.ui.components.SearchField"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun SearchField(
@@ -33,7 +33,7 @@ public fun SearchField(
     KitSearchField(query = query, onQueryChange = onQueryChange, modifier = modifier, placeholder = placeholder, onSubmit = onSubmit, clearable = clearable, size = size.toKit(), enabled = enabled, focusRequester = focusRequester, interactionSource = interactionSource, onDismiss = onDismiss, hidePlaceholderWhenFocused = hidePlaceholderWhenFocused)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SearchField.", ReplaceWith("SearchField(value = value, onValueChange = onValueChange, modifier = modifier, placeholder = placeholder, onSubmit = onSubmit, clearable = clearable, size = size, enabled = enabled, focusRequester = focusRequester, interactionSource = interactionSource, onDismiss = onDismiss, hidePlaceholderWhenFocused = hidePlaceholderWhenFocused)", "org.polyfrost.design.ui.components.SearchField"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SearchField. This will be removed in a later release.", ReplaceWith("SearchField(value = value, onValueChange = onValueChange, modifier = modifier, placeholder = placeholder, onSubmit = onSubmit, clearable = clearable, size = size, enabled = enabled, focusRequester = focusRequester, interactionSource = interactionSource, onDismiss = onDismiss, hidePlaceholderWhenFocused = hidePlaceholderWhenFocused)", "org.polyfrost.design.ui.components.SearchField"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun SearchField(

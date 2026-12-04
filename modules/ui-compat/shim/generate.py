@@ -34,6 +34,8 @@ WRAP = {
 HAND_TYPES = {"OneConfigUITheme", "InteractionStateSource", "ColorPickerModel", "MenuAction", "TabItem", "ButtonStyle"}
 EXTRA_TYPES = {"NotificationType": "notifications.v1", "PageText": "page"}
 LISTS = {"List", "Collection", "Iterable"}
+REMOVAL = "This will be removed in a later release."
+LEGACY = "Part of the old OneConfig UI kit. " + REMOVAL
 
 
 def rename(s):
@@ -352,18 +354,27 @@ class FileGen:
         return best
 
     def deprecated(self, d, text, new=None):
-        if d.visibility != "public" or any(a.startswith("@Deprecated") for a in d.annotations):
+        if d.visibility != "public":
             return text
+        existing = [a for a in d.annotations if a.startswith("@Deprecated")]
+        if existing:
+            for a in existing:
+                for cand in (a, retarget(a, self.newpkg)):
+                    if cand in text:
+                        text = text.replace(cand, removal_note(cand), 1)
+                        break
+            return text
+        plain = '@Deprecated("%s")\n%s' % (LEGACY, text)
         if d.kind in ("class", "interface", "object"):
             name = rename(d.name)
             if (self.newpkg, name) not in self.g.new_classes:
-                return text
+                return plain
             expr = name
         elif d.kind == "fun":
             exact = new or self.lookup(d)
             new = exact or self.closest(d)
             if new is None:
-                return text
+                return plain
             names = {p.name for p in new.params}
             if exact:
                 args = ["%s = %s%s" % (pn.name, "*" if po.vararg else "", po.name) for po, pn in zip(d.params, new.params)]
@@ -374,14 +385,14 @@ class FileGen:
         elif d.kind in ("val", "var"):
             new = new or self.lookup(d)
             if new is None:
-                return text
+                return plain
             expr = ("this." if d.receiver else "") + new.name
             name = new.name
         else:
-            return text
+            return plain
         target = "%s.%s" % (self.newpkg, name)
         self.g.report["deprecated"] += 1
-        return '@Deprecated("Moved to design-ui as %s.", ReplaceWith("%s", "%s"))\n%s' % (target, expr, target, text)
+        return '@Deprecated("Moved to design-ui as %s. %s", ReplaceWith("%s", "%s"))\n%s' % (target, REMOVAL, expr, target, text)
 
     def keep(self, d, why):
         self.g.report["kept"].append("%s:%s %s" % (self.rel, d.name, why))
@@ -408,7 +419,7 @@ class FileGen:
             return self.deprecated(d, self.prop(d, ("this." if d.receiver else "") + target), new)
         if d.kind in ("class", "interface", "object"):
             return self.deprecated(d, self.type_decl(d, None))
-        return self.keep(d, "kind " + d.kind)
+        return self.deprecated(d, self.keep(d, "kind " + d.kind))
 
     def type_decl(self, d, outer):
         full = (outer + "." if outer else "") + d.name
@@ -557,6 +568,31 @@ def retarget(a, newpkg):
     return a
 
 
+def removal_note(a):
+    if "HIDDEN" in a or "later release" in a:
+        return a
+
+    def note(m):
+        msg = m.group(2).rstrip()
+        if msg and not msg.endswith((".", "!", "?")):
+            msg += "."
+        return m.group(1) + (msg + " " if msg else "") + REMOVAL + '"'
+
+    return re.sub(r'(@Deprecated\(\s*(?:message\s*=\s*)?")((?:[^"\\]|\\.)*)"', note, a, count=1)
+
+
+def deprecate_plain(d):
+    if d.visibility != "public":
+        return d.text
+    existing = [a for a in d.annotations if a.startswith("@Deprecated")]
+    if not existing:
+        return '@Deprecated("%s")\n%s' % (LEGACY, d.text)
+    text = d.text
+    for a in existing:
+        text = text.replace(a, removal_note(a), 1)
+    return text
+
+
 def hand_key(d):
     if d.kind in ("class", "interface", "object"):
         return ("type", d.name)
@@ -654,7 +690,7 @@ def import_order(i):
     return (next((n + 1 for n, g in enumerate(IMPORT_GROUPS) if i.startswith(g)), 0), i)
 
 
-def write_file(path, file_ann, pkg, imports, decls):
+def write_file(path, file_ann, pkg, imports, decls, shim_imports=True):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     head = "\n".join(file_ann)
     body = "\n\n".join(decls)
@@ -662,7 +698,7 @@ def write_file(path, file_ann, pkg, imports, decls):
     kept = set()
     for i in imports:
         name = i.split(" as ")[-1].split(".")[-1].strip()
-        if i.startswith("org.polyfrost.oneconfig.") and not SHIM_IMPORT.match(i):
+        if shim_imports and i.startswith("org.polyfrost.oneconfig.") and not SHIM_IMPORT.match(i):
             continue
         if name in words or (name in OPERATORS and " by " in body):
             kept.add(i)
@@ -708,14 +744,15 @@ def main():
         write_file(os.path.join(base_old, *rel.split("/")), ann, pkg, fg.imports, decls_out)
         written.add(rel)
     imports, lines = conversions(g)
+    lines = [('@Deprecated("%s")\n' % LEGACY + l) if re.match(r"(?:@[^\n]*\n)*public ", l) else l for l in lines]
     write_file(os.path.join(base_old, "internal", "compat", "Conversions.kt"),
                ["@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)", '@file:Suppress("DEPRECATION")'],
                COMPAT, imports | {OLD + ".ExperimentalOneConfigUiApi", NEW + ".ExperimentalDesignUiApi"}, lines)
     for rel, text in hand_files.items():
         path = os.path.join(out, *rel.split("/")) if rel.startswith("org/") else os.path.join(base_old, *rel.split("/"))
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
+        hp, himps, hfann, hds = parse_file(text)
+        ann = [a for a in hfann if not a.startswith("@file:Suppress")] + ['@file:Suppress("DEPRECATION")']
+        write_file(path, ann, hp, set(himps), [deprecate_plain(d) for d in hds], shim_imports=False)
     r = g.report
     print("forwarded %d, kept %d, hand types %d, deprecated %d" % (r["forwarded"], len(r["kept"]), len(r["hand"]), r["deprecated"]))
     for k in r["kept"]:

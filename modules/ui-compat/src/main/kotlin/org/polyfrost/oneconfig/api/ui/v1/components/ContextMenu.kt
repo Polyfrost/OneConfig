@@ -21,7 +21,7 @@ import org.polyfrost.design.ui.components.ContextMenuState as KitContextMenuStat
 import org.polyfrost.design.ui.components.contextMenu as kitContextMenu
 import org.polyfrost.design.ui.components.rememberContextMenuState as kitRememberContextMenuState
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ContextMenu.", ReplaceWith("ContextMenu(expanded = expanded, offset = offset, onDismiss = onDismiss, modifier = modifier, content = content)", "org.polyfrost.design.ui.components.ContextMenu"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ContextMenu. This will be removed in a later release.", ReplaceWith("ContextMenu(expanded = expanded, offset = offset, onDismiss = onDismiss, modifier = modifier, content = content)", "org.polyfrost.design.ui.components.ContextMenu"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ContextMenu(
@@ -34,7 +34,7 @@ public fun ContextMenu(
     KitContextMenu(expanded = expanded, offset = offset, onDismiss = onDismiss, modifier = modifier, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ContextMenu.", ReplaceWith("ContextMenu(expanded = expanded, offset = offset, onDismiss = onDismiss, entries = entries, modifier = modifier)", "org.polyfrost.design.ui.components.ContextMenu"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ContextMenu. This will be removed in a later release.", ReplaceWith("ContextMenu(expanded = expanded, offset = offset, onDismiss = onDismiss, entries = entries, modifier = modifier)", "org.polyfrost.design.ui.components.ContextMenu"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ContextMenu(
@@ -47,7 +47,7 @@ public fun ContextMenu(
     KitContextMenu(expanded = expanded, offset = offset, onDismiss = onDismiss, entries = entries.map { it.toKit() }, modifier = modifier)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ContextMenuState.", ReplaceWith("ContextMenuState", "org.polyfrost.design.ui.components.ContextMenuState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ContextMenuState. This will be removed in a later release.", ReplaceWith("ContextMenuState", "org.polyfrost.design.ui.components.ContextMenuState"))
 @ExperimentalOneConfigUiApi
 public class ContextMenuState private constructor(
     internal val kit: KitContextMenuState,
@@ -70,14 +70,14 @@ public class ContextMenuState private constructor(
     }
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberContextMenuState.", ReplaceWith("rememberContextMenuState(popupSounds = popupSounds)", "org.polyfrost.design.ui.components.rememberContextMenuState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberContextMenuState. This will be removed in a later release.", ReplaceWith("rememberContextMenuState(popupSounds = popupSounds)", "org.polyfrost.design.ui.components.rememberContextMenuState"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun rememberContextMenuState(
     popupSounds: Boolean = false,
 ): ContextMenuState = kitRememberContextMenuState(popupSounds = popupSounds).toOld()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ContextMenuRoot.", ReplaceWith("ContextMenuRoot(content = content)", "org.polyfrost.design.ui.components.ContextMenuRoot"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ContextMenuRoot. This will be removed in a later release.", ReplaceWith("ContextMenuRoot(content = content)", "org.polyfrost.design.ui.components.ContextMenuRoot"))
 @InternalOneConfigUiApi
 @ExperimentalOneConfigUiApi
 @Composable
@@ -94,7 +94,7 @@ public fun ContextMenuHost(content: @Composable () -> Unit) {
     ContextMenuRoot(content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.contextMenu.", ReplaceWith("this.contextMenu(enabled = enabled, onOpened = onOpened, popupSounds = popupSounds, entries = entries)", "org.polyfrost.design.ui.components.contextMenu"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.contextMenu. This will be removed in a later release.", ReplaceWith("this.contextMenu(enabled = enabled, onOpened = onOpened, popupSounds = popupSounds, entries = entries)", "org.polyfrost.design.ui.components.contextMenu"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.contextMenu(
     enabled: Boolean = true,

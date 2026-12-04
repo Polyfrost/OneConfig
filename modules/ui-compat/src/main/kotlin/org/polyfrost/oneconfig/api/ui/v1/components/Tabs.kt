@@ -16,7 +16,7 @@ import org.polyfrost.oneconfig.api.ui.v1.page.translate
 import org.polyfrost.design.ui.components.SegmentedChips as KitSegmentedChips
 import org.polyfrost.design.ui.components.TabRow as KitTabRow
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TabStyle.", ReplaceWith("TabStyle", "org.polyfrost.design.ui.components.TabStyle"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TabStyle. This will be removed in a later release.", ReplaceWith("TabStyle", "org.polyfrost.design.ui.components.TabStyle"))
 @ExperimentalOneConfigUiApi
 public enum class TabStyle {
     Pill,
@@ -25,7 +25,7 @@ public enum class TabStyle {
     Chips;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TabBadgePlacement.", ReplaceWith("TabBadgePlacement", "org.polyfrost.design.ui.components.TabBadgePlacement"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TabBadgePlacement. This will be removed in a later release.", ReplaceWith("TabBadgePlacement", "org.polyfrost.design.ui.components.TabBadgePlacement"))
 @ExperimentalOneConfigUiApi
 public enum class TabBadgePlacement {
     Inline,
@@ -33,14 +33,14 @@ public enum class TabBadgePlacement {
     Count;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TabActivation.", ReplaceWith("TabActivation", "org.polyfrost.design.ui.components.TabActivation"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TabActivation. This will be removed in a later release.", ReplaceWith("TabActivation", "org.polyfrost.design.ui.components.TabActivation"))
 @ExperimentalOneConfigUiApi
 public enum class TabActivation {
     Automatic,
     Manual;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TabItem.", ReplaceWith("TabItem", "org.polyfrost.design.ui.components.TabItem"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TabItem. This will be removed in a later release.", ReplaceWith("TabItem", "org.polyfrost.design.ui.components.TabItem"))
 @ExperimentalOneConfigUiApi
 public class TabItem<T>(
     public val value: T,
@@ -75,7 +75,7 @@ public class TabItem<T>(
     public val label: String get() = labelText.translate()
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TabRow.", ReplaceWith("TabRow(tabs = tabs, selected = selected, onSelect = onSelect, modifier = modifier, style = style, size = size, fill = fill, enabled = enabled, interactionSource = interactionSource, tooltipPlacement = tooltipPlacement, sound = sound, onDeselect = onDeselect, track = track, underlineWidth = underlineWidth, badgePlacement = badgePlacement, activation = activation, underlineThickness = underlineThickness, slide = slide)", "org.polyfrost.design.ui.components.TabRow"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TabRow. This will be removed in a later release.", ReplaceWith("TabRow(tabs = tabs, selected = selected, onSelect = onSelect, modifier = modifier, style = style, size = size, fill = fill, enabled = enabled, interactionSource = interactionSource, tooltipPlacement = tooltipPlacement, sound = sound, onDeselect = onDeselect, track = track, underlineWidth = underlineWidth, badgePlacement = badgePlacement, activation = activation, underlineThickness = underlineThickness, slide = slide)", "org.polyfrost.design.ui.components.TabRow"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun <T> TabRow(
@@ -101,7 +101,7 @@ public fun <T> TabRow(
     KitTabRow(tabs = tabs.map { it.toKit() }, selected = selected, onSelect = onSelect, modifier = modifier, style = style.toKit(), size = size.toKit(), fill = fill, enabled = enabled, interactionSource = interactionSource, tooltipPlacement = tooltipPlacement.toKit(), sound = sound?.toKit(), onDeselect = onDeselect, track = track, underlineWidth = underlineWidth, badgePlacement = badgePlacement.toKit(), activation = activation.toKit(), underlineThickness = underlineThickness, slide = slide)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SegmentedChips.", ReplaceWith("SegmentedChips(options = options, selected = selected, onSelect = onSelect, modifier = modifier, label = label, enabled = enabled, size = size)", "org.polyfrost.design.ui.components.SegmentedChips"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SegmentedChips. This will be removed in a later release.", ReplaceWith("SegmentedChips(options = options, selected = selected, onSelect = onSelect, modifier = modifier, label = label, enabled = enabled, size = size)", "org.polyfrost.design.ui.components.SegmentedChips"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun <T> SegmentedChips(

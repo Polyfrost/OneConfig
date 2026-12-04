@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.components.Checkbox as KitCheckbox
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Checkbox.", ReplaceWith("Checkbox(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled, interactionSource = interactionSource, label = label, stateLabel = stateLabel)", "org.polyfrost.design.ui.components.Checkbox"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Checkbox. This will be removed in a later release.", ReplaceWith("Checkbox(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled, interactionSource = interactionSource, label = label, stateLabel = stateLabel)", "org.polyfrost.design.ui.components.Checkbox"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Checkbox(

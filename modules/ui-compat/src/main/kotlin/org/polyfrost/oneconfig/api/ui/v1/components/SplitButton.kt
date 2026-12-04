@@ -12,7 +12,7 @@ import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.design.ui.components.SplitButton as KitSplitButton
 import org.polyfrost.design.ui.components.SplitButtonDefaults as KitSplitButtonDefaults
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SplitButtonDefaults.", ReplaceWith("SplitButtonDefaults", "org.polyfrost.design.ui.components.SplitButtonDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SplitButtonDefaults. This will be removed in a later release.", ReplaceWith("SplitButtonDefaults", "org.polyfrost.design.ui.components.SplitButtonDefaults"))
 @ExperimentalOneConfigUiApi
 public object SplitButtonDefaults {
     public val chevronPadding: Dp
@@ -22,7 +22,7 @@ public object SplitButtonDefaults {
         get() = KitSplitButtonDefaults.divider
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SplitButton.", ReplaceWith("SplitButton(text = text, onClick = onClick, menu = menu, modifier = modifier, style = style, size = size, enabled = enabled, fillWidth = fillWidth, icon = icon)", "org.polyfrost.design.ui.components.SplitButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SplitButton. This will be removed in a later release.", ReplaceWith("SplitButton(text = text, onClick = onClick, menu = menu, modifier = modifier, style = style, size = size, enabled = enabled, fillWidth = fillWidth, icon = icon)", "org.polyfrost.design.ui.components.SplitButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun SplitButton(

@@ -16,7 +16,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.design.ui.components.TextButton as KitTextButton
 
-@Deprecated("Use ControlStyle", ReplaceWith("ControlStyle", "org.polyfrost.design.ui.components.ControlStyle"))
+@Deprecated("Use ControlStyle. This will be removed in a later release.", ReplaceWith("ControlStyle", "org.polyfrost.design.ui.components.ControlStyle"))
 @ExperimentalOneConfigUiApi
 public enum class ButtonStyle {
     Primary,
@@ -25,7 +25,7 @@ public enum class ButtonStyle {
     DangerFilled,
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextButton.", ReplaceWith("TextButton(text = text, onClick = onClick, modifier = modifier, style = style, size = size, enabled = enabled, fillWidth = fillWidth, leading = leading, trailing = trailing, interactionSource = interactionSource, contentDescription = contentDescription, labelStyle = labelStyle, glass = glass, sound = sound, active = active, shape = shape, contentSpacing = contentSpacing, pinSlots = pinSlots, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.TextButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextButton. This will be removed in a later release.", ReplaceWith("TextButton(text = text, onClick = onClick, modifier = modifier, style = style, size = size, enabled = enabled, fillWidth = fillWidth, leading = leading, trailing = trailing, interactionSource = interactionSource, contentDescription = contentDescription, labelStyle = labelStyle, glass = glass, sound = sound, active = active, shape = shape, contentSpacing = contentSpacing, pinSlots = pinSlots, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.TextButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun TextButton(
@@ -52,7 +52,7 @@ public fun TextButton(
     KitTextButton(text = text, onClick = onClick, modifier = modifier, style = style.toKit(), size = size.toKit(), enabled = enabled, fillWidth = fillWidth, leading = leading, trailing = trailing, interactionSource = interactionSource, contentDescription = contentDescription, labelStyle = labelStyle, glass = glass, sound = sound?.toKit(), active = active, shape = shape, contentSpacing = contentSpacing, pinSlots = pinSlots, dangerColor = dangerColor)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextButton.", ReplaceWith("TextButton(text = text, onClick = onClick, modifier = modifier, style = style, size = size, enabled = enabled, fillWidth = fillWidth, leading = leading, trailing = trailing, interactionSource = interactionSource, contentDescription = contentDescription, labelStyle = labelStyle, glass = glass, sound = sound, active = active, shape = shape, contentSpacing = contentSpacing, pinSlots = pinSlots, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.TextButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextButton. This will be removed in a later release.", ReplaceWith("TextButton(text = text, onClick = onClick, modifier = modifier, style = style, size = size, enabled = enabled, fillWidth = fillWidth, leading = leading, trailing = trailing, interactionSource = interactionSource, contentDescription = contentDescription, labelStyle = labelStyle, glass = glass, sound = sound, active = active, shape = shape, contentSpacing = contentSpacing, pinSlots = pinSlots, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.TextButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun TextButton(
@@ -79,7 +79,7 @@ public fun TextButton(
     KitTextButton(text = text, onClick = onClick, modifier = modifier, style = style.toKit(), size = size.toKit(), enabled = enabled, fillWidth = fillWidth, leading = leading, trailing = trailing, interactionSource = interactionSource, contentDescription = contentDescription, labelStyle = labelStyle, glass = glass, sound = sound?.toKit(), active = active, shape = shape, contentSpacing = contentSpacing, pinSlots = pinSlots, dangerColor = dangerColor)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextButton.", ReplaceWith("TextButton(text = text, icon = icon, onClick = onClick, modifier = modifier, style = style, size = size, enabled = enabled, fillWidth = fillWidth, trailing = trailing, interactionSource = interactionSource, contentDescription = contentDescription, labelStyle = labelStyle, glass = glass, sound = sound, active = active, shape = shape, contentSpacing = contentSpacing, pinSlots = pinSlots, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.TextButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextButton. This will be removed in a later release.", ReplaceWith("TextButton(text = text, icon = icon, onClick = onClick, modifier = modifier, style = style, size = size, enabled = enabled, fillWidth = fillWidth, trailing = trailing, interactionSource = interactionSource, contentDescription = contentDescription, labelStyle = labelStyle, glass = glass, sound = sound, active = active, shape = shape, contentSpacing = contentSpacing, pinSlots = pinSlots, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.TextButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun TextButton(
@@ -106,7 +106,7 @@ public fun TextButton(
     KitTextButton(text = text, icon = icon, onClick = onClick, modifier = modifier, style = style.toKit(), size = size.toKit(), enabled = enabled, fillWidth = fillWidth, trailing = trailing, interactionSource = interactionSource, contentDescription = contentDescription, labelStyle = labelStyle, glass = glass, sound = sound?.toKit(), active = active, shape = shape, contentSpacing = contentSpacing, pinSlots = pinSlots, dangerColor = dangerColor)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextButton.", ReplaceWith("TextButton(text = text, icon = icon, onClick = onClick, modifier = modifier, style = style, size = size, enabled = enabled, fillWidth = fillWidth, trailing = trailing, interactionSource = interactionSource, contentDescription = contentDescription, labelStyle = labelStyle, glass = glass, sound = sound, active = active, shape = shape, contentSpacing = contentSpacing, pinSlots = pinSlots, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.TextButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextButton. This will be removed in a later release.", ReplaceWith("TextButton(text = text, icon = icon, onClick = onClick, modifier = modifier, style = style, size = size, enabled = enabled, fillWidth = fillWidth, trailing = trailing, interactionSource = interactionSource, contentDescription = contentDescription, labelStyle = labelStyle, glass = glass, sound = sound, active = active, shape = shape, contentSpacing = contentSpacing, pinSlots = pinSlots, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.TextButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun TextButton(

@@ -26,7 +26,7 @@ import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import java.util.concurrent.ConcurrentHashMap
 import org.polyfrost.design.ui.components.Text as KitText
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Text.", ReplaceWith("Text(text = text, modifier = modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, textAlign = textAlign, colorProducer = colorProducer, onTextLayout = onTextLayout, legacyFormatting = legacyFormatting)", "org.polyfrost.design.ui.components.Text"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Text. This will be removed in a later release.", ReplaceWith("Text(text = text, modifier = modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, textAlign = textAlign, colorProducer = colorProducer, onTextLayout = onTextLayout, legacyFormatting = legacyFormatting)", "org.polyfrost.design.ui.components.Text"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Text(
@@ -45,7 +45,7 @@ public fun Text(
     KitText(text = text, modifier = modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, textAlign = textAlign, colorProducer = colorProducer, onTextLayout = onTextLayout, legacyFormatting = legacyFormatting)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Text.", ReplaceWith("Text(text = text, modifier = modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, textAlign = textAlign, colorProducer = colorProducer, onTextLayout = onTextLayout)", "org.polyfrost.design.ui.components.Text"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Text. This will be removed in a later release.", ReplaceWith("Text(text = text, modifier = modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, textAlign = textAlign, colorProducer = colorProducer, onTextLayout = onTextLayout)", "org.polyfrost.design.ui.components.Text"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Text(
@@ -63,7 +63,7 @@ public fun Text(
     KitText(text = text, modifier = modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, textAlign = textAlign, colorProducer = colorProducer, onTextLayout = onTextLayout)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Text.", ReplaceWith("Text(text = text, modifier = modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, textAlign = textAlign, colorProducer = colorProducer, onTextLayout = onTextLayout)", "org.polyfrost.design.ui.components.Text"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Text. This will be removed in a later release.", ReplaceWith("Text(text = text, modifier = modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, textAlign = textAlign, colorProducer = colorProducer, onTextLayout = onTextLayout)", "org.polyfrost.design.ui.components.Text"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Text(
@@ -81,7 +81,7 @@ public fun Text(
     KitText(text = text, modifier = modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, textAlign = textAlign, colorProducer = colorProducer, onTextLayout = onTextLayout)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Text.", ReplaceWith("Text(text = text, modifier = modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, textAlign = textAlign, colorProducer = colorProducer, legacyFormatting = legacyFormatting)", "org.polyfrost.design.ui.components.Text"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Text. This will be removed in a later release.", ReplaceWith("Text(text = text, modifier = modifier, color = color, style = style, maxLines = maxLines, overflow = overflow, softWrap = softWrap, textAlign = textAlign, colorProducer = colorProducer, legacyFormatting = legacyFormatting)", "org.polyfrost.design.ui.components.Text"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Text(

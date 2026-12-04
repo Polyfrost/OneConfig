@@ -21,6 +21,7 @@ import org.polyfrost.design.ui.components.StatusTone as KitStatusTone
 import org.polyfrost.design.ui.components.TabItem as KitTabItem
 import org.polyfrost.design.ui.components.UiText as KitUiText
 
+@Deprecated("Part of the old OneConfig UI kit. This will be removed in a later release.")
 public fun NotificationType.toKit(): KitStatusTone = when (this) {
     NotificationType.INFO -> KitStatusTone.Info
     NotificationType.SUCCESS -> KitStatusTone.Success
@@ -29,6 +30,7 @@ public fun NotificationType.toKit(): KitStatusTone = when (this) {
     NotificationType.PROGRESS -> KitStatusTone.Neutral
 }
 
+@Deprecated("Part of the old OneConfig UI kit. This will be removed in a later release.")
 public fun KitStatusTone.toOld(): NotificationType = when (this) {
     KitStatusTone.Info -> NotificationType.INFO
     KitStatusTone.Success -> NotificationType.SUCCESS
@@ -37,18 +39,25 @@ public fun KitStatusTone.toOld(): NotificationType = when (this) {
     KitStatusTone.Neutral -> NotificationType.PROGRESS
 }
 
+@Deprecated("Part of the old OneConfig UI kit. This will be removed in a later release.")
 public fun PageText.toKit(): KitUiText = KitCompat.kit(this) { toUiText() }
 
+@Deprecated("Part of the old OneConfig UI kit. This will be removed in a later release.")
 public fun KitUiText.toOld(): PageText = KitCompat.old(this) { toPageText() }
 
+@Deprecated("Part of the old OneConfig UI kit. This will be removed in a later release.")
 public fun OneConfigUITheme.toKit(): PolyThemeData = if (this is KitThemeAdapter) kit else KitCompat.kit(this) { OldThemeAdapter(this) }
 
+@Deprecated("Part of the old OneConfig UI kit. This will be removed in a later release.")
 public fun PolyThemeData.toOld(): OneConfigUITheme = if (this is OldThemeAdapter) old else KitCompat.old(this) { KitThemeAdapter(this) }
 
+@Deprecated("Part of the old OneConfig UI kit. This will be removed in a later release.")
 public fun ColorPickerModel.toKit(): KitColorPickerModel = kitModel()
 
+@Deprecated("Part of the old OneConfig UI kit. This will be removed in a later release.")
 public fun KitColorPickerModel.toOld(): ColorPickerModel = KitCompat.old(this) { ColorPickerModel(this) }
 
+@Deprecated("Part of the old OneConfig UI kit. This will be removed in a later release.")
 public fun MenuAction.toKit(): KitMenuAction = KitCompat.kit(this) {
     KitMenuAction(
         label = labelText.toUiText(),
@@ -70,6 +79,7 @@ public fun MenuAction.toKit(): KitMenuAction = KitCompat.kit(this) {
     )
 }
 
+@Deprecated("Part of the old OneConfig UI kit. This will be removed in a later release.")
 public fun KitMenuAction.toOld(): MenuAction = KitCompat.old(this) {
     MenuAction(
         label = labelUiText.toPageText(),
@@ -91,6 +101,7 @@ public fun KitMenuAction.toOld(): MenuAction = KitCompat.old(this) {
     )
 }
 
+@Deprecated("Part of the old OneConfig UI kit. This will be removed in a later release.")
 public fun <T> TabItem<T>.toKit(): KitTabItem<T> = KitCompat.kit(this) {
     KitTabItem(
         value = value,
@@ -107,6 +118,7 @@ public fun <T> TabItem<T>.toKit(): KitTabItem<T> = KitCompat.kit(this) {
     )
 }
 
+@Deprecated("Part of the old OneConfig UI kit. This will be removed in a later release.")
 public fun <T> KitTabItem<T>.toOld(): TabItem<T> = KitCompat.old(this) {
     TabItem(
         value = value,

@@ -15,7 +15,7 @@ import org.polyfrost.design.ui.components.FieldDefaults as KitFieldDefaults
 import org.polyfrost.design.ui.components.FieldState as KitFieldState
 import org.polyfrost.design.ui.components.fieldFrame as kitFieldFrame
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FieldState.", ReplaceWith("FieldState", "org.polyfrost.design.ui.components.FieldState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FieldState. This will be removed in a later release.", ReplaceWith("FieldState", "org.polyfrost.design.ui.components.FieldState"))
 @ExperimentalOneConfigUiApi
 public enum class FieldState {
     Rest,
@@ -33,7 +33,7 @@ public enum class FieldState {
     }
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FieldDefaults.", ReplaceWith("FieldDefaults", "org.polyfrost.design.ui.components.FieldDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FieldDefaults. This will be removed in a later release.", ReplaceWith("FieldDefaults", "org.polyfrost.design.ui.components.FieldDefaults"))
 @ExperimentalOneConfigUiApi
 public object FieldDefaults {
     public val fill: Color
@@ -70,7 +70,7 @@ public object FieldDefaults {
     ): Color = KitFieldDefaults.borderColor(state = state.toKit())
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.fieldFrame.", ReplaceWith("this.fieldFrame(state = state, fill = fill, shape = shape, glass = glass, hoverPull = hoverPull, enabled = enabled)", "org.polyfrost.design.ui.components.fieldFrame"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.fieldFrame. This will be removed in a later release.", ReplaceWith("this.fieldFrame(state = state, fill = fill, shape = shape, glass = glass, hoverPull = hoverPull, enabled = enabled)", "org.polyfrost.design.ui.components.fieldFrame"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Modifier.fieldFrame(

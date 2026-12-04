@@ -17,7 +17,7 @@ import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toOld
 import org.polyfrost.design.ui.components.IconButton as KitIconButton
 import org.polyfrost.design.ui.components.IconButtonDefaults as KitIconButtonDefaults
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.IconButtonStyle.", ReplaceWith("IconButtonStyle", "org.polyfrost.design.ui.components.IconButtonStyle"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.IconButtonStyle. This will be removed in a later release.", ReplaceWith("IconButtonStyle", "org.polyfrost.design.ui.components.IconButtonStyle"))
 @ExperimentalOneConfigUiApi
 public enum class IconButtonStyle {
     Ghost,
@@ -28,7 +28,7 @@ public enum class IconButtonStyle {
     Glass;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.IconButton.", ReplaceWith("IconButton(icon = icon, contentDescription = contentDescription, onClick = onClick, modifier = modifier, enabled = enabled, style = style, size = size, selected = selected, danger = danger, tooltip = tooltip, tooltipPlacement = tooltipPlacement, tint = tint, interactionSource = interactionSource, shape = shape, restTint = restTint, active = active, frameSize = frameSize, iconSize = iconSize, sound = sound, glass = glass, focusRing = focusRing, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.IconButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.IconButton. This will be removed in a later release.", ReplaceWith("IconButton(icon = icon, contentDescription = contentDescription, onClick = onClick, modifier = modifier, enabled = enabled, style = style, size = size, selected = selected, danger = danger, tooltip = tooltip, tooltipPlacement = tooltipPlacement, tint = tint, interactionSource = interactionSource, shape = shape, restTint = restTint, active = active, frameSize = frameSize, iconSize = iconSize, sound = sound, glass = glass, focusRing = focusRing, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.IconButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun IconButton(
@@ -58,7 +58,7 @@ public fun IconButton(
     KitIconButton(icon = icon, contentDescription = contentDescription, onClick = onClick, modifier = modifier, enabled = enabled, style = style.toKit(), size = size.toKit(), selected = selected, danger = danger, tooltip = tooltip, tooltipPlacement = tooltipPlacement.toKit(), tint = tint, interactionSource = interactionSource, shape = shape, restTint = restTint, active = active, frameSize = frameSize, iconSize = iconSize, sound = sound?.toKit(), glass = glass, focusRing = focusRing, dangerColor = dangerColor)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.IconButton.", ReplaceWith("IconButton(painter = painter, contentDescription = contentDescription, onClick = onClick, modifier = modifier, enabled = enabled, style = style, size = size, selected = selected, danger = danger, tooltip = tooltip, tooltipPlacement = tooltipPlacement, tint = tint, interactionSource = interactionSource, shape = shape, restTint = restTint, active = active, frameSize = frameSize, iconSize = iconSize, sound = sound, glass = glass, focusRing = focusRing, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.IconButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.IconButton. This will be removed in a later release.", ReplaceWith("IconButton(painter = painter, contentDescription = contentDescription, onClick = onClick, modifier = modifier, enabled = enabled, style = style, size = size, selected = selected, danger = danger, tooltip = tooltip, tooltipPlacement = tooltipPlacement, tint = tint, interactionSource = interactionSource, shape = shape, restTint = restTint, active = active, frameSize = frameSize, iconSize = iconSize, sound = sound, glass = glass, focusRing = focusRing, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.IconButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun IconButton(
@@ -88,7 +88,7 @@ public fun IconButton(
     KitIconButton(painter = painter, contentDescription = contentDescription, onClick = onClick, modifier = modifier, enabled = enabled, style = style.toKit(), size = size.toKit(), selected = selected, danger = danger, tooltip = tooltip, tooltipPlacement = tooltipPlacement.toKit(), tint = tint, interactionSource = interactionSource, shape = shape, restTint = restTint, active = active, frameSize = frameSize, iconSize = iconSize, sound = sound?.toKit(), glass = glass, focusRing = focusRing, dangerColor = dangerColor)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.IconButton.", ReplaceWith("IconButton(contentDescription = contentDescription, onClick = onClick, modifier = modifier, enabled = enabled, style = style, size = size, selected = selected, danger = danger, tooltip = tooltip, tooltipPlacement = tooltipPlacement, interactionSource = interactionSource, shape = shape, restTint = restTint, active = active, frameSize = frameSize, sound = sound, glass = glass, focusRing = focusRing, dangerColor = dangerColor, content = content)", "org.polyfrost.design.ui.components.IconButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.IconButton. This will be removed in a later release.", ReplaceWith("IconButton(contentDescription = contentDescription, onClick = onClick, modifier = modifier, enabled = enabled, style = style, size = size, selected = selected, danger = danger, tooltip = tooltip, tooltipPlacement = tooltipPlacement, interactionSource = interactionSource, shape = shape, restTint = restTint, active = active, frameSize = frameSize, sound = sound, glass = glass, focusRing = focusRing, dangerColor = dangerColor, content = content)", "org.polyfrost.design.ui.components.IconButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun IconButton(
@@ -116,7 +116,7 @@ public fun IconButton(
     KitIconButton(contentDescription = contentDescription, onClick = onClick, modifier = modifier, enabled = enabled, style = style.toKit(), size = size.toKit(), selected = selected, danger = danger, tooltip = tooltip, tooltipPlacement = tooltipPlacement.toKit(), interactionSource = interactionSource, shape = shape, restTint = restTint, active = active, frameSize = frameSize, sound = sound?.toKit(), glass = glass, focusRing = focusRing, dangerColor = dangerColor, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.IconButtonDefaults.", ReplaceWith("IconButtonDefaults", "org.polyfrost.design.ui.components.IconButtonDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.IconButtonDefaults. This will be removed in a later release.", ReplaceWith("IconButtonDefaults", "org.polyfrost.design.ui.components.IconButtonDefaults"))
 @ExperimentalOneConfigUiApi
 public object IconButtonDefaults {
     public val style: IconButtonStyle

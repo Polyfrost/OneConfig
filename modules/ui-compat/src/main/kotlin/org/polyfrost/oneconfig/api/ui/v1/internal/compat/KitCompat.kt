@@ -1,9 +1,12 @@
+@file:Suppress("DEPRECATION")
+
 package org.polyfrost.oneconfig.api.ui.v1.internal.compat
 
 import java.lang.ref.WeakReference
 import java.util.Collections
 import java.util.WeakHashMap
 
+@Deprecated("Part of the old OneConfig UI kit. This will be removed in a later release.")
 public object KitCompat {
     private val kits: MutableMap<Any, WeakReference<Any>> = Collections.synchronizedMap(WeakHashMap())
     private val olds: MutableMap<Any, WeakReference<Any>> = Collections.synchronizedMap(WeakHashMap())

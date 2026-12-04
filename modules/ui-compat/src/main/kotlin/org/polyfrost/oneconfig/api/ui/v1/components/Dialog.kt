@@ -27,12 +27,12 @@ import org.polyfrost.design.ui.components.LocalAnnounceTitles as KitLocalAnnounc
 import org.polyfrost.design.ui.components.ModalDialog as KitModalDialog
 import org.polyfrost.design.ui.components.ModalPanel as KitModalPanel
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LocalAnnounceTitles.", ReplaceWith("LocalAnnounceTitles", "org.polyfrost.design.ui.components.LocalAnnounceTitles"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LocalAnnounceTitles. This will be removed in a later release.", ReplaceWith("LocalAnnounceTitles", "org.polyfrost.design.ui.components.LocalAnnounceTitles"))
 @ExperimentalOneConfigUiApi
 public val LocalAnnounceTitles: ProvidableCompositionLocal<Boolean>
     get() = KitLocalAnnounceTitles
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DialogDefaults.", ReplaceWith("DialogDefaults", "org.polyfrost.design.ui.components.DialogDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DialogDefaults. This will be removed in a later release.", ReplaceWith("DialogDefaults", "org.polyfrost.design.ui.components.DialogDefaults"))
 @ExperimentalOneConfigUiApi
 public object DialogDefaults {
     public val width: Dp
@@ -54,14 +54,14 @@ public object DialogDefaults {
          get() = KitDialogDefaults.saveLabel
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DialogButtonLayout.", ReplaceWith("DialogButtonLayout", "org.polyfrost.design.ui.components.DialogButtonLayout"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DialogButtonLayout. This will be removed in a later release.", ReplaceWith("DialogButtonLayout", "org.polyfrost.design.ui.components.DialogButtonLayout"))
 @ExperimentalOneConfigUiApi
 public enum class DialogButtonLayout {
     End,
     Fill;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ModalDialog.", ReplaceWith("ModalDialog(onDismiss = onDismiss, modifier = modifier, width = width, title = title, buttons = buttons, dismissOnScrim = dismissOnScrim, dismissOnEscape = dismissOnEscape, padding = padding, spacing = spacing, scrimColor = scrimColor, buttonLayout = buttonLayout, scrollBody = scrollBody, content = content)", "org.polyfrost.design.ui.components.ModalDialog"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ModalDialog. This will be removed in a later release.", ReplaceWith("ModalDialog(onDismiss = onDismiss, modifier = modifier, width = width, title = title, buttons = buttons, dismissOnScrim = dismissOnScrim, dismissOnEscape = dismissOnEscape, padding = padding, spacing = spacing, scrimColor = scrimColor, buttonLayout = buttonLayout, scrollBody = scrollBody, content = content)", "org.polyfrost.design.ui.components.ModalDialog"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ModalDialog(
@@ -82,7 +82,7 @@ public fun ModalDialog(
     KitModalDialog(onDismiss = onDismiss, modifier = modifier, width = width, title = title, buttons = buttons, dismissOnScrim = dismissOnScrim, dismissOnEscape = dismissOnEscape, padding = padding, spacing = spacing, scrimColor = scrimColor, buttonLayout = buttonLayout.toKit(), scrollBody = scrollBody, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ModalDialog.", ReplaceWith("ModalDialog(visible = visible, onDismiss = onDismiss, modifier = modifier, width = width, title = title, buttons = buttons, dismissOnScrim = dismissOnScrim, dismissOnEscape = dismissOnEscape, padding = padding, spacing = spacing, scrimColor = scrimColor, buttonLayout = buttonLayout, scrollBody = scrollBody, content = content)", "org.polyfrost.design.ui.components.ModalDialog"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ModalDialog. This will be removed in a later release.", ReplaceWith("ModalDialog(visible = visible, onDismiss = onDismiss, modifier = modifier, width = width, title = title, buttons = buttons, dismissOnScrim = dismissOnScrim, dismissOnEscape = dismissOnEscape, padding = padding, spacing = spacing, scrimColor = scrimColor, buttonLayout = buttonLayout, scrollBody = scrollBody, content = content)", "org.polyfrost.design.ui.components.ModalDialog"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ModalDialog(
@@ -104,7 +104,7 @@ public fun ModalDialog(
     KitModalDialog(visible = visible, onDismiss = onDismiss, modifier = modifier, width = width, title = title, buttons = buttons, dismissOnScrim = dismissOnScrim, dismissOnEscape = dismissOnEscape, padding = padding, spacing = spacing, scrimColor = scrimColor, buttonLayout = buttonLayout.toKit(), scrollBody = scrollBody, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ModalPanel.", ReplaceWith("ModalPanel(modifier = modifier, width = width, height = height, padding = padding, spacing = spacing, content = content)", "org.polyfrost.design.ui.components.ModalPanel"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ModalPanel. This will be removed in a later release.", ReplaceWith("ModalPanel(modifier = modifier, width = width, height = height, padding = padding, spacing = spacing, content = content)", "org.polyfrost.design.ui.components.ModalPanel"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ModalPanel(
@@ -118,7 +118,7 @@ public fun ModalPanel(
     KitModalPanel(modifier = modifier, width = width, height = height, padding = padding, spacing = spacing, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DialogTitle.", ReplaceWith("DialogTitle(text = text, modifier = modifier)", "org.polyfrost.design.ui.components.DialogTitle"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DialogTitle. This will be removed in a later release.", ReplaceWith("DialogTitle(text = text, modifier = modifier)", "org.polyfrost.design.ui.components.DialogTitle"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun DialogTitle(
@@ -128,7 +128,7 @@ public fun DialogTitle(
     KitDialogTitle(text = text, modifier = modifier)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DialogButtons.", ReplaceWith("DialogButtons(modifier = modifier, content = content)", "org.polyfrost.design.ui.components.DialogButtons"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DialogButtons. This will be removed in a later release.", ReplaceWith("DialogButtons(modifier = modifier, content = content)", "org.polyfrost.design.ui.components.DialogButtons"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun DialogButtons(
@@ -138,7 +138,7 @@ public fun DialogButtons(
     KitDialogButtons(modifier = modifier, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DialogButtons.", ReplaceWith("DialogButtons(modifier = modifier, layout = layout, content = content)", "org.polyfrost.design.ui.components.DialogButtons"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.DialogButtons. This will be removed in a later release.", ReplaceWith("DialogButtons(modifier = modifier, layout = layout, content = content)", "org.polyfrost.design.ui.components.DialogButtons"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun DialogButtons(
@@ -149,7 +149,7 @@ public fun DialogButtons(
     KitDialogButtons(modifier = modifier, layout = layout.toKit(), content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ConfirmDialog.", ReplaceWith("ConfirmDialog(title = title, text = text, confirmLabel = confirmLabel, onConfirm = onConfirm, onDismiss = onDismiss, modifier = modifier, dismissLabel = dismissLabel, style = style, danger = danger, icon = icon, confirmEnabled = confirmEnabled)", "org.polyfrost.design.ui.components.ConfirmDialog"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ConfirmDialog. This will be removed in a later release.", ReplaceWith("ConfirmDialog(title = title, text = text, confirmLabel = confirmLabel, onConfirm = onConfirm, onDismiss = onDismiss, modifier = modifier, dismissLabel = dismissLabel, style = style, danger = danger, icon = icon, confirmEnabled = confirmEnabled)", "org.polyfrost.design.ui.components.ConfirmDialog"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ConfirmDialog(
@@ -168,7 +168,7 @@ public fun ConfirmDialog(
     KitConfirmDialog(title = title, text = text, confirmLabel = confirmLabel, onConfirm = onConfirm, onDismiss = onDismiss, modifier = modifier, dismissLabel = dismissLabel, style = style.toKit(), danger = danger, icon = icon, confirmEnabled = confirmEnabled)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ConfirmDialog.", ReplaceWith("ConfirmDialog(visible = visible, title = title, text = text, confirmLabel = confirmLabel, onConfirm = onConfirm, onDismiss = onDismiss, modifier = modifier, dismissLabel = dismissLabel, style = style, danger = danger, icon = icon, confirmEnabled = confirmEnabled)", "org.polyfrost.design.ui.components.ConfirmDialog"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ConfirmDialog. This will be removed in a later release.", ReplaceWith("ConfirmDialog(visible = visible, title = title, text = text, confirmLabel = confirmLabel, onConfirm = onConfirm, onDismiss = onDismiss, modifier = modifier, dismissLabel = dismissLabel, style = style, danger = danger, icon = icon, confirmEnabled = confirmEnabled)", "org.polyfrost.design.ui.components.ConfirmDialog"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ConfirmDialog(

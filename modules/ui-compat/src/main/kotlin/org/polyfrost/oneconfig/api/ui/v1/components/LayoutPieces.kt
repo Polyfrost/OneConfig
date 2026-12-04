@@ -33,7 +33,7 @@ import org.polyfrost.design.ui.components.SectionHeaderDefaults as KitSectionHea
 import org.polyfrost.design.ui.components.StatusDot as KitStatusDot
 import org.polyfrost.design.ui.components.StatusDotDefaults as KitStatusDotDefaults
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.BadgeTone.", ReplaceWith("BadgeTone", "org.polyfrost.design.ui.components.BadgeTone"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.BadgeTone. This will be removed in a later release.", ReplaceWith("BadgeTone", "org.polyfrost.design.ui.components.BadgeTone"))
 @ExperimentalOneConfigUiApi
 public enum class BadgeTone {
     Neutral,
@@ -43,7 +43,7 @@ public enum class BadgeTone {
     Danger;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.BadgeStyle.", ReplaceWith("BadgeStyle", "org.polyfrost.design.ui.components.BadgeStyle"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.BadgeStyle. This will be removed in a later release.", ReplaceWith("BadgeStyle", "org.polyfrost.design.ui.components.BadgeStyle"))
 @ExperimentalOneConfigUiApi
 public enum class BadgeStyle {
     Tint,
@@ -52,7 +52,7 @@ public enum class BadgeStyle {
     Tab;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.BadgeDefaults.", ReplaceWith("BadgeDefaults", "org.polyfrost.design.ui.components.BadgeDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.BadgeDefaults. This will be removed in a later release.", ReplaceWith("BadgeDefaults", "org.polyfrost.design.ui.components.BadgeDefaults"))
 @ExperimentalOneConfigUiApi
 public object BadgeDefaults {
     public val tabHeight: Dp
@@ -65,7 +65,7 @@ public object BadgeDefaults {
         get() = KitBadgeDefaults.hairlineWidth
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.BadgeColors.", ReplaceWith("BadgeColors", "org.polyfrost.design.ui.components.BadgeColors"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.BadgeColors. This will be removed in a later release.", ReplaceWith("BadgeColors", "org.polyfrost.design.ui.components.BadgeColors"))
 @ExperimentalOneConfigUiApi
 public class BadgeColors(
     public val container: Color = Color.Unspecified,
@@ -78,14 +78,14 @@ public class BadgeColors(
     override fun hashCode(): Int = (container.hashCode() * 31 + content.hashCode()) * 31 + border.hashCode()
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.StatusDotDefaults.", ReplaceWith("StatusDotDefaults", "org.polyfrost.design.ui.components.StatusDotDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.StatusDotDefaults. This will be removed in a later release.", ReplaceWith("StatusDotDefaults", "org.polyfrost.design.ui.components.StatusDotDefaults"))
 @ExperimentalOneConfigUiApi
 public object StatusDotDefaults {
     public val size: Dp
         get() = KitStatusDotDefaults.size
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SectionHeaderDefaults.", ReplaceWith("SectionHeaderDefaults", "org.polyfrost.design.ui.components.SectionHeaderDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SectionHeaderDefaults. This will be removed in a later release.", ReplaceWith("SectionHeaderDefaults", "org.polyfrost.design.ui.components.SectionHeaderDefaults"))
 @ExperimentalOneConfigUiApi
 public object SectionHeaderDefaults {
     public val iconSize: Dp
@@ -98,7 +98,7 @@ public object SectionHeaderDefaults {
         @Composable get() = KitSectionHeaderDefaults.labelStyle
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.StatusDot.", ReplaceWith("StatusDot(tone = tone, modifier = modifier, size = size, glow = glow, onAccent = onAccent, contentDescription = contentDescription)", "org.polyfrost.design.ui.components.StatusDot"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.StatusDot. This will be removed in a later release.", ReplaceWith("StatusDot(tone = tone, modifier = modifier, size = size, glow = glow, onAccent = onAccent, contentDescription = contentDescription)", "org.polyfrost.design.ui.components.StatusDot"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun StatusDot(
@@ -112,7 +112,7 @@ public fun StatusDot(
     KitStatusDot(tone = tone.toKit(), modifier = modifier, size = size, glow = glow, onAccent = onAccent, contentDescription = contentDescription)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Badge.", ReplaceWith("Badge(text = text, modifier = modifier, tone = tone, overImage = overImage, style = style, icon = icon, dot = dot, contentDescription = contentDescription, colors = colors, shape = shape, labelStyle = labelStyle, contentPadding = contentPadding)", "org.polyfrost.design.ui.components.Badge"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Badge. This will be removed in a later release.", ReplaceWith("Badge(text = text, modifier = modifier, tone = tone, overImage = overImage, style = style, icon = icon, dot = dot, contentDescription = contentDescription, colors = colors, shape = shape, labelStyle = labelStyle, contentPadding = contentPadding)", "org.polyfrost.design.ui.components.Badge"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Badge(
@@ -132,7 +132,7 @@ public fun Badge(
     KitBadge(text = text, modifier = modifier, tone = tone.toKit(), overImage = overImage, style = style.toKit(), icon = icon, dot = dot, contentDescription = contentDescription, colors = colors?.toKit(), shape = shape, labelStyle = labelStyle, contentPadding = contentPadding)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SectionHeader.", ReplaceWith("SectionHeader(text = text, modifier = modifier, eyebrow = eyebrow, icon = icon, count = count, expanded = expanded, onToggle = onToggle, rule = rule, contentPadding = contentPadding, interactionSource = interactionSource, textStyle = textStyle, color = color, hoverColor = hoverColor, uppercase = uppercase, iconSize = iconSize, title = title, trailing = trailing)", "org.polyfrost.design.ui.components.SectionHeader"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SectionHeader. This will be removed in a later release.", ReplaceWith("SectionHeader(text = text, modifier = modifier, eyebrow = eyebrow, icon = icon, count = count, expanded = expanded, onToggle = onToggle, rule = rule, contentPadding = contentPadding, interactionSource = interactionSource, textStyle = textStyle, color = color, hoverColor = hoverColor, uppercase = uppercase, iconSize = iconSize, title = title, trailing = trailing)", "org.polyfrost.design.ui.components.SectionHeader"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun SectionHeader(
@@ -157,7 +157,7 @@ public fun SectionHeader(
     KitSectionHeader(text = text, modifier = modifier, eyebrow = eyebrow, icon = icon, count = count, expanded = expanded, onToggle = onToggle, rule = rule, contentPadding = contentPadding, interactionSource = interactionSource, textStyle = textStyle, color = color, hoverColor = hoverColor, uppercase = uppercase, iconSize = iconSize, title = title, trailing = trailing)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SectionChevron.", ReplaceWith("SectionChevron(expanded = expanded, modifier = modifier)", "org.polyfrost.design.ui.components.SectionChevron"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SectionChevron. This will be removed in a later release.", ReplaceWith("SectionChevron(expanded = expanded, modifier = modifier)", "org.polyfrost.design.ui.components.SectionChevron"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun SectionChevron(
@@ -167,7 +167,7 @@ public fun SectionChevron(
     KitSectionChevron(expanded = expanded, modifier = modifier)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Divider.", ReplaceWith("Divider(modifier = modifier, vertical = vertical)", "org.polyfrost.design.ui.components.Divider"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Divider. This will be removed in a later release.", ReplaceWith("Divider(modifier = modifier, vertical = vertical)", "org.polyfrost.design.ui.components.Divider"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Divider(
@@ -177,7 +177,7 @@ public fun Divider(
     KitDivider(modifier = modifier, vertical = vertical)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.KeyValueRow.", ReplaceWith("KeyValueRow(label = label, value = value, modifier = modifier, maxValueLines = maxValueLines, stacked = stacked)", "org.polyfrost.design.ui.components.KeyValueRow"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.KeyValueRow. This will be removed in a later release.", ReplaceWith("KeyValueRow(label = label, value = value, modifier = modifier, maxValueLines = maxValueLines, stacked = stacked)", "org.polyfrost.design.ui.components.KeyValueRow"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun KeyValueRow(
@@ -190,7 +190,7 @@ public fun KeyValueRow(
     KitKeyValueRow(label = label, value = value, modifier = modifier, maxValueLines = maxValueLines, stacked = stacked)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PageScaffold.", ReplaceWith("PageScaffold(modifier = modifier, toolbar = toolbar, sidePanel = sidePanel, sidePanelWidth = sidePanelWidth, content = content)", "org.polyfrost.design.ui.components.PageScaffold"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PageScaffold. This will be removed in a later release.", ReplaceWith("PageScaffold(modifier = modifier, toolbar = toolbar, sidePanel = sidePanel, sidePanelWidth = sidePanelWidth, content = content)", "org.polyfrost.design.ui.components.PageScaffold"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun PageScaffold(
@@ -203,7 +203,7 @@ public fun PageScaffold(
     KitPageScaffold(modifier = modifier, toolbar = toolbar, sidePanel = sidePanel, sidePanelWidth = sidePanelWidth, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.CenteredPanelSurface.", ReplaceWith("CenteredPanelSurface", "org.polyfrost.design.ui.components.CenteredPanelSurface"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.CenteredPanelSurface. This will be removed in a later release.", ReplaceWith("CenteredPanelSurface", "org.polyfrost.design.ui.components.CenteredPanelSurface"))
 @ExperimentalOneConfigUiApi
 public enum class CenteredPanelSurface {
     Popup,
@@ -211,7 +211,7 @@ public enum class CenteredPanelSurface {
     Sidebar;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.CenteredPanel.", ReplaceWith("CenteredPanel(modifier = modifier, width = width, scrollable = scrollable, maxHeight = maxHeight, surface = surface, contentPadding = contentPadding, content = content)", "org.polyfrost.design.ui.components.CenteredPanel"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.CenteredPanel. This will be removed in a later release.", ReplaceWith("CenteredPanel(modifier = modifier, width = width, scrollable = scrollable, maxHeight = maxHeight, surface = surface, contentPadding = contentPadding, content = content)", "org.polyfrost.design.ui.components.CenteredPanel"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun CenteredPanel(

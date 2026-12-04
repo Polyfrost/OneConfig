@@ -16,7 +16,7 @@ import org.polyfrost.design.ui.components.ArrowKeys as KitArrowKeys
 import org.polyfrost.design.ui.components.KeyCap as KitKeyCap
 import org.polyfrost.design.ui.components.MouseGlyph as KitMouseGlyph
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArrowDirection.", ReplaceWith("ArrowDirection", "org.polyfrost.design.ui.components.ArrowDirection"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArrowDirection. This will be removed in a later release.", ReplaceWith("ArrowDirection", "org.polyfrost.design.ui.components.ArrowDirection"))
 @ExperimentalOneConfigUiApi
 public enum class ArrowDirection {
     Left,
@@ -25,7 +25,7 @@ public enum class ArrowDirection {
     Right;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MouseGesture.", ReplaceWith("MouseGesture", "org.polyfrost.design.ui.components.MouseGesture"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MouseGesture. This will be removed in a later release.", ReplaceWith("MouseGesture", "org.polyfrost.design.ui.components.MouseGesture"))
 @ExperimentalOneConfigUiApi
 public enum class MouseGesture {
     Click,
@@ -33,7 +33,7 @@ public enum class MouseGesture {
     Hover;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.KeyCap.", ReplaceWith("KeyCap(modifier = modifier, width = width, height = height, tint = tint, content = content)", "org.polyfrost.design.ui.components.KeyCap"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.KeyCap. This will be removed in a later release.", ReplaceWith("KeyCap(modifier = modifier, width = width, height = height, tint = tint, content = content)", "org.polyfrost.design.ui.components.KeyCap"))
 @Composable
 @ExperimentalOneConfigUiApi
 public fun KeyCap(
@@ -46,7 +46,7 @@ public fun KeyCap(
     KitKeyCap(modifier = modifier, width = width, height = height, tint = tint, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.KeyCap.", ReplaceWith("KeyCap(label = label, modifier = modifier, width = width, height = height, tint = tint)", "org.polyfrost.design.ui.components.KeyCap"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.KeyCap. This will be removed in a later release.", ReplaceWith("KeyCap(label = label, modifier = modifier, width = width, height = height, tint = tint)", "org.polyfrost.design.ui.components.KeyCap"))
 @Composable
 @ExperimentalOneConfigUiApi
 public fun KeyCap(
@@ -59,7 +59,7 @@ public fun KeyCap(
     KitKeyCap(label = label, modifier = modifier, width = width, height = height, tint = tint)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArrowKey.", ReplaceWith("ArrowKey(direction = direction, modifier = modifier, size = size, tint = tint)", "org.polyfrost.design.ui.components.ArrowKey"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArrowKey. This will be removed in a later release.", ReplaceWith("ArrowKey(direction = direction, modifier = modifier, size = size, tint = tint)", "org.polyfrost.design.ui.components.ArrowKey"))
 @Composable
 @ExperimentalOneConfigUiApi
 public fun ArrowKey(
@@ -71,7 +71,7 @@ public fun ArrowKey(
     KitArrowKey(direction = direction.toKit(), modifier = modifier, size = size, tint = tint)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArrowKeys.", ReplaceWith("ArrowKeys(modifier = modifier)", "org.polyfrost.design.ui.components.ArrowKeys"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ArrowKeys. This will be removed in a later release.", ReplaceWith("ArrowKeys(modifier = modifier)", "org.polyfrost.design.ui.components.ArrowKeys"))
 @Composable
 @ExperimentalOneConfigUiApi
 public fun ArrowKeys(
@@ -80,7 +80,7 @@ public fun ArrowKeys(
     KitArrowKeys(modifier = modifier)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MouseGlyph.", ReplaceWith("MouseGlyph(gesture = gesture, modifier = modifier)", "org.polyfrost.design.ui.components.MouseGlyph"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MouseGlyph. This will be removed in a later release.", ReplaceWith("MouseGlyph(gesture = gesture, modifier = modifier)", "org.polyfrost.design.ui.components.MouseGlyph"))
 @Composable
 @ExperimentalOneConfigUiApi
 public fun MouseGlyph(

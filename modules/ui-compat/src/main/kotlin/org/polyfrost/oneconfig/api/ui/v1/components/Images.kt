@@ -11,14 +11,14 @@ import java.nio.file.Path
 import org.polyfrost.design.ui.components.fromFile as kitFromFile
 import org.polyfrost.design.ui.components.rememberImageBitmap as kitRememberImageBitmap
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.fromFile.", ReplaceWith("this.fromFile(path = path, maxBytes = maxBytes)", "org.polyfrost.design.ui.components.fromFile"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.fromFile. This will be removed in a later release.", ReplaceWith("this.fromFile(path = path, maxBytes = maxBytes)", "org.polyfrost.design.ui.components.fromFile"))
 @ExperimentalOneConfigUiApi
 public fun PolyBitmap.Companion.fromFile(
     path: Path,
     maxBytes: Long = 16L shl 20,
 ): PolyBitmap? = this.kitFromFile(path = path, maxBytes = maxBytes)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberImageBitmap.", ReplaceWith("rememberImageBitmap(path = path, maxWidth = maxWidth)", "org.polyfrost.design.ui.components.rememberImageBitmap"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberImageBitmap. This will be removed in a later release.", ReplaceWith("rememberImageBitmap(path = path, maxWidth = maxWidth)", "org.polyfrost.design.ui.components.rememberImageBitmap"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun rememberImageBitmap(

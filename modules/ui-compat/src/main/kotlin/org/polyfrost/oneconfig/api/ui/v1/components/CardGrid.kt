@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.components.CardGrid as KitCardGrid
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.CardGrid.", ReplaceWith("CardGrid(items = items, key = key, modifier = modifier, minCellWidth = minCellWidth, state = state, group = group, content = content)", "org.polyfrost.design.ui.components.CardGrid"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.CardGrid. This will be removed in a later release.", ReplaceWith("CardGrid(items = items, key = key, modifier = modifier, minCellWidth = minCellWidth, state = state, group = group, content = content)", "org.polyfrost.design.ui.components.CardGrid"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun <T> CardGrid(

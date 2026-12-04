@@ -12,7 +12,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.design.ui.components.RangeSlider as KitRangeSlider
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RangeSlider.", ReplaceWith("RangeSlider(start = start, end = end, onValueChange = onValueChange, modifier = modifier, range = range, step = step, enabled = enabled, label = label, valueText = valueText, interactionSource = interactionSource, onValueChangeFinished = onValueChangeFinished, size = size, keyStep = keyStep, contentDescription = contentDescription, valueDescription = valueDescription, trackColor = trackColor, sound = sound)", "org.polyfrost.design.ui.components.RangeSlider"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RangeSlider. This will be removed in a later release.", ReplaceWith("RangeSlider(start = start, end = end, onValueChange = onValueChange, modifier = modifier, range = range, step = step, enabled = enabled, label = label, valueText = valueText, interactionSource = interactionSource, onValueChangeFinished = onValueChangeFinished, size = size, keyStep = keyStep, contentDescription = contentDescription, valueDescription = valueDescription, trackColor = trackColor, sound = sound)", "org.polyfrost.design.ui.components.RangeSlider"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun RangeSlider(

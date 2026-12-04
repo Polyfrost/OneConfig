@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package org.polyfrost.oneconfig.api.ui.v1.components
 
 import androidx.compose.runtime.Composable
@@ -8,7 +10,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.internal.components.Tooltip as KitTooltip
 
 @Deprecated(
-    "Use TooltipBox, which also shows on keyboard focus and flips when there is no room",
+    "Use TooltipBox, which also shows on keyboard focus and flips when there is no room. This will be removed in a later release.",
     ReplaceWith("TooltipBox(text, modifier, content = content)", "org.polyfrost.design.ui.components.TooltipBox"),
 )
 @ExperimentalOneConfigUiApi
@@ -18,7 +20,7 @@ public fun Tooltip(text: @Composable () -> Unit, modifier: Modifier, anchor: Ali
 }
 
 @Deprecated(
-    "Use TooltipBox, which also shows on keyboard focus and flips when there is no room",
+    "Use TooltipBox, which also shows on keyboard focus and flips when there is no room. This will be removed in a later release.",
     ReplaceWith("TooltipBox(text, modifier, content = content)", "org.polyfrost.design.ui.components.TooltipBox"),
 )
 @ExperimentalOneConfigUiApi

@@ -12,6 +12,10 @@ import org.polyfrost.design.ui.components.MenuEntry as KitMenuEntry
 import org.polyfrost.oneconfig.api.ui.v1.menu.ModCardMenuContributors as LiveModCardMenuContributors
 import org.polyfrost.oneconfig.api.ui.v1.menu.OptionMenuContributors as LiveOptionMenuContributors
 
+@Deprecated(
+    "Moved to org.polyfrost.oneconfig.api.ui.v1.menu.OptionMenuContributors, which uses design-ui menu entries. This will be removed in a later release.",
+    ReplaceWith("OptionMenuContributors", "org.polyfrost.oneconfig.api.ui.v1.menu.OptionMenuContributors"),
+)
 @ExperimentalOneConfigUiApi
 public object OptionMenuContributors {
     private val wrappers = ConcurrentHashMap<(Property<*>) -> List<MenuEntry>, (Property<*>) -> List<KitMenuEntry>>()
@@ -37,6 +41,10 @@ public object OptionMenuContributors {
         LiveOptionMenuContributors.builtInEntries(property, onReset).map { it.toOld() }
 }
 
+@Deprecated(
+    "Moved to org.polyfrost.oneconfig.api.ui.v1.menu.ModCardMenuContributors, which uses design-ui menu entries. This will be removed in a later release.",
+    ReplaceWith("ModCardMenuContributors", "org.polyfrost.oneconfig.api.ui.v1.menu.ModCardMenuContributors"),
+)
 @ExperimentalOneConfigUiApi
 public object ModCardMenuContributors {
     private val wrappers = ConcurrentHashMap<(String) -> List<MenuEntry>, (String) -> List<KitMenuEntry>>()

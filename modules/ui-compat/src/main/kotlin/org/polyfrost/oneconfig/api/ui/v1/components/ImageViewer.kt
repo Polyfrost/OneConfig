@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Shape
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.components.ImageViewer as KitImageViewer
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ImageViewer.", ReplaceWith("ImageViewer(count = count, index = index, onIndexChange = onIndexChange, modifier = modifier, onDismiss = onDismiss, thumbnail = thumbnail, thumbnailLabel = thumbnailLabel, itemKey = itemKey, tileModifier = tileModifier, tileShape = tileShape, filmstripPreviousLabel = filmstripPreviousLabel, filmstripNextLabel = filmstripNextLabel, image = image)", "org.polyfrost.design.ui.components.ImageViewer"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ImageViewer. This will be removed in a later release.", ReplaceWith("ImageViewer(count = count, index = index, onIndexChange = onIndexChange, modifier = modifier, onDismiss = onDismiss, thumbnail = thumbnail, thumbnailLabel = thumbnailLabel, itemKey = itemKey, tileModifier = tileModifier, tileShape = tileShape, filmstripPreviousLabel = filmstripPreviousLabel, filmstripNextLabel = filmstripNextLabel, image = image)", "org.polyfrost.design.ui.components.ImageViewer"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ImageViewer(

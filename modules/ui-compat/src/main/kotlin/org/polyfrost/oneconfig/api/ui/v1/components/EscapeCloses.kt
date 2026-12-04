@@ -11,11 +11,11 @@ import org.polyfrost.design.ui.components.EscapeAwareTextMenus as KitEscapeAware
 import org.polyfrost.design.ui.components.EscapeCloses as KitEscapeCloses
 import org.polyfrost.design.ui.components.handleEscapeStack as kitHandleEscapeStack
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.handleEscapeStack.", ReplaceWith("this.handleEscapeStack()", "org.polyfrost.design.ui.components.handleEscapeStack"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.handleEscapeStack. This will be removed in a later release.", ReplaceWith("this.handleEscapeStack()", "org.polyfrost.design.ui.components.handleEscapeStack"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.handleEscapeStack(): Modifier = this.kitHandleEscapeStack()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.EscapeCloses.", ReplaceWith("EscapeCloses(onClose = onClose)", "org.polyfrost.design.ui.components.EscapeCloses"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.EscapeCloses. This will be removed in a later release.", ReplaceWith("EscapeCloses(onClose = onClose)", "org.polyfrost.design.ui.components.EscapeCloses"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun EscapeCloses(
@@ -24,7 +24,7 @@ public fun EscapeCloses(
     KitEscapeCloses(onClose = onClose)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.EscapeAwareTextMenus.", ReplaceWith("EscapeAwareTextMenus(content = content)", "org.polyfrost.design.ui.components.EscapeAwareTextMenus"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.EscapeAwareTextMenus. This will be removed in a later release.", ReplaceWith("EscapeAwareTextMenus(content = content)", "org.polyfrost.design.ui.components.EscapeAwareTextMenus"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun EscapeAwareTextMenus(

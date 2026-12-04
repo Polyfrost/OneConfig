@@ -14,7 +14,7 @@ import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.design.ui.components.RadioGroup as KitRadioGroup
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadioGroup.", ReplaceWith("RadioGroup(selected = selected, options = options, onSelect = onSelect, modifier = modifier, label = label, orientation = orientation, enabled = enabled, interactionSource = interactionSource, styledLabel = styledLabel, fillWidth = fillWidth, shape = shape, icon = icon, activation = activation)", "org.polyfrost.design.ui.components.RadioGroup"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadioGroup. This will be removed in a later release.", ReplaceWith("RadioGroup(selected = selected, options = options, onSelect = onSelect, modifier = modifier, label = label, orientation = orientation, enabled = enabled, interactionSource = interactionSource, styledLabel = styledLabel, fillWidth = fillWidth, shape = shape, icon = icon, activation = activation)", "org.polyfrost.design.ui.components.RadioGroup"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun <T> RadioGroup(

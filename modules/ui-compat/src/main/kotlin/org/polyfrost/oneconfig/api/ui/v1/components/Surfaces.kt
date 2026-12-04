@@ -18,7 +18,7 @@ import org.polyfrost.design.ui.components.popupSurface as kitPopupSurface
 import org.polyfrost.design.ui.components.surfaceLayers as kitSurfaceLayers
 import org.polyfrost.design.ui.components.themedSurface as kitThemedSurface
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SurfaceKind.", ReplaceWith("SurfaceKind", "org.polyfrost.design.ui.components.SurfaceKind"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SurfaceKind. This will be removed in a later release.", ReplaceWith("SurfaceKind", "org.polyfrost.design.ui.components.SurfaceKind"))
 @ExperimentalOneConfigUiApi
 public enum class SurfaceKind {
     Panel,
@@ -27,7 +27,7 @@ public enum class SurfaceKind {
     Field;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.CardBorder.", ReplaceWith("CardBorder", "org.polyfrost.design.ui.components.CardBorder"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.CardBorder. This will be removed in a later release.", ReplaceWith("CardBorder", "org.polyfrost.design.ui.components.CardBorder"))
 @ExperimentalOneConfigUiApi
 public enum class CardBorder {
     Gradient,
@@ -35,7 +35,7 @@ public enum class CardBorder {
     None;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.themedSurface.", ReplaceWith("this.themedSurface(kind = kind, shape = shape, selected = selected, hoverGlow = hoverGlow, border = border, borderColor = borderColor, glass = glass)", "org.polyfrost.design.ui.components.themedSurface"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.themedSurface. This will be removed in a later release.", ReplaceWith("this.themedSurface(kind = kind, shape = shape, selected = selected, hoverGlow = hoverGlow, border = border, borderColor = borderColor, glass = glass)", "org.polyfrost.design.ui.components.themedSurface"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Modifier.themedSurface(
@@ -48,7 +48,7 @@ public fun Modifier.themedSurface(
     glass: Boolean = true,
 ): Modifier = this.kitThemedSurface(kind = kind.toKit(), shape = shape, selected = selected, hoverGlow = hoverGlow, border = border.toKit(), borderColor = borderColor, glass = glass)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.popupSurface.", ReplaceWith("this.popupSurface(shape = shape, blur = blur)", "org.polyfrost.design.ui.components.popupSurface"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.popupSurface. This will be removed in a later release.", ReplaceWith("this.popupSurface(shape = shape, blur = blur)", "org.polyfrost.design.ui.components.popupSurface"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Modifier.popupSurface(
@@ -56,7 +56,7 @@ public fun Modifier.popupSurface(
     blur: Boolean = true,
 ): Modifier = this.kitPopupSurface(shape = shape, blur = blur)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.surfaceLayers.", ReplaceWith("this.surfaceLayers(kind = kind, shape = shape, selected = selected, hoverGlow = hoverGlow, border = border, borderColor = borderColor, blur = blur, glass = glass)", "org.polyfrost.design.ui.components.surfaceLayers"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.surfaceLayers. This will be removed in a later release.", ReplaceWith("this.surfaceLayers(kind = kind, shape = shape, selected = selected, hoverGlow = hoverGlow, border = border, borderColor = borderColor, blur = blur, glass = glass)", "org.polyfrost.design.ui.components.surfaceLayers"))
 @InternalOneConfigUiApi
 @ExperimentalOneConfigUiApi
 @Composable
@@ -71,7 +71,7 @@ public fun Modifier.surfaceLayers(
     glass: Boolean = true,
 ): Modifier = this.kitSurfaceLayers(kind = kind.toKit(), shape = shape, selected = selected, hoverGlow = hoverGlow, border = border.toKit(), borderColor = borderColor, blur = blur, glass = glass)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.cardSurface.", ReplaceWith("this.cardSurface(shape = shape, hoverGlow = hoverGlow, border = border, borderColor = borderColor)", "org.polyfrost.design.ui.components.cardSurface"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.cardSurface. This will be removed in a later release.", ReplaceWith("this.cardSurface(shape = shape, hoverGlow = hoverGlow, border = border, borderColor = borderColor)", "org.polyfrost.design.ui.components.cardSurface"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Modifier.cardSurface(
@@ -81,7 +81,7 @@ public fun Modifier.cardSurface(
     borderColor: Color? = null,
 ): Modifier = this.kitCardSurface(shape = shape, hoverGlow = hoverGlow, border = border.toKit(), borderColor = borderColor)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.polyGlassSurface.", ReplaceWith("this.polyGlassSurface(shape = shape, frosted = frosted)", "org.polyfrost.design.ui.components.polyGlassSurface"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.polyGlassSurface. This will be removed in a later release.", ReplaceWith("this.polyGlassSurface(shape = shape, frosted = frosted)", "org.polyfrost.design.ui.components.polyGlassSurface"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Modifier.liquidGlass(
@@ -89,7 +89,7 @@ public fun Modifier.liquidGlass(
     frosted: Boolean = true,
 ): Modifier = this.kitPolyGlassSurface(shape = shape, frosted = frosted)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProvideThemeVariant.", ReplaceWith("ProvideThemeVariant(dark = dark, keepAccent = keepAccent, content = content)", "org.polyfrost.design.ui.components.ProvideThemeVariant"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProvideThemeVariant. This will be removed in a later release.", ReplaceWith("ProvideThemeVariant(dark = dark, keepAccent = keepAccent, content = content)", "org.polyfrost.design.ui.components.ProvideThemeVariant"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ProvideThemeVariant(

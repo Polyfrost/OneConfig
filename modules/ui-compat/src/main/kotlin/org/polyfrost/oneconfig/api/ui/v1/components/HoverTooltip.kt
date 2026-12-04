@@ -16,7 +16,7 @@ import org.polyfrost.design.ui.components.TooltipChildHover as KitTooltipChildHo
 import org.polyfrost.design.ui.components.TooltipDefaults as KitTooltipDefaults
 import org.polyfrost.design.ui.components.TooltipPopup as KitTooltipPopup
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipPlacement.", ReplaceWith("TooltipPlacement", "org.polyfrost.design.ui.components.TooltipPlacement"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipPlacement. This will be removed in a later release.", ReplaceWith("TooltipPlacement", "org.polyfrost.design.ui.components.TooltipPlacement"))
 @ExperimentalOneConfigUiApi
 public enum class TooltipPlacement {
     AboveCenter,
@@ -27,7 +27,7 @@ public enum class TooltipPlacement {
     BelowEnd;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipDefaults.", ReplaceWith("TooltipDefaults", "org.polyfrost.design.ui.components.TooltipDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipDefaults. This will be removed in a later release.", ReplaceWith("TooltipDefaults", "org.polyfrost.design.ui.components.TooltipDefaults"))
 @ExperimentalOneConfigUiApi
 public object TooltipDefaults {
     public val maxWidth: Dp
@@ -42,7 +42,7 @@ public object TooltipDefaults {
         get() = KitTooltipDefaults.placement.toOld()
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipPopup.", ReplaceWith("TooltipPopup(text = text, modifier = modifier, placement = placement, maxWidth = maxWidth)", "org.polyfrost.design.ui.components.TooltipPopup"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipPopup. This will be removed in a later release.", ReplaceWith("TooltipPopup(text = text, modifier = modifier, placement = placement, maxWidth = maxWidth)", "org.polyfrost.design.ui.components.TooltipPopup"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun TooltipPopup(
@@ -68,7 +68,7 @@ public fun TooltipPopup(text: String, placement: TooltipPlacement, maxWidth: Dp)
     TooltipPopup(text, Modifier, placement, maxWidth)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipBox.", ReplaceWith("TooltipBox(text = text, modifier = modifier, placement = placement, maxWidth = maxWidth, showOnFocus = showOnFocus, delayMillis = delayMillis, offset = offset, hideWhileChildHovered = hideWhileChildHovered, content = content)", "org.polyfrost.design.ui.components.TooltipBox"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipBox. This will be removed in a later release.", ReplaceWith("TooltipBox(text = text, modifier = modifier, placement = placement, maxWidth = maxWidth, showOnFocus = showOnFocus, delayMillis = delayMillis, offset = offset, hideWhileChildHovered = hideWhileChildHovered, content = content)", "org.polyfrost.design.ui.components.TooltipBox"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun TooltipBox(
@@ -85,7 +85,7 @@ public fun TooltipBox(
     KitTooltipBox(text = text, modifier = modifier, placement = placement.toKit(), maxWidth = maxWidth, showOnFocus = showOnFocus, delayMillis = delayMillis, offset = offset, hideWhileChildHovered = hideWhileChildHovered, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipBox.", ReplaceWith("TooltipBox(text = text, modifier = modifier, placement = placement, maxWidth = maxWidth, showOnFocus = showOnFocus, delayMillis = delayMillis, offset = offset, hideWhileChildHovered = hideWhileChildHovered, content = content)", "org.polyfrost.design.ui.components.TooltipBox"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipBox. This will be removed in a later release.", ReplaceWith("TooltipBox(text = text, modifier = modifier, placement = placement, maxWidth = maxWidth, showOnFocus = showOnFocus, delayMillis = delayMillis, offset = offset, hideWhileChildHovered = hideWhileChildHovered, content = content)", "org.polyfrost.design.ui.components.TooltipBox"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun TooltipBox(
@@ -102,7 +102,7 @@ public fun TooltipBox(
     KitTooltipBox(text = text, modifier = modifier, placement = placement.toKit(), maxWidth = maxWidth, showOnFocus = showOnFocus, delayMillis = delayMillis, offset = offset, hideWhileChildHovered = hideWhileChildHovered, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipBox.", ReplaceWith("TooltipBox(tooltip = tooltip, modifier = modifier, placement = placement, maxWidth = maxWidth, showOnFocus = showOnFocus, delayMillis = delayMillis, offset = offset, hideWhileChildHovered = hideWhileChildHovered, content = content)", "org.polyfrost.design.ui.components.TooltipBox"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipBox. This will be removed in a later release.", ReplaceWith("TooltipBox(tooltip = tooltip, modifier = modifier, placement = placement, maxWidth = maxWidth, showOnFocus = showOnFocus, delayMillis = delayMillis, offset = offset, hideWhileChildHovered = hideWhileChildHovered, content = content)", "org.polyfrost.design.ui.components.TooltipBox"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun TooltipBox(
@@ -119,7 +119,7 @@ public fun TooltipBox(
     KitTooltipBox(tooltip = tooltip, modifier = modifier, placement = placement.toKit(), maxWidth = maxWidth, showOnFocus = showOnFocus, delayMillis = delayMillis, offset = offset, hideWhileChildHovered = hideWhileChildHovered, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipBox.", ReplaceWith("TooltipBox(text = text, maxWidth = maxWidth, modifier = modifier, placement = placement, delayMillis = delayMillis, content = content)", "org.polyfrost.design.ui.components.TooltipBox"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipBox. This will be removed in a later release.", ReplaceWith("TooltipBox(text = text, maxWidth = maxWidth, modifier = modifier, placement = placement, delayMillis = delayMillis, content = content)", "org.polyfrost.design.ui.components.TooltipBox"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun TooltipBox(
@@ -133,7 +133,7 @@ public fun TooltipBox(
     KitTooltipBox(text = text, maxWidth = maxWidth, modifier = modifier, placement = placement.toKit(), delayMillis = delayMillis, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipChildHover.", ReplaceWith("TooltipChildHover(hovered = hovered)", "org.polyfrost.design.ui.components.TooltipChildHover"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TooltipChildHover. This will be removed in a later release.", ReplaceWith("TooltipChildHover(hovered = hovered)", "org.polyfrost.design.ui.components.TooltipChildHover"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun TooltipChildHover(

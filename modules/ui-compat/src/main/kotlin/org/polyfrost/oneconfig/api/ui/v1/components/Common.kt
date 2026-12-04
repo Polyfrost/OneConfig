@@ -12,13 +12,13 @@ import org.polyfrost.design.ui.internal.components.keepSearchFocus
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.components.rememberInteractionSource as kitRememberInteractionSource
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberInteractionSource.", ReplaceWith("rememberInteractionSource()", "org.polyfrost.design.ui.components.rememberInteractionSource"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberInteractionSource. This will be removed in a later release.", ReplaceWith("rememberInteractionSource()", "org.polyfrost.design.ui.components.rememberInteractionSource"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun rememberInteractionSource(): MutableInteractionSource = kitRememberInteractionSource()
 
 @Deprecated(
-    "Use control, which adds the accessibility label and role",
+    "Use control, which adds the accessibility label and role. This will be removed in a later release.",
     ReplaceWith("control(null, onClick, indication = false, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.control"),
 )
 @ExperimentalOneConfigUiApi
@@ -26,7 +26,7 @@ public fun Modifier.onClick(interactionSource: MutableInteractionSource, onClick
     clickWithSound(interactionSource, true, onClick)
 
 @Deprecated(
-    "Use control, which adds the accessibility label and role",
+    "Use control, which adds the accessibility label and role. This will be removed in a later release.",
     ReplaceWith("control(null, onClick, enabled = enabled, indication = false, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.control"),
 )
 @ExperimentalOneConfigUiApi

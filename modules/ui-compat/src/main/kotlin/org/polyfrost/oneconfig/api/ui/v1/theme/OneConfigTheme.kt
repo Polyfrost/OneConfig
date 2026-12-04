@@ -13,7 +13,7 @@ import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toOld
 import org.polyfrost.design.ui.theme.PolyTheme as KitPolyTheme
 import org.polyfrost.design.ui.theme.ProvidePolyTheme as KitProvidePolyTheme
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.PolyTheme.", ReplaceWith("PolyTheme", "org.polyfrost.design.ui.theme.PolyTheme"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.PolyTheme. This will be removed in a later release.", ReplaceWith("PolyTheme", "org.polyfrost.design.ui.theme.PolyTheme"))
 @ExperimentalOneConfigUiApi
 public object OneConfigTheme {
     @JvmStatic
@@ -138,7 +138,7 @@ public object OneConfigTheme {
     }
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.ProvidePolyTheme.", ReplaceWith("ProvidePolyTheme(theme = theme, scaleToUi = scaleToUi, content = content)", "org.polyfrost.design.ui.theme.ProvidePolyTheme"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.ProvidePolyTheme. This will be removed in a later release.", ReplaceWith("ProvidePolyTheme(theme = theme, scaleToUi = scaleToUi, content = content)", "org.polyfrost.design.ui.theme.ProvidePolyTheme"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ProvideOneConfigTheme(

@@ -15,14 +15,14 @@ import org.polyfrost.design.ui.components.reorderHandle as kitReorderHandle
 import org.polyfrost.design.ui.components.reorderItem as kitReorderItem
 import org.polyfrost.design.ui.components.withItemMoved as kitWithItemMoved
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.withItemMoved.", ReplaceWith("this.withItemMoved(from = from, to = to)", "org.polyfrost.design.ui.components.withItemMoved"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.withItemMoved. This will be removed in a later release.", ReplaceWith("this.withItemMoved(from = from, to = to)", "org.polyfrost.design.ui.components.withItemMoved"))
 @ExperimentalOneConfigUiApi
 public fun <T> List<T>.withItemMoved(
     from: Int,
     to: Int,
 ): List<T>? = this.kitWithItemMoved(from = from, to = to)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ReorderState.", ReplaceWith("ReorderState", "org.polyfrost.design.ui.components.ReorderState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ReorderState. This will be removed in a later release.", ReplaceWith("ReorderState", "org.polyfrost.design.ui.components.ReorderState"))
 @ExperimentalOneConfigUiApi
 public class ReorderState private constructor(
     internal val kit: KitReorderState,
@@ -37,14 +37,14 @@ public class ReorderState private constructor(
          get() = kit.isDragging
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberReorderState.", ReplaceWith("rememberReorderState(onMove = onMove)", "org.polyfrost.design.ui.components.rememberReorderState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberReorderState. This will be removed in a later release.", ReplaceWith("rememberReorderState(onMove = onMove)", "org.polyfrost.design.ui.components.rememberReorderState"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun rememberReorderState(
     onMove: (from: Int, to: Int) -> Unit,
 ): ReorderState = kitRememberReorderState(onMove = onMove).toOld()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberReorderState.", ReplaceWith("rememberReorderState(orientation = orientation, onMove = onMove, onDragEnd = onDragEnd)", "org.polyfrost.design.ui.components.rememberReorderState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberReorderState. This will be removed in a later release.", ReplaceWith("rememberReorderState(orientation = orientation, onMove = onMove, onDragEnd = onDragEnd)", "org.polyfrost.design.ui.components.rememberReorderState"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun rememberReorderState(
@@ -53,7 +53,7 @@ public fun rememberReorderState(
     onDragEnd: (() -> Unit)?,
 ): ReorderState = kitRememberReorderState(orientation = orientation, onMove = onMove, onDragEnd = onDragEnd).toOld()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberReorderState.", ReplaceWith("rememberReorderState(orientation = orientation, onMove = onMove, onDragEnd = onDragEnd, sound = sound)", "org.polyfrost.design.ui.components.rememberReorderState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberReorderState. This will be removed in a later release.", ReplaceWith("rememberReorderState(orientation = orientation, onMove = onMove, onDragEnd = onDragEnd, sound = sound)", "org.polyfrost.design.ui.components.rememberReorderState"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun rememberReorderState(
@@ -63,7 +63,7 @@ public fun rememberReorderState(
     sound: UiSound?,
 ): ReorderState = kitRememberReorderState(orientation = orientation, onMove = onMove, onDragEnd = onDragEnd, sound = sound?.toKit()).toOld()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderItem.", ReplaceWith("this.reorderItem(state = state, key = key, index = index)", "org.polyfrost.design.ui.components.reorderItem"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderItem. This will be removed in a later release.", ReplaceWith("this.reorderItem(state = state, key = key, index = index)", "org.polyfrost.design.ui.components.reorderItem"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.reorderItem(
     state: ReorderState,
@@ -71,7 +71,7 @@ public fun Modifier.reorderItem(
     index: Int,
 ): Modifier = this.kitReorderItem(state = state.toKit(), key = key, index = index)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderItem.", ReplaceWith("this.reorderItem(state = state, key = key, index = index, enabled = enabled)", "org.polyfrost.design.ui.components.reorderItem"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderItem. This will be removed in a later release.", ReplaceWith("this.reorderItem(state = state, key = key, index = index, enabled = enabled)", "org.polyfrost.design.ui.components.reorderItem"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.reorderItem(
     state: ReorderState,
@@ -80,7 +80,7 @@ public fun Modifier.reorderItem(
     enabled: Boolean,
 ): Modifier = this.kitReorderItem(state = state.toKit(), key = key, index = index, enabled = enabled)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderHandle.", ReplaceWith("this.reorderHandle(state = state, key = key, enabled = enabled)", "org.polyfrost.design.ui.components.reorderHandle"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.reorderHandle. This will be removed in a later release.", ReplaceWith("this.reorderHandle(state = state, key = key, enabled = enabled)", "org.polyfrost.design.ui.components.reorderHandle"))
 @ExperimentalOneConfigUiApi
 public fun Modifier.reorderHandle(
     state: ReorderState,

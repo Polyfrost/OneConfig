@@ -16,7 +16,7 @@ import org.polyfrost.design.ui.theme.PolySpacing as KitPolySpacing
 import org.polyfrost.design.ui.theme.contrastAgainst as kitContrastAgainst
 import org.polyfrost.design.ui.theme.legibleOn as kitLegibleOn
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.ThemeStyle.", ReplaceWith("ThemeStyle", "org.polyfrost.design.ui.theme.ThemeStyle"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.ThemeStyle. This will be removed in a later release.", ReplaceWith("ThemeStyle", "org.polyfrost.design.ui.theme.ThemeStyle"))
 @ExperimentalOneConfigUiApi
 public enum class ThemeStyle {
     Flat,
@@ -24,7 +24,7 @@ public enum class ThemeStyle {
     Pixel;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.PolyShapes.", ReplaceWith("PolyShapes", "org.polyfrost.design.ui.theme.PolyShapes"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.PolyShapes. This will be removed in a later release.", ReplaceWith("PolyShapes", "org.polyfrost.design.ui.theme.PolyShapes"))
 @ExperimentalOneConfigUiApi
 public class OneConfigShapes(
     public val small: Shape,
@@ -35,7 +35,7 @@ public class OneConfigShapes(
     public val circle: Shape,
 ) 
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.PolyTypography.", ReplaceWith("PolyTypography", "org.polyfrost.design.ui.theme.PolyTypography"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.PolyTypography. This will be removed in a later release.", ReplaceWith("PolyTypography", "org.polyfrost.design.ui.theme.PolyTypography"))
 @ExperimentalOneConfigUiApi
 public open class OneConfigTypography(
     public val title: TextStyle,
@@ -68,7 +68,7 @@ public open class OneConfigTypography(
     )
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.PolySpacing.", ReplaceWith("PolySpacing", "org.polyfrost.design.ui.theme.PolySpacing"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.PolySpacing. This will be removed in a later release.", ReplaceWith("PolySpacing", "org.polyfrost.design.ui.theme.PolySpacing"))
 @ExperimentalOneConfigUiApi
 public class OneConfigSpacing(
     public val xxs: Dp = 2.dp,
@@ -86,13 +86,13 @@ public class OneConfigSpacing(
     }
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.contrastAgainst.", ReplaceWith("this.contrastAgainst(other = other)", "org.polyfrost.design.ui.theme.contrastAgainst"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.contrastAgainst. This will be removed in a later release.", ReplaceWith("this.contrastAgainst(other = other)", "org.polyfrost.design.ui.theme.contrastAgainst"))
 @ExperimentalOneConfigUiApi
 public fun Color.contrastAgainst(
     other: Color,
 ): Float = this.kitContrastAgainst(other = other)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.legibleOn.", ReplaceWith("this.legibleOn(surface = surface, minContrast = minContrast)", "org.polyfrost.design.ui.theme.legibleOn"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.theme.legibleOn. This will be removed in a later release.", ReplaceWith("this.legibleOn(surface = surface, minContrast = minContrast)", "org.polyfrost.design.ui.theme.legibleOn"))
 @ExperimentalOneConfigUiApi
 public fun Color.legibleOn(
     surface: Color,

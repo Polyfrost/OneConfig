@@ -13,7 +13,7 @@ import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toOld
 import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigShapes
 import org.polyfrost.design.ui.components.ControlDefaults as KitControlDefaults
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ControlSize.", ReplaceWith("ControlSize", "org.polyfrost.design.ui.components.ControlSize"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ControlSize. This will be removed in a later release.", ReplaceWith("ControlSize", "org.polyfrost.design.ui.components.ControlSize"))
 @ExperimentalOneConfigUiApi
 public enum class ControlSize {
     Compact,
@@ -25,7 +25,7 @@ public enum class ControlSize {
         get() = toKit().height
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ControlStyle.", ReplaceWith("ControlStyle", "org.polyfrost.design.ui.components.ControlStyle"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ControlStyle. This will be removed in a later release.", ReplaceWith("ControlStyle", "org.polyfrost.design.ui.components.ControlStyle"))
 @ExperimentalOneConfigUiApi
 public enum class ControlStyle {
     Primary,
@@ -38,7 +38,7 @@ public enum class ControlStyle {
     Footer;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShapeToken.", ReplaceWith("ShapeToken", "org.polyfrost.design.ui.components.ShapeToken"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShapeToken. This will be removed in a later release.", ReplaceWith("ShapeToken", "org.polyfrost.design.ui.components.ShapeToken"))
 @ExperimentalOneConfigUiApi
 public enum class ShapeToken {
     Small,
@@ -56,7 +56,7 @@ public enum class ShapeToken {
         @Composable get() = toKit().shape
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ControlMetrics.", ReplaceWith("ControlMetrics", "org.polyfrost.design.ui.components.ControlMetrics"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ControlMetrics. This will be removed in a later release.", ReplaceWith("ControlMetrics", "org.polyfrost.design.ui.components.ControlMetrics"))
 @ExperimentalOneConfigUiApi
 @Immutable
 public class ControlMetrics(
@@ -67,7 +67,7 @@ public class ControlMetrics(
     public val shape: ShapeToken,
 ) 
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ControlDefaults.", ReplaceWith("ControlDefaults", "org.polyfrost.design.ui.components.ControlDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ControlDefaults. This will be removed in a later release.", ReplaceWith("ControlDefaults", "org.polyfrost.design.ui.components.ControlDefaults"))
 @ExperimentalOneConfigUiApi
 public object ControlDefaults {
     public val size: ControlSize

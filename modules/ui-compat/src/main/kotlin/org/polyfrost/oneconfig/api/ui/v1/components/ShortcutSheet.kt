@@ -19,7 +19,7 @@ import org.polyfrost.design.ui.components.ShortcutSheetDialog as KitShortcutShee
 import org.polyfrost.design.ui.components.ShortcutSheetPanel as KitShortcutSheetPanel
 import org.polyfrost.design.ui.components.shortcutKeys as kitShortcutKeys
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutInput.", ReplaceWith("ShortcutInput", "org.polyfrost.design.ui.components.ShortcutInput"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutInput. This will be removed in a later release.", ReplaceWith("ShortcutInput", "org.polyfrost.design.ui.components.ShortcutInput"))
 @ExperimentalOneConfigUiApi
 public sealed interface ShortcutInput {
     @Immutable
@@ -41,7 +41,7 @@ public sealed interface ShortcutInput {
     ) : ShortcutInput 
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Shortcut.", ReplaceWith("Shortcut", "org.polyfrost.design.ui.components.Shortcut"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Shortcut. This will be removed in a later release.", ReplaceWith("Shortcut", "org.polyfrost.design.ui.components.Shortcut"))
 @ExperimentalOneConfigUiApi
 @Immutable
 public class Shortcut(
@@ -51,7 +51,7 @@ public class Shortcut(
     public constructor(description: String, vararg keys: String) : this(description, keys.map { ShortcutInput.Key(it) })
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutGroup.", ReplaceWith("ShortcutGroup", "org.polyfrost.design.ui.components.ShortcutGroup"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutGroup. This will be removed in a later release.", ReplaceWith("ShortcutGroup", "org.polyfrost.design.ui.components.ShortcutGroup"))
 @ExperimentalOneConfigUiApi
 @Immutable
 public class ShortcutGroup(
@@ -59,14 +59,14 @@ public class ShortcutGroup(
     public val shortcuts: List<Shortcut>,
 ) 
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutSheetDensity.", ReplaceWith("ShortcutSheetDensity", "org.polyfrost.design.ui.components.ShortcutSheetDensity"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutSheetDensity. This will be removed in a later release.", ReplaceWith("ShortcutSheetDensity", "org.polyfrost.design.ui.components.ShortcutSheetDensity"))
 @ExperimentalOneConfigUiApi
 public enum class ShortcutSheetDensity {
     Comfortable,
     Compact;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutSheetDefaults.", ReplaceWith("ShortcutSheetDefaults", "org.polyfrost.design.ui.components.ShortcutSheetDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutSheetDefaults. This will be removed in a later release.", ReplaceWith("ShortcutSheetDefaults", "org.polyfrost.design.ui.components.ShortcutSheetDefaults"))
 @ExperimentalOneConfigUiApi
 public object ShortcutSheetDefaults {
     public val rowMinHeight: Dp
@@ -84,13 +84,13 @@ public object ShortcutSheetDefaults {
          get() = KitShortcutSheetDefaults.title
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.shortcutKeys.", ReplaceWith("shortcutKeys(name = name)", "org.polyfrost.design.ui.components.shortcutKeys"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.shortcutKeys. This will be removed in a later release.", ReplaceWith("shortcutKeys(name = name)", "org.polyfrost.design.ui.components.shortcutKeys"))
 @ExperimentalOneConfigUiApi
 public fun shortcutKeys(
     name: String,
 ): List<ShortcutInput> = kitShortcutKeys(name = name).map { it.toOld() }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutKeys.", ReplaceWith("ShortcutKeys(inputs = inputs, modifier = modifier, density = density)", "org.polyfrost.design.ui.components.ShortcutKeys"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutKeys. This will be removed in a later release.", ReplaceWith("ShortcutKeys(inputs = inputs, modifier = modifier, density = density)", "org.polyfrost.design.ui.components.ShortcutKeys"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ShortcutKeys(
@@ -101,7 +101,7 @@ public fun ShortcutKeys(
     KitShortcutKeys(inputs = inputs.map { it.toKit() }, modifier = modifier, density = density.toKit())
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutSheet.", ReplaceWith("ShortcutSheet(groups = groups, modifier = modifier, columns = columns, density = density, columnGap = columnGap)", "org.polyfrost.design.ui.components.ShortcutSheet"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutSheet. This will be removed in a later release.", ReplaceWith("ShortcutSheet(groups = groups, modifier = modifier, columns = columns, density = density, columnGap = columnGap)", "org.polyfrost.design.ui.components.ShortcutSheet"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ShortcutSheet(
@@ -114,7 +114,7 @@ public fun ShortcutSheet(
     KitShortcutSheet(groups = groups.map { it.toKit() }, modifier = modifier, columns = columns, density = density.toKit(), columnGap = columnGap)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutSheetPanel.", ReplaceWith("ShortcutSheetPanel(groups = groups, modifier = modifier, title = title, columns = columns, density = density)", "org.polyfrost.design.ui.components.ShortcutSheetPanel"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutSheetPanel. This will be removed in a later release.", ReplaceWith("ShortcutSheetPanel(groups = groups, modifier = modifier, title = title, columns = columns, density = density)", "org.polyfrost.design.ui.components.ShortcutSheetPanel"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ShortcutSheetPanel(
@@ -127,7 +127,7 @@ public fun ShortcutSheetPanel(
     KitShortcutSheetPanel(groups = groups.map { it.toKit() }, modifier = modifier, title = title, columns = columns, density = density.toKit())
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutSheetDialog.", ReplaceWith("ShortcutSheetDialog(groups = groups, onDismiss = onDismiss, modifier = modifier, title = title, columns = columns, width = width, closeLabel = closeLabel)", "org.polyfrost.design.ui.components.ShortcutSheetDialog"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutSheetDialog. This will be removed in a later release.", ReplaceWith("ShortcutSheetDialog(groups = groups, onDismiss = onDismiss, modifier = modifier, title = title, columns = columns, width = width, closeLabel = closeLabel)", "org.polyfrost.design.ui.components.ShortcutSheetDialog"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ShortcutSheetDialog(
@@ -142,7 +142,7 @@ public fun ShortcutSheetDialog(
     KitShortcutSheetDialog(groups = groups.map { it.toKit() }, onDismiss = onDismiss, modifier = modifier, title = title, columns = columns, width = width, closeLabel = closeLabel)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutHint.", ReplaceWith("ShortcutHint(label = label, inputs = inputs, modifier = modifier)", "org.polyfrost.design.ui.components.ShortcutHint"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ShortcutHint. This will be removed in a later release.", ReplaceWith("ShortcutHint(label = label, inputs = inputs, modifier = modifier)", "org.polyfrost.design.ui.components.ShortcutHint"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ShortcutHint(

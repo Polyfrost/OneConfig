@@ -11,7 +11,7 @@ import androidx.compose.ui.text.TextStyle
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.components.LinkText as KitLinkText
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LinkText.", ReplaceWith("LinkText(text = text, onClick = onClick, modifier = modifier, icon = icon, enabled = enabled, interactionSource = interactionSource, style = style)", "org.polyfrost.design.ui.components.LinkText"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LinkText. This will be removed in a later release.", ReplaceWith("LinkText(text = text, onClick = onClick, modifier = modifier, icon = icon, enabled = enabled, interactionSource = interactionSource, style = style)", "org.polyfrost.design.ui.components.LinkText"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun LinkText(
@@ -26,7 +26,7 @@ public fun LinkText(
     KitLinkText(text = text, onClick = onClick, modifier = modifier, icon = icon, enabled = enabled, interactionSource = interactionSource, style = style)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LinkText.", ReplaceWith("LinkText(text = text, onClick = onClick, icon = icon, modifier = modifier, enabled = enabled, interactionSource = interactionSource, style = style)", "org.polyfrost.design.ui.components.LinkText"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LinkText. This will be removed in a later release.", ReplaceWith("LinkText(text = text, onClick = onClick, icon = icon, modifier = modifier, enabled = enabled, interactionSource = interactionSource, style = style)", "org.polyfrost.design.ui.components.LinkText"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun LinkText(
@@ -41,7 +41,7 @@ public fun LinkText(
     KitLinkText(text = text, onClick = onClick, icon = icon, modifier = modifier, enabled = enabled, interactionSource = interactionSource, style = style)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LinkText.", ReplaceWith("LinkText(text = text, url = url, modifier = modifier, icon = icon, enabled = enabled, interactionSource = interactionSource, style = style)", "org.polyfrost.design.ui.components.LinkText"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LinkText. This will be removed in a later release.", ReplaceWith("LinkText(text = text, url = url, modifier = modifier, icon = icon, enabled = enabled, interactionSource = interactionSource, style = style)", "org.polyfrost.design.ui.components.LinkText"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun LinkText(
@@ -56,7 +56,7 @@ public fun LinkText(
     KitLinkText(text = text, url = url, modifier = modifier, icon = icon, enabled = enabled, interactionSource = interactionSource, style = style)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LinkText.", ReplaceWith("LinkText(text = text, url = url, icon = icon, modifier = modifier, enabled = enabled, interactionSource = interactionSource, style = style)", "org.polyfrost.design.ui.components.LinkText"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LinkText. This will be removed in a later release.", ReplaceWith("LinkText(text = text, url = url, icon = icon, modifier = modifier, enabled = enabled, interactionSource = interactionSource, style = style)", "org.polyfrost.design.ui.components.LinkText"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun LinkText(

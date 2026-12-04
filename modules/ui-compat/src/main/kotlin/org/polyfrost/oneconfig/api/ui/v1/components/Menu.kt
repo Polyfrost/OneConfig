@@ -24,14 +24,14 @@ import org.polyfrost.design.ui.components.MenuList as KitMenuList
 import org.polyfrost.design.ui.components.MenuSurface as KitMenuSurface
 import org.polyfrost.design.ui.components.ProvideMenuSurface as KitProvideMenuSurface
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuItemSize.", ReplaceWith("MenuItemSize", "org.polyfrost.design.ui.components.MenuItemSize"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuItemSize. This will be removed in a later release.", ReplaceWith("MenuItemSize", "org.polyfrost.design.ui.components.MenuItemSize"))
 @ExperimentalOneConfigUiApi
 public enum class MenuItemSize {
     Compact,
     Regular;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuDefaults.", ReplaceWith("MenuDefaults", "org.polyfrost.design.ui.components.MenuDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuDefaults. This will be removed in a later release.", ReplaceWith("MenuDefaults", "org.polyfrost.design.ui.components.MenuDefaults"))
 @ExperimentalOneConfigUiApi
 public object MenuDefaults {
     public val size: MenuItemSize
@@ -76,7 +76,7 @@ public object MenuDefaults {
     ): Color = KitMenuDefaults.contentColor(style = style.toKit())
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuItem.", ReplaceWith("MenuItem(label = label, onClick = onClick, modifier = modifier, icon = icon, painter = painter, detail = detail, style = style, size = size, enabled = enabled, selected = selected, checked = checked, shortcutHint = shortcutHint, badge = badge, tooltip = tooltip, danger = danger, leading = leading, trailing = trailing, interactionSource = interactionSource, sound = sound, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.MenuItem"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuItem. This will be removed in a later release.", ReplaceWith("MenuItem(label = label, onClick = onClick, modifier = modifier, icon = icon, painter = painter, detail = detail, style = style, size = size, enabled = enabled, selected = selected, checked = checked, shortcutHint = shortcutHint, badge = badge, tooltip = tooltip, danger = danger, leading = leading, trailing = trailing, interactionSource = interactionSource, sound = sound, dangerColor = dangerColor)", "org.polyfrost.design.ui.components.MenuItem"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun MenuItem(
@@ -142,7 +142,7 @@ public fun MenuItem(
     )
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuSurface.", ReplaceWith("MenuSurface(modifier = modifier, maxHeight = maxHeight, surface = surface, tabNavigation = tabNavigation, content = content)", "org.polyfrost.design.ui.components.MenuSurface"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuSurface. This will be removed in a later release.", ReplaceWith("MenuSurface(modifier = modifier, maxHeight = maxHeight, surface = surface, tabNavigation = tabNavigation, content = content)", "org.polyfrost.design.ui.components.MenuSurface"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun MenuSurface(
@@ -162,7 +162,7 @@ public fun MenuSurface(modifier: Modifier, content: @Composable ColumnScope.() -
     MenuSurface(modifier, Dp.Unspecified, null, false, content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProvideMenuSurface.", ReplaceWith("ProvideMenuSurface(surface = surface, content = content)", "org.polyfrost.design.ui.components.ProvideMenuSurface"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProvideMenuSurface. This will be removed in a later release.", ReplaceWith("ProvideMenuSurface(surface = surface, content = content)", "org.polyfrost.design.ui.components.ProvideMenuSurface"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ProvideMenuSurface(
@@ -179,7 +179,7 @@ public fun MenuList(items: List<MenuAction>, size: MenuItemSize, onPicked: () ->
     MenuList(items, onPicked, Modifier, size)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuList.", ReplaceWith("MenuList(entries = entries, onSelect = onSelect, modifier = modifier, size = size, surface = surface, tabNavigation = tabNavigation)", "org.polyfrost.design.ui.components.MenuList"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MenuList. This will be removed in a later release.", ReplaceWith("MenuList(entries = entries, onSelect = onSelect, modifier = modifier, size = size, surface = surface, tabNavigation = tabNavigation)", "org.polyfrost.design.ui.components.MenuList"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun MenuList(

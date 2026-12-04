@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.components.CodeBlock as KitCodeBlock
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.CodeBlock.", ReplaceWith("CodeBlock(text = text, modifier = modifier, height = height, maxHeight = maxHeight, actions = actions, header = header, wrap = wrap)", "org.polyfrost.design.ui.components.CodeBlock"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.CodeBlock. This will be removed in a later release.", ReplaceWith("CodeBlock(text = text, modifier = modifier, height = height, maxHeight = maxHeight, actions = actions, header = header, wrap = wrap)", "org.polyfrost.design.ui.components.CodeBlock"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun CodeBlock(

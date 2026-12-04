@@ -20,7 +20,7 @@ import org.polyfrost.design.ui.components.MediaTile as KitMediaTile
 import org.polyfrost.design.ui.components.MediaTileDefaults as KitMediaTileDefaults
 import org.polyfrost.design.ui.components.SelectDot as KitSelectDot
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MediaTileDefaults.", ReplaceWith("MediaTileDefaults", "org.polyfrost.design.ui.components.MediaTileDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MediaTileDefaults. This will be removed in a later release.", ReplaceWith("MediaTileDefaults", "org.polyfrost.design.ui.components.MediaTileDefaults"))
 @ExperimentalOneConfigUiApi
 public object MediaTileDefaults {
     public const val aspectRatio: Float = 16f / 9f
@@ -38,7 +38,7 @@ public object MediaTileDefaults {
     public const val subtitleAlpha: Float = 0.7f
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FilmstripDefaults.", ReplaceWith("FilmstripDefaults", "org.polyfrost.design.ui.components.FilmstripDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FilmstripDefaults. This will be removed in a later release.", ReplaceWith("FilmstripDefaults", "org.polyfrost.design.ui.components.FilmstripDefaults"))
 @ExperimentalOneConfigUiApi
 public object FilmstripDefaults {
     public val tileMinWidth: Dp
@@ -52,7 +52,7 @@ public object FilmstripDefaults {
         @Composable get() = KitFilmstripDefaults.gap
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MediaTile.", ReplaceWith("MediaTile(onClick = onClick, label = label, modifier = modifier, selected = selected, onSelectedChange = onSelectedChange, selecting = selecting, title = title, subtitle = subtitle, aspectRatio = aspectRatio, enabled = enabled, shape = shape, interactionSource = interactionSource, actions = actions, badge = badge, tags = tags, image = image)", "org.polyfrost.design.ui.components.MediaTile"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MediaTile. This will be removed in a later release.", ReplaceWith("MediaTile(onClick = onClick, label = label, modifier = modifier, selected = selected, onSelectedChange = onSelectedChange, selecting = selecting, title = title, subtitle = subtitle, aspectRatio = aspectRatio, enabled = enabled, shape = shape, interactionSource = interactionSource, actions = actions, badge = badge, tags = tags, image = image)", "org.polyfrost.design.ui.components.MediaTile"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun MediaTile(
@@ -76,7 +76,7 @@ public fun MediaTile(
     KitMediaTile(onClick = onClick, label = label, modifier = modifier, selected = selected, onSelectedChange = onSelectedChange, selecting = selecting, title = title, subtitle = subtitle, aspectRatio = aspectRatio, enabled = enabled, shape = shape, interactionSource = interactionSource, actions = actions, badge = badge, tags = tags, image = image)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SelectDot.", ReplaceWith("SelectDot(selected = selected, onClick = onClick, modifier = modifier, label = label, enabled = enabled, size = size)", "org.polyfrost.design.ui.components.SelectDot"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SelectDot. This will be removed in a later release.", ReplaceWith("SelectDot(selected = selected, onClick = onClick, modifier = modifier, label = label, enabled = enabled, size = size)", "org.polyfrost.design.ui.components.SelectDot"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun SelectDot(
@@ -90,7 +90,7 @@ public fun SelectDot(
     KitSelectDot(selected = selected, onClick = onClick, modifier = modifier, label = label, enabled = enabled, size = size)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FilmstripTile.", ReplaceWith("FilmstripTile(selected = selected, onClick = onClick, label = label, modifier = modifier, shape = shape, interactionSource = interactionSource, content = content)", "org.polyfrost.design.ui.components.FilmstripTile"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FilmstripTile. This will be removed in a later release.", ReplaceWith("FilmstripTile(selected = selected, onClick = onClick, label = label, modifier = modifier, shape = shape, interactionSource = interactionSource, content = content)", "org.polyfrost.design.ui.components.FilmstripTile"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun FilmstripTile(
@@ -105,7 +105,7 @@ public fun FilmstripTile(
     KitFilmstripTile(selected = selected, onClick = onClick, label = label, modifier = modifier, shape = shape, interactionSource = interactionSource, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Filmstrip.", ReplaceWith("Filmstrip(count = count, index = index, onIndexChange = onIndexChange, label = label, modifier = modifier, itemKey = itemKey, tileMinWidth = tileMinWidth, maxTiles = maxTiles, aspectRatio = aspectRatio, gap = gap, tileModifier = tileModifier, shape = shape, previousLabel = previousLabel, nextLabel = nextLabel, thumbnail = thumbnail)", "org.polyfrost.design.ui.components.Filmstrip"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Filmstrip. This will be removed in a later release.", ReplaceWith("Filmstrip(count = count, index = index, onIndexChange = onIndexChange, label = label, modifier = modifier, itemKey = itemKey, tileMinWidth = tileMinWidth, maxTiles = maxTiles, aspectRatio = aspectRatio, gap = gap, tileModifier = tileModifier, shape = shape, previousLabel = previousLabel, nextLabel = nextLabel, thumbnail = thumbnail)", "org.polyfrost.design.ui.components.Filmstrip"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Filmstrip(

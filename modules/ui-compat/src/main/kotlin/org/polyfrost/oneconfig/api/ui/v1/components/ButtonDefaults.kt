@@ -14,7 +14,7 @@ import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toOld
 import org.polyfrost.design.ui.components.ButtonDefaults as KitButtonDefaults
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ButtonDefaults.", ReplaceWith("ButtonDefaults", "org.polyfrost.design.ui.components.ButtonDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ButtonDefaults. This will be removed in a later release.", ReplaceWith("ButtonDefaults", "org.polyfrost.design.ui.components.ButtonDefaults"))
 @ExperimentalOneConfigUiApi
 public object ButtonDefaults {
     public val style: ControlStyle

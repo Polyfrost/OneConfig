@@ -14,7 +14,7 @@ import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigUITheme
 import org.polyfrost.design.ui.components.ProgressBar as KitProgressBar
 import org.polyfrost.design.ui.components.ProgressBarDefaults as KitProgressBarDefaults
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProgressBarDefaults.", ReplaceWith("ProgressBarDefaults", "org.polyfrost.design.ui.components.ProgressBarDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProgressBarDefaults. This will be removed in a later release.", ReplaceWith("ProgressBarDefaults", "org.polyfrost.design.ui.components.ProgressBarDefaults"))
 @ExperimentalOneConfigUiApi
 public object ProgressBarDefaults {
     public const val INDETERMINATE_MILLIS: Int = 1200
@@ -28,7 +28,7 @@ public object ProgressBarDefaults {
     ): Dp = KitProgressBarDefaults.thickness(size = size.toKit())
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProgressBar.", ReplaceWith("ProgressBar(progress = progress, modifier = modifier, size = size, tint = tint, trackColor = trackColor, thickness = thickness, orientation = orientation)", "org.polyfrost.design.ui.components.ProgressBar"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProgressBar. This will be removed in a later release.", ReplaceWith("ProgressBar(progress = progress, modifier = modifier, size = size, tint = tint, trackColor = trackColor, thickness = thickness, orientation = orientation)", "org.polyfrost.design.ui.components.ProgressBar"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ProgressBar(

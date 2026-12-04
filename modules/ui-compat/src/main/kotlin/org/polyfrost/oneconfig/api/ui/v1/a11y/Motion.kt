@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.IntOffset
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.a11y.Motion as KitMotion
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.Motion.", ReplaceWith("Motion", "org.polyfrost.design.ui.a11y.Motion"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.Motion. This will be removed in a later release.", ReplaceWith("Motion", "org.polyfrost.design.ui.a11y.Motion"))
 @ExperimentalOneConfigUiApi
 public object Motion {
     public const val fast: Int = 120

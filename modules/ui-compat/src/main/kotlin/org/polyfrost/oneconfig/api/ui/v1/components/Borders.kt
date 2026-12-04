@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.Dp
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.components.fadingEdges as kitFadingEdges
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.fadingEdges.", ReplaceWith("this.fadingEdges(scrollState = scrollState, color = color)", "org.polyfrost.design.ui.components.fadingEdges"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.fadingEdges. This will be removed in a later release.", ReplaceWith("this.fadingEdges(scrollState = scrollState, color = color)", "org.polyfrost.design.ui.components.fadingEdges"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Modifier.fadingEdges(
@@ -18,7 +18,7 @@ public fun Modifier.fadingEdges(
     color: Color,
 ): Modifier = this.kitFadingEdges(scrollState = scrollState, color = color)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.fadingEdges.", ReplaceWith("this.fadingEdges(scrollState = scrollState, color = color, length = length)", "org.polyfrost.design.ui.components.fadingEdges"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.fadingEdges. This will be removed in a later release.", ReplaceWith("this.fadingEdges(scrollState = scrollState, color = color, length = length)", "org.polyfrost.design.ui.components.fadingEdges"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Modifier.fadingEdges(

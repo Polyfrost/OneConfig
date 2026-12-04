@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.components.ProvideTextContextMenu as KitProvideTextContextMenu
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProvideTextContextMenu.", ReplaceWith("ProvideTextContextMenu(content = content)", "org.polyfrost.design.ui.components.ProvideTextContextMenu"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProvideTextContextMenu. This will be removed in a later release.", ReplaceWith("ProvideTextContextMenu(content = content)", "org.polyfrost.design.ui.components.ProvideTextContextMenu"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ProvideOneConfigTextContextMenu(

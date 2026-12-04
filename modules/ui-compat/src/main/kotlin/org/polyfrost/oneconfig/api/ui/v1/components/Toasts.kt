@@ -17,7 +17,7 @@ import org.polyfrost.design.ui.components.ToastHandle as KitToastHandle
 import org.polyfrost.design.ui.components.ToastHost as KitToastHost
 import org.polyfrost.design.ui.components.Toasts as KitToasts
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToastHandle.", ReplaceWith("ToastHandle", "org.polyfrost.design.ui.components.ToastHandle"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToastHandle. This will be removed in a later release.", ReplaceWith("ToastHandle", "org.polyfrost.design.ui.components.ToastHandle"))
 @ExperimentalOneConfigUiApi
 public class ToastHandle private constructor(
     internal val kit: KitToastHandle,
@@ -33,7 +33,7 @@ public class ToastHandle private constructor(
     }
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToastStyle.", ReplaceWith("ToastStyle", "org.polyfrost.design.ui.components.ToastStyle"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToastStyle. This will be removed in a later release.", ReplaceWith("ToastStyle", "org.polyfrost.design.ui.components.ToastStyle"))
 @ExperimentalOneConfigUiApi
 public class ToastStyle(
     public val icon: String? = null,
@@ -46,7 +46,7 @@ public class ToastStyle(
     override fun hashCode(): Int = ((icon?.hashCode() ?: 0) * 31 + iconColor.hashCode()) * 31 + borderColor.hashCode()
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToastDefaults.", ReplaceWith("ToastDefaults", "org.polyfrost.design.ui.components.ToastDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToastDefaults. This will be removed in a later release.", ReplaceWith("ToastDefaults", "org.polyfrost.design.ui.components.ToastDefaults"))
 @ExperimentalOneConfigUiApi
 public object ToastDefaults {
     public const val maxVisible: Int = 3
@@ -64,7 +64,7 @@ public object ToastDefaults {
         get() = KitToastDefaults.borderWidth
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToastHost.", ReplaceWith("ToastHost(modifier = modifier, alignment = alignment, inPlace = inPlace, margin = margin)", "org.polyfrost.design.ui.components.ToastHost"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToastHost. This will be removed in a later release.", ReplaceWith("ToastHost(modifier = modifier, alignment = alignment, inPlace = inPlace, margin = margin)", "org.polyfrost.design.ui.components.ToastHost"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ToastHost(
@@ -76,7 +76,7 @@ public fun ToastHost(
     KitToastHost(modifier = modifier, alignment = alignment, inPlace = inPlace, margin = margin)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Toasts.", ReplaceWith("Toasts", "org.polyfrost.design.ui.components.Toasts"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Toasts. This will be removed in a later release.", ReplaceWith("Toasts", "org.polyfrost.design.ui.components.Toasts"))
 @ExperimentalOneConfigUiApi
 public object Toasts {
     @JvmStatic

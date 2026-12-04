@@ -10,7 +10,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.design.ui.components.TextPromptDialog as KitTextPromptDialog
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextPromptDialog.", ReplaceWith("TextPromptDialog(title = title, initial = initial, onConfirm = onConfirm, onDismiss = onDismiss, modifier = modifier, confirmLabel = confirmLabel, validate = validate, subtitle = subtitle, placeholder = placeholder, maxLength = maxLength, width = width, dismissLabel = dismissLabel, buttonLayout = buttonLayout, confirmIcon = confirmIcon, dismissIcon = dismissIcon)", "org.polyfrost.design.ui.components.TextPromptDialog"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextPromptDialog. This will be removed in a later release.", ReplaceWith("TextPromptDialog(title = title, initial = initial, onConfirm = onConfirm, onDismiss = onDismiss, modifier = modifier, confirmLabel = confirmLabel, validate = validate, subtitle = subtitle, placeholder = placeholder, maxLength = maxLength, width = width, dismissLabel = dismissLabel, buttonLayout = buttonLayout, confirmIcon = confirmIcon, dismissIcon = dismissIcon)", "org.polyfrost.design.ui.components.TextPromptDialog"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun TextPromptDialog(

@@ -22,7 +22,7 @@ import org.polyfrost.design.ui.components.NavItem as KitNavItem
 import org.polyfrost.design.ui.components.NavItemDefaults as KitNavItemDefaults
 import org.polyfrost.design.ui.components.NavItemState as KitNavItemState
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.NavItemState.", ReplaceWith("NavItemState", "org.polyfrost.design.ui.components.NavItemState"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.NavItemState. This will be removed in a later release.", ReplaceWith("NavItemState", "org.polyfrost.design.ui.components.NavItemState"))
 @ExperimentalOneConfigUiApi
 @Immutable
 public class NavItemState private constructor(
@@ -47,7 +47,7 @@ public class NavItemState private constructor(
         get() = kit.secondary
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.NavItemDefaults.", ReplaceWith("NavItemDefaults", "org.polyfrost.design.ui.components.NavItemDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.NavItemDefaults. This will be removed in a later release.", ReplaceWith("NavItemDefaults", "org.polyfrost.design.ui.components.NavItemDefaults"))
 @ExperimentalOneConfigUiApi
 public object NavItemDefaults {
     public val height: Dp
@@ -72,7 +72,7 @@ public object NavItemDefaults {
         @Composable get() = KitNavItemDefaults.style.toOld()
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.NavItem.", ReplaceWith("NavItem(selected = selected, label = label, onClick = onClick, modifier = modifier, icon = icon, trailing = trailing, enabled = enabled, style = style, height = height, shape = shape, labelStyle = labelStyle, role = role, sound = sound, recipe = recipe, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.NavItem"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.NavItem. This will be removed in a later release.", ReplaceWith("NavItem(selected = selected, label = label, onClick = onClick, modifier = modifier, icon = icon, trailing = trailing, enabled = enabled, style = style, height = height, shape = shape, labelStyle = labelStyle, role = role, sound = sound, recipe = recipe, interactionSource = interactionSource)", "org.polyfrost.design.ui.components.NavItem"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun NavItem(

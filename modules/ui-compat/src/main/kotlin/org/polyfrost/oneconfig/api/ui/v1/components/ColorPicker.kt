@@ -24,7 +24,7 @@ import org.polyfrost.design.ui.components.rememberColorPickerModel as kitRemembe
 import org.polyfrost.design.ui.components.toPolyColor as kitToPolyColor
 import org.polyfrost.design.ui.internal.components.ColorPickerPanel as KitColorPickerPanel
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberColorPickerModel.", ReplaceWith("rememberColorPickerModel(initial = initial, hasAlpha = hasAlpha)", "org.polyfrost.design.ui.components.rememberColorPickerModel"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberColorPickerModel. This will be removed in a later release.", ReplaceWith("rememberColorPickerModel(initial = initial, hasAlpha = hasAlpha)", "org.polyfrost.design.ui.components.rememberColorPickerModel"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun rememberColorPickerModel(
@@ -32,7 +32,7 @@ public fun rememberColorPickerModel(
     hasAlpha: Boolean = true,
 ): ColorPickerModel = kitRememberColorPickerModel(initial = initial, hasAlpha = hasAlpha).toOld()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberColorPickerModel.", ReplaceWith("rememberColorPickerModel(initial = initial, hasAlpha = hasAlpha)", "org.polyfrost.design.ui.components.rememberColorPickerModel"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberColorPickerModel. This will be removed in a later release.", ReplaceWith("rememberColorPickerModel(initial = initial, hasAlpha = hasAlpha)", "org.polyfrost.design.ui.components.rememberColorPickerModel"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun rememberColorPickerModel(
@@ -40,11 +40,11 @@ public fun rememberColorPickerModel(
     hasAlpha: Boolean = true,
 ): ColorPickerModel = kitRememberColorPickerModel(initial = initial, hasAlpha = hasAlpha).toOld()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.toPolyColor.", ReplaceWith("this.toPolyColor()", "org.polyfrost.design.ui.components.toPolyColor"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.toPolyColor. This will be removed in a later release.", ReplaceWith("this.toPolyColor()", "org.polyfrost.design.ui.components.toPolyColor"))
 @ExperimentalOneConfigUiApi
 public fun ColorPickerModel.toPolyColor(): PolyColor = this.toKit().kitToPolyColor()
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ColorPickerPopup.", ReplaceWith("ColorPickerPopup(model = model, onColorChanged = onColorChanged, onDismiss = onDismiss, modifier = modifier, placement = placement, chromaCapable = chromaCapable, gradientCapable = gradientCapable, onCommit = onCommit)", "org.polyfrost.design.ui.components.ColorPickerPopup"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ColorPickerPopup. This will be removed in a later release.", ReplaceWith("ColorPickerPopup(model = model, onColorChanged = onColorChanged, onDismiss = onDismiss, modifier = modifier, placement = placement, chromaCapable = chromaCapable, gradientCapable = gradientCapable, onCommit = onCommit)", "org.polyfrost.design.ui.components.ColorPickerPopup"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ColorPickerPopup(
@@ -60,7 +60,7 @@ public fun ColorPickerPopup(
     KitColorPickerPopup(model = model.toKit(), onColorChanged = onColorChanged, onDismiss = onDismiss, modifier = modifier, placement = placement.toKit(), chromaCapable = chromaCapable, gradientCapable = gradientCapable, onCommit = onCommit)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ColorSwatchButton.", ReplaceWith("ColorSwatchButton(color = color, onColorChanged = onColorChanged, modifier = modifier, label = label, hasAlpha = hasAlpha, chromaCapable = chromaCapable, enabled = enabled, interactionSource = interactionSource, onReset = onReset, menu = menu)", "org.polyfrost.design.ui.components.ColorSwatchButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ColorSwatchButton. This will be removed in a later release.", ReplaceWith("ColorSwatchButton(color = color, onColorChanged = onColorChanged, modifier = modifier, label = label, hasAlpha = hasAlpha, chromaCapable = chromaCapable, enabled = enabled, interactionSource = interactionSource, onReset = onReset, menu = menu)", "org.polyfrost.design.ui.components.ColorSwatchButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ColorSwatchButton(
@@ -78,7 +78,7 @@ public fun ColorSwatchButton(
     KitColorSwatchButton(color = color, onColorChanged = onColorChanged, modifier = modifier, label = label, hasAlpha = hasAlpha, chromaCapable = chromaCapable, enabled = enabled, interactionSource = interactionSource, onReset = onReset, menu = { a0 -> MappedList(menu(a0.map { it.toOld() })) { it.toKit() } })
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ColorSwatchButton.", ReplaceWith("ColorSwatchButton(color = color, onColorChanged = onColorChanged, modifier = modifier, label = label, hasAlpha = hasAlpha, chromaCapable = chromaCapable, gradientCapable = gradientCapable, enabled = enabled, interactionSource = interactionSource, onReset = onReset, menu = menu)", "org.polyfrost.design.ui.components.ColorSwatchButton"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ColorSwatchButton. This will be removed in a later release.", ReplaceWith("ColorSwatchButton(color = color, onColorChanged = onColorChanged, modifier = modifier, label = label, hasAlpha = hasAlpha, chromaCapable = chromaCapable, gradientCapable = gradientCapable, enabled = enabled, interactionSource = interactionSource, onReset = onReset, menu = menu)", "org.polyfrost.design.ui.components.ColorSwatchButton"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ColorSwatchButton(
@@ -97,7 +97,7 @@ public fun ColorSwatchButton(
     KitColorSwatchButton(color = color, onColorChanged = onColorChanged, modifier = modifier, label = label, hasAlpha = hasAlpha, chromaCapable = chromaCapable, gradientCapable = gradientCapable, enabled = enabled, interactionSource = interactionSource, onReset = onReset, menu = { a0 -> MappedList(menu(a0.map { it.toOld() })) { it.toKit() } })
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.colorSwatchMenu.", ReplaceWith("colorSwatchMenu(model = model, hasAlpha = hasAlpha, onPaste = onPaste, onReset = onReset, color = color)", "org.polyfrost.design.ui.components.colorSwatchMenu"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.colorSwatchMenu. This will be removed in a later release.", ReplaceWith("colorSwatchMenu(model = model, hasAlpha = hasAlpha, onPaste = onPaste, onReset = onReset, color = color)", "org.polyfrost.design.ui.components.colorSwatchMenu"))
 @ExperimentalOneConfigUiApi
 public fun colorSwatchMenu(
     model: ColorPickerModel,
@@ -107,13 +107,13 @@ public fun colorSwatchMenu(
     color: Color = model.color,
 ): List<MenuEntry> = kitColorSwatchMenu(model = model.toKit(), hasAlpha = hasAlpha, onPaste = onPaste, onReset = onReset, color = color).map { it.toOld() }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.colorToHex.", ReplaceWith("colorToHex(color = color)", "org.polyfrost.design.ui.components.colorToHex"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.colorToHex. This will be removed in a later release.", ReplaceWith("colorToHex(color = color)", "org.polyfrost.design.ui.components.colorToHex"))
 @ExperimentalOneConfigUiApi
 public fun colorToHex(
     color: Color,
 ): String = kitColorToHex(color = color)
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ColorPickerModel.", ReplaceWith("ColorPickerModel", "org.polyfrost.design.ui.components.ColorPickerModel"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ColorPickerModel. This will be removed in a later release.", ReplaceWith("ColorPickerModel", "org.polyfrost.design.ui.components.ColorPickerModel"))
 @ExperimentalOneConfigUiApi
 public open class ColorPickerModel private constructor(private val delegate: KitColorPickerModel?, @Suppress("UNUSED_PARAMETER") marker: Unit) {
     protected constructor() : this(null, Unit)

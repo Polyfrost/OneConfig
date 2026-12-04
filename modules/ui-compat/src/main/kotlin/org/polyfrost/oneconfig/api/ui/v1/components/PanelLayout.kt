@@ -20,14 +20,14 @@ import org.polyfrost.design.ui.components.PanelHeader as KitPanelHeader
 import org.polyfrost.design.ui.components.PanelHeaderDefaults as KitPanelHeaderDefaults
 import org.polyfrost.design.ui.components.PanelSection as KitPanelSection
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PanelHeaderDefaults.", ReplaceWith("PanelHeaderDefaults", "org.polyfrost.design.ui.components.PanelHeaderDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PanelHeaderDefaults. This will be removed in a later release.", ReplaceWith("PanelHeaderDefaults", "org.polyfrost.design.ui.components.PanelHeaderDefaults"))
 @ExperimentalOneConfigUiApi
 public object PanelHeaderDefaults {
     public val iconSize: Dp
         get() = KitPanelHeaderDefaults.iconSize
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PanelHeader.", ReplaceWith("PanelHeader(title = title, modifier = modifier, icon = icon, subtitle = subtitle, onClose = onClose, closeLabel = closeLabel, onBack = onBack, backLabel = backLabel, iconTint = iconTint, titleStyle = titleStyle, actions = actions, primaryAction = primaryAction, leading = leading, spacing = spacing, titleWeight = titleWeight)", "org.polyfrost.design.ui.components.PanelHeader"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PanelHeader. This will be removed in a later release.", ReplaceWith("PanelHeader(title = title, modifier = modifier, icon = icon, subtitle = subtitle, onClose = onClose, closeLabel = closeLabel, onBack = onBack, backLabel = backLabel, iconTint = iconTint, titleStyle = titleStyle, actions = actions, primaryAction = primaryAction, leading = leading, spacing = spacing, titleWeight = titleWeight)", "org.polyfrost.design.ui.components.PanelHeader"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun PanelHeader(
@@ -50,7 +50,7 @@ public fun PanelHeader(
     KitPanelHeader(title = title, modifier = modifier, icon = icon, subtitle = subtitle, onClose = onClose, closeLabel = closeLabel, onBack = onBack, backLabel = backLabel, iconTint = iconTint, titleStyle = titleStyle, actions = actions, primaryAction = primaryAction, leading = leading, spacing = spacing, titleWeight = titleWeight)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PanelHeader.", ReplaceWith("PanelHeader(title = title, modifier = modifier, icon = icon, subtitle = subtitle, onClose = onClose, closeLabel = closeLabel, onBack = onBack, backLabel = backLabel, iconTint = iconTint, titleStyle = titleStyle, actions = actions, primaryAction = primaryAction, leading = leading, spacing = spacing, titleWeight = titleWeight)", "org.polyfrost.design.ui.components.PanelHeader"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PanelHeader. This will be removed in a later release.", ReplaceWith("PanelHeader(title = title, modifier = modifier, icon = icon, subtitle = subtitle, onClose = onClose, closeLabel = closeLabel, onBack = onBack, backLabel = backLabel, iconTint = iconTint, titleStyle = titleStyle, actions = actions, primaryAction = primaryAction, leading = leading, spacing = spacing, titleWeight = titleWeight)", "org.polyfrost.design.ui.components.PanelHeader"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun PanelHeader(
@@ -73,7 +73,7 @@ public fun PanelHeader(
     KitPanelHeader(title = title, modifier = modifier, icon = icon, subtitle = subtitle, onClose = onClose, closeLabel = closeLabel, onBack = onBack, backLabel = backLabel, iconTint = iconTint, titleStyle = titleStyle, actions = actions, primaryAction = primaryAction, leading = leading, spacing = spacing, titleWeight = titleWeight)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PanelSection.", ReplaceWith("PanelSection(title = title, modifier = modifier, icon = icon, trailing = trailing, content = content)", "org.polyfrost.design.ui.components.PanelSection"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PanelSection. This will be removed in a later release.", ReplaceWith("PanelSection(title = title, modifier = modifier, icon = icon, trailing = trailing, content = content)", "org.polyfrost.design.ui.components.PanelSection"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun PanelSection(
@@ -86,14 +86,14 @@ public fun PanelSection(
     KitPanelSection(title = title, modifier = modifier, icon = icon, trailing = trailing, content = content)
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PaneSide.", ReplaceWith("PaneSide", "org.polyfrost.design.ui.components.PaneSide"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.PaneSide. This will be removed in a later release.", ReplaceWith("PaneSide", "org.polyfrost.design.ui.components.PaneSide"))
 @ExperimentalOneConfigUiApi
 public enum class PaneSide {
     Start,
     End;
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MasterDetailDefaults.", ReplaceWith("MasterDetailDefaults", "org.polyfrost.design.ui.components.MasterDetailDefaults"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MasterDetailDefaults. This will be removed in a later release.", ReplaceWith("MasterDetailDefaults", "org.polyfrost.design.ui.components.MasterDetailDefaults"))
 @ExperimentalOneConfigUiApi
 public object MasterDetailDefaults {
     public val listWidth: Dp
@@ -103,7 +103,7 @@ public object MasterDetailDefaults {
         get() = KitMasterDetailDefaults.stackedListHeight
 }
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MasterDetailLayout.", ReplaceWith("MasterDetailLayout(list = list, detail = detail, modifier = modifier, listWidth = listWidth, listSide = listSide, detailWidth = detailWidth, gap = gap, divider = divider, stackBelow = stackBelow, stackedListHeight = stackedListHeight)", "org.polyfrost.design.ui.components.MasterDetailLayout"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MasterDetailLayout. This will be removed in a later release.", ReplaceWith("MasterDetailLayout(list = list, detail = detail, modifier = modifier, listWidth = listWidth, listSide = listSide, detailWidth = detailWidth, gap = gap, divider = divider, stackBelow = stackBelow, stackedListHeight = stackedListHeight)", "org.polyfrost.design.ui.components.MasterDetailLayout"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun MasterDetailLayout(

@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.design.ui.components.transparencyCheckerboard as kitTransparencyCheckerboard
 
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.transparencyCheckerboard.", ReplaceWith("this.transparencyCheckerboard(cell = cell)", "org.polyfrost.design.ui.components.transparencyCheckerboard"))
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.transparencyCheckerboard. This will be removed in a later release.", ReplaceWith("this.transparencyCheckerboard(cell = cell)", "org.polyfrost.design.ui.components.transparencyCheckerboard"))
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Modifier.transparencyCheckerboard(
