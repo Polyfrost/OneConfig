@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Hotwire page has a Bug report button, which makes Hotwire's bug report and opens its folder or copies it
 - The Hotwire page lists what Hotwire does when the game closes, such as updates and mods turning off, and can undo each
 - The Hotwire page says when Hotwire needs an urgent update, with a button to update it
+- The Hotwire page shows a short tour the first time it's opened
 
 ### Changed
 - Marked as incompatible with Hotwire versions below 0.9.7.3-beta

@@ -78,6 +78,7 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.translated
@@ -422,6 +423,7 @@ fun Hotwire() {
     // a mod Hotwire no longer lists or can no longer switch, like one an update replaced with a copy, has no tile to unpick it by
     LaunchedEffect(states) { selected.retainAll(states.filter { it.switchable }.mapTo(HashSet()) { it.id }) }
     var reporting by remember { mutableStateOf(false) }
+    var touring by remember { mutableStateOf(!OneConfigConfig.hotwireTourSeen) }
     var showingPending by remember { mutableStateOf(false) }
     val pending = remember(revision) { bridge.pendingTasks() }
     // until it's queued, when Pending tasks has it instead
@@ -520,6 +522,12 @@ fun Hotwire() {
         HotwireUpdates.review?.let { UpdateReviewDialog(it) }
         if (reporting) ReportDialog(bridge) { reporting = false }
         if (showingPending) PendingDialog(bridge, pending) { showingPending = false }
+        if (touring) {
+            HotwireTour {
+                OneConfigConfig.markHotwireTourSeen()
+                touring = false
+            }
+        }
     }
 }
 
@@ -855,7 +863,7 @@ private fun ReopenDialog(plan: HotwireBridge.Plan, count: Int, leaves: Boolean, 
 }
 
 // as many as Hotwire's own screen lets be picked
-private const val MaxSwitchedMods = 5
+internal const val MaxSwitchedMods = 5
 
 /** Picks [id], or unpicks it when it was picked, and returns false instead when picking it would go past [most] */
 internal fun MutableSet<String>.pick(id: String, most: Int): Boolean = remove(id) || (size < most && add(id))
