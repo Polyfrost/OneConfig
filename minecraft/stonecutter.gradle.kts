@@ -39,12 +39,11 @@ stonecutter {
             this["rconfig_compat"] = catalogue.has("rconfig")
             this["osl_config_compat"] = current.project.endsWith("-ornithe")
             this["dandelion_compat"] = catalogue.has("dandelion")
-            this["odin_compat"] = current.project.endsWith("-fabric") && catalogue.has("odin")
             this["mlib_compat"] = current.project.endsWith("-fabric") && catalogue.has("meowdding-lib")
             this["skyblocker_compat"] = current.project.endsWith("-fabric") && catalogue.has("skyblocker")
             this["stella_compat"] = current.project.endsWith("-fabric") && catalogue.has("stella")
-            // Hypixel SkyBlock can only be played on 26.1 and above
-            this["skyblock"] = eval(current.version, ">= 26.1")
+            // Hypixel SkyBlock can only be played on 26.2 and above
+            this["skyblock"] = eval(current.version, ">= 26.2")
             this["tr7zw_compat"] = true
             this["ukulib_compat"] = current.project.endsWith("-fabric")
             this["axolotlclient_config_compat"] = true

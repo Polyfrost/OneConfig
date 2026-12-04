@@ -452,25 +452,6 @@ data object MoulConfigCompat {
         return out
     }
 
-    @JvmStatic
-    fun buildPropertiesForOptions(
-        config: MoulConfig,
-        options: List<ProcessedOption>,
-        category: String,
-        subcategory: String,
-    ): List<Property<*>> {
-        val out = ArrayList<Property<*>>()
-        val usedIds = HashSet<String>()
-        val wiring = VisibilityWiring()
-        options.forEach { option ->
-            runCatching { buildOptionProperty(config, option, category, subcategory, usedIds, wiring = wiring) }
-                .onFailure { LOGGER.error("Failed to build property for ${option.path}: $it") }
-                .getOrNull()?.let(out::add)
-        }
-        wiring.wire()
-        return out
-    }
-
     private fun resolveDisplayName(category: ProcessedCategory): String {
         val raw = runCatching {
             category::class.java.getMethod("getDisplayName").invoke(category)

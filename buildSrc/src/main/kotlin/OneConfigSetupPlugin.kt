@@ -137,14 +137,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
             attributes { attribute(skyhanniRelocated, true) }
         }
 
-        val firmamentRelocated = registerRelocationAttribute("relocate-firmament-moulconfig") {
-            relocate("io.github.notenoughupdates.moulconfig", "moe.nea.firmament.deps.moulconfig")
-        }
-
-        val firmamentRelocatedConfiguration: Configuration = configurations.create("firmamentRelocatedConfiguration") {
-            attributes { attribute(firmamentRelocated, true) }
-        }
-
         val skysoftRelocated = registerRelocationAttribute("relocate-skysoft-moulconfig") {
             relocate("io.github.notenoughupdates.moulconfig", "com.skysoft.deps.softconfig")
         }
@@ -184,7 +176,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
                 }
             }
 
-            moulConfig(skyhanniRelocatedConfiguration, firmamentRelocatedConfiguration, skysoftRelocatedConfiguration)
+            moulConfig(skyhanniRelocatedConfiguration, skysoftRelocatedConfiguration)
 
             "api"(versionedCatalog["commonmark"])
             "modApi"("org.polyfrost:polycompose-${stonecutter.current.project}:$polyComposeVersion")

@@ -36,15 +36,13 @@ class MoulPropertyBuilder internal constructor(option: ProcessedOption) {
 
     val backingField: Field? = resolveBackingField(option)
 
-    private val foreign: ForeignOption? = if (backingField == null) resolveForeign(option) else null
-
     val declaringClass: Class<*>? get() = backingField?.declaringClass
 
     private val snapshotKey: String? =
-        backingField?.let { "${ObjectSerializer.savedName.apply(it.declaringClass)}#${it.name}" } ?: foreign?.key
+        backingField?.let { "${ObjectSerializer.savedName.apply(it.declaringClass)}#${it.name}" }
 
     fun build(usedIds: MutableSet<String>) = Properties.functional(
-        id = uniqueId(usedIds, idPart(foreign?.key ?: path ?: snapshotKey ?: name, "option")),
+        id = uniqueId(usedIds, idPart(path ?: snapshotKey ?: name, "option")),
         getter = getter,
         setter = setter,
         name = name,
@@ -64,7 +62,6 @@ class MoulPropertyBuilder internal constructor(option: ProcessedOption) {
     }
 
     private fun rawDefault(): Any? {
-        foreign?.let { return runCatching { it.default() }.getOrNull() }
         val field = backingField ?: return null
         if (Modifier.isStatic(field.modifiers)) return null
         return runCatching {
@@ -84,18 +81,6 @@ class MoulPropertyBuilder internal constructor(option: ProcessedOption) {
                     .mapNotNull { m -> runCatching { m.isAccessible = true; m.get(option) as? Field }.getOrNull() }
                     .firstOrNull()
             }.getOrNull()
-
-    private fun resolveForeign(option: Any): ForeignOption? = runCatching {
-        val managed = readMember(option, "managedOption", "getManagedOption") ?: return null
-        val propertyName = invoke(managed, "getPropertyName") as? String ?: return null
-        val configName = invoke(invoke(managed, "getElement"), "getName") as? String ?: "config"
-        ForeignOption("firmament#$configName.$propertyName") {
-            val default = (invoke(managed, "getDefault") as? Function0<*>)?.invoke() ?: return@ForeignOption null
-            runCatching {
-                option.javaClass.getMethod("fromT", Any::class.java).invoke(option, default)
-            }.getOrNull() ?: default
-        }
-    }.getOrNull()
 
     private fun isRepoConfigField(field: Field?): Boolean {
         val declaring = field?.declaringClass?.name ?: return false
@@ -121,8 +106,6 @@ class MoulPropertyBuilder internal constructor(option: ProcessedOption) {
             else -> fromGetText.toString()
         }
     }
-
-    private class ForeignOption(val key: String, val default: () -> Any?)
 
     internal companion object {
         private val pristines = ConcurrentHashMap<Class<*>, Optional<Any>>()
