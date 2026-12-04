@@ -75,6 +75,7 @@ import org.polyfrost.oneconfig.api.ui.v1.components.ProgressBar
 import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
 import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
 import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
 import org.polyfrost.oneconfig.internal.ui.components.Icon
 import org.polyfrost.oneconfig.internal.ui.components.Text
@@ -296,23 +297,31 @@ private class FileSelection(private val file: Path) : Transferable {
     }
 }
 
-/** Has Hotwire write a bug report about [reason] and copies it, or where it is when the clipboard can't hold a file */
+/** Has Hotwire write a bug report about [reason] and copies it */
 private fun copyHotwireReport(reason: String) {
     val report = HotwireBridge.instance?.writeReport(reason) ?: return
     report.whenComplete { file, error ->
         Platform.screen().runOnUiThread {
-            when {
-                file == null -> Notifications.error(
+            if (file != null) {
+                copyReportFile(file)
+            } else {
+                Notifications.error(
                     "Hotwire",
                     translated("oneconfig.page.hotwire.report.failed", "The bug report couldn't be written: %s", (error?.cause ?: error)?.message ?: ""),
                 )
-                ClipboardHelper.setTransferable(FileSelection(file)) ->
-                    Notifications.success("Hotwire", translated("oneconfig.page.hotwire.report.copied", "Bug report copied. Paste it wherever you're asking for help."))
-                ClipboardHelper.setString(file.toString()) ->
-                    Notifications.info("Hotwire", translated("oneconfig.page.hotwire.report.path_copied", "Bug report written, and its location copied."))
-                else -> Notifications.info("Hotwire", translated("oneconfig.page.hotwire.report.written", "Your bug report is at %s.", file))
             }
         }
+    }
+}
+
+/** Copies a bug report, or where it is when the clipboard can't hold a file */
+internal fun copyReportFile(file: Path) {
+    when {
+        ClipboardHelper.setTransferable(FileSelection(file)) ->
+            Notifications.success("Hotwire", translated("oneconfig.page.hotwire.report.copied", "Bug report copied. Paste it wherever you're asking for help."))
+        ClipboardHelper.setString(file.toString()) ->
+            Notifications.info("Hotwire", translated("oneconfig.page.hotwire.report.path_copied", "Bug report written, and its location copied."))
+        else -> Notifications.info("Hotwire", translated("oneconfig.page.hotwire.report.written", "Your bug report is at %s.", file))
     }
 }
 
@@ -405,18 +414,27 @@ fun Hotwire() {
     val query = pageSearchQuery().trim()
     val mods = remember(states, query, onlyUpdates, showLibraries, availableUpdates) {
         states
-            .filter { it.switchable && (showLibraries || !it.library) }
+            // a jar inside another mod's has no switch of its own, as Hotwire's own list shows it only under that mod
+            .filter { !it.nested && (showLibraries || !it.library) }
             .filter { (query.isEmpty() || it.name.contains(query, true) || it.id.contains(query, true)) && (!onlyUpdates || it.id in availableUpdates) }
             .sortedBy { it.name.lowercase() }
     }
     val selected = remember { mutableStateSetOf<String>() }
     // a mod Hotwire no longer lists or can no longer switch, like one an update replaced with a copy, has no tile to unpick it by
     LaunchedEffect(states) { selected.retainAll(states.filter { it.switchable }.mapTo(HashSet()) { it.id }) }
+    var reporting by remember { mutableStateOf(false) }
+    var touring by remember { mutableStateOf(!OneConfigConfig.hotwireTourSeen) }
+    var showingPending by remember { mutableStateOf(false) }
+    val pending = remember(revision) { bridge.pendingTasks() }
+    // until it's queued, when Pending tasks has it instead
+    val urgent = remember(revision) { bridge.urgentUpdate() }
+        ?.takeUnless { pending.any { it.modId == "hotwire" && it.kind == HotwireBridge.PendingTask.Kind.Update } }
     val gridState = rememberRestorableLazyGridState("hotwire")
     val navigation = LocalShell.current.navigation
     val theme = LocalTheme.current
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            urgent?.let { UrgentBanner(bridge, it) }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = PageGutter),
                 verticalAlignment = Alignment.CenterVertically,
@@ -425,6 +443,10 @@ fun Hotwire() {
                 Chip(translated("oneconfig.page.hotwire.filter.updates", "Has update"), onlyUpdates, { onlyUpdates = !onlyUpdates }, icon = "refresh")
                 Chip(translated("oneconfig.page.hotwire.filter.libraries", "Libraries"), showLibraries, { showLibraries = !showLibraries }, icon = "layers")
                 Spacer(Modifier.weight(1f))
+                if (pending.isNotEmpty() || showingPending) {
+                    TextButton(translated("oneconfig.page.hotwire.pending.button", "Pending (%s)", pending.size), "list", { showingPending = true })
+                }
+                TextButton(translated("oneconfig.page.hotwire.report.title", "Bug report"), "alert-circle", { reporting = true })
                 IconSegments(
                     listOf(
                         IconSegment(false, "grid", translated("oneconfig.page.hotwire.layout.grid", "Grid")),
@@ -468,7 +490,17 @@ fun Hotwire() {
                             ) {
                                 items(mods, key = { it.id }) { mod ->
                                     HotwireTile(bridge, mod, mod.id in availableUpdates, listLayout, mod.id in selected) {
-                                        if (!selected.pick(mod.id, MaxSwitchedMods)) notifyPickLimit()
+                                        val refusal = if (mod.id in selected) null else bridge.pickRefusal(mod)
+                                        when {
+                                            refusal != null -> notifyCantPick(refusal)
+                                            !selected.pick(mod.id, MaxSwitchedMods) -> notifyCantPick(
+                                                translated(
+                                                    "oneconfig.page.hotwire.switch.pick_limit",
+                                                    "You can pick up to %s mods at once. Switch these first, then pick more.",
+                                                    MaxSwitchedMods,
+                                                ),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -488,10 +520,51 @@ fun Hotwire() {
             }
         }
         HotwireUpdates.review?.let { UpdateReviewDialog(it) }
+        if (reporting) ReportDialog(bridge) { reporting = false }
+        if (showingPending) PendingDialog(bridge, pending) { showingPending = false }
+        if (touring) {
+            HotwireTour {
+                OneConfigConfig.markHotwireTourSeen()
+                touring = false
+            }
+        }
     }
 }
 
 private val SwitchBarHeight = 56.dp
+
+/** Hotwire's urgent update, which its own screen opens for, offered where the player is already looking */
+@Composable
+private fun UrgentBanner(bridge: HotwireBridge, urgent: HotwireBridge.UrgentUpdate) {
+    val theme = LocalTheme.current
+    var updating by remember { mutableStateOf(false) }
+    val title = translated("oneconfig.page.hotwire.urgent.title", "Hotwire needs an urgent update")
+    val text = listOf(
+        urgent.message,
+        translated("oneconfig.page.hotwire.urgent.next_start", "Update puts Hotwire %s in your mods folder when the game closes.", urgent.version),
+    ).filter { it.isNotBlank() }.joinToString(" ")
+    Card(Modifier.fillMaxWidth().padding(horizontal = PageGutter), contentPadding = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Icon("warning", color = theme.textColor, modifier = Modifier.size(24.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, color = theme.textColor, fontSize = 14.sp)
+                Text(text, color = theme.textColorSecondary, fontSize = 12.sp)
+            }
+            val update = translated("oneconfig.page.hotwire.urgent.update", "Update")
+            TextButton(update, {
+                updating = true
+                bridge.updateHotwire().whenComplete { result, error ->
+                    Platform.screen().runOnUiThread {
+                        updating = false
+                        notifyHotwireResult(bridge, result ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()))
+                        // what it queued shows in Pending tasks, which the page reads again
+                        HotwireBridge.invalidate()
+                    }
+                }
+            }, style = ControlStyle.Primary, enabled = !updating, contentDescription = spokenWith(update, listOf(title, text)))
+        }
+    }
+}
 
 /** [content] whose tiles scroll clear of the bar drawn over the grid when they take focus, where they'd be focused unseen */
 // the only way to inset what focus scrolls into view, which Compose still marks experimental
@@ -790,24 +863,19 @@ private fun ReopenDialog(plan: HotwireBridge.Plan, count: Int, leaves: Boolean, 
 }
 
 // as many as Hotwire's own screen lets be picked
-private const val MaxSwitchedMods = 5
+internal const val MaxSwitchedMods = 5
 
 /** Picks [id], or unpicks it when it was picked, and returns false instead when picking it would go past [most] */
 internal fun MutableSet<String>.pick(id: String, most: Int): Boolean = remove(id) || (size < most && add(id))
 
-private var pickLimitToast: Notification? = null
+private var pickToast: Pair<String, Notification>? = null
 
-/** Says why a pick was refused, keeping the toast up rather than stacking another */
-private fun notifyPickLimit() {
-    val message = translated(
-        "oneconfig.page.hotwire.switch.pick_limit",
-        "You can pick up to %s mods at once. Switch these first, then pick more.",
-        MaxSwitchedMods,
-    )
+/** Says why a pick was refused, keeping the toast up rather than stacking another that says the same */
+private fun notifyCantPick(message: String) {
     // read out too, as notifications aren't
     A11y.announce(message)
-    pickLimitToast?.let { if (NotificationsManager.contains(it)) return }
-    pickLimitToast = Notifications.info("Hotwire", message)
+    pickToast?.let { (shown, toast) -> if (shown == message && NotificationsManager.contains(toast)) return }
+    pickToast = message to Notifications.info("Hotwire", message)
 }
 
 @Composable
@@ -823,13 +891,22 @@ private fun HotwireTile(
     // the icon of a mod Hotwire turned off is greyed out, while its name stays readable, and it stays selectable so it can
     // be turned back on
     val iconAlpha = if (mod.on) 1f else 0.4f
-    val nameColor = if (mod.on) theme.textColor else theme.textColorSecondary
-    // what the dimming and the update dot show is read out too
+    val nameColor = if (mod.on && mod.switchable) theme.textColor else theme.textColorSecondary
+    // what the dimming, the lock and the update dot show is read out too
     val label = listOfNotNull(
         mod.name,
         translated("oneconfig.page.hotwire.tile.off", "turned off").takeUnless { mod.on },
+        mod.blocked.takeUnless { mod.switchable },
         translated("oneconfig.page.hotwire.update_available", "Update available").takeIf { hasUpdate },
     ).joinToString(", ")
+    // where a picked mod has its checkbox, one Hotwire won't switch has a lock saying why
+    val mark: @Composable () -> Unit = {
+        if (mod.switchable) {
+            Checkbox(selected, { onSelect() }, label = mod.name)
+        } else {
+            TooltipBox(mod.blocked) { Icon("lock", color = theme.textColorSecondary, modifier = Modifier.size(16.dp)) }
+        }
+    }
     // the whole tile, as focus on its checkbox alone would only bring the checkbox clear of the switch bar
     val wholeTile = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
@@ -847,7 +924,7 @@ private fun HotwireTile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Checkbox(selected, { onSelect() }, label = mod.name)
+                mark()
                 Box(Modifier.alpha(iconAlpha)) { ModIcon(bridge, mod.id, mod.version, 36) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(mod.name, color = nameColor, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -867,9 +944,7 @@ private fun HotwireTile(
                 Box(Modifier.alpha(iconAlpha)) { ModIcon(bridge, mod.id, mod.version, 56) }
                 Text(mod.name, Modifier.fillMaxWidth(), nameColor, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Box(Modifier.align(Alignment.TopStart).padding(8.dp)) {
-                Checkbox(selected, { onSelect() }, label = mod.name)
-            }
+            Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { mark() }
             if (hasUpdate) {
                 Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) {
                     TooltipBox(translated("oneconfig.page.hotwire.update_available", "Update available")) {

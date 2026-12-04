@@ -7,9 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The Hotwire page has a Bug report button, which makes Hotwire's bug report and opens its folder or copies it
+- The Hotwire page lists what Hotwire does when the game closes, such as updates and mods turning off, and can undo each
+- The Hotwire page says when Hotwire needs an urgent update, with a button to update it
+- The Hotwire page shows a short tour the first time it's opened
+- Adding mods through Hotwire can also find resource packs, shaders, and data packs on Modrinth, and download them or turn them on and off
+
 ### Changed
 - Better Night Vision, ChatBlock, Dropped Item Tweaks, Freelook, HyBedWars, HyBridge, HyChatter, HyInfo, HyLobby, Legacy 3D Skin Layers, Legacy WaveyCapes, Mount Opacity, Tipper, and Vignette Tweaks now provide their own OneConfig on/off toggle, so OneConfig no longer adds one for them
 - Updated Kotlin to 2.5.0. OneConfig now requires Fabric Language Kotlin 1.14.4+kotlin.2.5.0 or above
+- Marked as incompatible with Hotwire versions below 0.9.7.3-beta
+- The Hotwire page lists the mods Hotwire won't switch with a lock that says why, and picking a mod Hotwire can't switch right now says why instead of picking it
 
 ### Removed
 - OneConfig no longer adds an on/off toggle for Crosshair Tweaks, Presence Footsteps, Screenshot Message Enhancer, and Simple Block Overlay

@@ -49,9 +49,15 @@ class HotwireBridgeTest {
             return answer?.invoke(change) ?: CompletableFuture.completedFuture(plans(change))
         }
 
+        override fun refusal(id: String, on: Boolean) = "Won't turn $id ${if (on) "on" else "off"}."
+
         override fun saveToDownloads(idOrSlug: String) = done().also { calls += "save $idOrSlug" }
 
         override fun updateHotwire() = done().also { calls += "update hotwire" }
+
+        override fun newerHotwire() = TODO()
+
+        override fun urgentUpdate() = TODO()
 
         override fun mods() = states
 
@@ -73,13 +79,23 @@ class HotwireBridgeTest {
 
         override fun openDownloads() = TODO()
 
-        override fun storeCategories() = TODO()
+        override fun storeCategories(kind: StoreKind) = TODO()
 
-        override fun searchStore(words: String, category: String, offset: Int) = TODO()
+        override fun packState(kind: StoreKind, projectId: String) = TODO()
+
+        override fun fetchPack(kind: StoreKind, projectId: String) = TODO()
+
+        override fun togglePack(kind: StoreKind, projectId: String) = TODO()
+
+        override fun searchStore(kind: StoreKind, words: String, category: String, offset: Int) = TODO()
 
         override fun checkUpdates() = CompletableFuture.completedFuture(listOf(update("a"), update("b"))).also { calls += "check" }
 
         override fun writeReport(reason: String): CompletableFuture<Path> = TODO()
+
+        override fun pendingTasks() = TODO()
+
+        override fun cancelPendingTask(modId: String) = TODO()
 
         override fun awaitIdle() = CompletableFuture.completedFuture(null)
 
@@ -99,6 +115,17 @@ class HotwireBridgeTest {
 
     private fun jarPlan(reopens: Boolean = false) =
         HotwireBridge.JarPlan("Alpha", "", listOf("line"), listOf(HotwireBridge.JarAction("Apply", true, ::done)), reopens = reopens)
+
+    @Test
+    fun aModHotwireWontSwitchIsRefusedWithItsReason() {
+        val locked = HotwireBridge.ModState("a", "Alpha", "1", null, on = true, switchable = false, blocked = "Required by Beta.")
+        assertEquals("Required by Beta.", FakeHotwire().pickRefusal(locked))
+    }
+
+    @Test
+    fun aModThatIsOffIsRefusedWithWhyItCantTurnOn() {
+        assertEquals("Won't turn a on.", FakeHotwire().pickRefusal(HotwireBridge.ModState("a", "Alpha", "1", null, on = false, switchable = true)))
+    }
 
     @Test
     fun theMainButtonGoesLiveWhereItCanEvenWhenPartNeedsARestart() {

@@ -25,7 +25,8 @@ import kotlin.Result as KotlinResult
 abstract class HotwireBridge {
     /**
      * A mod as Hotwire lists it, with [authors] from its metadata, whether Hotwire counts it a [library], and, for a copy
-     * Hotwire runs in another mod's place, the id of that mod in [copyOf]
+     * Hotwire runs in another mod's place, the id of that mod in [copyOf]; [blocked] says why it isn't [switchable], in
+     * Hotwire's words, and [nested] is a jar inside another mod's, which only goes on and off with that mod
      */
     class ModState(
         val id: String,
@@ -36,6 +37,8 @@ abstract class HotwireBridge {
         val switchable: Boolean,
         val library: Boolean = false,
         val copyOf: String? = null,
+        val blocked: String = "",
+        val nested: Boolean = false,
     )
 
     /**
@@ -92,7 +95,27 @@ abstract class HotwireBridge {
         val acceptAndOpenHotwire: () -> Unit,
     )
 
+    /** A change Hotwire finishes when the game closes, as its Pending tasks list it */
+    class PendingTask(val modId: String, val name: String, val kind: Kind) {
+        enum class Kind {
+            Update,
+            OffAtStart,
+
+            /** Added while the game ran, and copied into the mods folder for the next launch */
+            Copied,
+
+            /** Updated, with its earlier version set aside to go back to */
+            Revertable,
+        }
+    }
+
     class StoreCategory(val name: String, val parts: List<String>)
+
+    /** What Hotwire's store holds, of which only mods go through [plan] */
+    enum class StoreKind { Mod, ResourcePack, Shader, DataPack }
+
+    /** Where a pack from the store is, where [NeedsWorld] is a data pack with no world open to put it in */
+    enum class PackState { Missing, Downloading, Off, On, NeedsWorld }
 
     class StoreHit(
         val projectId: String,
@@ -116,6 +139,12 @@ abstract class HotwireBridge {
     abstract fun icon(modId: String): String?
 
     abstract fun plan(change: Change): CompletableFuture<Plan>
+
+    /** Why Hotwire wouldn't turn [id] [on] or off on its own right now, in its words, or null when it would */
+    abstract fun refusal(id: String, on: Boolean): String?
+
+    /** Why [mod] can't be picked to switch, in Hotwire's words, or null when it can */
+    fun pickRefusal(mod: ModState): String? = if (mod.switchable) refusal(mod.id, !mod.on) else mod.blocked
 
     /** How far the running switch, add or update is, from 0 to 1, or null while Hotwire isn't busy */
     abstract fun progress(): Float?
@@ -141,10 +170,17 @@ abstract class HotwireBridge {
     /** Opens the folder Hotwire saves downloads to in the system's file manager */
     abstract fun openDownloads()
 
-    /** Modrinth's mod categories as Hotwire groups them, where [StoreCategory.parts] are what a search can filter by */
-    abstract fun storeCategories(): List<StoreCategory>
+    /** Modrinth's categories of [kind] as Hotwire groups them, where [StoreCategory.parts] are what a search can filter by */
+    abstract fun storeCategories(kind: StoreKind): List<StoreCategory>
 
-    abstract fun searchStore(words: String, category: String, offset: Int): CompletableFuture<StorePage>
+    abstract fun searchStore(kind: StoreKind, words: String, category: String, offset: Int): CompletableFuture<StorePage>
+
+    abstract fun packState(kind: StoreKind, projectId: String): PackState
+
+    /** Downloads the newest version of a pack that fits this game, which leaves it off */
+    abstract fun fetchPack(kind: StoreKind, projectId: String): CompletableFuture<Result>
+
+    abstract fun togglePack(kind: StoreKind, projectId: String): CompletableFuture<Result>
 
     /** Saves the newest version that fits this game to Downloads */
     abstract fun saveToDownloads(idOrSlug: String): CompletableFuture<Result>
@@ -157,8 +193,21 @@ abstract class HotwireBridge {
 
     abstract fun updateHotwire(): CompletableFuture<Result>
 
+    /** The version of a newer Hotwire, or blank while none is known */
+    abstract fun newerHotwire(): String
+
+    /** A newer Hotwire that Modrinth marks urgent, with its [message] saying why */
+    class UrgentUpdate(val version: String, val message: String)
+
+    abstract fun urgentUpdate(): UrgentUpdate?
+
     /** Has Hotwire write a bug report zip, with the game log and what it did and personal details taken out */
     abstract fun writeReport(reason: String): CompletableFuture<Path>
+
+    abstract fun pendingTasks(): List<PendingTask>
+
+    /** Undoes the pending task of [modId], or returns false when Hotwire couldn't */
+    abstract fun cancelPendingTask(modId: String): Boolean
 
     /** Completes once nothing is switching, adding or updating */
     abstract fun awaitIdle(): CompletableFuture<*>
