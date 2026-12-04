@@ -39,6 +39,7 @@ import org.polyfrost.compose.host.controller.isFromController
 import org.polyfrost.design.ui.a11y.A11yRole
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.ControlDefaults
+import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.EscapeCloses
 import org.polyfrost.design.ui.components.FieldDefaults
 import org.polyfrost.design.ui.components.Icon
@@ -50,7 +51,6 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.oneconfig.api.ui.v1.internal.keybindRecordingBridge
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
@@ -63,7 +63,6 @@ private const val HOVER_BORDER_ALPHA = 0.2f
 
 @ExperimentalOneConfigUiApi
 @Composable
-@Suppress("DEPRECATION")
 public fun KeybindField(
     keybind: OneConfigKeybind?,
     onChange: (OneConfigKeybind?) -> Unit,
@@ -180,7 +179,7 @@ public fun KeybindField(
         Motion.colorSpec(),
         label = "keybindText",
     )
-    val metrics = ControlDefaults.metrics(size.toKit())
+    val metrics = ControlDefaults.metrics(size)
 
     val shown = when {
         recording && recordedKeys.isEmpty() && recordedMouse.isEmpty() -> formControlString("oneconfig.keybind.recording", "Press keys...")
@@ -194,7 +193,7 @@ public fun KeybindField(
     Row(
         modifier = modifier
             .graphicsLayer { alpha = if (enabled) 1f else theme.disabledAlpha }
-            .heightIn(min = size.toKit().height)
+            .heightIn(min = size.height)
             .onPreviewKeyEvent { event ->
                 if (recording && event.isFromController) {
                     if (event.type == KeyEventType.KeyUp) cancel()

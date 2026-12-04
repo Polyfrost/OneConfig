@@ -52,8 +52,7 @@ import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.config.v1.get
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.components.OptionMenuContributors
-import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
+import org.polyfrost.oneconfig.api.ui.v1.menu.OptionMenuContributors
 import org.polyfrost.oneconfig.internal.ui.api.settings.BooleanOptionData
 import org.polyfrost.oneconfig.internal.ui.api.shown
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
@@ -232,7 +231,7 @@ fun optionMenuEntries(
 ): List<MenuEntry> {
     val isKeybind = prop.isKeybind()
     val reset = onReset ?: { if (isKeybind) resetKeybindOption(prop) else resetOption(prop) }
-    val builtIn = OptionMenuContributors.builtInEntries(prop, onReset = reset).map { it.toKit() }
+    val builtIn = OptionMenuContributors.builtInEntries(prop, onReset = reset)
     val canReset = resetEnabled ?: optionHasDefault(prop)
     val entries = ArrayList<MenuEntry>(builtIn.size + 4)
     builtIn.forEachIndexed { index, entry ->
@@ -246,7 +245,7 @@ fun optionMenuEntries(
             enabled = prop.display != Property.Display.DISABLED,
         )
     }
-    val contributed = OptionMenuContributors.entriesFor(prop).map { it.toKit() }
+    val contributed = OptionMenuContributors.entriesFor(prop)
     if (contributed.isNotEmpty()) {
         entries += MenuSeparator
         entries += contributed

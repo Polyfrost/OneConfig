@@ -1,10 +1,12 @@
 @file:OptIn(ExperimentalOneConfigUiApi::class)
-@file:Suppress("DEPRECATION")
 
-package org.polyfrost.oneconfig.api.ui.v1.components
+package org.polyfrost.oneconfig.api.ui.v1.menu
 
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuSeparator
 import org.polyfrost.design.ui.components.localized
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer

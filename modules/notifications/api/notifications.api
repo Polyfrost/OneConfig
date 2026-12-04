@@ -113,6 +113,19 @@ public final class org/polyfrost/oneconfig/api/notifications/v1/NotificationToas
 	public static final fun NotificationToasts (Landroidx/compose/runtime/Composer;I)V
 }
 
+public final class org/polyfrost/oneconfig/api/notifications/v1/NotificationType : java/lang/Enum {
+	public static final field ERROR Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
+	public static final field INFO Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
+	public static final field PROGRESS Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
+	public static final field SUCCESS Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
+	public static final field WARNING Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
+	public final fun getAccent ()Lorg/polyfrost/compose/render/PolyColor;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getIconName ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
+	public static fun values ()[Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
+}
+
 public final class org/polyfrost/oneconfig/api/notifications/v1/Notifications {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications;

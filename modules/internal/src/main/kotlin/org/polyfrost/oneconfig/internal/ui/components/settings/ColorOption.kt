@@ -43,8 +43,7 @@ import org.polyfrost.design.ui.internal.themes.readableOn
 import org.polyfrost.design.ui.internal.themes.updateAccent
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.config.v1.Property
-import org.polyfrost.oneconfig.api.ui.v1.components.OptionMenuContributors
-import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
+import org.polyfrost.oneconfig.api.ui.v1.menu.OptionMenuContributors
 import org.polyfrost.oneconfig.internal.ui.api.settings.ColorOptionData
 import org.polyfrost.oneconfig.internal.ui.api.shown
 import org.polyfrost.oneconfig.internal.ui.components.Text
@@ -121,7 +120,7 @@ fun ColorOption(data: ColorOptionData, enabled: Boolean) {
 
     val polyColor = data.prop.type == PolyColor::class.java
     val onReset: (() -> Unit)? = if (optionHasDefault(data.prop)) ({ resetOption(data.prop) }) else null
-    val extraEntries = { OptionMenuContributors.entriesFor(data.prop).map { it.toKit() } }
+    val extraEntries = { OptionMenuContributors.entriesFor(data.prop) }
 
     if (data.swatch) {
         val menu: (List<MenuEntry>) -> List<MenuEntry> = { base ->

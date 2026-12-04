@@ -115,8 +115,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ModToggles
 import org.polyfrost.oneconfig.api.ui.v1.ModsPageDecorator
 import org.polyfrost.oneconfig.api.ui.v1.ModsPageDecorators
 import org.polyfrost.oneconfig.api.ui.v1.ReadOnlyModToggle
-import org.polyfrost.oneconfig.api.ui.v1.components.ModCardMenuContributors
-import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
+import org.polyfrost.oneconfig.api.ui.v1.menu.ModCardMenuContributors
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
@@ -467,7 +466,7 @@ private fun modCardMenu(mod: ConfigData, navigation: ShellNavigation): List<Menu
     val tree = ConfigRegistry.findTree(mod.id)
     val resettable = mod.source == ConfigSource.OC && tree != null && tree.getMetadata<Boolean>("ui_only") != true
     val hasHud = HudManager.providers().any { it.configId == mod.id } || HudManager.instances().any { it.configId == mod.id }
-    val contributed = ModCardMenuContributors.entriesFor(mod.id).map { it.toKit() }
+    val contributed = ModCardMenuContributors.entriesFor(mod.id)
     return buildList {
         add(
             MenuAction(

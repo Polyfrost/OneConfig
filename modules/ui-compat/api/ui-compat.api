@@ -1,22 +1,3 @@
-public final class org/polyfrost/oneconfig/api/notifications/v1/NotificationType : java/lang/Enum {
-	public static final field ERROR Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
-	public static final field INFO Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
-	public static final field PROGRESS Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
-	public static final field SUCCESS Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
-	public static final field WARNING Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
-	public final fun getAccent ()Lorg/polyfrost/compose/render/PolyColor;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public final fun getIconName ()Ljava/lang/String;
-	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
-	public static fun values ()[Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
-}
-
-public abstract interface annotation class org/polyfrost/oneconfig/api/ui/v1/ExperimentalOneConfigUiApi : java/lang/annotation/Annotation {
-}
-
-public abstract interface annotation class org/polyfrost/oneconfig/api/ui/v1/InternalOneConfigUiApi : java/lang/annotation/Annotation {
-}
-
 public final class org/polyfrost/oneconfig/api/ui/v1/a11y/A11y {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/ui/v1/a11y/A11y;
@@ -663,6 +644,10 @@ public final class org/polyfrost/oneconfig/api/ui/v1/components/KeyCapsKt {
 	public static final fun MouseGlyph (Lorg/polyfrost/oneconfig/api/ui/v1/components/MouseGesture;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class org/polyfrost/oneconfig/api/ui/v1/components/KeybindFieldKt {
+	public static final synthetic fun KeybindField (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLjava/lang/Boolean;ZLandroidx/compose/foundation/interaction/MutableInteractionSource;Lorg/polyfrost/oneconfig/api/ui/v1/components/ControlSize;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class org/polyfrost/oneconfig/api/ui/v1/components/LayoutPiecesKt {
 	public static final fun Badge (Ljava/lang/String;Landroidx/compose/ui/Modifier;Lorg/polyfrost/oneconfig/api/ui/v1/components/BadgeTone;ZLorg/polyfrost/oneconfig/api/ui/v1/components/BadgeStyle;Ljava/lang/String;ZLjava/lang/String;Lorg/polyfrost/oneconfig/api/ui/v1/components/BadgeColors;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/ui/text/TextStyle;Landroidx/compose/foundation/layout/PaddingValues;Landroidx/compose/runtime/Composer;III)V
 	public static final fun CenteredPanel-X1wNhyU (Landroidx/compose/ui/Modifier;FZFLorg/polyfrost/oneconfig/api/ui/v1/components/CenteredPanelSurface;FLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
@@ -855,6 +840,14 @@ public final class org/polyfrost/oneconfig/api/ui/v1/components/MenuSeparator : 
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class org/polyfrost/oneconfig/api/ui/v1/components/ModCardMenuContributors {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/ui/v1/components/ModCardMenuContributors;
+	public static final fun entriesFor (Ljava/lang/String;)Ljava/util/List;
+	public static final fun register (Lkotlin/jvm/functions/Function1;)V
+	public static final fun unregister (Lkotlin/jvm/functions/Function1;)Z
+}
+
 public final class org/polyfrost/oneconfig/api/ui/v1/components/MoreButtonDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/ui/v1/components/MoreButtonDefaults;
@@ -902,6 +895,17 @@ public final class org/polyfrost/oneconfig/api/ui/v1/components/NavItemState {
 
 public final class org/polyfrost/oneconfig/api/ui/v1/components/NumberFieldKt {
 	public static final fun NumberField-XC0XZ40 (FLkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;Lkotlin/ranges/ClosedFloatingPointRange;FIZLjava/lang/String;Lkotlin/jvm/functions/Function1;ZLorg/polyfrost/oneconfig/api/ui/v1/components/ControlSize;Ljava/lang/String;Landroidx/compose/foundation/interaction/MutableInteractionSource;ZLkotlin/jvm/functions/Function2;ZFLkotlin/ranges/ClosedFloatingPointRange;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/lang/Integer;Lkotlin/jvm/functions/Function0;ZJLandroidx/compose/runtime/Composer;IIII)V
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/components/OptionMenuContributors {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/ui/v1/components/OptionMenuContributors;
+	public static final fun builtInEntries (Lorg/polyfrost/oneconfig/api/config/v1/Property;)Ljava/util/List;
+	public static final fun builtInEntries (Lorg/polyfrost/oneconfig/api/config/v1/Property;Lkotlin/jvm/functions/Function0;)Ljava/util/List;
+	public static synthetic fun builtInEntries$default (Lorg/polyfrost/oneconfig/api/config/v1/Property;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun entriesFor (Lorg/polyfrost/oneconfig/api/config/v1/Property;)Ljava/util/List;
+	public static final fun register (Lkotlin/jvm/functions/Function1;)V
+	public static final fun unregister (Lkotlin/jvm/functions/Function1;)Z
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/components/OverlayLayer : java/lang/Enum {
@@ -1542,27 +1546,6 @@ public final class org/polyfrost/oneconfig/api/ui/v1/components/UiSound : java/l
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/ui/v1/components/UiSound;
 	public static fun values ()[Lorg/polyfrost/oneconfig/api/ui/v1/components/UiSound;
-}
-
-public final class org/polyfrost/oneconfig/api/ui/v1/page/PageText {
-	public static final field $stable I
-	public static final field Companion Lorg/polyfrost/oneconfig/api/ui/v1/page/PageText$Companion;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFallback ()Ljava/lang/String;
-	public final fun getKey ()Ljava/lang/String;
-	public fun hashCode ()I
-	public static final fun literal (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/ui/v1/page/PageText;
-	public fun toString ()Ljava/lang/String;
-	public static final fun translatable (Ljava/lang/String;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/ui/v1/page/PageText;
-}
-
-public final class org/polyfrost/oneconfig/api/ui/v1/page/PageText$Companion {
-	public final fun literal (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/ui/v1/page/PageText;
-	public final fun translatable (Ljava/lang/String;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/ui/v1/page/PageText;
-}
-
-public final class org/polyfrost/oneconfig/api/ui/v1/page/PageTextKt {
-	public static final fun resolve (Lorg/polyfrost/oneconfig/api/ui/v1/page/PageText;Landroidx/compose/runtime/Composer;I)Ljava/lang/String;
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/theme/OneConfigShapes {

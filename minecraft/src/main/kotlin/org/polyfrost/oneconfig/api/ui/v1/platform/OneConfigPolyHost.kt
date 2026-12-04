@@ -7,6 +7,7 @@ import net.kyori.adventure.text.Component
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.InternalDesignUiApi
 import org.polyfrost.oneconfig.api.notifications.v1.Notification
+import org.polyfrost.oneconfig.api.notifications.v1.NotificationType
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
@@ -22,7 +23,6 @@ import org.polyfrost.design.ui.host.PolyToast
 import org.polyfrost.design.ui.internal.themes.UITheme
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
-import org.polyfrost.oneconfig.api.ui.v1.toNotificationType
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindRecordingBus
 import org.polyfrost.oneconfig.internal.ui.sound.UiSoundEvent
@@ -74,7 +74,7 @@ object OneConfigPolyHost : PolyHost {
         val notification = Notifications.send(
             text,
             "",
-            tone.toNotificationType(),
+            tone.notificationType(),
             durationMillis = if (durationMillis > 0L) durationMillis else Notification.DEFAULT_DURATION_MILLIS,
             persistent = durationMillis <= 0L,
         )
@@ -151,4 +151,12 @@ object OneConfigPolyHost : PolyHost {
 
         override fun dismiss() = Notifications.dismiss(notification)
     }
+}
+
+private fun StatusTone.notificationType(): NotificationType = when (this) {
+    StatusTone.Info -> NotificationType.INFO
+    StatusTone.Success -> NotificationType.SUCCESS
+    StatusTone.Danger -> NotificationType.ERROR
+    StatusTone.Warning -> NotificationType.WARNING
+    StatusTone.Neutral -> NotificationType.PROGRESS
 }

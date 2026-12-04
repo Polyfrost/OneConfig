@@ -29,6 +29,8 @@ plugins {
 }
 
 dependencies {
+    api(project(":modules:ui"))
+    api(project(":modules:notifications"))
     api(libs.design.ui)
     api(libs.polycompose.core)
 }

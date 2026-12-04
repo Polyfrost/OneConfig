@@ -35,7 +35,6 @@ dependencies {
     api(project(":modules:utils"))
     api(libs.polycompose.core)
     api(project(":modules:events"))
-    api(project(":modules:ui-compat"))
 
     compileOnly(libs.kotlinx.coroutines)
     testImplementation(libs.kotlinx.coroutines)
