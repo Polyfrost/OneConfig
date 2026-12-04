@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalDesignUiApi::class)
+
 package org.polyfrost.oneconfig.internal.ui.api
 
 import androidx.compose.foundation.text.BasicText
@@ -5,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -17,8 +20,10 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.Style
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.internal.components.parseLegacyFormatting
 import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.theme.fontSized
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import net.kyori.adventure.text.format.TextDecoration as KyoriDecoration
 
@@ -46,7 +51,7 @@ fun TextComponent(
             color = color,
             lineHeight = lineHeight ?: TextStyle.Default.lineHeight,
             textAlign = textAlign,
-        ),
+        ).fontSized(LocalDensity.current),
         maxLines = maxLines,
         overflow = overflow,
         color = colorProducer,

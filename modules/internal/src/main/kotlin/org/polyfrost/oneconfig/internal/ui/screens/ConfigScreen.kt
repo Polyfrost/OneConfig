@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalDesignUiApi::class)
+
 package org.polyfrost.oneconfig.internal.ui.screens
 
 import androidx.compose.animation.AnimatedContent
@@ -102,6 +104,7 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.CardBorder
 import org.polyfrost.design.ui.components.Confirm
@@ -132,6 +135,7 @@ import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.design.ui.internal.themes.cornerRadiusOrNull
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.design.ui.theme.ThemeStyle
+import org.polyfrost.design.ui.theme.fontSized
 import org.polyfrost.oneconfig.api.config.v1.MetaKeys
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -1601,7 +1605,7 @@ private fun Node.rowTitle(): Any =
 
 private fun TextMeasurer.titleWidth(node: Node, style: TextStyle, density: Density): Dp {
     return with(density) {
-        measure(node.rowTitle().asStyledLabel(), style = style, softWrap = false, maxLines = 1).size.width.toDp()
+        measure(node.rowTitle().asStyledLabel(), style = style.fontSized(density), softWrap = false, maxLines = 1).size.width.toDp()
     }
 }
 
@@ -1768,8 +1772,9 @@ private fun SettingContentBody(prop: Property<*>, nested: Boolean, compact: Bool
             }
         } else {
             val title = prop.rowTitle().asStyledLabel()
-            val titleWidth = remember(title, titleStyle, measurer) {
-                measurer.measure(title, style = titleStyle, softWrap = false, maxLines = 1).size.width
+            val density = LocalDensity.current
+            val titleWidth = remember(title, titleStyle, measurer, density) {
+                measurer.measure(title, style = titleStyle.fontSized(density), softWrap = false, maxLines = 1).size.width
             }
             LabelledOptionRow(
                 titleWidth = titleWidth,

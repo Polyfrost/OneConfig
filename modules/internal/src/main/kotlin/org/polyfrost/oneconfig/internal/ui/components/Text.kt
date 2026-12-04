@@ -19,6 +19,10 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.ComponentLike
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.design.ui.internal.components.LegacyText
+import org.polyfrost.design.ui.internal.components.StyledText
+import org.polyfrost.design.ui.internal.components.componentText
+import org.polyfrost.design.ui.internal.components.legacyText
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.internal.ui.api.TextComponent
 import java.util.concurrent.ConcurrentHashMap
@@ -50,19 +54,50 @@ fun Text(
     textAlign: TextAlign = TextAlign.Start,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
-) = Text(
-    text,
-    modifier,
-    color,
-    style.fontSize,
-    lineHeight ?: style.lineHeight.takeUnless { it.isUnspecified },
-    BaselineShift.None,
-    style.fontWeight ?: FontWeight.Normal,
-    textAlign,
-    maxLines,
-    overflow,
-    null,
-)
+) {
+    val height = lineHeight ?: style.lineHeight.takeUnless { it.isUnspecified }
+    val weight = style.fontWeight ?: FontWeight.Normal
+    val family = style.fontFamily
+    if (family == null || family === LocalTheme.current.typography.family) {
+        Text(text, modifier, color, style.fontSize, height, BaselineShift.None, weight, textAlign, maxLines, overflow, null)
+        return
+    }
+    val familyStyle = TextStyle(
+        fontSize = style.fontSize,
+        fontWeight = weight,
+        fontFamily = family,
+        lineHeight = height ?: TextStyle.Default.lineHeight,
+        baselineShift = BaselineShift.None,
+    )
+    FamilyText(text, familyStyle, modifier, color, textAlign, maxLines, overflow)
+}
+
+@Composable
+private fun FamilyText(
+    text: Any,
+    style: TextStyle,
+    modifier: Modifier,
+    color: Color,
+    textAlign: TextAlign,
+    maxLines: Int,
+    overflow: TextOverflow,
+) {
+    when (val comp: Any = Platform.compatibility().wrapPlatformComponent(text)) {
+        is Component -> StyledText(componentText(comp), modifier, color, style, maxLines, overflow, true, textAlign, null, null)
+        is ComponentLike -> StyledText(componentText(comp.asComponent()), modifier, color, style, maxLines, overflow, true, textAlign, null, null)
+        is String -> StyledText(legacyText(comp), modifier, color, style, maxLines, overflow, true, textAlign, null, null)
+        is Iterable<*> -> {
+            Column(modifier) {
+                comp.forEach { FamilyText(it ?: return@forEach, style, Modifier, color, textAlign, maxLines, overflow) }
+            }
+        }
+
+        else -> {
+            if (warnedTextTypes.add(comp.javaClass)) LOGGER.warn("Unsupported text type {}; drawing its toString() instead", comp.javaClass.name)
+            FamilyText(comp.toString(), style, modifier, color, textAlign, maxLines, overflow)
+        }
+    }
+}
 
 @Composable
 fun Text(

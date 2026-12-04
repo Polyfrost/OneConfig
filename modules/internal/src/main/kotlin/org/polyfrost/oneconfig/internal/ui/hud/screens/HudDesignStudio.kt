@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalDesignUiApi::class)
+
 package org.polyfrost.oneconfig.internal.ui.hud.screens
 
 import androidx.compose.animation.*
@@ -82,6 +84,7 @@ import org.polyfrost.compose.host.controller.controllerPan
 import org.polyfrost.compose.host.controller.hidesFocusRing
 import org.polyfrost.compose.host.controller.isFromController
 import org.polyfrost.compose.render.RenderContext
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.A11yRole
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.ControlSize
@@ -112,6 +115,7 @@ import org.polyfrost.design.ui.internal.themes.Theme
 import org.polyfrost.design.ui.internal.themes.accentTextOn
 import org.polyfrost.design.ui.internal.themes.animateAccentColorAsState
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.theme.fontSized
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -5370,7 +5374,7 @@ private fun rememberHudLibraryLayout(sections: List<HudLibrarySection>, maxCardW
         if (hud !is LegacyHud) previews[hud] = key(hud) { rememberHudPreview(hud) }
     }
     val textMeasurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(fontSize = PolyTheme.typography.caption.fontSize, fontFamily = LocalTheme.current.typography.family)
+    val labelStyle = TextStyle(fontSize = PolyTheme.typography.caption.fontSize, fontFamily = LocalTheme.current.typography.family).fontSized(density)
     // Preview dimensions can arrive after composition, repack only when sizes or layout inputs change
     return remember(sections, previews, maxCardWidth, density, textMeasurer, labelStyle) {
         derivedStateOf {
