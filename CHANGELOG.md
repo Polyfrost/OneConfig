@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The Hotwire page has a Bug report button, which makes Hotwire's bug report and opens its folder or copies it
+
 ### Changed
 - Better Night Vision, ChatBlock, Dropped Item Tweaks, Freelook, HyBedWars, HyBridge, HyChatter, HyInfo, HyLobby, Legacy 3D Skin Layers, Legacy WaveyCapes, Mount Opacity, Tipper, and Vignette Tweaks now provide their own OneConfig on/off toggle, so OneConfig no longer adds one for them
 - Updated Kotlin to 2.5.0. OneConfig now requires Fabric Language Kotlin 1.14.4+kotlin.2.5.0 or above

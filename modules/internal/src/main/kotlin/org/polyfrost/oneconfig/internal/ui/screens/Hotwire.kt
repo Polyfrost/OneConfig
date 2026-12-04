@@ -296,23 +296,31 @@ private class FileSelection(private val file: Path) : Transferable {
     }
 }
 
-/** Has Hotwire write a bug report about [reason] and copies it, or where it is when the clipboard can't hold a file */
+/** Has Hotwire write a bug report about [reason] and copies it */
 private fun copyHotwireReport(reason: String) {
     val report = HotwireBridge.instance?.writeReport(reason) ?: return
     report.whenComplete { file, error ->
         Platform.screen().runOnUiThread {
-            when {
-                file == null -> Notifications.error(
+            if (file != null) {
+                copyReportFile(file)
+            } else {
+                Notifications.error(
                     "Hotwire",
                     translated("oneconfig.page.hotwire.report.failed", "The bug report couldn't be written: %s", (error?.cause ?: error)?.message ?: ""),
                 )
-                ClipboardHelper.setTransferable(FileSelection(file)) ->
-                    Notifications.success("Hotwire", translated("oneconfig.page.hotwire.report.copied", "Bug report copied. Paste it wherever you're asking for help."))
-                ClipboardHelper.setString(file.toString()) ->
-                    Notifications.info("Hotwire", translated("oneconfig.page.hotwire.report.path_copied", "Bug report written, and its location copied."))
-                else -> Notifications.info("Hotwire", translated("oneconfig.page.hotwire.report.written", "Your bug report is at %s.", file))
             }
         }
+    }
+}
+
+/** Copies a bug report, or where it is when the clipboard can't hold a file */
+internal fun copyReportFile(file: Path) {
+    when {
+        ClipboardHelper.setTransferable(FileSelection(file)) ->
+            Notifications.success("Hotwire", translated("oneconfig.page.hotwire.report.copied", "Bug report copied. Paste it wherever you're asking for help."))
+        ClipboardHelper.setString(file.toString()) ->
+            Notifications.info("Hotwire", translated("oneconfig.page.hotwire.report.path_copied", "Bug report written, and its location copied."))
+        else -> Notifications.info("Hotwire", translated("oneconfig.page.hotwire.report.written", "Your bug report is at %s.", file))
     }
 }
 
@@ -413,6 +421,7 @@ fun Hotwire() {
     val selected = remember { mutableStateSetOf<String>() }
     // a mod Hotwire no longer lists or can no longer switch, like one an update replaced with a copy, has no tile to unpick it by
     LaunchedEffect(states) { selected.retainAll(states.filter { it.switchable }.mapTo(HashSet()) { it.id }) }
+    var reporting by remember { mutableStateOf(false) }
     val gridState = rememberRestorableLazyGridState("hotwire")
     val navigation = LocalShell.current.navigation
     val theme = LocalTheme.current
@@ -426,6 +435,7 @@ fun Hotwire() {
                 Chip(translated("oneconfig.page.hotwire.filter.updates", "Has update"), onlyUpdates, { onlyUpdates = !onlyUpdates }, icon = "refresh")
                 Chip(translated("oneconfig.page.hotwire.filter.libraries", "Libraries"), showLibraries, { showLibraries = !showLibraries }, icon = "layers")
                 Spacer(Modifier.weight(1f))
+                TextButton(translated("oneconfig.page.hotwire.report.title", "Bug report"), "alert-circle", { reporting = true })
                 IconSegments(
                     listOf(
                         IconSegment(false, "grid", translated("oneconfig.page.hotwire.layout.grid", "Grid")),
@@ -499,6 +509,7 @@ fun Hotwire() {
             }
         }
         HotwireUpdates.review?.let { UpdateReviewDialog(it) }
+        if (reporting) ReportDialog(bridge) { reporting = false }
     }
 }
 
