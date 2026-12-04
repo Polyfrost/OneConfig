@@ -83,7 +83,6 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         });
         //? }
         //? if moul_compat {
-        mixins.add("compat.moulconfig.Mixin_MCConfigEditorIntegration_Firmament");
         // unrelocated targets, e.g. SoftConfig in Skysoft < 0.1.30
         mixins.add("compat.moulconfig.Mixin_ConfigProcessorDriver");
         mixins.add("compat.moulconfig.Mixin_MoulConfigProcessor");
@@ -165,7 +164,6 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
 
         //? if skyblock {
         mixins.add("compat.skyhanni.Mixin_SkyHanniRenderData");
-        mixins.add("compat.firmament.Mixin_FirmamentHudMeta");
         //?}
 
         //? if > 1.8.9

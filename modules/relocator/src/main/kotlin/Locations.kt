@@ -8,7 +8,6 @@ internal object Locations {
         MoulConfig::class to Location(
             "io.github.notenoughupdates.moulconfig",
             TargetLocation("skyhanni", "at.hannibal2.skyhanni.deps.moulconfig", Newer("26.2")),
-            TargetLocation("firmament", "moe.nea.firmament.deps.moulconfig", Newer("26.2")),
             TargetLocation("skysoft", "com.skysoft.deps.softconfig", Newer("26.2")),
         )
     )

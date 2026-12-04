@@ -45,7 +45,6 @@ object CompatLoader {
         "net.azureaaron.dandelion",
         "de.hysky.skyblocker",
         "co.stellarskys.stella",
-        "moe.nea.firmament.deps.moulconfig",
         "io.github.notenoughupdates.moulconfig",
         "com.skysoft.deps.softconfig",
         "dev.tr7zw.trender",
