@@ -79,9 +79,15 @@ class HotwireBridgeTest {
 
         override fun openDownloads() = TODO()
 
-        override fun storeCategories() = TODO()
+        override fun storeCategories(kind: StoreKind) = TODO()
 
-        override fun searchStore(words: String, category: String, offset: Int) = TODO()
+        override fun packState(kind: StoreKind, projectId: String) = TODO()
+
+        override fun fetchPack(kind: StoreKind, projectId: String) = TODO()
+
+        override fun togglePack(kind: StoreKind, projectId: String) = TODO()
+
+        override fun searchStore(kind: StoreKind, words: String, category: String, offset: Int) = TODO()
 
         override fun checkUpdates() = CompletableFuture.completedFuture(listOf(update("a"), update("b"))).also { calls += "check" }
 
