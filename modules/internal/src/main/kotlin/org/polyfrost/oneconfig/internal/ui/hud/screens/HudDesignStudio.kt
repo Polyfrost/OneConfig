@@ -5306,7 +5306,7 @@ private fun HudLibraryHeader(section: HudLibrarySection, active: Boolean) {
     ) {
         Icon(libraryIconFor(section.modId), modifier = Modifier.size(16.dp), color = theme.textColorSecondary)
         Text(
-            section.title.uppercase(),
+            section.title,
             color = textColor,
             fontSize = 12.sp,
             maxLines = 1,
