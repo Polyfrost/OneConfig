@@ -98,9 +98,6 @@ import org.polyfrost.oneconfig.internal.compat.ArmorHudCompat;
 import org.polyfrost.oneconfig.internal.compat.PauseMenuButton;
 //?}
 
-//? if skyblock
-import org.polyfrost.oneconfig.internal.compat.FirmamentHudCompat;
-
 //? if fabric {
 import org.polyfrost.oneconfig.internal.compat.ModMenuShimLoader;
 //?}
@@ -386,8 +383,6 @@ public class OneConfig implements ClientModInitializer {
                     ConfigRegistry.INSTANCE.loadFrom(ConfigManager.active(), ConfigSource.OC);
                     BuiltinHudRegistrar.register();
                     ModGates.register();
-                    //? if skyblock
-                    FirmamentHudCompat.register();
                     //? if > 1.8.9
                     ArmorHudCompat.register();
                     //? if wwaypoints_compat
