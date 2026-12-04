@@ -64,7 +64,7 @@ public fun MenuAction.toKit(): KitMenuAction = KitCompat.kit(this) {
         badge = badge,
         size = size.toKit(),
         leading = leading,
-        children = children.map { it.toKit() },
+        children = MappedList(children) { it.toKit() },
         dismissOnClick = dismissOnClick,
         dangerColor = dangerColor,
     )
@@ -85,7 +85,7 @@ public fun KitMenuAction.toOld(): MenuAction = KitCompat.old(this) {
         badge = badge,
         size = size.toOld(),
         leading = leading,
-        children = children.map { it.toOld() },
+        children = MappedList(children) { it.toOld() },
         dismissOnClick = dismissOnClick,
         dangerColor = dangerColor,
     )
@@ -121,4 +121,10 @@ public fun <T> KitTabItem<T>.toOld(): TabItem<T> = KitCompat.old(this) {
         modifier = modifier,
         badgeDescription = badgeDescription,
     )
+}
+
+internal class MappedList<S, T>(private val source: List<S>, private val map: (S) -> T) : AbstractList<T>() {
+    override val size: Int get() = source.size
+
+    override fun get(index: Int): T = map(source[index])
 }

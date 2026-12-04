@@ -302,9 +302,9 @@ public fun MenuHeading.toKit(): KitMenuHeading = KitCompat.kit(this) { KitMenuHe
 
 public fun KitMenuHeading.toOld(): MenuHeading = KitCompat.old(this) { MenuHeading(text = text) }
 
-public fun MenuIconRow.toKit(): KitMenuIconRow = KitCompat.kit(this) { KitMenuIconRow(items = items.map { it.toKit() }) }
+public fun MenuIconRow.toKit(): KitMenuIconRow = KitCompat.kit(this) { KitMenuIconRow(items = MappedList(items) { it.toKit() }) }
 
-public fun KitMenuIconRow.toOld(): MenuIconRow = KitCompat.old(this) { MenuIconRow(items = items.map { it.toOld() }) }
+public fun KitMenuIconRow.toOld(): MenuIconRow = KitCompat.old(this) { MenuIconRow(items = MappedList(items) { it.toOld() }) }
 
 private val menuItemSizeToKit by lazy { MenuItemSize.entries.map { KitMenuItemSize.valueOf(it.name) } }
 
@@ -430,13 +430,13 @@ public fun ShapeToken.toKit(): KitShapeToken = shapeTokenToKit[ordinal]
 
 public fun KitShapeToken.toOld(): ShapeToken = shapeTokenToOld[ordinal]
 
-public fun Shortcut.toKit(): KitShortcut = KitCompat.kit(this) { KitShortcut(description = description, inputs = inputs.map { it.toKit() }) }
+public fun Shortcut.toKit(): KitShortcut = KitCompat.kit(this) { KitShortcut(description = description, inputs = MappedList(inputs) { it.toKit() }) }
 
-public fun KitShortcut.toOld(): Shortcut = KitCompat.old(this) { Shortcut(description = description, inputs = inputs.map { it.toOld() }) }
+public fun KitShortcut.toOld(): Shortcut = KitCompat.old(this) { Shortcut(description = description, inputs = MappedList(inputs) { it.toOld() }) }
 
-public fun ShortcutGroup.toKit(): KitShortcutGroup = KitCompat.kit(this) { KitShortcutGroup(title = title, shortcuts = shortcuts.map { it.toKit() }) }
+public fun ShortcutGroup.toKit(): KitShortcutGroup = KitCompat.kit(this) { KitShortcutGroup(title = title, shortcuts = MappedList(shortcuts) { it.toKit() }) }
 
-public fun KitShortcutGroup.toOld(): ShortcutGroup = KitCompat.old(this) { ShortcutGroup(title = title, shortcuts = shortcuts.map { it.toOld() }) }
+public fun KitShortcutGroup.toOld(): ShortcutGroup = KitCompat.old(this) { ShortcutGroup(title = title, shortcuts = MappedList(shortcuts) { it.toOld() }) }
 
 public fun ShortcutInput.toKit(): KitShortcutInput = when (this) {
         is ShortcutInput.Key -> toKit()

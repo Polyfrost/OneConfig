@@ -7,10 +7,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.type
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.KitCompat
+import org.polyfrost.oneconfig.api.ui.v1.internal.compat.MappedList
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toOld
 import org.polyfrost.design.ui.components.ColorPickerModel as KitColorPickerModel
@@ -20,6 +22,7 @@ import org.polyfrost.design.ui.components.colorSwatchMenu as kitColorSwatchMenu
 import org.polyfrost.design.ui.components.colorToHex as kitColorToHex
 import org.polyfrost.design.ui.components.rememberColorPickerModel as kitRememberColorPickerModel
 import org.polyfrost.design.ui.components.toPolyColor as kitToPolyColor
+import org.polyfrost.design.ui.internal.components.ColorPickerPanel as KitColorPickerPanel
 
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberColorPickerModel.", ReplaceWith("rememberColorPickerModel(initial = initial, hasAlpha = hasAlpha)", "org.polyfrost.design.ui.components.rememberColorPickerModel"))
 @ExperimentalOneConfigUiApi
@@ -72,7 +75,7 @@ public fun ColorSwatchButton(
     onReset: (() -> Unit)? = null,
     menu: (List<MenuEntry>) -> List<MenuEntry> = { it },
 ) {
-    KitColorSwatchButton(color = color, onColorChanged = onColorChanged, modifier = modifier, label = label, hasAlpha = hasAlpha, chromaCapable = chromaCapable, enabled = enabled, interactionSource = interactionSource, onReset = onReset, menu = { a0 -> menu(a0.map { it.toOld() }).map { it.toKit() } })
+    KitColorSwatchButton(color = color, onColorChanged = onColorChanged, modifier = modifier, label = label, hasAlpha = hasAlpha, chromaCapable = chromaCapable, enabled = enabled, interactionSource = interactionSource, onReset = onReset, menu = { a0 -> MappedList(menu(a0.map { it.toOld() })) { it.toKit() } })
 }
 
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ColorSwatchButton.", ReplaceWith("ColorSwatchButton(color = color, onColorChanged = onColorChanged, modifier = modifier, label = label, hasAlpha = hasAlpha, chromaCapable = chromaCapable, gradientCapable = gradientCapable, enabled = enabled, interactionSource = interactionSource, onReset = onReset, menu = menu)", "org.polyfrost.design.ui.components.ColorSwatchButton"))
@@ -91,7 +94,7 @@ public fun ColorSwatchButton(
     onReset: (() -> Unit)? = null,
     menu: (List<MenuEntry>) -> List<MenuEntry> = { it },
 ) {
-    KitColorSwatchButton(color = color, onColorChanged = onColorChanged, modifier = modifier, label = label, hasAlpha = hasAlpha, chromaCapable = chromaCapable, gradientCapable = gradientCapable, enabled = enabled, interactionSource = interactionSource, onReset = onReset, menu = { a0 -> menu(a0.map { it.toOld() }).map { it.toKit() } })
+    KitColorSwatchButton(color = color, onColorChanged = onColorChanged, modifier = modifier, label = label, hasAlpha = hasAlpha, chromaCapable = chromaCapable, gradientCapable = gradientCapable, enabled = enabled, interactionSource = interactionSource, onReset = onReset, menu = { a0 -> MappedList(menu(a0.map { it.toOld() })) { it.toKit() } })
 }
 
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.colorSwatchMenu.", ReplaceWith("colorSwatchMenu(model = model, hasAlpha = hasAlpha, onPaste = onPaste, onReset = onReset, color = color)", "org.polyfrost.design.ui.components.colorSwatchMenu"))
@@ -136,7 +139,17 @@ public open class ColorPickerModel private constructor(private val delegate: Kit
     @InternalOneConfigUiApi
     public val implementation: ColorPickerModel get() = this
 
-    internal fun kitModel(): KitColorPickerModel = delegate ?: KitCompat.kit(this) { OldColorPickerModel(this) }
+    internal fun kitModel(): KitColorPickerModel =
+        delegate?.takeUnless { overridesModel.get(javaClass) } ?: KitCompat.kit(this) { OldColorPickerModel(this) }
+}
+
+private val modelMembers = setOf("getColor", "getChroma", "getChromaSpeed", "getGradient", "set")
+
+private val overridesModel = object : ClassValue<Boolean>() {
+    override fun computeValue(type: Class<*>): Boolean =
+        generateSequence(type) { it.superclass }
+            .takeWhile { it != ColorPickerModel::class.java }
+            .any { owner -> owner.declaredMethods.any { !it.isSynthetic && !it.isBridge && it.name.substringBefore('-') in modelMembers } }
 }
 
 private class OldColorPickerModel(private val old: ColorPickerModel) : KitColorPickerModel() {
@@ -157,12 +170,12 @@ private class OldColorPickerModel(private val old: ColorPickerModel) : KitColorP
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ColorPickerPopup(model: ColorPickerModel, onColorChanged: (Color) -> Unit, onClose: () -> Unit) {
-    ColorPickerPopup(model, onColorChanged, onClose, Modifier, chromaCapable = true)
+    KitColorPickerPanel(model.kitModel(), onColorChanged, onClose, Modifier, true, false)
 }
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ColorPickerPopup(model: ColorPickerModel, onColorChanged: (Color) -> Unit, onClose: () -> Unit, chromaCapable: Boolean) {
-    ColorPickerPopup(model, onColorChanged, onClose, Modifier, chromaCapable = chromaCapable)
+    KitColorPickerPanel(model.kitModel(), onColorChanged, onClose, Modifier, chromaCapable, false)
 }

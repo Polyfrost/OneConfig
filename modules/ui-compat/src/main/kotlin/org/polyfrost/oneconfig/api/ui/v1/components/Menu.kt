@@ -58,14 +58,11 @@ public object MenuDefaults {
     public val anchorGap: Dp
         get() = KitMenuDefaults.anchorGap
 
-    @JvmField
-    public val HOVER_ALPHA: Float = KitMenuDefaults.HOVER_ALPHA
+    public const val HOVER_ALPHA: Float = 0.10f
 
-    @JvmField
-    public val SUBMENU_DELAY_MILLIS: Long = KitMenuDefaults.SUBMENU_DELAY_MILLIS
+    public const val SUBMENU_DELAY_MILLIS: Long = 200L
 
-    @JvmField
-    public val TYPE_AHEAD_RESET_MILLIS: Long = KitMenuDefaults.TYPE_AHEAD_RESET_MILLIS
+    public const val TYPE_AHEAD_RESET_MILLIS: Long = 700L
 
     public val shape: Shape
         @Composable get() = KitMenuDefaults.shape

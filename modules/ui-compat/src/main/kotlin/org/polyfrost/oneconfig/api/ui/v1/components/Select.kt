@@ -27,8 +27,7 @@ public object SelectDefaults {
     public val leadingLabelSpacing: Dp
         get() = KitSelectDefaults.leadingLabelSpacing
 
-    @JvmField
-    public val MAX_NAMED: Int = KitSelectDefaults.MAX_NAMED
+    public const val MAX_NAMED: Int = 2
 }
 
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.SelectValueAlignment.", ReplaceWith("SelectValueAlignment", "org.polyfrost.design.ui.components.SelectValueAlignment"))

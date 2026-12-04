@@ -17,8 +17,7 @@ import org.polyfrost.design.ui.components.ProgressBarDefaults as KitProgressBarD
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProgressBarDefaults.", ReplaceWith("ProgressBarDefaults", "org.polyfrost.design.ui.components.ProgressBarDefaults"))
 @ExperimentalOneConfigUiApi
 public object ProgressBarDefaults {
-    @JvmField
-    public val INDETERMINATE_MILLIS: Int = KitProgressBarDefaults.INDETERMINATE_MILLIS
+    public const val INDETERMINATE_MILLIS: Int = 1200
 
     public fun trackColor(
         theme: OneConfigUITheme,

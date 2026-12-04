@@ -179,7 +179,7 @@ class Gen:
             return any(self.needs(p) for p in t.params) or self.needs(t.ret) or (t.recv and self.convertible(t.recv.rstrip("?")))
         return self.convertible(t.name) or any(self.needs(a) for a in t.args)
 
-    def conv(self, expr, t, to):
+    def conv(self, expr, t, to, live=False):
         if not self.needs(t):
             return expr
         fn = "toKit" if to == "k" else "toOld"
@@ -189,32 +189,42 @@ class Gen:
             if self.convertible(t.name):
                 return expr + q + fn + "()"
             if t.name in LISTS and len(t.args) == 1:
+                if live and t.name == "List":
+                    mapped = "MappedList(%s) { %s }" % (expr, self.conv("it", t.args[0], to))
+                    return "if (%s == null) null else %s" % (expr, mapped) if t.nullable else mapped
                 return expr + q + "map { " + self.conv("it", t.args[0], to) + " }"
             raise NotImplementedError(t.text)
         names = ["a%d" % i for i in range(len(t.params))]
         args = [self.conv(n, p, back) for n, p in zip(names, t.params)]
         if t.recv:
             args.insert(0, self.conv("this", Type(t.recv), back))
-        call = self.conv("%s(%s)" % ("f" if t.nullable else expr, ", ".join(args)), t.ret, to)
+        call = self.conv("%s(%s)" % ("f" if t.nullable else expr, ", ".join(args)), t.ret, to, True)
         lam = "{ " + (", ".join(names) + " -> " if names else "") + call + " }"
         if t.nullable:
             return "if (%s == null) null else %s.let { f -> %s }" % (expr, expr, lam)
         return lam
 
 
-def git_show(repo, path):
-    return subprocess.run(["git", "-C", repo, "show", "v1:" + path], capture_output=True, check=True).stdout.decode("utf-8")
+def resolve_base(repo, base):
+    for ref in [base] if base else ["origin/v1", "v1"]:
+        if subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "--quiet", ref + "^{commit}"], capture_output=True).returncode == 0:
+            return ref
+    raise SystemExit("No v1 baseline found; pass --base")
 
 
-def load_old(repo, new_rel):
+def git_show(repo, base, path):
+    return subprocess.run(["git", "-C", repo, "show", base + ":" + path], capture_output=True, check=True).stdout.decode("utf-8")
+
+
+def load_old(repo, base, new_rel):
     out = {}
-    listing = subprocess.run(["git", "-C", repo, "ls-tree", "-r", "--name-only", "v1", V1_ROOT + "/"], capture_output=True, check=True)
+    listing = subprocess.run(["git", "-C", repo, "ls-tree", "-r", "--name-only", base, V1_ROOT + "/"], capture_output=True, check=True)
     for path in listing.stdout.decode().split():
         rel = path[len(V1_ROOT) + 1:]
         if not re.match(r"(a11y|components|theme)/[^/]+\.kt$", rel):
             continue
         if FILE_RENAMES.get(rel, rel) in new_rel or rel in EXTRA_FILES:
-            out[rel] = parse_file(git_show(repo, path))
+            out[rel] = parse_file(git_show(repo, base, path))
     return out
 
 
@@ -255,11 +265,13 @@ class FileGen:
             self.imports.add(COMPAT + ".toKit")
             self.imports.add(COMPAT + ".toOld")
 
-    def conv(self, expr, type_text, to):
+    def conv(self, expr, type_text, to, live=False):
         t = Type(type_text)
-        r = self.g.conv(expr, t, to)
+        r = self.g.conv(expr, t, to, live)
         if r != expr:
             self.imp_compat(t)
+        if "MappedList(" in r:
+            self.imports.add(COMPAT + ".MappedList")
         return r
 
     def head(self, d, extra_mods=()):
@@ -272,16 +284,16 @@ class FileGen:
     def params_text(self, d):
         return ",\n    ".join(p.text.strip() for p in d.params)
 
-    def call_args(self, old, new):
+    def call_args(self, old, new, live=False):
         args = []
         for po, pn in zip(old.params, new.params):
-            v = self.conv(po.name, po.type, "k")
+            v = self.conv(po.name, po.type, "k", live)
             if po.vararg:
                 v = "*" + (v if v == po.name else "(%s).toTypedArray()" % v)
             args.append("%s = %s" % (pn.name, v))
         return ", ".join(args)
 
-    def fun(self, d, new, target, owner_kind=None):
+    def fun(self, d, new, target, owner_kind=None, live=False):
         sig = "%s fun %s%s%s(%s)" % (
             self.head(d), d.type_params + " " if d.type_params else "", d.receiver + "." if d.receiver else "", d.name,
             "\n    " + self.params_text(d) + ",\n" if d.params else "",
@@ -294,7 +306,7 @@ class FileGen:
         if d.receiver:
             recv = self.conv("this", d.receiver, "k")
             callee = recv + "." + target
-        call = "%s(%s)" % (callee, self.call_args(d, new))
+        call = "%s(%s)" % (callee, self.call_args(d, new, live))
         if not d.ret or d.ret == "Unit":
             return sig + " {\n    " + call + "\n}"
         return sig + " = " + self.conv(call, d.ret, "o")
@@ -308,6 +320,8 @@ class FileGen:
         typ = d.ret
         if not typ:
             raise NotImplementedError("untyped property " + d.name)
+        if "const" in d.mods and (d.body or "").startswith("="):
+            return "%s val %s: %s = %s" % (self.head(d), d.name, typ, d.body[1:].strip())
         if "@JvmField" in " ".join(d.annotations) or "const" in d.mods:
             mods = [m for m in d.mods if m != "const"]
             h = "\n".join([a for a in d.annotations if a != "@JvmField"] + ["@JvmField"] + [" ".join(mods or ["public"]) + " val"])
@@ -416,7 +430,7 @@ class FileGen:
             return self.copy_decl(d, ref, newfull)
         raise NotImplementedError(kind)
 
-    def members(self, d, owner_new, target, via_instance):
+    def members(self, d, owner_new, target, via_instance, live=False):
         out = []
         entries, mems = class_members(d)
         for m in mems:
@@ -436,7 +450,7 @@ class FileGen:
                 continue
             self.g.report["forwarded"] += 1
             if m.kind == "fun":
-                out.append(self.fun(m, new, target + "." + new.name))
+                out.append(self.fun(m, new, target + "." + new.name, live=live))
             else:
                 out.append(self.prop(m, target + "." + new.name))
         return out
@@ -498,7 +512,7 @@ class FileGen:
         for p in d.params:
             if "val" in p.mods and not set(p.mods) & {"private", "internal", "protected"}:
                 parts.append("public val %s: %s\n    get() = %s" % (p.name, p.type, self.conv("kit." + p.name, p.type, "o")))
-        parts += self.members(d, newfull, "kit", True)
+        parts += self.members(d, newfull, "kit", True, live=True)
         sup = " : " + d.supers.strip() if d.supers.strip() else ""
         parts.insert(0, "internal constructor(kit: %s%s) : this(kit, Unit)" % (ref, d.type_params))
         return "%s class %s%s private constructor(\n    internal val kit: %s%s,\n    @Suppress(\"UNUSED_PARAMETER\") marker: Unit,\n)%s %s" % (
@@ -600,8 +614,8 @@ def conversions(g):
             old_props = prop_names(d)
             new_props = prop_names(newd)
             try:
-                ka = ", ".join("%s = %s" % (p.name, fg.conv(p.name, p.type, "k")) for p in newd.params if p.name in old_props)
-                oa = ", ".join("%s = %s" % (p.name, fg.conv(p.name, p.type, "o")) for p in d.params if p.name in new_props)
+                ka = ", ".join("%s = %s" % (p.name, fg.conv(p.name, p.type, "k", True)) for p in newd.params if p.name in old_props)
+                oa = ", ".join("%s = %s" % (p.name, fg.conv(p.name, p.type, "o", True)) for p in d.params if p.name in new_props)
             except NotImplementedError as e:
                 g.report["hand"].append(full + " " + str(e))
                 continue
@@ -631,13 +645,20 @@ def prop_names(d):
 
 SHIM_IMPORT = re.compile(r"org\.polyfrost\.oneconfig\.api\.(ui\.v1\.(a11y|components|theme|page|internal\.compat)\.|ui\.v1\.[A-Z]|notifications\.v1\.)")
 OPERATORS = {"getValue", "setValue", "provideDelegate"}
+IMPORT_GROUPS = ("java.", "javax.", "kotlin.")
+
+
+def import_order(i):
+    if " as " in i:
+        return (len(IMPORT_GROUPS) + 1, i)
+    return (next((n + 1 for n, g in enumerate(IMPORT_GROUPS) if i.startswith(g)), 0), i)
 
 
 def write_file(path, file_ann, pkg, imports, decls):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     head = "\n".join(file_ann)
     body = "\n\n".join(decls)
-    words = set(re.findall(r"\w+", body + head))
+    words = set(re.findall(r"\w+\b(?!\s*:(?!:))", body + head))
     kept = set()
     for i in imports:
         name = i.split(" as ")[-1].split(".")[-1].strip()
@@ -646,7 +667,7 @@ def write_file(path, file_ann, pkg, imports, decls):
         if name in words or (name in OPERATORS and " by " in body):
             kept.add(i)
     text = (head + "\n\n" if head else "") + "package " + pkg + "\n\n"
-    text += "\n".join("import " + i for i in sorted(kept)) + "\n\n"
+    text += "\n".join("import " + i for i in sorted(kept, key=import_order)) + "\n\n"
     text += body + "\n"
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
@@ -657,11 +678,12 @@ def main():
     ap.add_argument("--repo", default=os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
     ap.add_argument("--design-ui", required=True)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--base", default=None)
     a = ap.parse_args()
     here = os.path.dirname(os.path.abspath(__file__))
     out = a.out or os.path.join(here, "..", "src", "main", "kotlin")
     new_files = load_new(a.design_ui)
-    old_files = load_old(a.repo, set(new_files))
+    old_files = load_old(a.repo, resolve_base(a.repo, a.base), set(new_files))
     g = Gen(old_files, new_files)
     hand_dir = os.path.join(here, "hand")
     hand_files = {}
@@ -669,7 +691,7 @@ def main():
         rel = os.path.relpath(f, hand_dir).replace(os.sep, "/")
         hand_files[rel] = open(f, encoding="utf-8").read()
     base_old = os.path.join(out, *OLD.split("."))
-    shutil.rmtree(os.path.join(out, "org"), ignore_errors=True)
+    shutil.rmtree(base_old, ignore_errors=True)
     written = set()
     for rel, (pkg, imports, fann, decls) in sorted(old_files.items()):
         fg = FileGen(g, rel, pkg, imports, fann)

@@ -78,8 +78,7 @@ public object ShortcutSheetDefaults {
     public val dialogWidth: Dp
         get() = KitShortcutSheetDefaults.dialogWidth
 
-    @JvmField
-    public val dividerAlpha: Float = KitShortcutSheetDefaults.dividerAlpha
+    public const val dividerAlpha: Float = 0.5f
 
     public val title: String
          get() = KitShortcutSheetDefaults.title

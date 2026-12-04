@@ -23,8 +23,7 @@ import org.polyfrost.design.ui.components.SelectDot as KitSelectDot
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.MediaTileDefaults.", ReplaceWith("MediaTileDefaults", "org.polyfrost.design.ui.components.MediaTileDefaults"))
 @ExperimentalOneConfigUiApi
 public object MediaTileDefaults {
-    @JvmField
-    public val aspectRatio: Float = KitMediaTileDefaults.aspectRatio
+    public const val aspectRatio: Float = 16f / 9f
 
     public val selectDotSize: Dp
         get() = KitMediaTileDefaults.selectDotSize
@@ -32,14 +31,11 @@ public object MediaTileDefaults {
     public val selectDotRing: Dp
         get() = KitMediaTileDefaults.selectDotRing
 
-    @JvmField
-    public val scrimAlpha: Float = KitMediaTileDefaults.scrimAlpha
+    public const val scrimAlpha: Float = 0.75f
 
-    @JvmField
-    public val scrimStart: Float = KitMediaTileDefaults.scrimStart
+    public const val scrimStart: Float = 0.45f
 
-    @JvmField
-    public val subtitleAlpha: Float = KitMediaTileDefaults.subtitleAlpha
+    public const val subtitleAlpha: Float = 0.7f
 }
 
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.FilmstripDefaults.", ReplaceWith("FilmstripDefaults", "org.polyfrost.design.ui.components.FilmstripDefaults"))
@@ -48,11 +44,9 @@ public object FilmstripDefaults {
     public val tileMinWidth: Dp
         get() = KitFilmstripDefaults.tileMinWidth
 
-    @JvmField
-    public val maxTiles: Int = KitFilmstripDefaults.maxTiles
+    public const val maxTiles: Int = 9
 
-    @JvmField
-    public val restAlpha: Float = KitFilmstripDefaults.restAlpha
+    public const val restAlpha: Float = 0.55f
 
     public val gap: Dp
         @Composable get() = KitFilmstripDefaults.gap

@@ -5,6 +5,7 @@ package org.polyfrost.oneconfig.api.ui.v1.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,16 +16,6 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.design.ui.components.AnchoredPopupButton as KitAnchoredPopupButton
 import org.polyfrost.design.ui.components.ProvidePopupSounds as KitProvidePopupSounds
-
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProvidePopupSounds.", ReplaceWith("ProvidePopupSounds(enabled = enabled, content = content)", "org.polyfrost.design.ui.components.ProvidePopupSounds"))
-@ExperimentalOneConfigUiApi
-@Composable
-public fun ProvidePopupSounds(
-    enabled: Boolean,
-    content: @Composable () -> Unit,
-) {
-    KitProvidePopupSounds(enabled = enabled, content = content)
-}
 
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.AnchoredPopupButton.", ReplaceWith("AnchoredPopupButton(icon = icon, contentDescription = contentDescription, modifier = modifier, placement = placement, gap = gap, enabled = enabled, style = style, size = size, interactionSource = interactionSource, selectedWhenOpen = selectedWhenOpen, tooltip = tooltip, tooltipPlacement = tooltipPlacement, sound = sound, popupSounds = popupSounds, content = content)", "org.polyfrost.design.ui.components.AnchoredPopupButton"))
 @ExperimentalOneConfigUiApi
@@ -110,3 +101,15 @@ public fun AnchoredPopupButton(
 private val POPUP_GAP = 6.dp
 
 internal val LocalPopupSounds = staticCompositionLocalOf { false }
+
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ProvidePopupSounds.", ReplaceWith("ProvidePopupSounds(enabled = enabled, content = content)", "org.polyfrost.design.ui.components.ProvidePopupSounds"))
+@ExperimentalOneConfigUiApi
+@Composable
+public fun ProvidePopupSounds(
+    enabled: Boolean,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalPopupSounds provides enabled) {
+        KitProvidePopupSounds(enabled = enabled, content = content)
+    }
+}

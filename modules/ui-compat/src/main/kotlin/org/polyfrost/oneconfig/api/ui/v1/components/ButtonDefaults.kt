@@ -26,35 +26,25 @@ public object ButtonDefaults {
     public val contentSpacing: Dp
         get() = KitButtonDefaults.contentSpacing
 
-    @JvmField
-    public val FILLED_HOVER_ALPHA: Float = KitButtonDefaults.FILLED_HOVER_ALPHA
+    public const val FILLED_HOVER_ALPHA: Float = 0.75f
 
-    @JvmField
-    public val DANGER_REST_ALPHA: Float = KitButtonDefaults.DANGER_REST_ALPHA
+    public const val DANGER_REST_ALPHA: Float = 0.12f
 
-    @JvmField
-    public val DANGER_HOVER_ALPHA: Float = KitButtonDefaults.DANGER_HOVER_ALPHA
+    public const val DANGER_HOVER_ALPHA: Float = 0.2f
 
-    @JvmField
-    public val DANGER_BORDER_ALPHA: Float = KitButtonDefaults.DANGER_BORDER_ALPHA
+    public const val DANGER_BORDER_ALPHA: Float = 0.4f
 
-    @JvmField
-    public val DANGER_BORDER_HOVER_ALPHA: Float = KitButtonDefaults.DANGER_BORDER_HOVER_ALPHA
+    public const val DANGER_BORDER_HOVER_ALPHA: Float = 0.6f
 
-    @JvmField
-    public val TINT_REST_ALPHA: Float = KitButtonDefaults.TINT_REST_ALPHA
+    public const val TINT_REST_ALPHA: Float = 0.16f
 
-    @JvmField
-    public val TINT_HOVER_ALPHA: Float = KitButtonDefaults.TINT_HOVER_ALPHA
+    public const val TINT_HOVER_ALPHA: Float = 0.28f
 
-    @JvmField
-    public val TINT_BORDER_ALPHA: Float = KitButtonDefaults.TINT_BORDER_ALPHA
+    public const val TINT_BORDER_ALPHA: Float = 0.55f
 
-    @JvmField
-    public val GLASS_FILL_ALPHA: Float = KitButtonDefaults.GLASS_FILL_ALPHA
+    public const val GLASS_FILL_ALPHA: Float = 0.5f
 
-    @JvmField
-    public val GLASS_HOVER_FILL_ALPHA: Float = KitButtonDefaults.GLASS_HOVER_FILL_ALPHA
+    public const val GLASS_HOVER_FILL_ALPHA: Float = 0.65f
 
     public val glassBorderWidth: Dp
         get() = KitButtonDefaults.glassBorderWidth

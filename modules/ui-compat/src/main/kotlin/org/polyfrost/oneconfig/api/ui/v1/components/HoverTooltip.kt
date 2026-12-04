@@ -33,8 +33,7 @@ public object TooltipDefaults {
     public val maxWidth: Dp
         get() = KitTooltipDefaults.maxWidth
 
-    @JvmField
-    public val delayMillis: Long = KitTooltipDefaults.delayMillis
+    public const val delayMillis: Long = 300L
 
     public val descriptionMaxWidth: Dp
         get() = KitTooltipDefaults.descriptionMaxWidth

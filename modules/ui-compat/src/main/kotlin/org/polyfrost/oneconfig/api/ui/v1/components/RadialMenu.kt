@@ -53,8 +53,7 @@ public class RadialMenuSounds(
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.RadialMenuDefaults.", ReplaceWith("RadialMenuDefaults", "org.polyfrost.design.ui.components.RadialMenuDefaults"))
 @ExperimentalOneConfigUiApi
 public object RadialMenuDefaults {
-    @JvmField
-    public val fadeMillis: Int = KitRadialMenuDefaults.fadeMillis
+    public const val fadeMillis: Int = 120
 
     public val minDiameter: Dp
         get() = KitRadialMenuDefaults.minDiameter
@@ -62,8 +61,7 @@ public object RadialMenuDefaults {
     public val maxDiameter: Dp
         get() = KitRadialMenuDefaults.maxDiameter
 
-    @JvmField
-    public val windowShare: Float = KitRadialMenuDefaults.windowShare
+    public const val windowShare: Float = 0.34f
 
     public val sounds: RadialMenuSounds
         get() = KitRadialMenuDefaults.sounds.toOld()

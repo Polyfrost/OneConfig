@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.KitCompat
 import org.polyfrost.design.ui.components.ColorPickerModel as KitColorPickerModel
+import org.polyfrost.design.ui.internal.components.ColorPickerPanel as KitColorPickerPanel
 
 @ExperimentalOneConfigUiApi
 public open class ColorPickerModel private constructor(private val delegate: KitColorPickerModel?, @Suppress("UNUSED_PARAMETER") marker: Unit) {
@@ -33,7 +34,17 @@ public open class ColorPickerModel private constructor(private val delegate: Kit
     @InternalOneConfigUiApi
     public val implementation: ColorPickerModel get() = this
 
-    internal fun kitModel(): KitColorPickerModel = delegate ?: KitCompat.kit(this) { OldColorPickerModel(this) }
+    internal fun kitModel(): KitColorPickerModel =
+        delegate?.takeUnless { overridesModel.get(javaClass) } ?: KitCompat.kit(this) { OldColorPickerModel(this) }
+}
+
+private val modelMembers = setOf("getColor", "getChroma", "getChromaSpeed", "getGradient", "set")
+
+private val overridesModel = object : ClassValue<Boolean>() {
+    override fun computeValue(type: Class<*>): Boolean =
+        generateSequence(type) { it.superclass }
+            .takeWhile { it != ColorPickerModel::class.java }
+            .any { owner -> owner.declaredMethods.any { !it.isSynthetic && !it.isBridge && it.name.substringBefore('-') in modelMembers } }
 }
 
 private class OldColorPickerModel(private val old: ColorPickerModel) : KitColorPickerModel() {
@@ -54,12 +65,12 @@ private class OldColorPickerModel(private val old: ColorPickerModel) : KitColorP
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ColorPickerPopup(model: ColorPickerModel, onColorChanged: (Color) -> Unit, onClose: () -> Unit) {
-    ColorPickerPopup(model, onColorChanged, onClose, Modifier, chromaCapable = true)
+    KitColorPickerPanel(model.kitModel(), onColorChanged, onClose, Modifier, true, false)
 }
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @ExperimentalOneConfigUiApi
 @Composable
 public fun ColorPickerPopup(model: ColorPickerModel, onColorChanged: (Color) -> Unit, onClose: () -> Unit, chromaCapable: Boolean) {
-    ColorPickerPopup(model, onColorChanged, onClose, Modifier, chromaCapable = chromaCapable)
+    KitColorPickerPanel(model.kitModel(), onColorChanged, onClose, Modifier, chromaCapable, false)
 }

@@ -128,11 +128,9 @@ public object IconButtonDefaults {
     public val tooltipPlacement: TooltipPlacement
         get() = KitIconButtonDefaults.tooltipPlacement.toOld()
 
-    @JvmField
-    public val DANGER_HOVER_ALPHA: Float = KitIconButtonDefaults.DANGER_HOVER_ALPHA
+    public const val DANGER_HOVER_ALPHA: Float = 0.15f
 
-    @JvmField
-    public val DANGER_BORDER_ALPHA: Float = KitIconButtonDefaults.DANGER_BORDER_ALPHA
+    public const val DANGER_BORDER_ALPHA: Float = 0.5f
 
     @Composable
     public fun shape(

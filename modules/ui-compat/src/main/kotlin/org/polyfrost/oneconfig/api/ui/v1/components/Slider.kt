@@ -21,8 +21,7 @@ public object SliderDefaults {
     public val size: ControlSize
         get() = KitSliderDefaults.size.toOld()
 
-    @JvmField
-    public val MUTED_THUMB_ALPHA: Float = KitSliderDefaults.MUTED_THUMB_ALPHA
+    public const val MUTED_THUMB_ALPHA: Float = 0.5f
 
     public fun thumbSize(
         size: ControlSize,

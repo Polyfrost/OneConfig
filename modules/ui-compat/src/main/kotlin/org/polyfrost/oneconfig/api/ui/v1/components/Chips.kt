@@ -24,8 +24,7 @@ public object ChipDefaults {
     public val size: ControlSize
         get() = KitChipDefaults.size.toOld()
 
-    @JvmField
-    public val HOVER_ACCENT_ALPHA: Float = KitChipDefaults.HOVER_ACCENT_ALPHA
+    public const val HOVER_ACCENT_ALPHA: Float = 0.5f
 
     public val shape: Shape
         @Composable get() = KitChipDefaults.shape

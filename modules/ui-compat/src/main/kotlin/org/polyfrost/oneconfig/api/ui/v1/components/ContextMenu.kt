@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntOffset
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.internal.compat.MappedList
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toKit
 import org.polyfrost.oneconfig.api.ui.v1.internal.compat.toOld
 import org.polyfrost.design.ui.components.ContextMenu as KitContextMenu
@@ -61,7 +62,7 @@ public class ContextMenuState private constructor(
         at: Offset,
         entries: List<MenuEntry>,
     ) {
-        kit.open(at = at, entries = entries.map { it.toKit() })
+        kit.open(at = at, entries = MappedList(entries) { it.toKit() })
     }
 
     public fun close() {
@@ -100,7 +101,7 @@ public fun Modifier.contextMenu(
     onOpened: (() -> Unit)? = null,
     popupSounds: Boolean = false,
     entries: () -> List<MenuEntry>,
-): Modifier = this.kitContextMenu(enabled = enabled, onOpened = onOpened, popupSounds = popupSounds, entries = { entries().map { it.toKit() } })
+): Modifier = this.kitContextMenu(enabled = enabled, onOpened = onOpened, popupSounds = popupSounds, entries = { MappedList(entries()) { it.toKit() } })
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @ExperimentalOneConfigUiApi

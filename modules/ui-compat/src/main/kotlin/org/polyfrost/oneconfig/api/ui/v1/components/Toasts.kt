@@ -49,8 +49,7 @@ public class ToastStyle(
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToastDefaults.", ReplaceWith("ToastDefaults", "org.polyfrost.design.ui.components.ToastDefaults"))
 @ExperimentalOneConfigUiApi
 public object ToastDefaults {
-    @JvmField
-    public val maxVisible: Int = KitToastDefaults.maxVisible
+    public const val maxVisible: Int = 3
 
     public val maxWidth: Dp
         get() = KitToastDefaults.maxWidth

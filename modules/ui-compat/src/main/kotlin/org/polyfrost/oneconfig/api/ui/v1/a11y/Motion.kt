@@ -20,11 +20,9 @@ import org.polyfrost.design.ui.a11y.Motion as KitMotion
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.a11y.Motion.", ReplaceWith("Motion", "org.polyfrost.design.ui.a11y.Motion"))
 @ExperimentalOneConfigUiApi
 public object Motion {
-    @JvmField
-    public val fast: Int = KitMotion.fast
+    public const val fast: Int = 120
 
-    @JvmField
-    public val standard: Int = KitMotion.standard
+    public const val standard: Int = 150
 
     @JvmStatic
     public val reduced: Boolean

@@ -85,11 +85,9 @@ public object Confirm {
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ConfirmDefaults.", ReplaceWith("ConfirmDefaults", "org.polyfrost.design.ui.components.ConfirmDefaults"))
 @ExperimentalOneConfigUiApi
 public object ConfirmDefaults {
-    @JvmField
-    public val timeoutMillis: Long = KitConfirmDefaults.timeoutMillis
+    public const val timeoutMillis: Long = 3000L
 
-    @JvmField
-    public val armDelayMillis: Long = KitConfirmDefaults.armDelayMillis
+    public const val armDelayMillis: Long = 400L
 
     @JvmStatic
     public fun armedText(
