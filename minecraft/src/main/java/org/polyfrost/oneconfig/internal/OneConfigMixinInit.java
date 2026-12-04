@@ -96,9 +96,6 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         //? if dandelion_compat
         //mixins.add("compat.DandelionScreenImplMixin");
 
-        //? if odin_compat
-        //mixins.add("compat.odin.Mixin_OdinModuleManager");
-
         //? if rconfig_compat
         //mixins.add("compat.rconfig.Mixin_Configurations");
 
@@ -170,9 +167,6 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("compat.skyhanni.Mixin_SkyHanniRenderData");
         mixins.add("compat.firmament.Mixin_FirmamentHudMeta");
         //?}
-        // Firmament has no stable release for 26.2 yet
-        //? if skyblock && < 26.2
-        //mixins.add("compat.firmament.Mixin_FirmamentContentCapture");
 
         //? if > 1.8.9
         mixins.add("compat.armorhud.Mixin_ArmorHudWidgetShown");

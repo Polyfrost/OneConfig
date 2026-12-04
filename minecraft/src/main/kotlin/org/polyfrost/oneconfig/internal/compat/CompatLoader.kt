@@ -43,7 +43,6 @@ object CompatLoader {
         "net.fabric",
         "net.ornithemc.osl",
         "net.azureaaron.dandelion",
-        "com.odtheking.odin",
         "de.hysky.skyblocker",
         "co.stellarskys.stella",
         "moe.nea.firmament.deps.moulconfig",

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated Kotlin to 2.5.0. OneConfig now requires Fabric Language Kotlin 1.14.4+kotlin.2.5.0 or above
 
 ### Removed
+- Dropped compatibility with Hypixel SkyBlock mods (Firmament, Meowdding mods, Odin, Skyblocker, SkyHanni, Stella, and other MoulConfig-based mods) on Minecraft 26.1, which can no longer be used to play SkyBlock
 - OneConfig no longer adds an on/off toggle for Crosshair Tweaks, Presence Footsteps, Screenshot Message Enhancer, and Simple Block Overlay
 
 ### Fixed

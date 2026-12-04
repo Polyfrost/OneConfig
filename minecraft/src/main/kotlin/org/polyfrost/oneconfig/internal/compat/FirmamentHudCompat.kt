@@ -120,9 +120,6 @@ object FirmamentHudCompat {
         val ctor = hudRenderEventCtor ?: return
         val delta = zeroDeltaTracker ?: return
         capturingHudIds = HashSet()
-        capturingBounds = HashMap()
-        capturingPos = HashMap()
-        currentCapturingHudId = null
         runCatching {
             val eventCls = ctor.declaringClass
             val event = ctor.newInstance(ctx, delta)
@@ -132,62 +129,18 @@ object FirmamentHudCompat {
             publish.invoke(companion, event)
         }.onFailure { LOGGER.debug("Firmament above-blur render failed: $it") }
         visibleHudIds = capturingHudIds ?: emptySet()
-        capturedBounds = finalizeCapturedBounds()
         capturingHudIds = null
-        capturingBounds = null
-        capturingPos = null
-        currentCapturingHudId = null
-    }
-
-    private fun finalizeCapturedBounds(): Map<String, FloatArray> {
-        val bounds = capturingBounds ?: return emptyMap()
-        val positions = capturingPos ?: return emptyMap()
-        if (bounds.isEmpty()) return emptyMap()
-        val out = HashMap<String, FloatArray>(bounds.size)
-        for ((id, box) in bounds) {
-            val pos = positions[id] ?: continue
-            out[id] = floatArrayOf(box[0] - pos[0], box[1] - pos[1], box[2] - box[0], box[3] - box[1])
-        }
-        return out
     }
 
     @Volatile private var capturingHudIds: MutableSet<String>? = null
 
     @Volatile private var visibleHudIds: Set<String> = emptySet()
 
-    @Volatile private var currentCapturingHudId: String? = null
-
-    private var capturingBounds: MutableMap<String, FloatArray>? = null
-
-    private var capturingPos: MutableMap<String, IntArray>? = null
-
-    @Volatile private var capturedBounds: Map<String, FloatArray> = emptyMap()
-
     @JvmStatic
     fun noteHudRendered(hudMeta: Any) {
         val capturing = capturingHudIds ?: return
         val id = runCatching { call(hudMeta, "getHudId")?.toString() }.getOrNull() ?: return
         capturing.add(id)
-        currentCapturingHudId = id
-        val pos = livePosition(hudMeta) ?: return
-        capturingPos?.put(id, intArrayOf(pos.x(), pos.y()))
-    }
-
-    @JvmStatic
-    fun isCapturing(): Boolean = capturingBounds != null && currentCapturingHudId != null
-
-    @JvmStatic
-    fun noteContentDrawn(minX: Float, minY: Float, maxX: Float, maxY: Float) {
-        val id = currentCapturingHudId ?: return
-        val cur = capturingBounds?.get(id)
-        if (cur == null) {
-            capturingBounds?.put(id, floatArrayOf(minX, minY, maxX, maxY))
-        } else {
-            cur[0] = minOf(cur[0], minX)
-            cur[1] = minOf(cur[1], minY)
-            cur[2] = maxOf(cur[2], maxX)
-            cur[3] = maxOf(cur[3], maxY)
-        }
     }
 
     private fun renderedRecently(hudId: String): Boolean = hudId in visibleHudIds
@@ -337,24 +290,20 @@ object FirmamentHudCompat {
         override var name: String = resolveLabel(call(initialHudMeta, "getLabel")) ?: id
         override val modId: String = "firmament"
 
-        private fun capturedBox(): FloatArray? = capturedBounds[id]
-
         override val placementReady: Boolean get() = position() != null
 
         override var x: Float
-            get() = (position()?.x()?.toFloat() ?: 0f) + (capturedBox()?.get(0) ?: 0f)
+            get() = position()?.x()?.toFloat() ?: 0f
             set(value) {
-                val dx = capturedBox()?.get(0) ?: 0f
                 val py = position()?.y() ?: 0
-                call(hudMeta, "setPosition", Vector2i((value - dx).toInt(), py) as Vector2ic)
+                call(hudMeta, "setPosition", Vector2i(value.toInt(), py) as Vector2ic)
             }
 
         override var y: Float
-            get() = (position()?.y()?.toFloat() ?: 0f) + (capturedBox()?.get(1) ?: 0f)
+            get() = position()?.y()?.toFloat() ?: 0f
             set(value) {
-                val dy = capturedBox()?.get(1) ?: 0f
                 val px = position()?.x() ?: 0
-                call(hudMeta, "setPosition", Vector2i(px, (value - dy).toInt()) as Vector2ic)
+                call(hudMeta, "setPosition", Vector2i(px, value.toInt()) as Vector2ic)
             }
 
         override var scale: Float
@@ -365,12 +314,12 @@ object FirmamentHudCompat {
 
         override var scaledWidth: Float
             get() = if (!renderedRecently(id)) 0f
-            else capturedBox()?.get(2) ?: (call(hudMeta, "getEffectiveWidth") as? Number)?.toFloat() ?: 0f
+            else (call(hudMeta, "getEffectiveWidth") as? Number)?.toFloat() ?: 0f
             set(_) {}
 
         override var scaledHeight: Float
             get() = if (!renderedRecently(id)) 0f
-            else capturedBox()?.get(3) ?: (call(hudMeta, "getEffectiveHeight") as? Number)?.toFloat() ?: 0f
+            else (call(hudMeta, "getEffectiveHeight") as? Number)?.toFloat() ?: 0f
             set(_) {}
 
         private val cachedProperties: List<Property<*>> by lazy {
