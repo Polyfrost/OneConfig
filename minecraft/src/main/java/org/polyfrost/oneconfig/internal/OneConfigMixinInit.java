@@ -170,8 +170,6 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("compat.armorhud.Mixin_ArmorHudWidgetShown");
         //? if > 1.8.9
         mixins.add("compat.gammautils.Mixin_GammaUtilsStepGuard");
-        //? if > 1.8.9
-        mixins.add("compat.blur.Mixin_BlurFabricInitOnce");
         //? if >= 1.21.8 {
         mixins.add("compat.blur.GuiStateAccessor");
         mixins.add("compat.blur.Mixin_BlurKeepHudSharp");
