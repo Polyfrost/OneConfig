@@ -183,6 +183,11 @@ abstract class HotwireBridge {
     /** The version of a newer Hotwire, or blank while none is known */
     abstract fun newerHotwire(): String
 
+    /** A newer Hotwire that Modrinth marks urgent, with its [message] saying why */
+    class UrgentUpdate(val version: String, val message: String)
+
+    abstract fun urgentUpdate(): UrgentUpdate?
+
     /** Has Hotwire write a bug report zip, with the game log and what it did and personal details taken out */
     abstract fun writeReport(reason: String): CompletableFuture<Path>
 

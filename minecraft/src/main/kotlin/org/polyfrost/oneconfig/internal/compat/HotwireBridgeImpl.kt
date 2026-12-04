@@ -137,6 +137,8 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun newerHotwire(): String = api.findNewerHotwire()
 
+    override fun urgentUpdate() = api.findUrgentHotwire()?.let { UrgentUpdate(it.version(), it.message()) }
+
     override fun writeReport(reason: String): CompletableFuture<Path> = api.writeReport(reason)
 
     override fun pendingTasks() = api.pendingTasks.mapNotNull {
