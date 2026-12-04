@@ -6,7 +6,7 @@ import dev.moon.hotwire.api.ChangeRequest
 import dev.moon.hotwire.api.HotwireApi
 import dev.moon.hotwire.api.Reason
 import dev.moon.hotwire.api.StoreDownload
-import dev.moon.hotwire.api.StoreKind
+import dev.moon.hotwire.api.StorePackState
 import dev.moon.hotwire.api.StoreQuery
 import dev.moon.hotwire.api.SwitchResult
 import java.nio.file.Files
@@ -17,6 +17,7 @@ import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
 import dev.moon.hotwire.api.OpeningPrompt as HotwirePrompt
 import dev.moon.hotwire.api.PendingTask as HotwireTask
+import dev.moon.hotwire.api.StoreKind as HotwireKind
 
 /** [HotwireBridge] through Hotwire's API, which names Hotwire's types, so it must only be loaded when Hotwire is installed */
 class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
@@ -111,10 +112,10 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun openDownloads() = api.openDownloads()
 
-    override fun storeCategories() = api.getStoreCategories(StoreKind.MOD).map { StoreCategory(it.name(), it.parts()) }
+    override fun storeCategories(kind: StoreKind) = api.getStoreCategories(kind.hotwire).map { StoreCategory(it.name(), it.parts()) }
 
-    override fun searchStore(words: String, category: String, offset: Int) =
-        api.searchStore(StoreQuery.of(words).withCategory(category).withOffset(offset)).thenApply { page ->
+    override fun searchStore(kind: StoreKind, words: String, category: String, offset: Int) =
+        api.searchStore(StoreQuery.of(words).withKind(kind.hotwire).withCategory(category).withOffset(offset)).thenApply { page ->
             StorePage(
                 page.mods().map {
                     StoreHit(it.id(), it.name(), it.author(), it.description(), it.downloads(), it.iconUrl().ifBlank { null }, it.installed(), it.queued())
@@ -122,6 +123,19 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
                 page.total(),
             )
         }
+
+    override fun packState(kind: StoreKind, projectId: String) = when (api.findPackState(kind.hotwire, projectId)) {
+        StorePackState.DOWNLOADING -> PackState.Downloading
+        StorePackState.OFF -> PackState.Off
+        StorePackState.ON -> PackState.On
+        StorePackState.NEEDS_WORLD -> PackState.NeedsWorld
+        // including a state from a newer Hotwire, which a download leaves to Hotwire to sort out
+        else -> PackState.Missing
+    }
+
+    override fun fetchPack(kind: StoreKind, projectId: String) = api.fetchPack(kind.hotwire, projectId).thenApply(::result)
+
+    override fun togglePack(kind: StoreKind, projectId: String) = api.togglePack(kind.hotwire, projectId).thenApply(::result)
 
     override fun saveToDownloads(idOrSlug: String) = api.saveToDownloads(StoreQuery.of(""), idOrSlug).thenApply(::result)
 
@@ -160,6 +174,14 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override val onServer get() = !Minecraft.getInstance().isLocalServer
 
     private companion object {
+        val StoreKind.hotwire
+            get() = when (this) {
+                StoreKind.Mod -> HotwireKind.MOD
+                StoreKind.ResourcePack -> HotwireKind.RESOURCE_PACK
+                StoreKind.Shader -> HotwireKind.SHADER
+                StoreKind.DataPack -> HotwireKind.DATA_PACK
+            }
+
         fun result(result: SwitchResult) = Result(
             result.isDone,
             result.message(),

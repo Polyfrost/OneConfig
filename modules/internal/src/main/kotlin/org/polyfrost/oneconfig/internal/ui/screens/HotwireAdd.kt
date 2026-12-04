@@ -246,6 +246,7 @@ private fun categoryLabel(tag: String, section: Boolean = false): String {
 
 /** What the Modrinth tab found and where it was, kept while a plan takes its place */
 private class ModrinthBrowse {
+    var kind by mutableStateOf(HotwireBridge.StoreKind.Mod)
     /** The name of the chosen group of categories, or null for the first */
     var group by mutableStateOf<String?>(null)
     var category by mutableStateOf("")
@@ -286,9 +287,9 @@ private fun ModrinthSource(
     }
 
     val query = pageSearchQuery().trim()
-    val categories = remember { bridge.storeCategories() }
+    val categories = remember(browse.kind) { bridge.storeCategories(browse.kind) }
     // what is installed decides what shows, so a change Hotwire made searches again
-    val search = listOf(query, browse.category, HotwireBridge.revision)
+    val search = listOf(query, browse.kind, browse.category, HotwireBridge.revision)
     LaunchedEffect(search, browse.offset, browse.retries) {
         when {
             // a new search starts the list over, which runs this again; both, so a search undone before it answered offers
@@ -300,7 +301,7 @@ private fun ModrinthSource(
             browse.searched != search -> {
                 // waits out typing so each keystroke doesn't hit Modrinth
                 delay(350)
-                val page = HotwireBridge.catching { bridge.searchStore(query, browse.category, 0).await() }
+                val page = HotwireBridge.catching { bridge.searchStore(browse.kind, query, browse.category, 0).await() }
                 browse.total = page.getOrNull()?.total ?: 0
                 browse.hits = page.map { it.hits.distinctBy { hit -> hit.projectId } }
                 browse.fetched = page.getOrNull()?.hits?.size ?: 0
@@ -312,7 +313,7 @@ private fun ModrinthSource(
             }
             browse.offset > browse.loadedFrom -> {
                 val earlier = browse.hits?.getOrNull().orEmpty()
-                HotwireBridge.catching { bridge.searchStore(query, browse.category, browse.offset).await() }.fold({ page ->
+                HotwireBridge.catching { bridge.searchStore(browse.kind, query, browse.category, browse.offset).await() }.fold({ page ->
                     browse.total = page.total
                     browse.hits = Result.success(HotwireBridge.appendPage(earlier, page.hits))
                     browse.fetched = browse.offset + page.hits.size
@@ -328,6 +329,18 @@ private fun ModrinthSource(
     }
     LaunchedEffect(HotwireBridge.revision) { HotwireUpdates.ensure() }
 
+    Row(Modifier.padding(horizontal = PageGutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        HotwireBridge.StoreKind.entries.forEach { kind ->
+            Chip(kind.label, browse.kind == kind, {
+                if (browse.kind != kind) {
+                    browse.kind = kind
+                    // each kind has categories of its own
+                    browse.group = null
+                    browse.category = ""
+                }
+            })
+        }
+    }
     val group = categories.firstOrNull { it.name == browse.group } ?: categories.firstOrNull()
     Row(Modifier.padding(horizontal = PageGutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         categories.forEach {
@@ -366,16 +379,26 @@ private fun ModrinthSource(
         }
         else -> {
             val updates = HotwireUpdates.found?.getOrNull().orEmpty()
-            val shown = remember(current, updates) {
+            val mods = browse.kind == HotwireBridge.StoreKind.Mod
+            val shown = remember(current, updates, mods) {
                 current.getOrThrow().mapNotNull { hit ->
-                    val update = updates.firstOrNull { it.projectId == hit.projectId }
-                    if (update == null && (hit.installed || hit.queued)) null else hit to update
+                    val update = updates.firstOrNull { it.projectId == hit.projectId }.takeIf { mods }
+                    // a pack that's there stays, as its row is where it's turned on and off
+                    if (mods && update == null && (hit.installed || hit.queued)) null else hit to update
                 }
             }
             val loaded = browse.fetched
             // what is already installed is left out, so a search can come back with nothing to show
             if (shown.isEmpty() && loaded >= browse.total) {
-                EmptyState(translated("oneconfig.page.hotwire.modrinth.none", "Nothing to add here. Mods you have or are adding at next launch are left out."), Modifier.fillMaxWidth(), icon = "search")
+                EmptyState(
+                    if (mods) {
+                        translated("oneconfig.page.hotwire.modrinth.none", "Nothing to add here. Mods you have or are adding at next launch are left out.")
+                    } else {
+                        translated("oneconfig.page.hotwire.no_match", "Nothing matches.")
+                    },
+                    Modifier.fillMaxWidth(),
+                    icon = "search",
+                )
                 return
             }
             val footer: @Composable () -> Unit = {
@@ -410,7 +433,9 @@ private fun ModrinthSource(
                     // off the game thread, which a browser launcher can hold for seconds
                     { CompletableFuture.runAsync { runCatching { NetworkUtils.browseLink("https://modrinth.com/project/${hit.projectId}") } } },
                 )
-                if (update != null) {
+                if (!mods) {
+                    PackButton(bridge, browse.kind, hit)
+                } else if (update != null) {
                     TextButton(
                         translated("oneconfig.page.hotwire.modrinth.update", "Update"),
                         { onUpdate(update, hit) },
@@ -429,6 +454,61 @@ private fun ModrinthSource(
         }
     }
 }
+
+private val HotwireBridge.StoreKind.label
+    get() = when (this) {
+        HotwireBridge.StoreKind.Mod -> translated("oneconfig.page.hotwire.kind.mod", "Mods")
+        HotwireBridge.StoreKind.ResourcePack -> translated("oneconfig.page.hotwire.kind.resource_pack", "Resource packs")
+        HotwireBridge.StoreKind.Shader -> translated("oneconfig.page.hotwire.kind.shader", "Shaders")
+        HotwireBridge.StoreKind.DataPack -> translated("oneconfig.page.hotwire.kind.data_pack", "Data packs")
+    }
+
+/** What can be done with a pack from the store where it is now, as Hotwire's own store offers */
+@Composable
+private fun PackButton(bridge: HotwireBridge, kind: HotwireBridge.StoreKind, hit: HotwireBridge.StoreHit) {
+    val theme = LocalTheme.current
+    var state by remember(kind, hit.projectId) { mutableStateOf<HotwireBridge.PackState?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    // a download ends without telling the page, so the state is read again until it settles
+    LaunchedEffect(kind, hit.projectId, busy) {
+        do {
+            state = bridge.packState(kind, hit.projectId)
+            delay(PACK_POLL_MILLIS)
+        } while (busy || state == HotwireBridge.PackState.Downloading)
+    }
+
+    fun run(action: () -> CompletableFuture<HotwireBridge.Result>) {
+        busy = true
+        action().whenComplete { result, error ->
+            Platform.screen().runOnUiThread {
+                busy = false
+                notifyHotwireResult(bridge, result ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()))
+            }
+        }
+    }
+
+    when (val now = state) {
+        null -> {}
+        HotwireBridge.PackState.Downloading -> Text(translated("oneconfig.page.hotwire.pack.downloading", "Downloading…"), color = theme.textColorSecondary, fontSize = 12.sp)
+        HotwireBridge.PackState.NeedsWorld -> Text(translated("oneconfig.page.hotwire.pack.needs_world", "Open a world"), color = theme.textColorSecondary, fontSize = 12.sp)
+        else -> {
+            val label = when (now) {
+                HotwireBridge.PackState.Missing -> translated("oneconfig.page.hotwire.pack.download", "Download")
+                HotwireBridge.PackState.Off -> translated("oneconfig.page.hotwire.pack.turn_on", "Turn on")
+                else -> translated("oneconfig.page.hotwire.pack.turn_off", "Turn off")
+            }
+            TextButton(
+                label,
+                { run { if (now == HotwireBridge.PackState.Missing) bridge.fetchPack(kind, hit.projectId) else bridge.togglePack(kind, hit.projectId) } },
+                style = if (now == HotwireBridge.PackState.On) ControlStyle.Secondary else ControlStyle.Primary,
+                enabled = !busy,
+                contentDescription = "$label: ${hit.title}",
+            )
+        }
+    }
+}
+
+private const val PACK_POLL_MILLIS = 500L
 
 /** Updates Hotwire found on Modrinth for the installed mods, from the session's shared [HotwireUpdates] */
 @Composable

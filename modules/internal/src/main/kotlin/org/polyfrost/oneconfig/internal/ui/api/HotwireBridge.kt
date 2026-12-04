@@ -111,6 +111,12 @@ abstract class HotwireBridge {
 
     class StoreCategory(val name: String, val parts: List<String>)
 
+    /** What Hotwire's store holds, of which only mods go through [plan] */
+    enum class StoreKind { Mod, ResourcePack, Shader, DataPack }
+
+    /** Where a pack from the store is, where [NeedsWorld] is a data pack with no world open to put it in */
+    enum class PackState { Missing, Downloading, Off, On, NeedsWorld }
+
     class StoreHit(
         val projectId: String,
         val title: String,
@@ -164,10 +170,17 @@ abstract class HotwireBridge {
     /** Opens the folder Hotwire saves downloads to in the system's file manager */
     abstract fun openDownloads()
 
-    /** Modrinth's mod categories as Hotwire groups them, where [StoreCategory.parts] are what a search can filter by */
-    abstract fun storeCategories(): List<StoreCategory>
+    /** Modrinth's categories of [kind] as Hotwire groups them, where [StoreCategory.parts] are what a search can filter by */
+    abstract fun storeCategories(kind: StoreKind): List<StoreCategory>
 
-    abstract fun searchStore(words: String, category: String, offset: Int): CompletableFuture<StorePage>
+    abstract fun searchStore(kind: StoreKind, words: String, category: String, offset: Int): CompletableFuture<StorePage>
+
+    abstract fun packState(kind: StoreKind, projectId: String): PackState
+
+    /** Downloads the newest version of a pack that fits this game, which leaves it off */
+    abstract fun fetchPack(kind: StoreKind, projectId: String): CompletableFuture<Result>
+
+    abstract fun togglePack(kind: StoreKind, projectId: String): CompletableFuture<Result>
 
     /** Saves the newest version that fits this game to Downloads */
     abstract fun saveToDownloads(idOrSlug: String): CompletableFuture<Result>
