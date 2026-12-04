@@ -281,6 +281,9 @@ public class OneConfigConfig extends Config {
     public static boolean hudEditorTourSeen = false;
 
     @Include
+    public static boolean hotwireTourSeen = false;
+
+    @Include
     public static boolean percentMigrated = false;
 
     @Switch(
@@ -1068,6 +1071,14 @@ public class OneConfigConfig extends Config {
         }
         hudEditorTourSeen = true;
         persist("hudEditorTourSeen", Boolean.TRUE);
+    }
+
+    public static void markHotwireTourSeen() {
+        if (hotwireTourSeen) {
+            return;
+        }
+        hotwireTourSeen = true;
+        persist("hotwireTourSeen", Boolean.TRUE);
     }
 
     // saves a field that was set directly, which the config tree doesn't see on its own
