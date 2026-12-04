@@ -447,7 +447,7 @@ private fun mergeBlocker(a: Hud, ra: Rect, b: Hud, rb: Rect): String? {
         }
     }
     if (!HudManager.backgroundStylesMatch(a, b)) {
-        return translated("oneconfig.hud.hint.merge_colour", "These HUDs won't merge because their background colours are different  ·  Turn on Merge with different colours for both to join them")
+        return translated("oneconfig.hud.hint.merge_colour", "These HUDs won't merge because their background colors are different  ·  Turn on Merge with different colors for both to join them")
     }
     if (!touchesForMerge(ra, rb, diagonal = false) && !(a.mergeDiagonally && b.mergeDiagonally)) {
         return translated("oneconfig.hud.hint.merge_diagonal", "These HUDs won't merge because their edges don't line up  ·  Turn on diagonal merging for both to join them")
@@ -1426,6 +1426,9 @@ fun HudDesignStudio(visible: Boolean = true) {
     val tourMergePairExists by remember {
         derivedStateOf { HudManager.instancesRevision.intValue.let { hasTourMergePair() } }
     }
+
+    SideEffect { HudManager.editorSelection = selectedHuds }
+    DisposableEffect(Unit) { onDispose { HudManager.editorSelection = emptySet() } }
 
     // the active HUD of a selection driving the settings panel resize handles action bar and keybinds
     fun primaryHud(): Hud? = selectedHuds.lastOrNull()

@@ -122,7 +122,7 @@ fun Layout(hud: Hud?, query: String) {
 
             if (hud !is LegacyHudMarker) {
                 CardSection(
-                    hudPanelText("size_alignment", "Size & Alignment"), query, hudPanelText("static_size", "Static size"), hudPanelText("width", "Width"), hudPanelText("height", "Height"), hudPanelText("anchor", "Anchor"), hudPanelText("content_alignment", "Content alignment"),
+                    hudPanelText("size_alignment", "Size & Alignment"), query, hudPanelText("static_size", "Static size"), hudPanelText("width", "Width"), hudPanelText("height", "Height"), hudPanelText("anchor", "Grow from"), hudPanelText("content_alignment", "Content alignment"),
                     "Alignment", "Growth anchor",
                     onReset = { resetHudOptions(hud, SIZE_OPTIONS) },
                     canReset = hudOptionsCanReset(hud, SIZE_OPTIONS),
@@ -178,7 +178,7 @@ fun Layout(hud: Hud?, query: String) {
                     )
 
                     HudSettingTarget(hud, if (staticWidth) "alignment" else "growthAnchor") {
-                        LabeledControl(if (staticWidth) hudPanelText("content_alignment", "Content alignment") else hudPanelText("anchor", "Anchor")) {
+                        LabeledControl(if (staticWidth) hudPanelText("content_alignment", "Content alignment") else hudPanelText("anchor", "Grow from")) {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -196,7 +196,7 @@ fun Layout(hud: Hud?, query: String) {
                                 }
                                 Text(
                                     if (staticWidth) hudPanelText("content_alignment.hint", "Aligns the content inside the fixed box")
-                                    else hudPanelText("anchor.hint", "Pins this corner or edge in place;\nthe HUD only grows away from it"),
+                                    else hudPanelText("anchor.hint", "This corner or edge stays in place;\nthe HUD grows away from it"),
                                     color = LocalTheme.current.textColorSecondary,
                                     fontSize = OneConfigTheme.typography.small.fontSize
                                 )

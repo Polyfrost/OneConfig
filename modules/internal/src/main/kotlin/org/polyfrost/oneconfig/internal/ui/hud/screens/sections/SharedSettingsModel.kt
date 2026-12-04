@@ -201,7 +201,7 @@ internal object SharedOptions {
             { it.textScale * 100f }, { h, v -> h.textScale = v / 100f }, unit = "%",
         ),
         SharedModifiers(
-            "modifiers", "Modifiers", SharedSection.Text,
+            "modifiers", "Font style", SharedSection.Text,
             listOf(
                 SharedFlag("Bold", "bold", { it.textBold }, { h, v -> h.textBold = v }),
                 SharedFlag("Italic", "italic", { it.textItalic }, { h, v -> h.textItalic = v }),
@@ -251,7 +251,7 @@ internal object SharedOptions {
         ),
         // HUDs drawing their own background opt out of merging so this has nothing to control
         SharedChoice(
-            "merge", "Merge with neighbours", SharedSection.Background, MergeMode.entries, { it.title }, null,
+            "merge", "Merge with neighbors", SharedSection.Background, MergeMode.entries, { it.title }, null,
             { if (!it.mergeBackground) MergeMode.Off else if (it.mergeDiagonally) MergeMode.Diagonal else MergeMode.Normal },
             { h, v ->
                 h.mergeBackground = v != MergeMode.Off
@@ -261,7 +261,7 @@ internal object SharedOptions {
             segmented = true,
         ),
         SharedToggle(
-            "keepBgWhenHidden", "Keep hidden", SharedSection.Background,
+            "keepBgWhenHidden", "Keep background when hidden", SharedSection.Background,
             { it.keepBgWhenHidden }, { h, v -> h.keepBgWhenHidden = v },
             appliesTo = ::mergesBackground, shownWhen = { it.showBackground && it.mergeBackground },
         ),

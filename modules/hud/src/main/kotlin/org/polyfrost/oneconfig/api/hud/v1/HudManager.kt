@@ -114,6 +114,10 @@ public object HudManager {
     @Volatile public var isEditorOpen: Boolean = false
         private set
 
+    /** The HUDs selected in the HUD editor, empty while it is closed */
+    @Volatile public var editorSelection: Set<Hud> = emptySet()
+        @ApiStatus.Internal set
+
     /** `true` while OneConfig draws vanilla HUD elements off-screen to measure them for the HUD editor */
     @Volatile @JvmField public var isSamplingVanilla: Boolean = false
 
