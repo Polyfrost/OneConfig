@@ -24,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.compose.render.PolyColor
@@ -34,19 +36,30 @@ import org.polyfrost.design.ui.components.NumberField
 import org.polyfrost.design.ui.components.RadioGroup
 import org.polyfrost.design.ui.components.Switch
 import org.polyfrost.design.ui.internal.themes.LocalTheme
-import org.polyfrost.oneconfig.api.hud.v1.Font
+import org.polyfrost.design.ui.theme.FontProblemReason
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.settings.Dropdown
+import org.polyfrost.oneconfig.internal.ui.fonts.fontFileDrop
+import org.polyfrost.oneconfig.internal.ui.hud.HudCustomFonts
+import org.polyfrost.oneconfig.internal.ui.hud.HudFontChoice
 import org.polyfrost.oneconfig.internal.ui.hud.HudSettingTarget
 import org.polyfrost.oneconfig.internal.ui.hud.HudSettingsContent
+import org.polyfrost.oneconfig.internal.ui.hud.applyHudFontChoice
+import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoice
+import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoices
+import org.polyfrost.oneconfig.internal.ui.hud.hudFontLabel
 import org.polyfrost.oneconfig.internal.ui.hud.hudOptionsCanReset
 import org.polyfrost.oneconfig.internal.ui.hud.repairHudStaticSize
 import org.polyfrost.oneconfig.internal.ui.hud.resetHudOptions
+import org.polyfrost.oneconfig.internal.ui.screens.fontReasonText
+import org.polyfrost.oneconfig.internal.ui.screens.installDroppedFonts
+import org.polyfrost.oneconfig.internal.ui.themes.UiFonts
 
 private val TEXT_OPTIONS = listOf(
-    "font", "textScale", "textBold", "textItalic", "textUnderline", "textWeight", "caseType", "textColor", "textChroma",
+    "font", "fontFamily", "textScale", "textBold", "textItalic", "textUnderline", "textWeight", "caseType", "textColor", "textChroma",
     "textChromaSpeed", "showShadow", "fullShadow", "shadowColor", "shadowChroma", "shadowChromaSpeed",
 )
 private val BACKGROUND_OPTIONS = listOf(
@@ -78,13 +91,36 @@ internal enum class MergeMode(val title: String) {
 }
 
 @Composable
+private fun HudFontPicker(selected: HudFontChoice, width: Dp, onSelect: (HudFontChoice) -> Unit) {
+    val choices = hudFontChoices(UiFonts.families, selected)
+    val family = (selected as? HudFontChoice.Family)?.name
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.fontFileDrop { paths -> installDroppedFonts(paths) { onSelect(HudFontChoice.Family(it)) } }) {
+            Dropdown(choices.map(::hudFontLabel), choices.indexOf(selected), onSelect = { onSelect(choices[it]) }, width = width)
+        }
+        if (family != null && HudCustomFonts.missing(family)) {
+            val theme = LocalTheme.current
+            Text(
+                fontReasonText(FontProblemReason.FamilyNotFound, "", family),
+                Modifier.width(width),
+                color = theme.error,
+                fontSize = theme.typography.small.fontSize,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
 fun Style(hud: Hud?, query: String) {
     if (hud == null) return
 
     LaunchedEffect(hud) { repairHudStaticSize(hud) }
+    LaunchedEffect(Unit) { UiFonts.rescan() }
 
     HudSettingsContent(hud) {
-    var font by remember { mutableStateOf(hud.font) }
+    var fontChoice by remember { mutableStateOf(hudFontChoice(hud)) }
     var textBold by remember { mutableStateOf(hud.textBold) }
     var textItalic by remember { mutableStateOf(hud.textItalic) }
     var textUnderline by remember { mutableStateOf(hud.textUnderline) }
@@ -131,11 +167,11 @@ fun Style(hud: Hud?, query: String) {
             GridRow(
                 col1,
                 first = {
-                    HudSettingTarget(hud, "font") {
+                    HudSettingTarget(hud, "font", "fontFamily") {
                         LabeledControl(hudPanelText("font", "Font")) {
-                            Dropdown(Font.entries.map { it.name }, font.ordinal, onSelect = {
-                                Snapshot.withMutableSnapshot { font = Font.entries[it]; hud.font = font }
-                            }, width = col1)
+                            HudFontPicker(fontChoice, col1) { choice ->
+                                Snapshot.withMutableSnapshot { fontChoice = choice; applyHudFontChoice(hud, choice) }
+                            }
                         }
                     }
                 },

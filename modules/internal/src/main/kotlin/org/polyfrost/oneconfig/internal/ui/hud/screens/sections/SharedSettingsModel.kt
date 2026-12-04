@@ -5,13 +5,18 @@ import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
-import org.polyfrost.oneconfig.api.hud.v1.Font
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
 import org.polyfrost.oneconfig.api.hud.v1.Weight
+import org.polyfrost.oneconfig.internal.ui.hud.HudFontChoice
+import org.polyfrost.oneconfig.internal.ui.hud.applyHudFontChoice
+import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoice
+import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoices
+import org.polyfrost.oneconfig.internal.ui.hud.hudFontLabel
 import org.polyfrost.oneconfig.internal.ui.hud.screens.comparable
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sameValue
+import org.polyfrost.oneconfig.internal.ui.themes.UiFonts
 import java.util.Arrays
 import java.util.function.Supplier
 
@@ -152,11 +157,11 @@ internal class SharedColor(
 }
 
 /** One of [values], drawn as a dropdown or when [icon] is given as a row of icons */
-internal class SharedChoice<E : Any>(
+internal open class SharedChoice<E : Any>(
     id: String,
     label: String,
     section: SharedSection,
-    val values: List<E>,
+    open val values: List<E>,
     val name: (E) -> String,
     val icon: ((E) -> String)?,
     val read: (Hud) -> E,
@@ -169,6 +174,8 @@ internal class SharedChoice<E : Any>(
     fun resolve(huds: Collection<Hud>): SharedValue<E> = resolveShared(huds, read)
 
     fun apply(huds: Collection<Hud>, value: E) = setShared(huds, value, write)
+
+    open fun choices(huds: Collection<Hud>): List<E> = values
 }
 
 /** Legacy HUDs draw their own content so the single HUD panel leaves out everything about how it looks */
@@ -191,6 +198,17 @@ private inline fun <reified E : Enum<E>> enumChoice(
     noinline write: (Hud, E) -> Unit,
 ): SharedChoice<E> = SharedChoice(id, label, section, enumValues<E>().toList(), { it.name }, icon, read, write)
 
+internal class SharedFontChoice : SharedChoice<HudFontChoice>(
+    "font", "Font", SharedSection.Text, emptyList(), ::hudFontLabel, null, ::hudFontChoice, ::applyHudFontChoice,
+) {
+    override val values: List<HudFontChoice> get() = hudFontChoices(UiFonts.families)
+
+    override fun choices(huds: Collection<Hud>): List<HudFontChoice> =
+        hudFontChoices(UiFonts.families, (resolve(huds) as? SharedValue.Single)?.value)
+
+    fun applyFamily(huds: Collection<Hud>, family: String) = apply(huds, HudFontChoice.Family(family))
+}
+
 internal object SharedOptions {
     /** The options in the order they are drawn */
     @JvmField
@@ -199,7 +217,7 @@ internal object SharedOptions {
         SharedAmount("padRight", "Right", SharedSection.Padding, 0f, 100f, 1f, { it.padRight }, { h, v -> h.padRight = v }),
         SharedAmount("padTop", "Top", SharedSection.Padding, 0f, 100f, 1f, { it.padTop }, { h, v -> h.padTop = v }),
         SharedAmount("padBottom", "Bottom", SharedSection.Padding, 0f, 100f, 1f, { it.padBottom }, { h, v -> h.padBottom = v }),
-        enumChoice<Font>("font", "Font", SharedSection.Text, read = { it.font }, write = { h, v -> h.font = v }),
+        SharedFontChoice(),
         SharedAmount(
             "textScale", "Size", SharedSection.Text, 25f, 500f, 5f,
             { it.textScale * 100f }, { h, v -> h.textScale = v / 100f }, unit = "%",

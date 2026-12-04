@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.internal.ui.hud.screens.sections
 
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -31,18 +32,21 @@ import org.polyfrost.oneconfig.api.hud.v1.HudGroup
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.settings.Dropdown
+import org.polyfrost.oneconfig.internal.ui.fonts.fontFileDrop
 import org.polyfrost.oneconfig.internal.ui.hud.HudSettingsContent
 import org.polyfrost.oneconfig.internal.ui.hud.repairHudStaticSize
 import org.polyfrost.oneconfig.internal.ui.hud.screens.draggableHuds
 import org.polyfrost.oneconfig.internal.ui.screens.ConfigListRow
 import org.polyfrost.oneconfig.internal.ui.screens.HudCategoryList
 import org.polyfrost.oneconfig.internal.ui.screens.HudOptionRow
+import org.polyfrost.oneconfig.internal.ui.screens.installDroppedFonts
 import org.polyfrost.oneconfig.internal.ui.screens.rememberDisplay
 import org.polyfrost.oneconfig.internal.ui.search.CategoryGroup
 import org.polyfrost.oneconfig.internal.ui.search.ConfigListEntry
 import org.polyfrost.oneconfig.internal.ui.search.SettingNode
 import org.polyfrost.oneconfig.internal.ui.search.SubcategoryGroup
 import org.polyfrost.oneconfig.internal.ui.search.nodeGroup
+import org.polyfrost.oneconfig.internal.ui.themes.UiFonts
 import java.util.function.Consumer
 
 /** Counts edits so rows read the HUDs again after one, since plain HUD fields cannot tell compose they changed */
@@ -96,6 +100,7 @@ private val SINGLE_BACKGROUND_HIDDEN = setOf("merge")
 /** The Style tab for [huds] */
 @Composable
 fun SharedStyle(huds: Collection<Hud>, query: String, group: HudGroup? = null) {
+    LaunchedEffect(Unit) { UiFonts.rescan() }
     SharedContent(huds) { list, edits ->
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SharedCard(SharedSection.Text, list, query, edits)
@@ -349,25 +354,37 @@ private fun <E : Any> SharedChoiceControl(option: SharedChoice<E>, huds: List<Hu
     val value = option.resolve(huds)
     val mixed = value.isMixed()
     val shown = (value as? SharedValue.Single)?.value ?: option.read(huds.first())
-    val selected = option.values.indexOf(shown)
+    val values = option.choices(huds)
+    val selected = values.indexOf(shown)
     val onSelect = { index: Int ->
-        option.apply(huds, option.values[index])
+        option.apply(huds, values[index])
         edits.bump()
     }
     val icon = option.icon
     LabeledControl(option.label, mixed) {
         if (option.segmented) {
             RadioGroup(
-                if (mixed) -1 else selected, option.values.indices.toList(), onSelect,
-                label = { option.name(option.values[it]) }, orientation = Orientation.Horizontal, fillWidth = true,
+                if (mixed) -1 else selected, values.indices.toList(), onSelect,
+                label = { option.name(values[it]) }, orientation = Orientation.Horizontal, fillWidth = true,
             )
         } else if (icon != null) {
             RadioGroup(
-                if (mixed) -1 else selected, option.values.indices.toList(), onSelect,
-                label = { "" }, orientation = Orientation.Horizontal, fillWidth = true, icon = { icon(option.values[it]) },
+                if (mixed) -1 else selected, values.indices.toList(), onSelect,
+                label = { "" }, orientation = Orientation.Horizontal, fillWidth = true, icon = { icon(values[it]) },
             )
+        } else if (option is SharedFontChoice) {
+            Box(
+                Modifier.fontFileDrop { paths ->
+                    installDroppedFonts(paths) { family ->
+                        option.applyFamily(huds, family)
+                        edits.bump()
+                    }
+                },
+            ) {
+                Dropdown(values.map(option.name), selected, onSelect, width, mixed = mixed)
+            }
         } else {
-            Dropdown(option.values.map(option.name), selected, onSelect, width, mixed = mixed)
+            Dropdown(values.map(option.name), selected, onSelect, width, mixed = mixed)
         }
     }
 }
