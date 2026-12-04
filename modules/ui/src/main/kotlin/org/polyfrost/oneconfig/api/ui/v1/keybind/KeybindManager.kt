@@ -92,6 +92,7 @@ public object KeybindManager {
     @JvmStatic
     public fun register(bind: OneConfigKeybind): OneConfigKeybind {
         if (bind !in binds) binds.add(bind)
+        bind.registered = true
         if (bind.mirrorToVanilla) bridge?.register(bind)
         return bind
     }
@@ -99,6 +100,7 @@ public object KeybindManager {
     @JvmStatic
     public fun unregister(bind: OneConfigKeybind) {
         binds.remove(bind)
+        bind.registered = false
         activeBinds.remove(bind)
         bridge?.unregister(bind)
     }
