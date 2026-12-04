@@ -429,6 +429,8 @@ fun Hotwire() {
     // a mod Hotwire no longer lists or can no longer switch, like one an update replaced with a copy, has no tile to unpick it by
     LaunchedEffect(states) { selected.retainAll(states.filter { it.switchable }.mapTo(HashSet()) { it.id }) }
     var reporting by remember { mutableStateOf(false) }
+    var showingPending by remember { mutableStateOf(false) }
+    val pending = remember(revision) { bridge.pendingTasks() }
     val gridState = rememberRestorableLazyGridState("hotwire")
     val navigation = LocalShell.current.navigation
     val theme = LocalTheme.current
@@ -442,6 +444,9 @@ fun Hotwire() {
                 Chip(translated("oneconfig.page.hotwire.filter.updates", "Has update"), onlyUpdates, { onlyUpdates = !onlyUpdates }, icon = "refresh")
                 Chip(translated("oneconfig.page.hotwire.filter.libraries", "Libraries"), showLibraries, { showLibraries = !showLibraries }, icon = "layers")
                 Spacer(Modifier.weight(1f))
+                if (pending.isNotEmpty() || showingPending) {
+                    TextButton(translated("oneconfig.page.hotwire.pending.button", "Pending (%s)", pending.size), "list", { showingPending = true })
+                }
                 TextButton(translated("oneconfig.page.hotwire.report.title", "Bug report"), "alert-circle", { reporting = true })
                 IconSegments(
                     listOf(
@@ -517,6 +522,7 @@ fun Hotwire() {
         }
         HotwireUpdates.review?.let { UpdateReviewDialog(it) }
         if (reporting) ReportDialog(bridge) { reporting = false }
+        if (showingPending) PendingDialog(bridge, pending) { showingPending = false }
     }
 }
 

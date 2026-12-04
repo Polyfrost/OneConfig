@@ -16,6 +16,7 @@ import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
 import dev.moon.hotwire.api.OpeningPrompt as HotwirePrompt
+import dev.moon.hotwire.api.PendingTask as HotwireTask
 
 /** [HotwireBridge] through Hotwire's API, which names Hotwire's types, so it must only be loaded when Hotwire is installed */
 class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
@@ -137,6 +138,20 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override fun newerHotwire(): String = api.findNewerHotwire()
 
     override fun writeReport(reason: String): CompletableFuture<Path> = api.writeReport(reason)
+
+    override fun pendingTasks() = api.pendingTasks.mapNotNull {
+        val kind = when (it.kind()) {
+            HotwireTask.Kind.UPDATE -> PendingTask.Kind.Update
+            HotwireTask.Kind.OFF_AT_START -> PendingTask.Kind.OffAtStart
+            HotwireTask.Kind.COPIED -> PendingTask.Kind.Copied
+            HotwireTask.Kind.REVERTABLE -> PendingTask.Kind.Revertable
+            // a kind from a newer Hotwire has no words here yet, and its own Pending tasks still list it
+            else -> return@mapNotNull null
+        }
+        PendingTask(it.modId(), it.name(), kind)
+    }
+
+    override fun cancelPendingTask(modId: String) = api.cancelPendingTask(modId)
 
     override fun awaitIdle(): CompletableFuture<*> = api.awaitIdle()
 
