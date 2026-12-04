@@ -85,6 +85,10 @@ class HotwireBridgeTest {
 
         override fun writeReport(reason: String): CompletableFuture<Path> = TODO()
 
+        override fun pendingTasks() = TODO()
+
+        override fun cancelPendingTask(modId: String) = TODO()
+
         override fun awaitIdle() = CompletableFuture.completedFuture(null)
 
         override val onServer = false
