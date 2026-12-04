@@ -424,11 +424,15 @@ fun Hotwire() {
     var reporting by remember { mutableStateOf(false) }
     var showingPending by remember { mutableStateOf(false) }
     val pending = remember(revision) { bridge.pendingTasks() }
+    // until it's queued, when Pending tasks has it instead
+    val urgent = remember(revision) { bridge.urgentUpdate() }
+        ?.takeUnless { pending.any { it.modId == "hotwire" && it.kind == HotwireBridge.PendingTask.Kind.Update } }
     val gridState = rememberRestorableLazyGridState("hotwire")
     val navigation = LocalShell.current.navigation
     val theme = LocalTheme.current
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            urgent?.let { UrgentBanner(bridge, it) }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = PageGutter),
                 verticalAlignment = Alignment.CenterVertically,
@@ -520,6 +524,39 @@ fun Hotwire() {
 }
 
 private val SwitchBarHeight = 56.dp
+
+/** Hotwire's urgent update, which its own screen opens for, offered where the player is already looking */
+@Composable
+private fun UrgentBanner(bridge: HotwireBridge, urgent: HotwireBridge.UrgentUpdate) {
+    val theme = LocalTheme.current
+    var updating by remember { mutableStateOf(false) }
+    val title = translated("oneconfig.page.hotwire.urgent.title", "Hotwire needs an urgent update")
+    val text = listOf(
+        urgent.message,
+        translated("oneconfig.page.hotwire.urgent.next_start", "Update puts Hotwire %s in your mods folder when the game closes.", urgent.version),
+    ).filter { it.isNotBlank() }.joinToString(" ")
+    Card(Modifier.fillMaxWidth().padding(horizontal = PageGutter), contentPadding = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Icon("warning", color = theme.textColor, modifier = Modifier.size(24.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, color = theme.textColor, fontSize = 14.sp)
+                Text(text, color = theme.textColorSecondary, fontSize = 12.sp)
+            }
+            val update = translated("oneconfig.page.hotwire.urgent.update", "Update")
+            TextButton(update, {
+                updating = true
+                bridge.updateHotwire().whenComplete { result, error ->
+                    Platform.screen().runOnUiThread {
+                        updating = false
+                        notifyHotwireResult(bridge, result ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()))
+                        // what it queued shows in Pending tasks, which the page reads again
+                        HotwireBridge.invalidate()
+                    }
+                }
+            }, style = ControlStyle.Primary, enabled = !updating, contentDescription = spokenWith(update, listOf(title, text)))
+        }
+    }
+}
 
 /** [content] whose tiles scroll clear of the bar drawn over the grid when they take focus, where they'd be focused unseen */
 // the only way to inset what focus scrolls into view, which Compose still marks experimental

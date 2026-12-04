@@ -57,6 +57,8 @@ class HotwireBridgeTest {
 
         override fun newerHotwire() = TODO()
 
+        override fun urgentUpdate() = TODO()
+
         override fun mods() = states
 
         override fun icon(modId: String) = TODO()
