@@ -187,30 +187,6 @@ public class ThemeConfig extends Config {
     @Include
     public static String paletteAccents = "";
 
-    @Include
-    public static String fontSans = "";
-
-    @Include
-    public static float fontSansSize = 1f;
-
-    @Include
-    public static String fontDisplay = "";
-
-    @Include
-    public static float fontDisplaySize = 1f;
-
-    @Include
-    public static String fontMono = "";
-
-    @Include
-    public static float fontMonoSize = 1f;
-
-    @Include
-    public static String fontPixel = "";
-
-    @Include
-    public static float fontPixelSize = 1f;
-
     public static ThemeConfig INSTANCE;
 
     public ThemeConfig() {
@@ -254,14 +230,6 @@ public class ThemeConfig extends Config {
             reduceTransparency = false;
             glassTint = GlassTint.CLEAR;
             paletteAccents = "";
-            fontSans = "";
-            fontSansSize = 1f;
-            fontDisplay = "";
-            fontDisplaySize = 1f;
-            fontMono = "";
-            fontMonoSize = 1f;
-            fontPixel = "";
-            fontPixelSize = 1f;
         }
         super.initialize(byConfigManager);
         if (tree == null) {

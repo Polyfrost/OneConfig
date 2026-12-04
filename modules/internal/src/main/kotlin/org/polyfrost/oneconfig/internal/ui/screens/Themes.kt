@@ -173,7 +173,6 @@ private fun ThemesHeader() {
             )
         }
         SoundThemePicker()
-        FontPicker()
     }
 }
 

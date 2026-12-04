@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontListFontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -27,6 +28,11 @@ private const val TOAST_MIN_ALPHA = 0.92f
 
 private fun Color.withMinAlpha(min: Float): Color = if (alpha >= min) this else copy(alpha = min)
 
+internal fun notificationFont(family: FontFamily?, weight: Int): PolyFontSource? =
+    (family as? FontListFontFamily)?.fonts.orEmpty()
+        .filterIsInstance<PolyFontSource>()
+        .minWithOrNull(compareBy({ it.style != FontStyle.Normal }, { abs(it.weight.weight - weight) }))
+
 fun syncNotificationTheme(source: UITheme) {
     val accent = Accent
     val theme = if (ReduceTransparency.enabled) source.withOpaqueSurfaces() else source
@@ -43,11 +49,7 @@ fun syncNotificationTheme(source: UITheme) {
         (shape as? CornerBasedShape)?.topStart?.toPx(Size(width, height), unitDensity) ?: 0f
 
     fun fontKey(style: TextStyle): String? {
-        val wanted = (style.fontWeight ?: FontWeight.Normal).weight
-        val font = (style.fontFamily as? FontListFontFamily)?.fonts.orEmpty()
-            .filterIsInstance<PolyFontSource>()
-            .filter { it.style == FontStyle.Normal }
-            .minByOrNull { abs(it.weight.weight - wanted) } ?: return null
+        val font = notificationFont(style.fontFamily, (style.fontWeight ?: FontWeight.Normal).weight) ?: return null
         val key = if (pixelText) "${font.key}#pixel" else font.key
         if (FontManager.fontData(key) != null) return key
         val loaded = FontManager.fontData(font.key)?.let { runCatching { FontManager.register(key, it, pixelText) }.isSuccess }

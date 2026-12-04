@@ -1,14 +1,24 @@
+@file:OptIn(InternalComposeUiApi::class)
+
 package org.polyfrost.oneconfig.internal.ui.fonts
 
+import androidx.compose.runtime.CompositionLocal
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.scene.ComposeScene
+import androidx.compose.ui.unit.IntSize
 import org.polyfrost.compose.state.LocalTickActivity
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.platform.v1.ScreenPlatform
@@ -33,7 +43,12 @@ internal class FontDropTargets {
     ) {
         var bounds: Rect? = null
 
-        internal fun accepts(x: Float, y: Float): Boolean = bounds?.contains(Offset(x, y)) == true && visible()
+        var reachable: ((Offset) -> Boolean)? = null
+
+        internal fun accepts(x: Float, y: Float): Boolean {
+            val at = Offset(x, y)
+            return bounds?.contains(at) == true && visible() && reachable?.invoke(at) != false
+        }
     }
 
     private val targets = ArrayList<Target>()
@@ -53,8 +68,17 @@ internal class FontDropTargets {
     }
 }
 
-private object FontDrops {
+internal object FontDrops {
     val targets = FontDropTargets()
+
+    @Suppress("UNCHECKED_CAST")
+    val scenes: CompositionLocal<ComposeScene?>? = try {
+        Class.forName("androidx.compose.ui.scene.ComposeScene_skikoKt").getMethod("getLocalComposeScene").invoke(null) as? CompositionLocal<ComposeScene?>
+    } catch (_: ReflectiveOperationException) {
+        null
+    } catch (_: LinkageError) {
+        null
+    }
 
     private var listening = false
 
@@ -87,17 +111,41 @@ private data class FontDropElement(val onFiles: (List<Path>) -> Unit) : Modifier
 private class FontDropNode(var onFiles: (List<Path>) -> Unit) :
     Modifier.Node(),
     GlobalPositionAwareModifierNode,
-    CompositionLocalConsumerModifierNode {
+    CompositionLocalConsumerModifierNode,
+    PointerInputModifierNode {
     private var target: FontDropTargets.Target? = null
+
+    private var hovered = false
 
     override fun onAttach() {
         val activity = currentValueOf(LocalTickActivity)
-        target = FontDrops.register({ activity?.active ?: true }) { onFiles(it) }
+        val scene = FontDrops.scenes?.let { currentValueOf(it) }
+        target = FontDrops.register({ activity?.active ?: true }) { onFiles(it) }.also { registered ->
+            if (scene != null) registered.reachable = { at -> reachedAt(scene, at) }
+        }
+    }
+
+    private fun reachedAt(scene: ComposeScene, at: Offset): Boolean {
+        scene.sendPointerEvent(PointerEventType.Move, at)
+        return hovered
+    }
+
+    override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
+        if (pass != PointerEventPass.Initial) return
+        when (pointerEvent.type) {
+            PointerEventType.Enter, PointerEventType.Move -> hovered = true
+            PointerEventType.Exit -> hovered = false
+        }
+    }
+
+    override fun onCancelPointerInput() {
+        hovered = false
     }
 
     override fun onDetach() {
         target?.let(FontDrops.targets::unregister)
         target = null
+        hovered = false
     }
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {

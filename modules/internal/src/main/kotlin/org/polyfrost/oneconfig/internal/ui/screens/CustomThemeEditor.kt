@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalDesignUiApi::class)
+
 package org.polyfrost.oneconfig.internal.ui.screens
 
 import androidx.compose.foundation.Canvas
@@ -35,6 +37,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.components.ArmedConfirmButton
 import org.polyfrost.design.ui.components.Chip
 import org.polyfrost.design.ui.components.ColorPickerPopup
@@ -65,6 +68,7 @@ import org.polyfrost.design.ui.internal.themes.PlayerAccent
 import org.polyfrost.design.ui.internal.themes.UITheme
 import org.polyfrost.design.ui.internal.themes.contrastRatio
 import org.polyfrost.design.ui.internal.themes.isCustom
+import org.polyfrost.design.ui.theme.FontSlot
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.layout.FlexibleLayout
 import org.polyfrost.oneconfig.internal.ui.components.translated
@@ -75,6 +79,7 @@ import org.polyfrost.oneconfig.internal.ui.themes.CustomFont
 import org.polyfrost.oneconfig.internal.ui.themes.CustomThemeSpec
 import org.polyfrost.oneconfig.internal.ui.themes.CustomThemes
 import org.polyfrost.oneconfig.internal.ui.themes.ThemeRegistry
+import org.polyfrost.oneconfig.internal.ui.themes.UiFonts
 import org.polyfrost.oneconfig.internal.ui.themes.customSpec
 import org.polyfrost.oneconfig.internal.ui.themes.previewAsset
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper
@@ -224,6 +229,23 @@ private fun cornersLabel(corners: CustomCorners): String = when (corners) {
 private fun fontLabel(font: CustomFont): String = when (font) {
     CustomFont.POPPINS -> translated("oneconfig.themes.custom.font.poppins", "Poppins")
     CustomFont.MINECRAFT -> translated("oneconfig.themes.custom.font.minecraft", "Minecraft")
+}
+
+private sealed interface TextFontChoice {
+    data class Builtin(val font: CustomFont) : TextFontChoice
+
+    data class Family(val name: String) : TextFontChoice
+}
+
+private fun textFontLabel(choice: TextFontChoice): String = when (choice) {
+    is TextFontChoice.Builtin -> fontLabel(choice.font)
+    is TextFontChoice.Family -> choice.name
+}
+
+private fun updateLatest(id: String, change: (CustomThemeSpec) -> CustomThemeSpec) {
+    val latest = CustomThemes.specs.firstOrNull { it.id == id } ?: return
+    val next = change(latest)
+    if (next != latest) CustomThemes.update(next)
 }
 
 private fun fixContrast(color: Color, background: Color, target: Float): Color {
@@ -451,6 +473,7 @@ internal fun CustomThemeEditor(spec: CustomThemeSpec, noticeState: MutableState<
     val theme = LocalTheme.current
     var notice by noticeState
     val update: (CustomThemeSpec) -> Unit = { CustomThemes.update(it) }
+    LaunchedEffect(Unit) { UiFonts.rescan() }
     Column(
         Modifier
             .fillMaxWidth()
@@ -557,15 +580,11 @@ internal fun CustomThemeEditor(spec: CustomThemeSpec, noticeState: MutableState<
                 size = ControlSize.Compact,
             )
         }
-        EditorRow(translated("oneconfig.themes.custom.font", "Font")) {
-            SegmentedChips(
-                CustomFont.entries,
-                spec.font,
-                { if (it != spec.font) update(spec.copy(font = it)) },
-                label = ::fontLabel,
-                size = ControlSize.Compact,
-            )
-        }
+        val families = UiFonts.families
+        TextFontRow(spec, families, update)
+        SlotFontRow(translated("oneconfig.themes.fonts.slot.display", "Headings"), FontSlot.Display, spec, families, update)
+        SlotFontRow(translated("oneconfig.themes.fonts.slot.mono", "Code"), FontSlot.Mono, spec, families, update)
+        EditorRow("") { FontFolderActions() }
         if (spec.base == CustomBase.POLYGLASS) {
             EditorRow(translated("oneconfig.themes.custom.glass", "Glass")) {
                 Row(
@@ -619,6 +638,65 @@ internal fun CustomThemeEditor(spec: CustomThemeSpec, noticeState: MutableState<
         }
         notice?.let { current ->
             EditorRow("") { ThemeCodeNotice(current) { notice = it } }
+        }
+    }
+}
+
+@Composable
+private fun TextFontRow(spec: CustomThemeSpec, families: List<String>, update: (CustomThemeSpec) -> Unit) {
+    val label = translated("oneconfig.themes.custom.font", "Font")
+    val pick = spec.textPick
+    val current = pick?.let { TextFontChoice.Family(it.family) } ?: TextFontChoice.Builtin(spec.font)
+    val options: List<TextFontChoice> = CustomFont.entries.map(TextFontChoice::Builtin) + fontChoices(families, pick?.family).map(TextFontChoice::Family)
+    EditorRow(label) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlexibleLayout(horizontalSpacing = EditorGap, verticalSpacing = EditorGap) {
+                FontSelect(
+                    current,
+                    options,
+                    { choice ->
+                        if (choice != current) {
+                            when (choice) {
+                                is TextFontChoice.Builtin -> update(spec.withBuiltinFont(choice.font))
+                                is TextFontChoice.Family -> update(spec.withTextFamily(choice.name))
+                            }
+                        }
+                    },
+                    ::textFontLabel,
+                    label,
+                ) { family -> updateLatest(spec.id) { it.withTextFamily(family) } }
+                if (pick != null) {
+                    Chip(
+                        translated("oneconfig.themes.fonts.slot.pixel", "Pixel font"),
+                        spec.font == CustomFont.MINECRAFT,
+                        { update(spec.withPixelText(spec.font != CustomFont.MINECRAFT)) },
+                        size = ControlSize.Compact,
+                    )
+                    FontSizeSlider(pick.sizeAdjust, label) { size -> updateLatest(spec.id) { it.withSizeAdjust(it.textSlot, size) } }
+                }
+            }
+            if (pick != null) FontProblems(spec.textSlot)
+        }
+    }
+}
+
+@Composable
+private fun SlotFontRow(label: String, slot: FontSlot, spec: CustomThemeSpec, families: List<String>, update: (CustomThemeSpec) -> Unit) {
+    val pick = spec.fonts[slot]
+    val themeDefault = translated("oneconfig.themes.fonts.default", "Theme default")
+    EditorRow(label) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlexibleLayout(horizontalSpacing = EditorGap, verticalSpacing = EditorGap) {
+                FontSelect(
+                    pick?.family,
+                    listOf<String?>(null) + fontChoices(families, pick?.family),
+                    { if (it != pick?.family) update(spec.withSlotFamily(slot, it)) },
+                    { it ?: themeDefault },
+                    label,
+                ) { family -> updateLatest(spec.id) { it.withSlotFamily(slot, family) } }
+                if (pick != null) FontSizeSlider(pick.sizeAdjust, label) { size -> updateLatest(spec.id) { it.withSizeAdjust(slot, size) } }
+            }
+            if (pick != null) FontProblems(slot)
         }
     }
 }

@@ -31,6 +31,7 @@ object ThemeRegistry {
         get() = selectedTheme?.let(UiFonts::apply)
         internal set(value) {
             selectedTheme = value?.let(UiFonts::unwrap)
+            UiFonts.follow(selectedTheme?.customSpec)
         }
 
     private const val DEFAULT_THEME_NAME = "Polyfrosted Dark"
@@ -97,9 +98,6 @@ object ThemeRegistry {
 
     fun loadFromConfig() {
         updateAccent()
-        try {
-            UiFonts.loadFromConfig()
-        } catch (_: Exception) {}
         val selected = selectedCustomId()
         val imports = CustomThemes.adoptProfileThemes(selected)
         try {

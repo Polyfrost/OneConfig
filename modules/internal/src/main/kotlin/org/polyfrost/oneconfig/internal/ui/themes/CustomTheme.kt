@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalDesignUiApi::class)
+
 package org.polyfrost.oneconfig.internal.ui.themes
 
 import androidx.compose.foundation.shape.CircleShape
@@ -14,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.internal.themes.MinecraftDark
 import org.polyfrost.design.ui.internal.themes.MinecraftLight
 import org.polyfrost.design.ui.internal.themes.MinecraftTypography
@@ -32,6 +35,8 @@ import org.polyfrost.design.ui.internal.themes.isCustom
 import org.polyfrost.design.ui.internal.themes.palette
 import org.polyfrost.design.ui.internal.themes.readableOn
 import org.polyfrost.design.ui.internal.themes.withPalette
+import org.polyfrost.design.ui.theme.FontSlot
+import org.polyfrost.design.ui.theme.FontSlotSpec
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.utils.v1.JsonUtils
 import org.polyfrost.oneconfig.utils.v1.Multithreading
@@ -57,6 +62,9 @@ enum class CustomCorners { ROUNDED, SOFT, SQUARE }
 enum class CustomFont { POPPINS, MINECRAFT }
 
 @Immutable
+data class CustomFontPick(val family: String, val sizeAdjust: Float = 1f)
+
+@Immutable
 data class CustomThemeSpec(
     val id: String,
     val name: String,
@@ -71,8 +79,48 @@ data class CustomThemeSpec(
     val corners: CustomCorners,
     val glass: Int,
     val font: CustomFont = nativeFont(base),
+    val fonts: Map<FontSlot, CustomFontPick> = emptyMap(),
 ) {
     val themeId: String get() = "custom-$id"
+
+    val textSlot: FontSlot get() = if (font == CustomFont.MINECRAFT) FontSlot.Pixel else FontSlot.Sans
+
+    val textPick: CustomFontPick? get() = fonts[textSlot]
+
+    fun fontSpecs(): Map<FontSlot, FontSlotSpec> =
+        fonts.filterKeys { it == textSlot || it == FontSlot.Display || it == FontSlot.Mono }
+            .mapValues { (_, pick) -> FontSlotSpec(pick.family, sizeAdjust = pick.sizeAdjust) }
+
+    fun withBuiltinFont(font: CustomFont): CustomThemeSpec = copy(font = font, fonts = fonts - FontSlot.Sans - FontSlot.Pixel)
+
+    fun withTextFamily(family: String): CustomThemeSpec = withTextFamily(family, textPick != null && font == CustomFont.MINECRAFT)
+
+    fun withTextFamily(family: String, pixel: Boolean): CustomThemeSpec {
+        val name = sanitizeFamily(family) ?: return this
+        val current = textPick
+        return withTextPick(CustomFontPick(name, if (current?.family == name) current.sizeAdjust else 1f), pixel)
+    }
+
+    fun withPixelText(pixel: Boolean): CustomThemeSpec = textPick?.let { withTextPick(it, pixel) } ?: this
+
+    fun withSlotFamily(slot: FontSlot, family: String?): CustomThemeSpec {
+        val name = family?.let(::sanitizeFamily) ?: return copy(fonts = fonts - slot)
+        val current = fonts[slot]
+        if (current?.family == name) return this
+        return copy(fonts = fonts + (slot to CustomFontPick(name)))
+    }
+
+    fun withSizeAdjust(slot: FontSlot, value: Float): CustomThemeSpec {
+        val current = fonts[slot] ?: return this
+        val size = UiFonts.clampSize(value)
+        if (current.sizeAdjust == size) return this
+        return copy(fonts = fonts + (slot to current.copy(sizeAdjust = size)))
+    }
+
+    private fun withTextPick(pick: CustomFontPick, pixel: Boolean): CustomThemeSpec = copy(
+        font = if (pixel) CustomFont.MINECRAFT else CustomFont.POPPINS,
+        fonts = fonts - FontSlot.Sans - FontSlot.Pixel + ((if (pixel) FontSlot.Pixel else FontSlot.Sans) to pick),
+    )
 
     fun toUITheme(): UITheme {
         val baseTheme = baseTheme(base, light)
@@ -142,6 +190,17 @@ data class CustomThemeSpec(
         addProperty("corners", corners.name.lowercase())
         addProperty("glass", glass.coerceIn(0, 100))
         addProperty("font", font.name.lowercase())
+        if (fonts.isNotEmpty()) {
+            add("fonts", JsonObject().apply {
+                FontSlot.entries.forEach { slot ->
+                    val pick = fonts[slot] ?: return@forEach
+                    add(slot.id, JsonObject().apply {
+                        addProperty("family", pick.family)
+                        if (pick.sizeAdjust != 1f) addProperty("size-adjust", pick.sizeAdjust)
+                    })
+                }
+            })
+        }
     }
 
     companion object {
@@ -151,6 +210,7 @@ data class CustomThemeSpec(
 
         private const val MAX_CODE_LENGTH = 1024
         private const val MAX_JSON_BYTES = 4096
+        private const val FAMILY_LIMIT = 64
         private val HEX = Regex("^#[0-9A-Fa-f]{8}$")
 
         fun fromBase(id: String, name: String, base: CustomBase, light: Boolean): CustomThemeSpec {
@@ -210,8 +270,25 @@ data class CustomThemeSpec(
                 corners = corners,
                 glass = (root.int("glass") ?: 0).coerceIn(0, 100),
                 font = font,
+                fonts = parseFonts(root),
             )
         }.getOrNull()
+
+        private fun parseFonts(root: JsonObject): Map<FontSlot, CustomFontPick> {
+            val fonts = root.get("fonts")?.takeIf { it.isJsonObject }?.asJsonObject ?: return emptyMap()
+            val picks = LinkedHashMap<FontSlot, CustomFontPick>()
+            for ((key, value) in fonts.entrySet()) {
+                val slot = FontSlot.fromId(key) ?: continue
+                val entry = value.takeIf { it.isJsonObject }?.asJsonObject ?: continue
+                val family = entry.string("family")?.let(::sanitizeFamily) ?: continue
+                val size = entry.get("size-adjust")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asFloat ?: 1f
+                picks[slot] = CustomFontPick(family, UiFonts.clampSize(size))
+            }
+            return picks
+        }
+
+        fun sanitizeFamily(raw: String): String? =
+            raw.filter { !it.isISOControl() }.trim().take(FAMILY_LIMIT).trim().takeIf { it.isNotEmpty() }
 
         fun sanitizeName(raw: String): String {
             val cleaned = raw.filter { it != '§' && !it.isISOControl() }.trim().take(NAME_LIMIT).trim()

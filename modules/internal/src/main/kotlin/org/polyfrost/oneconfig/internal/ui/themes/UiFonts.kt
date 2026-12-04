@@ -3,20 +3,21 @@
 package org.polyfrost.oneconfig.internal.ui.themes
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.internal.themes.UITheme
+import org.polyfrost.design.ui.theme.FontInstall
 import org.polyfrost.design.ui.theme.FontLoader
 import org.polyfrost.design.ui.theme.FontProblem
+import org.polyfrost.design.ui.theme.FontProblemReason
 import org.polyfrost.design.ui.theme.FontSlot
 import org.polyfrost.design.ui.theme.FontSlotSpec
 import org.polyfrost.design.ui.theme.LoadedFonts
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.internal.ThemeConfig
-import org.polyfrost.oneconfig.internal.ui.screens.THEMES_ID
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import java.lang.ref.WeakReference
 import java.nio.file.Files
@@ -33,7 +34,7 @@ object UiFonts {
 
     private var fontLoader: FontLoader? = null
 
-    private val loader: FontLoader
+    internal val loader: FontLoader
         get() = fontLoader ?: FontLoader(folder, emptyList()).also { fontLoader = it }
 
     internal var background: Executor = Executor { Multithreading.submit(it) }
@@ -52,9 +53,14 @@ object UiFonts {
 
     private val loadRequest = AtomicInteger()
 
-    private val scanRequest = AtomicInteger()
+    private var scanned = 0L
 
-    private val work = Any()
+    internal var revision by mutableLongStateOf(0L)
+        private set
+
+    internal val work = Any()
+
+    private var source: String? = null
 
     private class Applied(val base: UITheme, val fonts: LoadedFonts, val theme: UITheme)
 
@@ -89,13 +95,15 @@ object UiFonts {
 
     fun problems(slot: FontSlot): List<FontProblem> = loaded.problems.filter { it.slot == slot }
 
-    fun loadFromConfig() {
-        usePicks(
-            FontSlot.entries.mapNotNull { slot ->
-                val saved = stored(slot)
-                saved.family.trim().takeIf { it.isNotEmpty() }?.let { slot to FontSlotSpec(it, sizeAdjust = clampSize(saved.size)) }
-            }.toMap(),
-        )
+    internal fun follow(spec: CustomThemeSpec?) {
+        val id = spec?.themeId
+        val next = spec?.fontSpecs().orEmpty()
+        if (id == source && next == picks) return
+        if (id != source) {
+            source = id
+            loaded = LoadedFonts.None
+        }
+        usePicks(next)
     }
 
     internal fun usePicks(next: Map<FontSlot, FontSlotSpec>) {
@@ -107,30 +115,49 @@ object UiFonts {
         fontLoader = loader
     }
 
+    private class Scan(val order: Long, val families: List<String>)
+
     fun rescan() {
-        val request = scanRequest.incrementAndGet()
         background.execute {
-            val found = synchronized(work) {
+            val scan = synchronized(work) {
                 ensureFolder()
-                loader.families(includeSystem = false).map { it.name }
+                scan()
             }
-            ui.execute { if (scanRequest.get() == request) families = found }
+            ui.execute { show(scan) }
         }
         reload()
     }
 
-    fun pick(slot: FontSlot, family: String?) {
-        val current = stored(slot)
-        val name = family?.trim().orEmpty()
-        if (name == current.family) return
-        store(slot, Stored(name, current.size))
+    private fun scan(): Scan = Scan(++scanned, loader.families(includeSystem = false).map { it.name })
+
+    private fun show(scan: Scan) {
+        if (scan.order <= revision) return
+        revision = scan.order
+        families = scan.families
     }
 
-    fun setSizeAdjust(slot: FontSlot, value: Float) {
-        val current = stored(slot)
-        val size = clampSize(value)
-        if (size == current.size) return
-        store(slot, Stored(current.family, size))
+    internal class InstallFailure(val file: String, val reason: FontProblemReason)
+
+    internal class InstallResult(val families: List<String>, val failures: List<InstallFailure>)
+
+    internal fun install(paths: List<Path>, onDone: (InstallResult) -> Unit) {
+        if (paths.isEmpty()) return
+        background.execute {
+            val (result, scan) = synchronized(work) {
+                val outcomes = paths.map { it to loader.install(it) }
+                InstallResult(
+                    outcomes.mapNotNull { (it.second as? FontInstall.Installed)?.family }.distinct(),
+                    outcomes.mapNotNull { (path, outcome) ->
+                        (outcome as? FontInstall.Failed)?.let { InstallFailure(path.fileName?.toString() ?: path.toString(), it.reason) }
+                    },
+                ) to scan()
+            }
+            ui.execute {
+                show(scan)
+                reload()
+                onDone(result)
+            }
+        }
     }
 
     fun openFolder(): Boolean = ensureFolder() && DesktopHelper.open(folder.toFile())
@@ -139,7 +166,7 @@ object UiFonts {
         if (value.isNaN()) 1f else (Math.round(value.coerceIn(MIN_SIZE_ADJUST, MAX_SIZE_ADJUST) * 100f) / 100f)
 
     private fun ensureFolder(): Boolean = try {
-        Files.createDirectories(folder)
+        Files.createDirectories(loader.fontsFolder ?: folder)
         true
     } catch (_: Exception) {
         false
@@ -162,39 +189,5 @@ object UiFonts {
         if (loadRequest.get() != request || loaded === fonts) return
         loaded = fonts
         onLoaded()
-    }
-
-    private class Stored(val family: String, val size: Float)
-
-    private fun stored(slot: FontSlot): Stored = when (slot) {
-        FontSlot.Sans -> Stored(ThemeConfig.fontSans, ThemeConfig.fontSansSize)
-        FontSlot.Display -> Stored(ThemeConfig.fontDisplay, ThemeConfig.fontDisplaySize)
-        FontSlot.Mono -> Stored(ThemeConfig.fontMono, ThemeConfig.fontMonoSize)
-        FontSlot.Pixel -> Stored(ThemeConfig.fontPixel, ThemeConfig.fontPixelSize)
-    }
-
-    private fun store(slot: FontSlot, value: Stored) {
-        when (slot) {
-            FontSlot.Sans -> {
-                ThemeConfig.fontSans = value.family
-                ThemeConfig.fontSansSize = value.size
-            }
-            FontSlot.Display -> {
-                ThemeConfig.fontDisplay = value.family
-                ThemeConfig.fontDisplaySize = value.size
-            }
-            FontSlot.Mono -> {
-                ThemeConfig.fontMono = value.family
-                ThemeConfig.fontMonoSize = value.size
-            }
-            FontSlot.Pixel -> {
-                ThemeConfig.fontPixel = value.family
-                ThemeConfig.fontPixelSize = value.size
-            }
-        }
-        try {
-            ConfigManager.active().save(THEMES_ID)
-        } catch (_: Exception) {}
-        loadFromConfig()
     }
 }
