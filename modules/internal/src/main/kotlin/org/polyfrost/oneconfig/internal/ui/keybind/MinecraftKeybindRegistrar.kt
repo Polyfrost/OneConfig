@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindMetadata
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.ui.components.localizedString
 import org.polyfrost.oneconfig.internal.ui.components.localizedTitle
+import org.slf4j.LoggerFactory
 import java.util.WeakHashMap
 
 object MinecraftKeybindRegistrar {
@@ -19,6 +20,8 @@ object MinecraftKeybindRegistrar {
     const val NO_MIRROR_METADATA = KeybindMetadata.NO_MIRROR
 
     private const val MIRROR_TO_VANILLA_METADATA = "mirrorToVanilla"
+
+    private val LOGGER = LoggerFactory.getLogger("OneConfig/MinecraftKeybindRegistrar")
 
     private val propByBind = WeakHashMap<OneConfigKeybind, Property<*>>()
     private val wiredProps = WeakHashMap<Property<*>, Boolean>()
@@ -34,6 +37,24 @@ object MinecraftKeybindRegistrar {
         installRebindListener()
         val category = "${tree.localizedTitle()} (OneConfig)"
         walk(tree, category)
+    }
+
+    @JvmStatic
+    fun resync(tree: Tree) {
+        for (node in tree.map.values) {
+            when (node) {
+                is Tree -> resync(node)
+                is Property<*> -> {
+                    if (node.getMetadata<Any?>(NO_MIRROR_METADATA) != null) continue
+                    try {
+                        val bind = node.get() as? OneConfigKeybind ?: continue
+                        KeybindManager.refreshMinecraftBinding(bind)
+                    } catch (failure: Throwable) {
+                        LOGGER.error("Failed to resync keybind {}", node.id, failure)
+                    }
+                }
+            }
+        }
     }
 
     private fun installRebindListener() {

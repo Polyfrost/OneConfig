@@ -58,9 +58,6 @@ public open class OneConfigKeybind(
             KeybindManager.refreshMinecraftBinding(this)
         }
 
-    @Transient
-    internal var registered: Boolean = false
-
     /**
      * Serialized key inputs that could not be resolved on this Minecraft version.
      *
@@ -121,7 +118,6 @@ public open class OneConfigKeybind(
             durationNanos = incoming.durationNanos
             unresolvedKeyInputs = incoming.unresolvedKeyInputs
             unresolvedMouseInputs = incoming.unresolvedMouseInputs
-            if (registered) KeybindManager.refreshMinecraftBinding(this)
         }
         return this
     }
