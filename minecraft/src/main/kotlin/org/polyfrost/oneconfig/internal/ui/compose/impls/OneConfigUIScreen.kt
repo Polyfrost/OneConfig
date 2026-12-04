@@ -47,6 +47,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.components.releaseFeedback
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
+import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
 import org.polyfrost.oneconfig.internal.ClassPreloader
 import org.polyfrost.oneconfig.internal.MainMenuFpsSampler
@@ -416,11 +417,14 @@ class OneConfigUIScreen @JvmOverloads constructor(
             return true
         }
         val toggleKey = OneConfigConfig.oneConfigKeybind.keyCodes?.firstOrNull()
-        if (toggleKey != null && key == toggleKey && !KeybindRecordingBus.isRecording && !isModifierTapBind) {
+        if (toggleKey != null && key == toggleKey && !KeybindRecordingBus.isRecording && !isModifierTapBind && !isTypingIntoField()) {
             return handleOneConfigKeybind()
         }
         return false
     }
+
+    private fun isTypingIntoField(): Boolean =
+        TextInputFocus.isTyping && !OneConfigConfig.oneConfigKeybind.firesWhileTyping
 
     override val modifierTapKeys: Set<Int>? get() = OneConfigComposeHooks.modifierTapKeys
 
