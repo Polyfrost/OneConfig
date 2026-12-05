@@ -360,7 +360,7 @@ private fun ConfigScreenContent(
             val empty = when {
                 entries.isNotEmpty() -> null
                 localSearchQuery.isBlank() -> ConfigEmpty(translated("oneconfig.search.no_settings", "No settings available."), "settings")
-                results == null -> ConfigEmpty(translated("oneconfig.search.searching", "Searching..."), null, LoadState.Loading)
+                search.query != localSearchQuery -> ConfigEmpty(translated("oneconfig.search.searching", "Searching..."), null, LoadState.Loading)
                 else -> ConfigEmpty(translated("oneconfig.search.no_settings_match", "No settings match \"%s\"", localSearchQuery), "search")
             }
 
