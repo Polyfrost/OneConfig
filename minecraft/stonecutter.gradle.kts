@@ -11,7 +11,7 @@ stonecutter tasks {
 tasks.register("publishMods") {
     group = "publishing"
     description = "Publishes all nodes to Modrinth and CurseForge."
-    dependsOn(stonecutter.tasks.named("publishMods"))
+    dependsOn(stonecutter.tasks.names("publishMods"))
 }
 
 stonecutter handlers {

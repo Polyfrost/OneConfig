@@ -91,7 +91,7 @@ tasks {
             include("*.gradle.kts", "*/*.gradle.kts", "modules/**/*.gradle.kts")
             exclude("**/build/**")
         })
-        classpath.from(sourceSets.main.get().compileClasspath, sourceSets.main.get().output)
+        libraries.from(sourceSets.main.get().compileClasspath, sourceSets.main.get().output)
     }
 
     // mirrors OneConfigLintPlugin, which buildSrc can't apply to itself
