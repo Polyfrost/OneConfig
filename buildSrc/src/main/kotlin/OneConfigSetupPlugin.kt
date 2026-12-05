@@ -117,10 +117,8 @@ class OneConfigSetupPlugin : Plugin<Project> {
                     destinationDirectory.set(layout.buildDirectory.dir("modMenuShim"))
                 }
                 tasks.named<Jar>("jar") {
-                    exclude("META-INF/oneconfig/modmenu-api-shim.jar")
                     from(remappedShimJar) {
                         into("META-INF/oneconfig")
-                        rename { "modmenu-api-shim.jar" }
                     }
                 }
             }
