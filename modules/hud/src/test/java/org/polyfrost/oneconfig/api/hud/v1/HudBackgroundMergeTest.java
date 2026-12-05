@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -47,6 +48,30 @@ class HudBackgroundMergeTest {
             Map.of("0,0", 10f, "100,0", 10f, "100,20", 10f, "60,20", 4f, "60,40", 4f, "0,40", 4f),
             corners
         );
+    }
+
+    @Test
+    void steppedStackTracesOneClockwiseLoop() {
+        List<HudBackgroundMerge.Loop> loops = HudBackgroundMerge.INSTANCE.outlines(
+            List.of(new float[]{100, 100, 60, 20}, new float[]{100, 121, 40, 20}),
+            new float[]{0f, 0f}
+        );
+        assertEquals(1, loops.size());
+        // clockwise with y down from the top-left corner, collinear points dropped and the 1px gap snapped shut
+        assertArrayEquals(
+            new float[]{100, 100, 160, 100, 160, 120.5f, 140, 120.5f, 140, 141, 100, 141},
+            fromTopLeft(loops.get(0).getPoints())
+        );
+    }
+
+    private static float[] fromTopLeft(float[] loop) {
+        int start = 0;
+        for (int k = 2; k < loop.length; k += 2) {
+            if (loop[k] + loop[k + 1] < loop[start] + loop[start + 1]) start = k;
+        }
+        float[] out = new float[loop.length];
+        for (int k = 0; k < loop.length; k++) out[k] = loop[(start + k) % loop.length];
+        return out;
     }
 
     private static PlainHud place(String id, HudAnchor growth, float x, float y, float w, float h) {
