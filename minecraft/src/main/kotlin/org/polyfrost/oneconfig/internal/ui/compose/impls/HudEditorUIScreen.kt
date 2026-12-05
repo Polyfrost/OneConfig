@@ -13,7 +13,6 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
-import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ThemeConfig
@@ -168,6 +167,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
     override fun isPauseScreen(): Boolean = OneConfigConfig.pauseGame
 
     private fun handleOneConfigKeybind(onRelease: Boolean = false): Boolean {
+        if (!onRelease && OneConfigComposeHooks.isKeybindBlockedByTyping) return false
         if (closeRequested) return cancelClose()
         if (OneConfigConfig.keybindClosesGui) {
             if (!onRelease) OneConfigConfig.notifyKeybindClosedGui()
@@ -188,14 +188,11 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
             return true
         }
         val toggleKey = OneConfigConfig.oneConfigKeybind.keyCodes?.firstOrNull()
-        if (toggleKey != null && key == toggleKey && !KeybindRecordingBus.isRecording && !isModifierTapBind && !isTypingIntoField()) {
+        if (toggleKey != null && key == toggleKey && !KeybindRecordingBus.isRecording && !isModifierTapBind) {
             return handleOneConfigKeybind()
         }
         return false
     }
-
-    private fun isTypingIntoField(): Boolean =
-        TextInputFocus.isTyping && !OneConfigConfig.oneConfigKeybind.firesWhileTyping
 
     override val modifierTapKeys: Set<Int>? get() = OneConfigComposeHooks.modifierTapKeys
 

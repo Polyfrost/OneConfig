@@ -77,10 +77,7 @@ public object KeybindManager {
         }
 
         eventHandler { (screen): ScreenOpenEvent ->
-            if (screen == null) {
-                TextInputFocus.clear()
-                clearState()
-            }
+            if (screen == null) clearState()
         }
 
         eventHandler { _: WindowFocusEvent.Lost ->
