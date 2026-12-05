@@ -6,8 +6,8 @@ pluginManagement {
 
         mavenLocal()
 
-        gradlePluginPortal()
         mavenCentral()
+        gradlePluginPortal()
     }
 
     plugins {
