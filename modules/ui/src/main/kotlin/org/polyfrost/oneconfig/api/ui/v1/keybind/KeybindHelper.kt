@@ -36,6 +36,11 @@ public class KeybindHelper {
     public fun meta(): KeybindHelper = apply { mods = mods or KeyModifiers.META }
     public fun inScreens(): KeybindHelper = apply { inScreens = true }
     public fun firesWhileTyping(): KeybindHelper = apply { firesWhileTyping = true }
+    /**
+     * How long the keybind must be held, in nanoseconds, before its action fires
+     *
+     * Measured in client ticks (50ms each); releasing earlier fires nothing. Defaults to 0 (fire on press)
+     */
     public fun duration(nanos: Long): KeybindHelper = apply { durationNanos = nanos }
     public fun action(fn: (Boolean) -> Boolean): KeybindHelper = apply { action = fn }
     public fun action(fn: () -> Unit): KeybindHelper = apply { action = { b -> if (b) fn(); true } }
