@@ -1590,7 +1590,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     var menuFromController by remember { mutableStateOf(false) }
     val history = remember { HudHistory() }
     var pointerDown by remember { mutableStateOf(false) }
-    var hudClipboard by remember { mutableStateOf<List<Hud>>(emptyList()) }
+    var hudClipboard by remember { mutableStateOf<List<Pair<Hud, Tree>>>(emptyList()) }
     var marqueeStart by remember { mutableStateOf<Offset?>(null) }
     var marqueeCurrent by remember { mutableStateOf<Offset?>(null) }
     var marqueeActive by remember { mutableStateOf(false) }
@@ -1938,12 +1938,12 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     }
 
                     StudioCommand.Copy -> {
-                        Snapshot.withMutableSnapshot { hudClipboard = selectedHuds.toList() }
+                        Snapshot.withMutableSnapshot { hudClipboard = clipHuds(selectedHuds) }
                         UiSounds.play(UiSoundEvent.CLICK)
                     }
 
                     StudioCommand.Cut -> {
-                        Snapshot.withMutableSnapshot { hudClipboard = selectedHuds.toList() }
+                        Snapshot.withMutableSnapshot { hudClipboard = clipHuds(selectedHuds) }
                         deleteHuds(selectedHuds)
                     }
 
@@ -2550,11 +2550,11 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     hudGroupLabel(target) to add
                 },
                 onCopy = { _ ->
-                    Snapshot.withMutableSnapshot { hudClipboard = targets }
+                    Snapshot.withMutableSnapshot { hudClipboard = clipHuds(targets) }
                     UiSounds.play(UiSoundEvent.CLICK)
                 },
                 onCut = { _ ->
-                    Snapshot.withMutableSnapshot { hudClipboard = targets }
+                    Snapshot.withMutableSnapshot { hudClipboard = clipHuds(targets) }
                     deleteHuds(targets)
                 },
                 onPaste = { _ ->
@@ -2564,9 +2564,9 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     }
                     UiSounds.play(UiSoundEvent.CLICK)
                 },
-                pasteEnabled = hudClipboard.any(::canDuplicateHud),
+                pasteEnabled = hudClipboard.any { canPasteHud(it.first) },
                 onDuplicate = { _ ->
-                    val pasted = duplicateHudGroup(targets)
+                    val pasted = duplicateHudGroup(clipHuds(targets))
                     if (pasted.isNotEmpty()) {
                         Snapshot.withMutableSnapshot { selectedHuds = pasted.toSet() }
                     }
@@ -2594,7 +2594,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             ) + if (fromController) hudCanvasControllerMenuEntries(onSelectAll, onTour, onShortcuts) else emptyList()
         } else {
             hudCanvasPasteMenuEntries(
-                pasteEnabled = hudClipboard.any(::canDuplicateHud),
+                pasteEnabled = hudClipboard.any { canPasteHud(it.first) },
                 onPaste = {
                     val pasted = duplicateHudGroup(hudClipboard, pasteAt)
                     if (pasted.isNotEmpty()) {
@@ -4547,15 +4547,23 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
 internal fun canDuplicateHud(hud: Hud?): Boolean =
     hud != null && hud.isReal && (HudManager.getProvider(hud::class.java)?.multipleInstancesAllowed() == true)
 
+// a single-instance provider is its own instance, so it can only be pasted again once that has been deleted
+internal fun canPasteHud(hud: Hud): Boolean = HudManager.getProvider(hud::class.java)?.isReal == false
+
+/** Pairs [huds] with a copy of their values taken now so they can still be pasted after being cut */
+internal fun clipHuds(huds: Collection<Hud>): List<Pair<Hud, Tree>> =
+    huds.mapNotNull { hud -> hud.tree?.let { hud to detachedValues(it) } }
+
 internal fun duplicateHud(
     copied: Hud?,
+    values: Tree,
     anchor: Hud? = null,
     offset: Float = 32f,
     mcPosition: Offset? = null,
 ): Hud? {
     if (copied == null) return null
     val provider = HudManager.getProvider(copied::class.java) ?: return null
-    if (!provider.multipleInstancesAllowed()) return null
+    if (provider.isReal) return null
     val fresh = try {
         provider.make()
     } catch (e: Exception) {
@@ -4563,7 +4571,7 @@ internal fun duplicateHud(
         return null
     }
     Snapshot.withMutableSnapshot {
-        fresh.tree.overwrite(detachedValues(copied.tree), true, false, null)
+        fresh.tree.overwrite(detachedValues(values), true, false, null)
         fresh.hidden = copied.hidden
         fresh.locked = copied.locked
         fresh.staticWidth = copied.staticWidth
@@ -4609,15 +4617,15 @@ private fun detachedValues(tree: Tree): Tree {
 }
 
 internal fun duplicateHudGroup(
-    clipboard: List<Hud>,
+    clipboard: List<Pair<Hud, Tree>>,
     mcPosition: Offset? = null,
 ): List<Hud> {
     if (clipboard.isEmpty()) return emptyList()
-    val viable = clipboard.filter(::canDuplicateHud)
+    val viable = clipboard.filter { canPasteHud(it.first) }
     if (viable.isEmpty()) return emptyList()
     val sw = HudManager.guiScreenWidth
     val sh = HudManager.guiScreenHeight
-    val groupBounds = viable.mapNotNull { hud -> hudBounds(hud) }
+    val groupBounds = viable.mapNotNull { (hud, _) -> hudBounds(hud) }
     if (groupBounds.isEmpty()) return emptyList()
     var minX = Float.MAX_VALUE
     var minY = Float.MAX_VALUE
@@ -4639,15 +4647,15 @@ internal fun duplicateHudGroup(
     } else {
         Offset(minX + 32f, minY + 32f)
     }
-    val groupPaths = HudGroups.pathsForCopies(viable)
+    val groupPaths = HudGroups.pathsForCopies(viable.map { it.first })
     val pasted = mutableListOf<Hud>()
     val pastedFrom = mutableListOf<Hud>()
-    for ((i, hud) in viable.withIndex()) {
-        if (!canDuplicateHud(hud)) continue
+    for ((i, clip) in viable.withIndex()) {
+        val (hud, values) = clip
         val bounds = hudBounds(hud) ?: continue
         val dx = bounds.x - minX
         val dy = bounds.y - minY
-        val fresh = duplicateHud(hud, mcPosition = Offset.Zero) ?: continue
+        val fresh = duplicateHud(hud, values, mcPosition = Offset.Zero) ?: continue
         val w = bounds.width
         val h = bounds.height
         fresh.renderedW = w
