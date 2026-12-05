@@ -23,22 +23,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.AnchoredConfirm
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.DropdownMenu
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.components.rememberInteractionSource
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.ui.v1.ModSortMode
 import org.polyfrost.oneconfig.api.ui.v1.ModSortModes
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.AnchoredConfirm
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.DropdownMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
 import org.polyfrost.oneconfig.internal.ui.api.ModSortStore
-import org.polyfrost.oneconfig.internal.ui.components.Icon
 import org.polyfrost.oneconfig.internal.ui.components.Text
-import org.polyfrost.oneconfig.internal.ui.components.rememberInteractionSource
 import org.polyfrost.oneconfig.internal.ui.components.translated
-import org.polyfrost.oneconfig.internal.ui.themes.Accent
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 
 private val customMode = ModSortMode(ModSortStore.CUSTOM, "dots-grid", "Custom order") {}
 private val alphabeticalMode = ModSortMode(ModSortStore.ALPHABETICAL, "capitalized", "Name, A to Z") {}
@@ -131,7 +131,7 @@ private fun SortButton(label: String, open: Boolean, onClick: () -> Unit) {
             .clip(shape)
             .background(theme.componentBackground, shape)
             .border(1.dp, ring, shape)
-            .oneConfigClickable(description, onClick, role = A11yRole.Button, indication = false, interactionSource = source)
+            .control(description, onClick, role = A11yRole.Button, indication = false, interactionSource = source)
             .padding(start = 12.dp, end = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -156,7 +156,7 @@ private fun SortMenuRow(mode: ModSortMode, checked: Boolean, onClick: () -> Unit
             .heightIn(min = 36.dp)
             .clip(shape)
             .background(fill, shape)
-            .oneConfigClickable(label, onClick, role = A11yRole.RadioButton, selected = checked, indication = false, interactionSource = source)
+            .control(label, onClick, role = A11yRole.RadioButton, selected = checked, indication = false, interactionSource = source)
             .padding(horizontal = 10.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,

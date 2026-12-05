@@ -15,10 +15,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.delay
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.PropertyModToggle
 import org.polyfrost.oneconfig.internal.ui.components.translated

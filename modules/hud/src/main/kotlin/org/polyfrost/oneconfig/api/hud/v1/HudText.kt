@@ -71,8 +71,10 @@ internal fun Hud.HudRunText(
         if (isStaticValid) bgModifier.size(staticW, staticH).padding(padInsets)
         else bgModifier.padding(padInsets)
 
+    val faces = HudFonts.keysOf(this)
     val spec = RunTextSpec(
-        poppinsName = if (font == Font.Poppins) getPoppinsFontName() else null,
+        poppinsName = faces?.regular ?: if (font == Font.Poppins) getPoppinsFontName() else null,
+        faces = faces,
         bold = textBold,
         italic = textItalic,
         underline = textUnderline,
@@ -215,6 +217,7 @@ private fun appendLegacy(text: String, style: Style, out: MutableList<TextRun>) 
 
 private data class RunTextSpec(
     val poppinsName: String?,
+    val faces: HudFontKeys?,
     val bold: Boolean,
     val italic: Boolean,
     val underline: Boolean,
@@ -295,7 +298,11 @@ private class RunTextNode : PolyNode() {
         val underline = run.underline || s.underline
         if (base != null && s.poppinsName != null) {
             val italic = run.italic || s.italic
-            val font = if (run.bold || run.italic) PolyFont(poppinsVariant(s.poppinsName, run.bold, italic), base.size) else base
+            val font = when {
+                !run.bold && !run.italic -> base
+                s.faces != null -> PolyFont(s.faces.pick(run.bold, italic), base.size)
+                else -> PolyFont(poppinsVariant(s.poppinsName, run.bold, italic), base.size)
+            }
             return LaidRun(text, run.color, font, underline, font.measureTextWidth(text))
         }
         val formatted = buildString {

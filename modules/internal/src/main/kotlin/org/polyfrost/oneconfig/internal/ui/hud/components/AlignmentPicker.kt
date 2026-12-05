@@ -26,14 +26,14 @@ import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.polyfrost.compose.layout.PolyAlign
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.cornerRadiusOrNull
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.internal.ui.components.translated
-import org.polyfrost.oneconfig.internal.ui.themes.Accent
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
-import org.polyfrost.oneconfig.internal.ui.themes.cornerRadiusOrNull
 
 private val alignmentGrid: Map<PolyAlign, Pair<Int, Int>> = mapOf(
     PolyAlign.TopLeft     to Pair(0, 0),
@@ -168,7 +168,7 @@ private fun AlignmentCell(
             .size(cellSize)
             .onPointerEvent(PointerEventType.Enter) { onHover(true) }
             .onPointerEvent(PointerEventType.Exit)  { onHover(false) }
-            .oneConfigClickable(
+            .control(
                 label,
                 onClick,
                 role = A11yRole.RadioButton,
@@ -207,7 +207,7 @@ private fun CellIndicator(
     color: Color,
     cellSize: Dp
 ) {
-    val indicatorRadius = OneConfigTheme.shape(CENTER_INDICATOR_RADIUS).cornerRadiusOrNull() ?: 0.dp
+    val indicatorRadius = PolyTheme.shape(CENTER_INDICATOR_RADIUS).cornerRadiusOrNull() ?: 0.dp
     val isCenter = col == 1 && row == 1
     val isCorner = (col == 0 || col == 2) && (row == 0 || row == 2)
 

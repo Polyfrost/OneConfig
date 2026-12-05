@@ -13,7 +13,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
+import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.oneconfig.internal.ThemeConfig
 
 /**

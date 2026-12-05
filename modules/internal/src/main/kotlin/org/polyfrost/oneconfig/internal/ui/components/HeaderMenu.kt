@@ -8,8 +8,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavBackStackEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-
+import org.polyfrost.design.ui.components.MenuEntry
 internal object HeaderMenus {
     private class Slot(val entryId: String?, val entries: () -> List<MenuEntry>)
 

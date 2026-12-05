@@ -27,18 +27,18 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.compose.host.controller.Controllers
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.ModalPanel
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.cornerRadiusOrNull
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.ModalPanel
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.internal.ui.components.Icon
 import org.polyfrost.oneconfig.internal.ui.components.Text
-import org.polyfrost.oneconfig.internal.ui.themes.Accent
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
-import org.polyfrost.oneconfig.internal.ui.themes.cornerRadiusOrNull
 import kotlin.math.roundToInt
 
 internal enum class HudTourFocus {
@@ -172,7 +172,7 @@ internal fun HudTourOverlay(
             .fillMaxSize()
             .onSizeChanged { rootSize = it }
     ) {
-        val spotlightRadius = OneConfigTheme.shape(SPOTLIGHT_RADIUS).cornerRadiusOrNull() ?: 0.dp
+        val spotlightRadius = PolyTheme.shape(SPOTLIGHT_RADIUS).cornerRadiusOrNull() ?: 0.dp
         Canvas(Modifier.fillMaxSize()) {
             val radius = CornerRadius(spotlightRadius.toPx())
             val cutout = Path().apply {
@@ -226,8 +226,8 @@ internal fun HudTourOverlay(
                     )
                 }
             }
-            Text(step.title, OneConfigTheme.typography.bodyMedium, color = theme.textColor)
-            Text(step.body, color = theme.textColorSecondary, fontSize = OneConfigTheme.typography.small.fontSize, lineHeight = 17.sp)
+            Text(step.title, PolyTheme.typography.bodyMedium, color = theme.textColor)
+            Text(step.body, color = theme.textColorSecondary, fontSize = PolyTheme.typography.small.fontSize, lineHeight = 17.sp)
             if (task != null) {
                 Row(
                     modifier = Modifier
@@ -238,7 +238,7 @@ internal fun HudTourOverlay(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(if (taskDone) "check-circle" else "move", color = Accent, modifier = Modifier.size(16.dp))
-                    Text(task, color = theme.textColor, fontSize = OneConfigTheme.typography.small.fontSize, lineHeight = 17.sp)
+                    Text(task, color = theme.textColor, fontSize = PolyTheme.typography.small.fontSize, lineHeight = 17.sp)
                 }
             }
             Row(
@@ -264,7 +264,7 @@ internal fun HudTourOverlay(
 @Composable
 private fun TourDragHint(from: Rect, to: Rect) {
     val progress = tourDragProgress()
-    val ghostRadius = OneConfigTheme.shape(GHOST_RADIUS).cornerRadiusOrNull() ?: 0.dp
+    val ghostRadius = PolyTheme.shape(GHOST_RADIUS).cornerRadiusOrNull() ?: 0.dp
     val handleRing = LocalTheme.current.onMedia
     Canvas(Modifier.fillMaxSize()) {
         val radius = CornerRadius(ghostRadius.toPx())

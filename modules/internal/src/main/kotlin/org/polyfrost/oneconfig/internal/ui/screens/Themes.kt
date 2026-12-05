@@ -37,50 +37,50 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonStyle
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.Select
+import org.polyfrost.design.ui.components.TabItem
+import org.polyfrost.design.ui.components.TabRow
+import org.polyfrost.design.ui.components.TabStyle
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.hiddenUntilHover
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.components.hoverGlow
+import org.polyfrost.design.ui.internal.components.rememberInteractionSource
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.GlassTint
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.PaletteAccent
+import org.polyfrost.design.ui.internal.themes.PaletteInfo
+import org.polyfrost.design.ui.internal.themes.UITheme
+import org.polyfrost.design.ui.internal.themes.animateAccentColorAsState
+import org.polyfrost.design.ui.internal.themes.isCustom
+import org.polyfrost.design.ui.internal.themes.palette
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButtonStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.Select
-import org.polyfrost.oneconfig.api.ui.v1.components.TabItem
-import org.polyfrost.oneconfig.api.ui.v1.components.TabRow
-import org.polyfrost.oneconfig.api.ui.v1.components.TabStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.hiddenUntilHover
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
-import org.polyfrost.oneconfig.internal.ui.components.Icon
 import org.polyfrost.oneconfig.internal.ui.components.Text
-import org.polyfrost.oneconfig.internal.ui.components.hoverGlow
 import org.polyfrost.oneconfig.internal.ui.components.layout.FlexibleLayout
-import org.polyfrost.oneconfig.internal.ui.components.rememberInteractionSource
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.sound.SoundThemeSelection
 import org.polyfrost.oneconfig.internal.ui.sound.UiSoundEvent
 import org.polyfrost.oneconfig.internal.ui.sound.UiSoundTheme
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds
-import org.polyfrost.oneconfig.internal.ui.themes.Accent
 import org.polyfrost.oneconfig.internal.ui.themes.CustomThemeSpec
 import org.polyfrost.oneconfig.internal.ui.themes.CustomThemes
-import org.polyfrost.oneconfig.internal.ui.themes.GlassTint
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
-import org.polyfrost.oneconfig.internal.ui.themes.PaletteAccent
-import org.polyfrost.oneconfig.internal.ui.themes.PaletteInfo
 import org.polyfrost.oneconfig.internal.ui.themes.ThemeRegistry
-import org.polyfrost.oneconfig.internal.ui.themes.UITheme
-import org.polyfrost.oneconfig.internal.ui.themes.animateAccentColorAsState
 import org.polyfrost.oneconfig.internal.ui.themes.customSpec
-import org.polyfrost.oneconfig.internal.ui.themes.isCustom
-import org.polyfrost.oneconfig.internal.ui.themes.palette
 import org.polyfrost.oneconfig.internal.ui.themes.previewAsset
 import org.polyfrost.oneconfig.internal.ui.themes.syncNotificationTheme
 
@@ -211,7 +211,7 @@ private fun ThemeCard(family: String, variants: List<UITheme>, modifier: Modifie
             if (palette != null && variants.size > 2) {
                 ThemeSelect(variants, shown, { it.palette?.label ?: it.name }, onVariant)
             } else {
-                if (shown.liquidGlass) TintToggle()
+                if (shown.isPolyGlass) TintToggle()
                 if (variants.size > 1) VariantToggle(variants, shown, onVariant)
             }
         },
@@ -310,7 +310,7 @@ internal fun ThemeCardShell(
             .border(borderWidth, borderColor, theme.backgroundShape)
             .then(if (menu != null) Modifier.contextMenu(entries = menu) else Modifier)
             .hoverable(interactionSource)
-            .oneConfigClickable(
+            .control(
                 title,
                 {
                     // Use clickable because onClick always plays CLICK. ThemeRegistry.activate chooses CLICK or OPEN
@@ -454,7 +454,7 @@ private fun AccentSwatch(hint: String, selected: Boolean, onPick: () -> Unit, fi
                 .size(AccentSwatchSize)
                 .border(if (selected) 2.dp else 1.dp, if (selected) theme.textColor else Color.Transparent, circle)
                 .padding(if (selected) 3.dp else 2.dp)
-                .oneConfigClickable(
+                .control(
                     hint,
                     onPick,
                     role = A11yRole.RadioButton,
@@ -553,7 +553,7 @@ private fun SoundThemeCard(option: SoundThemeOption, isSelected: Boolean, modifi
             .hoverGlow(theme.backgroundShape)
             .background(theme.modCardBackground, theme.backgroundShape)
             .border(borderWidth, borderColor, theme.backgroundShape)
-            .oneConfigClickable(
+            .control(
                 title,
                 onPick,
                 role = A11yRole.RadioButton,

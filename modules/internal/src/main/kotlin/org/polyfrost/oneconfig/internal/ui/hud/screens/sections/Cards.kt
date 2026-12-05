@@ -28,20 +28,20 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.Switch
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.internal.components.blockInteraction
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.config.v1.Property
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.Switch
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.internal.ui.components.Text
-import org.polyfrost.oneconfig.internal.ui.components.blockInteraction
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.screens.Accordion
 import org.polyfrost.oneconfig.internal.ui.screens.displayAlpha
 import org.polyfrost.oneconfig.internal.ui.search.searchMatches
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 
 /** The panel grid's gap between columns and its fixed second and third column widths, the first taking the rest */
 internal val GridGap = 12.dp
@@ -144,7 +144,7 @@ internal fun GridRow(
 internal fun LabeledControl(label: String, mixed: Boolean = false, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(label, color = LocalTheme.current.textColor, fontSize = OneConfigTheme.typography.body.fontSize)
+            Text(label, color = LocalTheme.current.textColor, fontSize = PolyTheme.typography.body.fontSize)
             if (mixed) Text("Mixed", color = LocalTheme.current.textColorSecondary, fontSize = 12.sp)
         }
         content()

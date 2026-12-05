@@ -33,11 +33,11 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.compose.runtime.PolyComposeHost
 import org.polyfrost.compose.runtime.PolyComposeRuntime
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.localizedValue
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 
 private const val MAX_PREVIEW_SCALE = 2f
 

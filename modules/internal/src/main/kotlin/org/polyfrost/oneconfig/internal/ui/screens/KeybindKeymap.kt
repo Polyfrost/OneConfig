@@ -50,38 +50,38 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.PopupProperties
+import org.polyfrost.design.ui.components.ArrowDirection
+import org.polyfrost.design.ui.components.ArrowKey
+import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.ControlDefaults
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.KeyCap
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SearchField
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.SectionHeaderDefaults
+import org.polyfrost.design.ui.components.Select
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.components.rememberAnchoredPosition
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.internal.components.ShellPopup
+import org.polyfrost.design.ui.internal.components.shellTransition
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.theme.ThemeStyle
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ArrowDirection
-import org.polyfrost.oneconfig.api.ui.v1.components.ArrowKey
-import org.polyfrost.oneconfig.api.ui.v1.components.Chip
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.Icon
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.KeyCap
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SearchField
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeaderDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.Select
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberAnchoredPosition
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.KeybindCodec
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.theme.ThemeStyle
-import org.polyfrost.oneconfig.internal.ui.components.ShellPopup
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
 import org.polyfrost.oneconfig.internal.ui.components.settings.KeybindConflicts
 import org.polyfrost.oneconfig.internal.ui.components.settings.writeKeybind
-import org.polyfrost.oneconfig.internal.ui.components.shellTransition
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindEntry
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindGroup
@@ -323,13 +323,13 @@ private fun KeyTarget.state(conflicting: Set<Any>): KeyState = when {
 
 @Composable
 private fun stateColor(state: KeyState): Color? = when (state) {
-    KeyState.Bound -> OneConfigTheme.accent
-    KeyState.Conflict -> OneConfigTheme.current.error
+    KeyState.Bound -> PolyTheme.accent
+    KeyState.Conflict -> PolyTheme.current.error
     else -> null
 }
 
 @Composable
-private fun ledShape(): Shape = OneConfigTheme.current.shapes.circle
+private fun ledShape(): Shape = PolyTheme.current.shapes.circle
 
 @Composable
 fun KeybindKeymap(groups: List<KeybindGroup>, allGroups: List<KeybindGroup>, modifier: Modifier = Modifier) {
@@ -407,7 +407,7 @@ private fun KeymapHeader() {
         icon = "keyboard",
         contentPadding = PaddingValues(),
         textStyle = SectionHeaderDefaults.labelStyle,
-        color = OneConfigTheme.current.textColorSecondary,
+        color = PolyTheme.current.textColorSecondary,
         uppercase = false,
         iconSize = 18.dp,
     ) {
@@ -424,9 +424,9 @@ private fun KeymapHeader() {
 
 @Composable
 private fun KeymapFooter() {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        LegendItem(OneConfigTheme.accent, translated("oneconfig.keymap.legend.bound", "In use"))
+        LegendItem(PolyTheme.accent, translated("oneconfig.keymap.legend.bound", "In use"))
         LegendItem(theme.error, translated("oneconfig.keymap.legend.conflict", "Clashing"))
         LegendItem(lerp(theme.componentBackground, theme.textColor, 0.2f), translated("oneconfig.keymap.legend.free", "Free"))
         Spacer(Modifier.weight(1f))
@@ -441,7 +441,7 @@ private fun KeymapFooter() {
 
 @Composable
 private fun LegendItem(color: Color, label: String) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.size(7.dp).background(color, ledShape()))
         Text(label, color = theme.textColorSecondary, style = theme.typography.caption, maxLines = 1)
@@ -451,7 +451,7 @@ private fun LegendItem(color: Color, label: String) {
 @Composable
 private fun hoverTint(base: Color?, hovered: Boolean): Color? {
     if (!hovered) return base
-    val text = OneConfigTheme.current.textColor
+    val text = PolyTheme.current.textColor
     return if (base == null) text else lerp(base, text, 0.3f)
 }
 
@@ -475,7 +475,7 @@ private fun PlacedKey(spec: KeySpec, target: KeyTarget, state: KeyState, unit: D
         if (selected) SelectionRing(width, height)
         KeyTooltip(target, state, enabled = !selected) {
             val click = if (state == KeyState.Unavailable) Modifier.alpha(0.35f)
-            else Modifier.oneConfigClickable(
+            else Modifier.control(
                 target.label,
                 { KeymapStore.selected = if (selected) null else target.id },
                 indication = false,
@@ -495,19 +495,19 @@ private fun PlacedKey(spec: KeySpec, target: KeyTarget, state: KeyState, unit: D
 
 @Composable
 private fun SelectionRing(width: Dp, height: Dp) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val shape = theme.shapes.medium
     Box(
         Modifier
             .offset((-3).dp, (-3).dp)
             .size(width + 6.dp, height + 6.dp)
-            .border(1.5.dp, OneConfigTheme.accent, shape),
+            .border(1.5.dp, PolyTheme.accent, shape),
     )
 }
 
 @Composable
 private fun KeyLegend(spec: KeySpec, label: String, state: KeyState) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val word = label.length > 1
     val base = theme.typography.captionMedium
     val fit = LocalWordFit.current
@@ -548,7 +548,7 @@ private fun stateText(target: KeyTarget, state: KeyState): String = when (state)
 
 @Composable
 private fun KeyTooltipCard(target: KeyTarget, state: KeyState) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val conflicting: Set<Any> = KeybindConflicts.conflictingProps()
     Column(Modifier.widthIn(min = 200.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -585,7 +585,7 @@ private fun KeyTooltipCard(target: KeyTarget, state: KeyState) {
 
 @Composable
 private fun ModIcon(binding: KeyBinding) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val icon = binding.group.modIcon
     Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
         if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = theme.textColorSecondary)
@@ -606,7 +606,7 @@ private fun ComboCaps(bind: OneConfigKeybind, height: Dp, dim: Boolean = false) 
 
 @Composable
 private fun BindingRow(binding: KeyBinding, conflict: Boolean, compact: Boolean, trailing: (@Composable () -> Unit)? = null) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         ModIcon(binding)
         Column(Modifier.weight(1f)) {
@@ -625,7 +625,7 @@ private fun BindingRow(binding: KeyBinding, conflict: Boolean, compact: Boolean,
 
 @Composable
 private fun MouseBody(targets: List<KeyTarget>, conflicting: Set<Any>, unit: Dp) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val pixel = theme.style == ThemeStyle.Pixel
     val bodyW = unit * 2.4f
     val bodyH = unit * 4.2f
@@ -672,7 +672,7 @@ private fun MouseBody(targets: List<KeyTarget>, conflicting: Set<Any>, unit: Dp)
 
 @Composable
 private fun MouseButton(target: KeyTarget, conflicting: Set<Any>, at: Offset, width: Dp, height: Dp, shape: Shape) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val state = target.state(conflicting)
     val selected = KeymapStore.selected == target.id
     val source = remember { MutableInteractionSource() }
@@ -688,10 +688,10 @@ private fun MouseButton(target: KeyTarget, conflicting: Set<Any>, at: Offset, wi
                 Modifier
                     .size(width, height)
                     .background(face, shape)
-                    .border(if (selected) 1.5.dp else 1.dp, if (selected) OneConfigTheme.accent else rim, shape)
+                    .border(if (selected) 1.5.dp else 1.dp, if (selected) PolyTheme.accent else rim, shape)
                     .then(
                         if (state == KeyState.Unavailable) Modifier.alpha(0.35f)
-                        else Modifier.oneConfigClickable(
+                        else Modifier.control(
                             target.label,
                             { KeymapStore.selected = if (selected) null else target.id },
                             shape = shape,
@@ -715,7 +715,7 @@ private fun modsOf(ctrl: Boolean, shift: Boolean, alt: Boolean): Byte {
 
 @Composable
 private fun BindPopover(target: KeyTarget, state: KeyState) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val conflicting: Set<Any> = KeybindConflicts.conflictingProps()
     val groups = LocalKeymapGroups.current
     val code = target.code ?: return
@@ -828,12 +828,12 @@ private fun BindPopover(target: KeyTarget, state: KeyState) {
 
 @Composable
 private fun BindResultRow(candidate: KeyBinding, blocked: Boolean, onPick: () -> Unit) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     Row(
         Modifier
             .fillMaxWidth()
             .alpha(if (blocked) 0.45f else 1f)
-            .oneConfigClickable(candidate.title, onPick, enabled = !blocked, recipe = ControlDefaults.Media)
+            .control(candidate.title, onPick, enabled = !blocked, recipe = ControlDefaults.Media)
             .padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),

@@ -349,3 +349,4 @@ minecraft/versions/*/logs/
 minecraft/versions/*/mods/
 minecraft/versions/*/config/
 minecraft/versions/*/oneconfig/
+__pycache__/

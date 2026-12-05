@@ -49,25 +49,37 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.launch
 import org.polyfrost.compose.host.controller.focusEntry
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.AnchoredPopupButton
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.DropdownMenu
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.NavItem
+import org.polyfrost.design.ui.components.NavItemDefaults
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.SectionHeaderDefaults
+import org.polyfrost.design.ui.components.TooltipPlacement
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.internal.components.accentGradientFill
+import org.polyfrost.design.ui.internal.components.fadingEdges
+import org.polyfrost.design.ui.internal.components.rememberAccentBrandTint
+import org.polyfrost.design.ui.internal.components.rememberInteractionSource
+import org.polyfrost.design.ui.internal.components.rememberSvgResourcePainter
+import org.polyfrost.design.ui.internal.components.rightBorder
+import org.polyfrost.design.ui.internal.components.shellTransition
+import org.polyfrost.design.ui.internal.components.topBorder
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.DEFAULT_SIDEBAR_OPACITY
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.surfaceOpacity
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.AnchoredPopupButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.DropdownMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.NavItem
-import org.polyfrost.oneconfig.api.ui.v1.components.NavItemDefaults
 import org.polyfrost.oneconfig.api.ui.v1.components.NotificationsCenterPanel
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeaderDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipPlacement
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.internal.ui.navigation.inAboutMenu
 import org.polyfrost.oneconfig.internal.ui.navigation.isOn
 import org.polyfrost.oneconfig.internal.ui.navigation.pageRoute
@@ -76,10 +88,6 @@ import org.polyfrost.oneconfig.internal.ui.navigation.sidebarSections
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShellNavController
 import org.polyfrost.oneconfig.internal.ui.shell.paletteKeyHint
-import org.polyfrost.oneconfig.internal.ui.themes.Accent
-import org.polyfrost.oneconfig.internal.ui.themes.DEFAULT_SIDEBAR_OPACITY
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
-import org.polyfrost.oneconfig.internal.ui.themes.surfaceOpacity
 
 internal val SidebarWidth = 264.dp
 
@@ -147,7 +155,7 @@ private fun Navigation(modifier: Modifier) {
                     Text(
                         label,
                         modifier = Modifier.padding(start = 26.dp, top = 6.dp)
-                            .oneConfigClickable(
+                            .control(
                                 label,
                                 {
                                     scope.launch {
@@ -292,7 +300,7 @@ private fun NavigationSection(title: String? = null, collapsed: Boolean? = null,
                 Modifier.width(SidebarEntryWidth),
                 contentPadding = SectionHeaderPadding,
                 textStyle = SectionHeaderDefaults.labelStyle,
-                color = OneConfigTheme.current.textColor,
+                color = PolyTheme.current.textColor,
             )
         }
         content()
@@ -314,7 +322,7 @@ private fun CollapsibleSection(title: String, collapsed: Boolean, onToggle: () -
                 onToggle = onToggle,
                 contentPadding = SectionHeaderPadding,
                 textStyle = SectionHeaderDefaults.labelStyle,
-                color = OneConfigTheme.current.textColor.copy(SectionHeaderAlpha),
+                color = PolyTheme.current.textColor.copy(SectionHeaderAlpha),
             )
         }
         AnimatedVisibility(

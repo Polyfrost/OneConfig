@@ -26,6 +26,25 @@ import androidx.compose.ui.unit.dp
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.ComponentLike
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.Checkbox
+import org.polyfrost.design.ui.components.ControlDefaults
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuCustomItem
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuSeparator
+import org.polyfrost.design.ui.components.MoreButton
+import org.polyfrost.design.ui.components.Switch
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.internal.components.blockInteraction
+import org.polyfrost.design.ui.internal.components.componentText
+import org.polyfrost.design.ui.internal.components.legacyText
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.updateAccent
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.MetaKeys
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -33,30 +52,11 @@ import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.config.v1.get
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.Checkbox
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuAction
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuCustomItem
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuSeparator
-import org.polyfrost.oneconfig.api.ui.v1.components.MoreButton
-import org.polyfrost.oneconfig.api.ui.v1.components.OptionMenuContributors
-import org.polyfrost.oneconfig.api.ui.v1.components.Switch
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.oneconfig.api.ui.v1.menu.OptionMenuContributors
 import org.polyfrost.oneconfig.internal.ui.api.settings.BooleanOptionData
 import org.polyfrost.oneconfig.internal.ui.api.shown
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
-import org.polyfrost.oneconfig.internal.ui.components.blockInteraction
-import org.polyfrost.oneconfig.internal.ui.components.componentText
-import org.polyfrost.oneconfig.internal.ui.components.legacyText
 import org.polyfrost.oneconfig.internal.ui.components.translated
-import org.polyfrost.oneconfig.internal.ui.themes.Accent
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
-import org.polyfrost.oneconfig.internal.ui.themes.updateAccent
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
@@ -173,7 +173,7 @@ fun Option(prop: Property<*>) {
                 vis.visualize(prop)
             } else {
                 val enabled = LocalOptionEnabled.current
-                val disabledAlpha = OneConfigTheme.current.disabledAlpha
+                val disabledAlpha = PolyTheme.current.disabledAlpha
                 Box(
                     (if (enabled) Modifier else Modifier.graphicsLayer { alpha = disabledAlpha })
                         .blockInteraction(!enabled, keyboard = true),

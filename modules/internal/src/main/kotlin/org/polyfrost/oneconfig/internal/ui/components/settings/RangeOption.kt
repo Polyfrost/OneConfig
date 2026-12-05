@@ -14,11 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.polyfrost.oneconfig.api.ui.v1.components.NumberField
-import org.polyfrost.oneconfig.api.ui.v1.components.RangeSlider
+import org.polyfrost.design.ui.components.NumberField
+import org.polyfrost.design.ui.components.RangeSlider
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.internal.ui.api.settings.RangeOptionData
 import org.polyfrost.oneconfig.internal.ui.components.Text
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 
 /**
  * A start and end pair shown either as a two-thumb slider with an input per end or as the inputs alone

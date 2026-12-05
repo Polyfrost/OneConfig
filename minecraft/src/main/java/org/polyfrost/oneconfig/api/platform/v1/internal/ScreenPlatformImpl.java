@@ -26,10 +26,17 @@
 
 package org.polyfrost.oneconfig.api.platform.v1.internal;
 
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+//? if > 1.8.9
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.Nullable;
 //? if > 1.8.9
 import net.minecraft.client.GameNarrator;
@@ -39,10 +46,19 @@ import org.polyfrost.oneconfig.api.platform.v1.ScreenPlatform;
 import org.polyfrost.compose.minecraft.screen.ComposeScreen;
 import org.polyfrost.compose.minecraft.screen.ComposeSupport;
 import org.polyfrost.compose.minecraft.render.gl.GlHost;
+import org.polyfrost.oneconfig.internal.ui.compose.impls.HudEditorUIScreen;
+import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen;
 //? if = 1.8.9
 //import org.polyfrost.oneconfig.internal.legacy.LegacyPanoramaTracker;
 
 public class ScreenPlatformImpl implements ScreenPlatform {
+    private static final Logger LOGGER = LogManager.getLogger("OneConfig/ScreenPlatform");
+
+    private final List<FileDropListener> fileDropListeners = new CopyOnWriteArrayList<>();
+
+    private float pendingDropX = Float.NaN;
+    private float pendingDropY = Float.NaN;
+
     @Override
     public void runOnUiThread(Runnable action) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -159,6 +175,48 @@ public class ScreenPlatformImpl implements ScreenPlatform {
         else narrator.say(Component.literal(text));
         *///?}
         //?}
+    }
+
+    @Override
+    public void addFileDropListener(FileDropListener listener) {
+        fileDropListeners.add(listener);
+    }
+
+    @Override
+    public void removeFileDropListener(FileDropListener listener) {
+        fileDropListeners.remove(listener);
+    }
+
+    public void recordDropPosition(float windowX, float windowY) {
+        pendingDropX = windowX;
+        pendingDropY = windowY;
+    }
+
+    //? if > 1.8.9 {
+    public void dispatchFileDrop(List<Path> paths) {
+        MouseHandler mouse = Minecraft.getInstance().mouseHandler;
+        dispatchFileDrop(paths, (float) mouse.xpos(), (float) mouse.ypos());
+    }
+    //?}
+
+    public void dispatchFileDrop(List<Path> paths, float cursorX, float cursorY) {
+        float x = Float.isNaN(pendingDropX) ? cursorX : pendingDropX;
+        float y = Float.isNaN(pendingDropY) ? cursorY : pendingDropY;
+        pendingDropX = Float.NaN;
+        pendingDropY = Float.NaN;
+        if (paths.isEmpty()) return;
+        List<Path> dropped = List.copyOf(paths);
+        runOnUiThread(() -> {
+            Object screen = current();
+            if (!(screen instanceof OneConfigUIScreen) && !(screen instanceof HudEditorUIScreen)) return;
+            for (FileDropListener listener : fileDropListeners) {
+                try {
+                    listener.onFilesDropped(dropped, x, y);
+                } catch (Throwable t) {
+                    LOGGER.error("A file drop listener failed", t);
+                }
+            }
+        });
     }
 
     @Override

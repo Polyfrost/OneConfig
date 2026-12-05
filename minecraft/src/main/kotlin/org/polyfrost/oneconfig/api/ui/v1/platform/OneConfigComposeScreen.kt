@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalOneConfigUiApi::class)
+@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)
 
 package org.polyfrost.oneconfig.api.ui.v1.platform
 
@@ -14,12 +14,13 @@ import androidx.compose.ui.draw.drawBehind
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigPrefs
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
-import org.polyfrost.oneconfig.api.ui.v1.components.handleEscapeStack
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.theme.ProvideOneConfigTheme
+import org.polyfrost.design.ui.components.handleEscapeStack
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.theme.ProvidePolyTheme
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 
@@ -74,8 +75,8 @@ abstract class OneConfigComposeScreen(
 
     @Composable
     final override fun compose() {
-        ProvideOneConfigTheme {
-            val scrim = OneConfigTheme.current.scrimColor
+        ProvidePolyTheme {
+            val scrim = PolyTheme.current.scrimColor
             val dim = needsScrim()
             val fade = remember { Animatable(if (OneConfigPrefs.animationsEnabled) 0f else 1f) }
             LaunchedEffect(dim) { if (dim) fade.animateTo(1f, tween(BLUR_FADE_MS.toInt())) }

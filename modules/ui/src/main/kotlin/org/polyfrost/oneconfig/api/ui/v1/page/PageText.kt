@@ -3,8 +3,10 @@
 package org.polyfrost.oneconfig.api.ui.v1.page
 
 import androidx.compose.runtime.Composable
-import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.design.ui.host.DesignUi
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
+import org.polyfrost.design.ui.components.UiText as KitUiText
 
 @ExperimentalOneConfigUiApi
 public class PageText internal constructor(public val key: String?, public val fallback: String) {
@@ -31,10 +33,29 @@ public class PageText internal constructor(public val key: String?, public val f
 @Composable
 public fun PageText.resolve(): String = translate()
 
-internal fun PageText.translate(): String {
+@InternalOneConfigUiApi
+public fun PageText.translate(): String {
     val key = key ?: return fallback
-    return runCatching {
-        val i18n = Platform.i18n()
-        if (i18n.hasTranslation(key)) i18n.translateString(key) else null
-    }.getOrNull() ?: fallback
+    return runCatching { DesignUi.host.translate(key) }.getOrNull() ?: fallback
+}
+
+@InternalOneConfigUiApi
+public fun PageText.toUiText(): KitUiText {
+    val key = key ?: return KitUiText.literal(fallback)
+    return KitUiText.translatable(key, fallback)
+}
+
+@InternalOneConfigUiApi
+public fun KitUiText.toPageText(): PageText {
+    val key = key
+    val value = value
+    return when {
+        value == null && key == null -> PageText.literal(fallback)
+        value == null && key != null && args.isEmpty() -> PageText.translatable(key, fallback)
+        value != null -> PageText.literal(runCatching { DesignUi.host.resolveText(value) }.getOrNull() ?: fallback)
+        else -> {
+            val translated = key?.let { runCatching { DesignUi.host.translate(it, *args.toTypedArray()) }.getOrNull() }
+            PageText.literal(translated ?: runCatching { fallback.format(*args.toTypedArray()) }.getOrDefault(fallback))
+        }
+    }
 }

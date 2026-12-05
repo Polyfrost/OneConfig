@@ -131,10 +131,11 @@ public abstract class TextHud(
             if (isStaticValid) bgModifier.size(staticW, staticH).padding(padInsets)
             else bgModifier.padding(padInsets)
 
+        val fontName = HudFonts.nameOf(this)
         NodeBox(modifier = outerModifier) {
-            if (font == Font.Poppins) {
+            if (fontName != null) {
                 val spec = PoppinsTextSpec(
-                    PolyFont(getPoppinsFontName(), 8f * textScale),
+                    PolyFont(fontName, 8f * textScale),
                     fgColor,
                     if (showShadow) PolyColor(shadowColor, shadowChroma, shadowChromaSpeed) else null,
                     fullShadow,

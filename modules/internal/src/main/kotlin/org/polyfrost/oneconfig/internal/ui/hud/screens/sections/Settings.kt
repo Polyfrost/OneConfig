@@ -10,9 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.unit.dp
+import org.polyfrost.design.ui.components.NumberField
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
-import org.polyfrost.oneconfig.api.ui.v1.components.NumberField
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyPressMode
 import org.polyfrost.oneconfig.internal.ui.api.settings.KeybindOptionData
 import org.polyfrost.oneconfig.internal.ui.components.settings.Dropdown

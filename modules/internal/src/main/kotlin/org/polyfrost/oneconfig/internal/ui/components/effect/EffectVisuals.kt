@@ -9,9 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.unit.dp
 import org.polyfrost.compose.backend.asComposeImageBitmap
-import org.polyfrost.oneconfig.internal.ui.components.Icon
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.internal.ui.components.picker.PickerTileIcon
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 
 /** The catalog deduplicated and sorted by display name so grid positions never jump */
 @Composable

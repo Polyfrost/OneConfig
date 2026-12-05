@@ -44,8 +44,9 @@ import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.releaseFeedback
+import org.polyfrost.design.ui.ExperimentalDesignUiApi
+import org.polyfrost.design.ui.InternalDesignUiApi
+import org.polyfrost.design.ui.components.releaseFeedback
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
 import org.polyfrost.oneconfig.internal.ClassPreloader
@@ -58,7 +59,7 @@ import org.polyfrost.oneconfig.internal.ui.UiErrors
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
-import org.polyfrost.oneconfig.internal.ui.components.AnimationsMotionScale
+import org.polyfrost.design.ui.internal.components.AnimationsMotionScale
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.compose.minecraft.screen.ComposeSupport
 import org.polyfrost.compose.minecraft.screen.sceneDensity
@@ -74,11 +75,13 @@ import org.polyfrost.oneconfig.internal.ui.shell.SearchFocus
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
 import org.polyfrost.oneconfig.internal.ui.sound.UiSoundEvent
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds
-import org.polyfrost.oneconfig.internal.ui.themes.updateAccent
+import org.polyfrost.design.ui.internal.themes.updateAccent
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 
 //? if > 1.8.9 {
+import java.nio.file.Path
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import org.polyfrost.oneconfig.api.platform.v1.internal.ScreenPlatformImpl
 //?}
 
 //? if < 1.21.11 && > 1.8.9 {
@@ -385,6 +388,12 @@ class OneConfigUIScreen @JvmOverloads constructor(
 
     override fun isPauseScreen(): Boolean = OneConfigConfig.pauseGame
 
+    //? if > 1.8.9 {
+    override fun onFilesDrop(paths: List<Path>) {
+        (Platform.screen() as ScreenPlatformImpl).dispatchFileDrop(paths)
+    }
+    //?}
+
     private fun handleOneConfigKeybind(onRelease: Boolean = false): Boolean {
         if (closeRequested) return cancelClose()
         // the minimal menu's footer advertises this keybind as opening the HUD editor
@@ -587,7 +596,7 @@ private class WarmScene(w: Int, h: Int, density: Float, private val surface: Flo
         frames++
     }
 
-    @OptIn(ExperimentalOneConfigUiApi::class)
+    @OptIn(ExperimentalDesignUiApi::class, InternalDesignUiApi::class)
     fun close() {
         try {
             scene.close()

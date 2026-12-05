@@ -20,14 +20,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.compose.layout.PolyAlign
+import org.polyfrost.design.ui.components.NumberField
+import org.polyfrost.design.ui.components.Switch
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.components.NumberField
-import org.polyfrost.oneconfig.api.ui.v1.components.Switch
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.hud.HudPositionTarget
 import org.polyfrost.oneconfig.internal.ui.hud.HudSettingTarget
@@ -45,7 +46,6 @@ import org.polyfrost.oneconfig.internal.ui.hud.screens.moveHudsBy
 import org.polyfrost.oneconfig.internal.ui.hud.screens.notifyHudLocked
 import org.polyfrost.oneconfig.internal.ui.hud.screens.placementLabel
 import org.polyfrost.oneconfig.internal.ui.hud.screens.selectionOrigin
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 
 private val POSITION_SCALE_OPTIONS = listOf("locked", "useGuiScale", "customScale")
 private val SIZE_OPTIONS = listOf("staticWidth", "staticW", "staticH", "alignment", "growthAnchor")
@@ -100,8 +100,8 @@ fun Layout(hud: Hud?, query: String) {
                 hud.externalPlacement?.takeIf { it.moved || it.scaled }?.let {
                     val secondary = LocalTheme.current.textColorSecondary
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(placementLabel(it), color = secondary, fontSize = OneConfigTheme.typography.small.fontSize)
-                        if (!it.moved && it.scaled) Text(hudPanelText("reset_to_follow", "Reset position to follow it"), color = secondary, fontSize = OneConfigTheme.typography.small.fontSize)
+                        Text(placementLabel(it), color = secondary, fontSize = PolyTheme.typography.small.fontSize)
+                        if (!it.moved && it.scaled) Text(hudPanelText("reset_to_follow", "Reset position to follow it"), color = secondary, fontSize = PolyTheme.typography.small.fontSize)
                     }
                 }
                 HudSettingTarget(hud, "locked") {
@@ -200,7 +200,7 @@ fun Layout(hud: Hud?, query: String) {
                                     if (staticWidth) hudPanelText("content_alignment.hint", "Aligns the content inside the fixed box")
                                     else hudPanelText("anchor.hint", "Pins this corner or edge in place;\nthe HUD only grows away from it"),
                                     color = LocalTheme.current.textColorSecondary,
-                                    fontSize = OneConfigTheme.typography.small.fontSize
+                                    fontSize = PolyTheme.typography.small.fontSize
                                 )
                             }
                         }

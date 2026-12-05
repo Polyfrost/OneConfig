@@ -15,13 +15,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.compose.render.PolyFont
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.internal.ui.themes.Accent
-import org.polyfrost.oneconfig.internal.ui.themes.PolyfrostedDark
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.PolyfrostedDark
+import org.polyfrost.design.ui.internal.themes.UITheme
+import org.polyfrost.design.ui.internal.themes.accentTextOn
+import org.polyfrost.design.ui.internal.themes.cornerRadiusOrNull
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.internal.ui.themes.ThemeRegistry
-import org.polyfrost.oneconfig.internal.ui.themes.UITheme
-import org.polyfrost.oneconfig.internal.ui.themes.accentTextOn
-import org.polyfrost.oneconfig.internal.ui.themes.cornerRadiusOrNull
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -130,7 +130,7 @@ private val measureTheme: UITheme
     get() = ThemeRegistry.activeTheme ?: PolyfrostedDark
 
 @Composable
-internal fun hudBadgeRadius(): Dp = OneConfigTheme.shape(MEASURE_BADGE_RADIUS).cornerRadiusOrNull() ?: 0.dp
+internal fun hudBadgeRadius(): Dp = PolyTheme.shape(MEASURE_BADGE_RADIUS).cornerRadiusOrNull() ?: 0.dp
 
 internal fun DrawScope.drawHudBadge(label: String, center: Offset, color: Color, textColor: Color, badgeRadius: Dp) {
     val font = PolyFont.default(HUD_BADGE_FONT_SIZE)

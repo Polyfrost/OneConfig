@@ -24,29 +24,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.CardBorder
+import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.SectionHeaderDefaults
+import org.polyfrost.design.ui.components.cardSurface
+import org.polyfrost.design.ui.components.keyNavigable
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.components.accentGradientFill
+import org.polyfrost.design.ui.internal.components.rememberAccentBrandTint
+import org.polyfrost.design.ui.internal.components.rememberSvgResourcePainter
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.oneconfig.api.ui.v1.components.Badge
-import org.polyfrost.oneconfig.api.ui.v1.components.CardBorder
-import org.polyfrost.oneconfig.api.ui.v1.components.EmptyState
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
-import org.polyfrost.oneconfig.api.ui.v1.components.ScrollContainer
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeader
-import org.polyfrost.oneconfig.api.ui.v1.components.SectionHeaderDefaults
-import org.polyfrost.oneconfig.api.ui.v1.components.cardSurface
-import org.polyfrost.oneconfig.api.ui.v1.components.keyNavigable
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.internal.ui.api.TranslationCredits
-import org.polyfrost.oneconfig.internal.ui.components.Icon
 import org.polyfrost.oneconfig.internal.ui.components.Text
-import org.polyfrost.oneconfig.internal.ui.components.accentGradientFill
-import org.polyfrost.oneconfig.internal.ui.components.rememberAccentBrandTint
-import org.polyfrost.oneconfig.internal.ui.components.rememberSvgResourcePainter
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.search.searchMatches
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 import java.util.UUID
 
 private val oneConfigVersion: String? by lazy {
@@ -197,7 +197,7 @@ private fun GroupHeading(title: String) {
         title,
         contentPadding = PaddingValues(top = 24.dp, bottom = 10.dp, start = 2.dp),
         textStyle = SectionHeaderDefaults.labelStyle,
-        color = OneConfigTheme.current.textColor.copy(0.8f),
+        color = PolyTheme.current.textColor.copy(0.8f),
     )
 }
 

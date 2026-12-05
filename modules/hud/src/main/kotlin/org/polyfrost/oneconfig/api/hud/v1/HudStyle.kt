@@ -38,7 +38,72 @@ public data class HudStyle(
     public val paddingLeft: Float? = null,
     public val paddingRight: Float? = null,
     public val useGuiScale: Boolean = true,
-)
+    public val fontFamily: String = "",
+) {
+    @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+    public constructor(
+        font: Font = Font.Minecraft,
+        textColor: PolyColor = PolyColor(0xFFFFFFFF.toInt()),
+        shadow: Boolean = false,
+        shadowColor: PolyColor = PolyColor(0x40000000),
+        background: Boolean = true,
+        backgroundColor: PolyColor = PolyColor(0x80000000.toInt()),
+        border: Boolean = false,
+        borderColor: PolyColor = PolyColor(0xFF000000.toInt()),
+        borderSize: Float = 1f,
+        radius: Float = 4f,
+        padding: Float = 4f,
+        scale: Float = 1f,
+        textScale: Float = 1f,
+        textWeight: Weight = Weight.Regular,
+        caseType: Int = 0,
+        textBold: Boolean = false,
+        textItalic: Boolean = false,
+        textUnderline: Boolean = false,
+        shadowOffsetX: Float = 2f,
+        shadowOffsetY: Float = 2f,
+        paddingTop: Float? = null,
+        paddingBottom: Float? = null,
+        paddingLeft: Float? = null,
+        paddingRight: Float? = null,
+        useGuiScale: Boolean = true,
+    ) : this(
+        font, textColor, shadow, shadowColor, background, backgroundColor, border, borderColor, borderSize, radius, padding, scale, textScale, textWeight, caseType, textBold, textItalic, textUnderline, shadowOffsetX, shadowOffsetY, paddingTop, paddingBottom, paddingLeft, paddingRight, useGuiScale,
+        "",
+    )
+
+    @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+    public fun copy(
+        font: Font = this.font,
+        textColor: PolyColor = this.textColor,
+        shadow: Boolean = this.shadow,
+        shadowColor: PolyColor = this.shadowColor,
+        background: Boolean = this.background,
+        backgroundColor: PolyColor = this.backgroundColor,
+        border: Boolean = this.border,
+        borderColor: PolyColor = this.borderColor,
+        borderSize: Float = this.borderSize,
+        radius: Float = this.radius,
+        padding: Float = this.padding,
+        scale: Float = this.scale,
+        textScale: Float = this.textScale,
+        textWeight: Weight = this.textWeight,
+        caseType: Int = this.caseType,
+        textBold: Boolean = this.textBold,
+        textItalic: Boolean = this.textItalic,
+        textUnderline: Boolean = this.textUnderline,
+        shadowOffsetX: Float = this.shadowOffsetX,
+        shadowOffsetY: Float = this.shadowOffsetY,
+        paddingTop: Float? = this.paddingTop,
+        paddingBottom: Float? = this.paddingBottom,
+        paddingLeft: Float? = this.paddingLeft,
+        paddingRight: Float? = this.paddingRight,
+        useGuiScale: Boolean = this.useGuiScale,
+    ): HudStyle = HudStyle(
+        font, textColor, shadow, shadowColor, background, backgroundColor, border, borderColor, borderSize, radius, padding, scale, textScale, textWeight, caseType, textBold, textItalic, textUnderline, shadowOffsetX, shadowOffsetY, paddingTop, paddingBottom, paddingLeft, paddingRight, useGuiScale,
+        fontFamily,
+    )
+}
 
 @ExperimentalOneConfigUiApi
 public object HudStyles {
@@ -100,6 +165,7 @@ public object HudStyles {
         paddingLeft = hud.padLeft,
         paddingRight = hud.padRight,
         useGuiScale = hud.useGuiScale,
+        fontFamily = hud.fontFamily,
     )
 
     private inline fun forEachHud(modId: String, block: (Hud) -> Unit) {
@@ -112,7 +178,10 @@ public object HudStyles {
         val from = previous ?: builtInStyles[hud.javaClass] ?: HudStyle()
         fun <T> kept(current: T, pick: (HudStyle) -> T): Boolean = current == pick(from)
         fun keptColor(current: PolyColor, pick: (HudStyle) -> PolyColor): Boolean = current.sameAs(pick(from))
-        if (kept(hud.font) { it.font }) hud.font = to.font
+        if (kept(hud.font) { it.font } && kept(hud.fontFamily) { it.fontFamily }) {
+            hud.font = to.font
+            hud.fontFamily = to.fontFamily
+        }
         if (keptColor(hud.textPolyColor) { it.textColor }) hud.textPolyColor = to.textColor
         if (kept(hud.showShadow) { it.shadow }) hud.showShadow = to.shadow
         if (keptColor(hud.shadowPolyColor) { it.shadowColor }) hud.shadowPolyColor = to.shadowColor

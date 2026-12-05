@@ -34,10 +34,11 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.internal.playerHeadBridge
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import java.lang.ref.WeakReference
 import java.util.UUID
 import java.util.WeakHashMap
@@ -125,7 +126,7 @@ public fun PlayerHead(
     size: Dp,
     modifier: Modifier = Modifier,
     name: String? = null,
-    shape: Shape = OneConfigTheme.shapes.small,
+    shape: Shape = PolyTheme.shapes.small,
     contentDescription: String? = name,
     preferLoadedSkin: Boolean = false,
 ) {
@@ -154,7 +155,7 @@ public fun PlayerHead(
         Image(BitmapPainter(image, filterQuality = FilterQuality.None), null, described)
         return
     }
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val initial = name?.firstOrNull { it.isLetterOrDigit() }?.uppercase()
         ?: playerId?.toString()?.take(1)?.uppercase()
         ?: "?"
@@ -175,7 +176,7 @@ public fun PlayerHead(
 public fun PlayerHead(
     size: Dp,
     modifier: Modifier = Modifier,
-    shape: Shape = OneConfigTheme.shapes.small,
+    shape: Shape = PolyTheme.shapes.small,
     contentDescription: String? = null,
 ) {
     val id = remember { localId() }
@@ -186,7 +187,7 @@ public fun PlayerHead(
 @ExperimentalOneConfigUiApi
 @Composable
 public fun PlayerHeadStack(ids: List<UUID>, size: Dp, modifier: Modifier = Modifier, max: Int = 4) {
-    val theme = OneConfigTheme.current
+    val theme = PolyTheme.current
     val shape = theme.shapes.small
     val shown = ids.take(max.coerceAtLeast(1))
     val extra = ids.size - shown.size
@@ -224,14 +225,14 @@ public fun PlayerHeadStack(ids: List<UUID>, size: Dp, modifier: Modifier = Modif
 @ExperimentalOneConfigUiApi
 @Composable
 public fun PlayerHead(playerId: UUID, size: Dp, modifier: Modifier, shape: Shape?) {
-    PlayerHead(playerId, size, modifier, null, shape ?: OneConfigTheme.shapes.small)
+    PlayerHead(playerId, size, modifier, null, shape ?: PolyTheme.shapes.small)
 }
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @ExperimentalOneConfigUiApi
 @Composable
 public fun PlayerHead(playerId: UUID, size: Dp, modifier: Modifier) {
-    PlayerHead(playerId = playerId, size = size, modifier = modifier, name = null, shape = OneConfigTheme.shapes.small)
+    PlayerHead(playerId = playerId, size = size, modifier = modifier, name = null, shape = PolyTheme.shapes.small)
 }
 
 private const val LOADED_SKIN_REFRESH_MILLIS = 1000L

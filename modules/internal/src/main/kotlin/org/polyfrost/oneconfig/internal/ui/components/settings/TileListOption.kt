@@ -21,24 +21,24 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import org.polyfrost.oneconfig.api.ui.v1.components.EscapeCloses
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.SurfaceKind
-import org.polyfrost.oneconfig.api.ui.v1.components.rememberAnchoredPosition
-import org.polyfrost.oneconfig.api.ui.v1.components.themedSurface
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
+import org.polyfrost.design.ui.components.EscapeCloses
+import org.polyfrost.design.ui.components.Placement
+import org.polyfrost.design.ui.components.SurfaceKind
+import org.polyfrost.design.ui.components.rememberAnchoredPosition
+import org.polyfrost.design.ui.components.themedSurface
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.components.ShellPopup
+import org.polyfrost.design.ui.internal.components.blockInteraction
+import org.polyfrost.design.ui.internal.components.shellTransition
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.internal.ui.api.settings.TileListOptionData
-import org.polyfrost.oneconfig.internal.ui.components.Icon
-import org.polyfrost.oneconfig.internal.ui.components.ShellPopup
-import org.polyfrost.oneconfig.internal.ui.components.blockInteraction
 import org.polyfrost.oneconfig.internal.ui.components.picker.PickerEntry
 import org.polyfrost.oneconfig.internal.ui.components.picker.PickerLabel
 import org.polyfrost.oneconfig.internal.ui.components.picker.PickerStrings
 import org.polyfrost.oneconfig.internal.ui.components.picker.PickerTileIcon
 import org.polyfrost.oneconfig.internal.ui.components.picker.TilePicker
 import org.polyfrost.oneconfig.internal.ui.components.picker.toggleEntry
-import org.polyfrost.oneconfig.internal.ui.components.shellTransition
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 
 private val TileRowHeight = 44.dp
 private val TileRowIconSize = 30.dp
@@ -77,7 +77,7 @@ fun <T : PickerEntry> TileListOption(
     val byId = remember(entries) { entries.distinctBy(PickerEntry::id).associateBy(PickerEntry::id) }
     val state = rememberListEntries(data.prop, { data.ids() }) { data.setIds(it) }
     var expanded by remember(data.prop) { mutableStateOf(false) }
-    val disabledAlpha = OneConfigTheme.current.disabledAlpha
+    val disabledAlpha = PolyTheme.current.disabledAlpha
 
     LaunchedEffect(enabled) { if (!enabled) expanded = false }
 
