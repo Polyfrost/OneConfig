@@ -1097,8 +1097,6 @@ public abstract class Hud(
         if (positionKeep > 0 || HudManager.systemReposition) return
         if (snapEdgeX != HudSnapEdge.None && !absX.isNaN() && abs(absX - x) > SNAP_HOLD) snapEdgeX = HudSnapEdge.None
         if (snapEdgeY != HudSnapEdge.None && !absY.isNaN() && abs(absY - y) > SNAP_HOLD) snapEdgeY = HudSnapEdge.None
-        if (mergeLinkX == null && savedMergeLinkX.isNotEmpty() && !absX.isNaN() && abs(absX - x) > SNAP_HOLD) savedMergeLinkX = ""
-        if (mergeLinkY == null && savedMergeLinkY.isNotEmpty() && !absY.isNaN() && abs(absY - y) > SNAP_HOLD) savedMergeLinkY = ""
     }
 
     private var _anchorTargetId: MutableState<String> = mutableStateOf("")
@@ -1289,28 +1287,26 @@ public abstract class Hud(
 
     internal var savedMergeLinkY: String get() = _savedMergeLinkY.value; set(v) { _savedMergeLinkY.put(v) }
 
-    internal fun forgetSavedMergeLinksTo(id: String) {
-        val prefix = "$id$MERGE_LINK_SEPARATOR"
-        if (savedMergeLinkX.startsWith(prefix)) savedMergeLinkX = ""
-        if (savedMergeLinkY.startsWith(prefix)) savedMergeLinkY = ""
-    }
+    internal val hasPendingMergeLink: Boolean
+        get() = (savedMergeLinkX.isNotEmpty() && _mergeLinkX.value == null) || (savedMergeLinkY.isNotEmpty() && _mergeLinkY.value == null)
 
     internal fun restoreMergeLinks(candidates: Set<Hud>) {
-        if (isAnchored) return
-        if (_mergeLinkX.value == null) restoreMergeLink(savedMergeLinkX, MergeAxis.X, candidates)?.let { _mergeLinkX.put(it) }
-        if (_mergeLinkY.value == null) restoreMergeLink(savedMergeLinkY, MergeAxis.Y, candidates)?.let { _mergeLinkY.put(it) }
+        if (savedMergeLinkX.isNotEmpty() && _mergeLinkX.value == null) {
+            val link = restoreMergeLink(savedMergeLinkX, MergeAxis.X, candidates)
+            if (link != null) _mergeLinkX.put(link) else savedMergeLinkX = ""
+        }
+        if (savedMergeLinkY.isNotEmpty() && _mergeLinkY.value == null) {
+            val link = restoreMergeLink(savedMergeLinkY, MergeAxis.Y, candidates)
+            if (link != null) _mergeLinkY.put(link) else savedMergeLinkY = ""
+        }
     }
 
     private fun restoreMergeLink(saved: String, axis: MergeAxis, candidates: Set<Hud>): MergeLink? {
-        if (saved.isEmpty()) return null
+        if (isAnchored || this !in candidates) return null
         val parts = saved.split(MERGE_LINK_SEPARATOR)
         if (parts.size != 4) return null
         val parent = HudManager.instanceById(parts[0])?.takeUnless { it === this } ?: return null
-        if (parent !in candidates) return null
-        if (!HudBackgroundMerge.canFuse(this, parent)) {
-            if (axis == MergeAxis.X) savedMergeLinkX = "" else savedMergeLinkY = ""
-            return null
-        }
+        if (parent !in candidates || !HudBackgroundMerge.canFuse(this, parent)) return null
         if (parent.anchorChainContains(this) || parent.mergeChainContains(this, axis)) return null
         val self = HudAnchor.entries.firstOrNull { it.name == parts[1] } ?: return null
         val target = HudAnchor.entries.firstOrNull { it.name == parts[2] } ?: return null
@@ -1400,6 +1396,8 @@ public abstract class Hud(
         }
     }
 
+    internal fun clearMergeLink() = clearMergeLinks(clearX = true, clearY = true)
+
     internal fun keepMergedPosition() {
         if (anchorParent != null) return
         val linkX = mergeLinkX
@@ -1429,20 +1427,14 @@ public abstract class Hud(
     }
 
     /** Drops the merge link on the given axes leaving the HUD where it currently sits on screen */
-    internal fun clearMergeLinks(clearX: Boolean, clearY: Boolean, keepSaved: Boolean = false) {
+    internal fun clearMergeLinks(clearX: Boolean, clearY: Boolean) {
         val dropX = clearX && mergeLinkX != null
         val dropY = clearY && mergeLinkY != null
         if (!dropX && !dropY) return
         val absX = layoutX(HudManager.guiScreenWidth)
         val absY = layoutY(HudManager.guiScreenHeight)
-        val savedX = savedMergeLinkX
-        val savedY = savedMergeLinkY
         if (dropX) mergeLinkX = null
         if (dropY) mergeLinkY = null
-        if (keepSaved) {
-            savedMergeLinkX = savedX
-            savedMergeLinkY = savedY
-        }
         withSystemPosition {
             updateRelativeX(absX)
             updateRelativeY(absY)
