@@ -97,6 +97,7 @@ object ConfigRegistry {
         ConfigManager.addProfileChangeListener {
             Platform.screen().runOnUiThread {
                 try {
+                    ConfigManager.active().trees().forEach(MinecraftKeybindRegistrar::resync)
                     loadFrom(ConfigManager.active(), ConfigSource.OC)
                 } catch (failure: Throwable) {
                     logger.error("Failed to reload configs after a profile change", failure)
