@@ -717,11 +717,10 @@ public object HudManager {
         treeId?.let { gone ->
             for (it in activeInstances) {
                 if (it.anchorTargetId == gone) cleanup { it.clearAnchor() }
-                if (delete) cleanup { it.forgetSavedMergeLinksTo(gone) }
             }
         }
         for (it in activeInstances) {
-            if (it.mergeLinkX?.parent === hud || it.mergeLinkY?.parent === hud) cleanup { it.clearMergeLinks(clearX = true, clearY = true, keepSaved = !delete) }
+            if (it.mergeLinkX?.parent === hud || it.mergeLinkY?.parent === hud) cleanup { it.clearMergeLink() }
         }
         lastMergeKey = null
         notShowing.remove(hud)
@@ -1527,7 +1526,6 @@ public object HudManager {
         val next = huds.toList()
         if (next.size == mergeExclusions.size && next.indices.all { next[it] === mergeExclusions[it] }) return
         mergeExclusions = next
-        val excludedIds = next.mapNotNull { it.tree?.id }
         invalidate()
         // unlink right away so moving an excluded HUD never drags its neighbours with it
         Snapshot.withMutableSnapshot {
@@ -1537,11 +1535,6 @@ public object HudManager {
                     clearX = excluded || hud.mergeLinkX?.parent?.let(::isMergeExcluded) == true,
                     clearY = excluded || hud.mergeLinkY?.parent?.let(::isMergeExcluded) == true,
                 )
-                for (id in excludedIds) hud.forgetSavedMergeLinksTo(id)
-                if (excluded) {
-                    hud.savedMergeLinkX = ""
-                    hud.savedMergeLinkY = ""
-                }
             }
         }
         lastMergeKey = null
@@ -1585,18 +1578,11 @@ public object HudManager {
     }
 
     private fun restoreMergeLinks(linkable: List<Hud>) {
-        var pending = false
-        for (hud in linkable) {
-            if ((hud.savedMergeLinkX.isNotEmpty() && hud.mergeLinkX == null) || (hud.savedMergeLinkY.isNotEmpty() && hud.mergeLinkY == null)) {
-                pending = true
-                break
-            }
-        }
-        if (!pending) return
+        if (activeInstances.none { it.hasPendingMergeLink }) return
         val candidates = Collections.newSetFromMap(IdentityHashMap<Hud, Boolean>())
         for (hud in linkable) if (HudBackgroundMerge.canMerge(hud)) candidates.add(hud)
         Snapshot.withMutableSnapshot {
-            for (hud in candidates) hud.restoreMergeLinks(candidates)
+            for (hud in activeInstances) hud.restoreMergeLinks(candidates)
             for (hud in candidates) hud.keepMergedPosition()
         }
     }

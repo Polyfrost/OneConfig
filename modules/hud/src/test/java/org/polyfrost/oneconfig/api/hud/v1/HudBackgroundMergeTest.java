@@ -1,7 +1,6 @@
 package org.polyfrost.oneconfig.api.hud.v1;
 
 import androidx.compose.runtime.MutableState;
-
 import org.junit.jupiter.api.Test;
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager;
 
@@ -158,17 +157,14 @@ class HudBackgroundMergeTest {
     }
 
     @Test
-    void movingAnUnlinkedHudForgetsItsSavedLink() {
+    void removingAParentForgetsSavedLink() {
         screen();
         PlainHud left = made("forget-left", 100f, 100f, 80f, 20f);
         PlainHud right = made("forget-right", 180f, 100f, 80f, 20f);
         try {
-            List<Hud> huds = List.of(left, right);
-            relink(huds);
+            relink(List.of(left, right));
             assertTrue(!right.getSavedMergeLinkX$hud().isEmpty());
             HudManager.INSTANCE.removeHud(left, false);
-            assertTrue(!right.getSavedMergeLinkX$hud().isEmpty());
-            right.setAbsolutePosition(400f, 300f);
             assertEquals("", right.getSavedMergeLinkX$hud());
         } finally {
             HudManager.INSTANCE.removeHud(left, true);
@@ -177,18 +173,20 @@ class HudBackgroundMergeTest {
     }
 
     @Test
-    void excludingAParentForgetsPendingSavedLinks() throws ReflectiveOperationException {
+    void restoreForgetsLinkWhoseParentIsMissing() throws ReflectiveOperationException {
         screen();
-        PlainHud left = made("exclude-left", 100f, 100f, 80f, 20f);
-        PlainHud right = made("exclude-right", 180f, 100f, 80f, 20f);
+        PlainHud left = made("missing-left", 100f, 100f, 80f, 20f);
+        PlainHud right = made("missing-right", 180f, 100f, 80f, 20f);
         try {
             relink(List.of(left, right));
             forgetLinks(right);
             assertTrue(!right.getSavedMergeLinkX$hud().isEmpty());
-            HudManager.setMergeExclusions(List.of(left));
+            invoke("restoreMergeLinks", List.of(right));
+            assertNull(right.getMergeLinkX$hud());
             assertEquals("", right.getSavedMergeLinkX$hud());
+            invoke("restoreMergeLinks", List.of(left, right));
+            assertNull(right.getMergeLinkX$hud());
         } finally {
-            HudManager.setMergeExclusions(List.of());
             HudManager.INSTANCE.removeHud(left, true);
             HudManager.INSTANCE.removeHud(right, true);
         }
@@ -373,42 +371,6 @@ class HudBackgroundMergeTest {
             HudManager.INSTANCE.removeHud(child, true);
             HudManager.INSTANCE.removeHud(parent, true);
             if (next != null) HudManager.INSTANCE.removeHud(next, true);
-        }
-    }
-
-    @Test
-    void excludingAHudForgetsItsOwnPendingSavedLinks() throws ReflectiveOperationException {
-        screen();
-        PlainHud left = made("exclude-own-left", 100f, 100f, 80f, 20f);
-        PlainHud right = made("exclude-own-right", 180f, 100f, 80f, 20f);
-        try {
-            relink(List.of(left, right));
-            forgetLinks(right);
-            assertTrue(!right.getSavedMergeLinkX$hud().isEmpty());
-            HudManager.setMergeExclusions(List.of(right));
-            assertEquals("", right.getSavedMergeLinkX$hud());
-            assertEquals("", right.getSavedMergeLinkY$hud());
-        } finally {
-            HudManager.setMergeExclusions(List.of());
-            HudManager.INSTANCE.removeHud(left, true);
-            HudManager.INSTANCE.removeHud(right, true);
-        }
-    }
-
-    @Test
-    void deletingAParentForgetsPendingSavedLinks() throws ReflectiveOperationException {
-        screen();
-        PlainHud left = made("delete-left", 100f, 100f, 80f, 20f);
-        PlainHud right = made("delete-right", 180f, 100f, 80f, 20f);
-        try {
-            relink(List.of(left, right));
-            forgetLinks(right);
-            assertTrue(!right.getSavedMergeLinkX$hud().isEmpty());
-            HudManager.INSTANCE.removeHud(left, true);
-            assertEquals("", right.getSavedMergeLinkX$hud());
-        } finally {
-            HudManager.INSTANCE.removeHud(left, true);
-            HudManager.INSTANCE.removeHud(right, true);
         }
     }
 
