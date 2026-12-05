@@ -186,7 +186,6 @@ public fun PlayerHead(
 ) {
     var id by remember { mutableStateOf(localId()) }
     var name by remember { mutableStateOf(PlayerHeads.localPlayerName()) }
-    // A retained scene is not recomposed while its screen is closed, so the account is re-read from the resume event itself
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         id = localId()
         name = PlayerHeads.localPlayerName()
