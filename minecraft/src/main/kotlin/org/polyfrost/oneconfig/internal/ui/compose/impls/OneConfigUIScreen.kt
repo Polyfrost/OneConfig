@@ -47,7 +47,6 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.components.releaseFeedback
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
-import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
 import org.polyfrost.oneconfig.internal.ClassPreloader
 import org.polyfrost.oneconfig.internal.MainMenuFpsSampler
@@ -387,6 +386,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
     override fun isPauseScreen(): Boolean = OneConfigConfig.pauseGame
 
     private fun handleOneConfigKeybind(onRelease: Boolean = false): Boolean {
+        if (!onRelease && OneConfigComposeHooks.isKeybindBlockedByTyping) return false
         if (closeRequested) return cancelClose()
         // the minimal menu's footer advertises this keybind as opening the HUD editor
         if (shell.layout.minimal) {
@@ -417,14 +417,11 @@ class OneConfigUIScreen @JvmOverloads constructor(
             return true
         }
         val toggleKey = OneConfigConfig.oneConfigKeybind.keyCodes?.firstOrNull()
-        if (toggleKey != null && key == toggleKey && !KeybindRecordingBus.isRecording && !isModifierTapBind && !isTypingIntoField()) {
+        if (toggleKey != null && key == toggleKey && !KeybindRecordingBus.isRecording && !isModifierTapBind) {
             return handleOneConfigKeybind()
         }
         return false
     }
-
-    private fun isTypingIntoField(): Boolean =
-        TextInputFocus.isTyping && !OneConfigConfig.oneConfigKeybind.firesWhileTyping
 
     override val modifierTapKeys: Set<Int>? get() = OneConfigComposeHooks.modifierTapKeys
 
