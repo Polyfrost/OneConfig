@@ -298,7 +298,7 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
 
             Object value;
             try {
-                value = deserialize(stored);
+                value = deserialize(stored, p.type);
             } catch (Throwable t) {
                 ConfigManager.LOGGER.warn("Failed to deserialize compat value for '{}', re-snapshotting from live value", key, t);
                 if (liveSer != null) pending.put(key, liveSer);
@@ -408,7 +408,7 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
             if (stored == null) return;
             Object value;
             try {
-                value = deserialize(stored);
+                value = deserialize(stored, property.type);
             } catch (Throwable t) {
                 ConfigManager.LOGGER.warn("Failed to deserialize compat default for '{}'", keyOf(property), t);
                 return;
@@ -552,8 +552,8 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
     }
 
     @SuppressWarnings("unchecked")
-    private static Object deserialize(Object stored) {
-        return stored instanceof Map ? ObjectSerializer.INSTANCE.deserialize((Map<String, Object>) stored) : stored;
+    private static Object deserialize(Object stored, Class<?> type) {
+        return stored instanceof Map ? ObjectSerializer.INSTANCE.deserialize((Map<String, Object>) stored, type) : stored;
     }
 
     public static final String KEY_METADATA = "oc_snapshot_key";

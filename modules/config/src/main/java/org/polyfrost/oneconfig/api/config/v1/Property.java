@@ -314,6 +314,8 @@ public abstract class Property<T> extends Node implements Serializable {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private Object coerceLegacy(Object in) {
         if (WrappingUtils.getWrapped(type).isInstance(in)) return in;
+        // serializers leave objects they cannot build without knowing this type as their raw map
+        if (in instanceof Map) return ObjectSerializer.INSTANCE.deserialize((Map<String, Object>) in, type);
         if ((in instanceof String || in instanceof Number) && Enum.class.isAssignableFrom(type)) {
             Object[] constants = (type.isEnum() ? type : type.getSuperclass()).getEnumConstants();
             if (constants == null) return in;

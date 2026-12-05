@@ -27,6 +27,7 @@
 package org.polyfrost.oneconfig.api.config.v1;
 
 import org.junit.jupiter.api.Test;
+import org.polyfrost.oneconfig.api.config.v1.exceptions.SerializationException;
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer;
 
 import java.awt.*;
@@ -137,7 +138,11 @@ public class ObjectSerializerTest {
         assertInstanceOf(Integer.class, ((HashMap<?, ?>) dimensionTest).get("height"));
         assertEquals(20, ((HashMap<?, ?>) dimensionTest).get("height"));
 
-        Object deserializedDimension = objectSerializer.deserialize((Map<String, Object>) dimensionTest);
+        // without the declared type the stored class name alone must not decide what gets built
+        assertSame(dimensionTest, objectSerializer.deserialize((Map<String, Object>) dimensionTest));
+        assertThrows(SerializationException.class, () -> objectSerializer.deserialize((Map<String, Object>) dimensionTest, Color.class));
+
+        Object deserializedDimension = objectSerializer.deserialize((Map<String, Object>) dimensionTest, Dimension.class);
         assertInstanceOf(Dimension.class, deserializedDimension);
         assertEquals(dimension, deserializedDimension);
     }
@@ -304,7 +309,7 @@ public class ObjectSerializerTest {
 
             assertEquals("own.Renamed", saved.get("class"));
             assertEquals("own.RenamedMode", ((Map<String, Object>) saved.get("mode")).get("class"));
-            assertEquals(RenamedMode.FAST, ((Renamed) objectSerializer.deserialize(saved)).mode);
+            assertEquals(RenamedMode.FAST, ((Renamed) objectSerializer.deserialize(saved, Renamed.class)).mode);
         } finally {
             ObjectSerializer.savedName = savedName;
             ObjectSerializer.runningClass = runningClass;

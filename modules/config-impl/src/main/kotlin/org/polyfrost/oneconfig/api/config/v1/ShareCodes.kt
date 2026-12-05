@@ -280,7 +280,7 @@ private fun taggedClass(map: Map<String, Any?>): Class<*> {
 private fun deserializeTagged(target: Class<*>, map: Map<String, Any?>, cls: Class<*>): Any {
     val allowed = if (target == Any::class.java) cls.isEnum || adapterFor(cls)?.targetClass == cls else target.isAssignableFrom(cls)
     require(allowed) { "${cls.name} is not a ${target.name}" }
-    // as the class that was checked, which looking its name up again might not give
+    // bounded by the class that was checked, which looking its name up again might not give
     return ObjectSerializer.INSTANCE.deserialize(map, cls)
 }
 

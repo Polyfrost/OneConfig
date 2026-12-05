@@ -30,6 +30,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.polyfrost.oneconfig.api.config.v1.exceptions.SerializationException;
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter;
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl.ColorAdapter;
@@ -344,14 +345,29 @@ public class ObjectSerializer {
     }
 
     /**
-     * Deserialize the given complex object map
+     * Deserialize the given complex object map without knowing the type it is meant for
      * <br>
-     * The map must contain the class field
+     * Only enums and types with a registered {@link Adapter} are built, any other object is returned as the given map
+     * so that it can be built with {@link #deserialize(Map, Class)} once its type is known
      *
-     * @param in the map
-     * @return the completed object
+     * @param in the map, which must contain the class field
+     * @return the completed object, or the given map if it cannot be built yet
      */
     public Object deserialize(Map<String, Object> in) {
+        return deserialize(in, null);
+    }
+
+    /**
+     * Deserialize the given complex object map into a value of the given type
+     * <br>
+     * Objects without an {@link Adapter} are only built if the class named by the map is a subtype of {@code type}
+     *
+     * @param in   the map, which must contain the class field
+     * @param type the type the value is for, or null if it is not known yet (see {@link #deserialize(Map)})
+     * @return the completed object
+     */
+    @SuppressWarnings("unchecked")
+    public Object deserialize(Map<String, Object> in, @Nullable Class<?> type) {
         if (in == null) return null;
         String clsName = (String) in.get("class");
         if (clsName == null) {
@@ -361,23 +377,17 @@ public class ObjectSerializer {
         }
         Class<?> cls = runningClass.apply(clsName);
         if (cls == null) {
+            if (type == null) return in;
             throw new SerializationException("Failed to deserialize object: Class " + clsName + " not found, potential classloading issue?");
         }
-        return deserialize(in, cls);
-    }
-
-    /**
-     * Deserialize the given complex object map as the class that its class field was found to name, for a caller
-     * that has to look at that class first
-     */
-    @ApiStatus.Internal
-    @SuppressWarnings("unchecked")
-    public Object deserialize(Map<String, Object> in, Class<?> cls) {
-        try {
-            // only found so far, and initializing it may be what registers its adapter
-            Class.forName(cls.getName(), true, cls.getClassLoader());
-        } catch (ClassNotFoundException e) {
-            throw new SerializationException("Failed to deserialize object: Class " + cls.getName() + " not found, potential classloading issue?", e);
+        // the name comes from the file so its static initializer must not run before the class is known to be wanted
+        if (type != null && type.isAssignableFrom(cls)) {
+            try {
+                // initializing it may be what registers its adapter
+                Class.forName(cls.getName(), true, cls.getClassLoader());
+            } catch (ClassNotFoundException e) {
+                throw new SerializationException("Failed to deserialize object: Class " + cls.getName() + " not found, potential classloading issue?", e);
+            }
         }
         Adapter<Object, Object> ad = (Adapter<Object, Object>) getAdapter(cls);
         if (ad != null) {
@@ -388,6 +398,12 @@ public class ObjectSerializer {
             Object out = ad.deserialize(richCast(value, ad.getOutputClass()));
             if (out == null) throw new SerializationException("Failed to deserialize " + value + ": adapter for it (" + cls + ") returned null");
             return out;
+        }
+        if (!Enum.class.isAssignableFrom(cls)) {
+            if (type == null) return in;
+            if (!type.isAssignableFrom(cls)) {
+                throw new SerializationException("Failed to deserialize object: " + clsName + " is not a " + type.getName());
+            }
         }
         return _deserialize(in, cls);
     }

@@ -295,7 +295,7 @@ public abstract class Config {
         try {
             Object serialized = ObjectSerializer.INSTANCE.serialize(value, false, false);
             if (serialized instanceof Map) {
-                Object copy = ObjectSerializer.INSTANCE.deserialize((Map<String, Object>) serialized);
+                Object copy = ObjectSerializer.INSTANCE.deserialize((Map<String, Object>) serialized, type);
                 if (copy != null) return copy;
             }
         } catch (Throwable t) {
