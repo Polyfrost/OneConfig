@@ -7,9 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Custom themes and HUDs can use fonts from `config/OneConfig/fonts`. To add a font, drop a `.ttf`, `.otf` or `.ttc` file onto a font picker
+- API: `ScreenPlatform.addFileDropListener` and `removeFileDropListener` report files dropped onto the game window
+
 ### Changed
 - Better Night Vision, ChatBlock, Dropped Item Tweaks, Freelook, HyBedWars, HyBridge, HyChatter, HyInfo, HyLobby, Legacy 3D Skin Layers, Legacy WaveyCapes, Mount Opacity, Tipper, and Vignette Tweaks now provide their own OneConfig on/off toggle, so OneConfig no longer adds one for them
 - Updated Kotlin to 2.5.0. OneConfig now requires Fabric Language Kotlin 1.14.4+kotlin.2.5.0 or above
+- PolyGlass grouped sections draw as one card
+- Changelogs use the theme's heading and code fonts
+- API: The Compose UI kit moved to design-ui (`org.polyfrost.design:design-ui` 0.1.0) under `org.polyfrost.design.ui`. `OneConfigTheme` is now `PolyTheme`, `oneConfigClickable` is now `control` and `liquidGlass` is now `polyGlassSurface`
+- API: `OptionMenuContributors` and `ModCardMenuContributors` moved to `org.polyfrost.oneconfig.api.ui.v1.menu` and take design-ui menu entries. The old objects forward to them
+- API: Deprecated the old UI kit in `org.polyfrost.oneconfig.api.ui.v1`. Mods built against it still work, but it will be removed in a later release
 
 ### Removed
 - Dropped compatibility with Hypixel SkyBlock mods (Meowdding mods, Odin, Skyblocker, SkyHanni, Stella, and other MoulConfig-based mods) on Minecraft 26.1, which can no longer be used to play SkyBlock
