@@ -109,7 +109,6 @@ internal object ModGates {
             }
         }),
         Gate("tooltipscroll", onToggle = { callStatic("com.provismet.tooltipscroll.ScrollTracker", "reset") }),
-        Gate("wwaypoints"),
         Gate("appleskin"),
         Gate("detailabreconst"),
         Gate("status-effect-bars"),
