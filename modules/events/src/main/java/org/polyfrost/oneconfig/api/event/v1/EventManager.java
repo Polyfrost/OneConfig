@@ -182,9 +182,12 @@ public final class EventManager {
         List<EventHandler<?>> handles = handlers.computeIfAbsent(
                 handler.getEventClass(),
                 k -> new CopyOnWriteArrayList<>());
+        int priority = handler.getPriority();
         synchronized (handles) {
-            int idx = Collections.binarySearch(handles, handler);
-            handles.add(idx < 0 ? -idx - 1 : idx, handler);
+            // scan from the end since binarySearch may land anywhere in a run of equal priorities
+            int i = handles.size();
+            while (i > 0 && handles.get(i - 1).getPriority() < priority) i--;
+            handles.add(i, handler);
         }
     }
 
