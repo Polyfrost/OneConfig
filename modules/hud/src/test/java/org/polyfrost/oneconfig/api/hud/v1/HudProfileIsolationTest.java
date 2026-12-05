@@ -44,6 +44,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -257,6 +258,17 @@ class HudProfileIsolationTest {
             ConfigManager.active().delete("huds/test-eligibility-failing");
             ConfigManager.active().delete("huds/test-healthy-setup");
         }
+    }
+
+    @Test
+    void hudFileNamingANonHudClassDoesNotInitializeIt() throws Exception {
+        Path file = ConfigManager.active().getFolder().resolve("huds").resolve("test-not-a-hud");
+        Files.createDirectories(file.getParent());
+        Files.write(file, Collections.singletonList("hudClass: \"" + NotAHud.class.getName() + "\""));
+
+        launch();
+
+        assertFalse(notAHudInitialized, "a HUD file must not be able to initialize or construct an arbitrary class");
     }
 
     @Test
@@ -651,6 +663,14 @@ class HudProfileIsolationTest {
             }
         }
         throw new NoSuchFieldException(name);
+    }
+
+    private static boolean notAHudInitialized = false;
+
+    static class NotAHud {
+        static {
+            notAHudInitialized = true;
+        }
     }
 
     static class TestWrapper implements OneConfigHudWrapper {
