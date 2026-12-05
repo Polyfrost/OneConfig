@@ -55,7 +55,6 @@ import org.polyfrost.oneconfig.api.platform.v1.ModInfo;
 import org.polyfrost.oneconfig.api.platform.v1.Platform;
 
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -182,27 +181,30 @@ public final class LogScanner {
                 return Collections.emptySet();
             }
 
-            URI uri = url.toURI();
-            if (uri.toString().startsWith("jar:")) {
-                String s = uri.toString();
-                uri = new URI(s.substring(4, s.lastIndexOf("!")));
-            }
-
-            if (uri.toString().endsWith(".class") && Platform.compatibility().isDevelopment()) {
+            Path path = toFilePath(url.toURI());
+            if (path.toString().endsWith(".class") && Platform.compatibility().isDevelopment()) {
                 LOGGER.error("The mod you are currently developing caused this issue, or another class file. Returning 'this'.");
                 LOGGER.error("Class: {}", clazz.getName());
                 return Collections.singleton(new ModInfo("this", "this", "Unknown", null, null));
             }
 
-            return getModsAt(Paths.get(uri), modMap);
-        } catch (URISyntaxException e) {
+            return getModsAt(path, modMap);
+        } catch (Exception e) {
             return Collections.emptySet(); // we cannot do it
         }
     }
 
+    // Fabric's mod roots for jars live inside a zip filesystem (jar:file:...!/), while class code sources point at the jar file
+    private static Path toFilePath(URI uri) {
+        // the zip filesystem leaves non-ASCII characters unescaped, which the default filesystem rejects
+        String s = uri.toASCIIString();
+        if (s.startsWith("jar:")) s = s.substring(4, s.lastIndexOf('!'));
+        return Paths.get(URI.create(s));
+    }
+
     @NotNull
     private static Set<ModInfo> getModsAt(Path path, Set<ModInfo> modMap) {
-        Set<ModInfo> mods = modMap.stream().filter(m -> m.getFile().equals(path)).collect(Collectors.toSet());
+        Set<ModInfo> mods = modMap.stream().filter(m -> m.getFile() != null && path.equals(toFilePath(m.getFile().toUri()))).collect(Collectors.toSet());
         if (!mods.isEmpty()) return mods;
         else if (Platform.compatibility().isDevelopment()) {
             // For some reason in dev the mod being tested has the 'resources' folder as the origin instead of the 'classes' folder
