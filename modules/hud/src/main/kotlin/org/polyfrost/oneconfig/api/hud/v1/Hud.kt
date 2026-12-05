@@ -149,6 +149,8 @@ private const val MAX_ANCHOR_DEPTH = 16
 
 private const val MIN_VISIBLE = 12f
 
+private const val MERGE_LINK_SEPARATOR = ';'
+
 private val REDRAW_GETTERS = arrayOf("getAlwaysRedraw", "getBorderEnabled", "getBorderChroma")
 
 private val BORDER_OPTIONS = arrayOf("border", "borderEnabled", "borderColor", "borderChroma", "borderChromaSpeed", "borderSize")
@@ -1237,7 +1239,7 @@ public abstract class Hud(
     /**
      * A HUD held against a neighbour on one axis because their backgrounds are fused
      *
-     * Rebuilt from the merge groups every time the layout changes and never persisted
+     * Rebuilt from the merge groups every time the layout changes
      *
      * Unmerging the HUDs drops it again
      */
@@ -1248,6 +1250,11 @@ public abstract class Hud(
         val offset: Float,
     ) {
         fun withOffset(offset: Float) = if (offset == this.offset) this else MergeLink(parent, selfPoint, targetPoint, offset)
+
+        fun encode(): String {
+            val id = parent.tree?.id ?: return ""
+            return "$id$MERGE_LINK_SEPARATOR${selfPoint.name}$MERGE_LINK_SEPARATOR${targetPoint.name}$MERGE_LINK_SEPARATOR$offset"
+        }
     }
 
     @Transient
@@ -1255,16 +1262,70 @@ public abstract class Hud(
 
     internal var mergeLinkX: MergeLink?
         get() = _mergeLinkX.value
-        private set(v) { _mergeLinkX.put(v) }
+        private set(v) {
+            if (v == null && _mergeLinkX.value == null) return
+            _mergeLinkX.put(v)
+            savedMergeLinkX = v?.encode().orEmpty()
+        }
 
     @Transient
     private var _mergeLinkY: MutableState<MergeLink?> = mutableStateOf(null)
 
     internal var mergeLinkY: MergeLink?
         get() = _mergeLinkY.value
-        private set(v) { _mergeLinkY.put(v) }
+        private set(v) {
+            if (v == null && _mergeLinkY.value == null) return
+            _mergeLinkY.put(v)
+            savedMergeLinkY = v?.encode().orEmpty()
+        }
 
-    private fun mergeLink(axis: MergeAxis) = if (axis == MergeAxis.X) mergeLinkX else mergeLinkY
+    private var _savedMergeLinkX: MutableState<String> = mutableStateOf("")
+
+    internal var savedMergeLinkX: String get() = _savedMergeLinkX.value; set(v) { _savedMergeLinkX.put(v) }
+
+    private var _savedMergeLinkY: MutableState<String> = mutableStateOf("")
+
+    internal var savedMergeLinkY: String get() = _savedMergeLinkY.value; set(v) { _savedMergeLinkY.put(v) }
+
+    internal val hasPendingMergeLink: Boolean
+        get() = (savedMergeLinkX.isNotEmpty() && _mergeLinkX.value == null) || (savedMergeLinkY.isNotEmpty() && _mergeLinkY.value == null)
+
+    internal fun restoreMergeLinks(candidates: Set<Hud>) {
+        if (savedMergeLinkX.isNotEmpty() && _mergeLinkX.value == null) {
+            val link = restoreMergeLink(savedMergeLinkX, MergeAxis.X, candidates)
+            if (link != null) _mergeLinkX.put(link) else savedMergeLinkX = ""
+        }
+        if (savedMergeLinkY.isNotEmpty() && _mergeLinkY.value == null) {
+            val link = restoreMergeLink(savedMergeLinkY, MergeAxis.Y, candidates)
+            if (link != null) _mergeLinkY.put(link) else savedMergeLinkY = ""
+        }
+    }
+
+    private fun restoreMergeLink(saved: String, axis: MergeAxis, candidates: Set<Hud>): MergeLink? {
+        if (isAnchored || this !in candidates) return null
+        val parts = saved.split(MERGE_LINK_SEPARATOR)
+        if (parts.size != 4) return null
+        val parent = HudManager.instanceById(parts[0])?.takeUnless { it === this } ?: return null
+        if (parent !in candidates || !HudBackgroundMerge.canFuse(this, parent)) return null
+        if (parent.anchorChainContains(this) || parent.mergeChainContains(this, axis)) return null
+        val self = HudAnchor.entries.firstOrNull { it.name == parts[1] } ?: return null
+        val target = HudAnchor.entries.firstOrNull { it.name == parts[2] } ?: return null
+        val offset = parts[3].toFloatOrNull()?.takeIf { it.isFinite() } ?: return null
+        return MergeLink(parent, self, target, offset)
+    }
+
+    private fun mergeChainContains(hud: Hud, axis: MergeAxis): Boolean {
+        var current: Hud? = this
+        var depth = 0
+        while (current != null && depth < MAX_ANCHOR_DEPTH) {
+            if (current === hud) return true
+            current = current.mergeLink(axis)?.parent ?: current.anchorParent
+            depth++
+        }
+        return false
+    }
+
+    internal fun mergeLink(axis: MergeAxis) = if (axis == MergeAxis.X) mergeLinkX else mergeLinkY
 
     private val resolvedAnchorX: ResolvedAnchor? get() = resolvedAnchor(MergeAxis.X)
 
@@ -1361,6 +1422,8 @@ public abstract class Hud(
     public fun dropMergeLinks() {
         mergeLinkX = null
         mergeLinkY = null
+        savedMergeLinkX = ""
+        savedMergeLinkY = ""
     }
 
     /** Drops the merge link on the given axes leaving the HUD where it currently sits on screen */
@@ -1394,8 +1457,7 @@ public abstract class Hud(
         val absX = rawX
         val absY = rawY
         // the user placed this HUD by hand so a merge no longer gets to move it around
-        mergeLinkX = null
-        mergeLinkY = null
+        dropMergeLinks()
         anchorTargetId = id
         anchorPoint = point
         selfAnchorPoint = self
@@ -2034,6 +2096,7 @@ public abstract class Hud(
         // a deleted single-instance HUD is its own provider, so its leftover values would become the new defaults
         restoreCapturedDefaults()
         val out = if (multipleInstancesAllowed()) clone() else this
+        out.releaseMergeLinks(clearX = true, clearY = true)
         val treeId = with?.id ?: if (multipleInstancesAllowed()) freeInstanceId() else singletonTreeId
         if (out.defaultStaticWidth) out.staticWidth = true
         HudStyles.applyDefaultTo(out)
@@ -2063,6 +2126,8 @@ public abstract class Hud(
                 tree["groupPath"] = ktProperty(out::groupPath).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["snapEdgeX"] = ktProperty(out::snapEdgeX).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["snapEdgeY"] = ktProperty(out::snapEdgeY).apply { addDisplayCondition(hideFromConfigUi) }
+                tree["savedMergeLinkX"] = ktProperty(out::savedMergeLinkX).apply { addDisplayCondition(hideFromConfigUi) }
+                tree["savedMergeLinkY"] = ktProperty(out::savedMergeLinkY).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["groupBackground"] = ktProperty(out::groupBackground).apply { addDisplayCondition(hideFromConfigUi) }
             }
             if (tree["toggleKeybind"] == null) {
@@ -2381,6 +2446,8 @@ public abstract class Hud(
         _selfAnchorPoint = mutableStateOf(this@Hud.selfAnchorPoint)
         _mergeLinkX = mutableStateOf(null)
         _mergeLinkY = mutableStateOf(null)
+        _savedMergeLinkX = mutableStateOf("")
+        _savedMergeLinkY = mutableStateOf("")
         _anchorOffsetX = mutableStateOf(this@Hud.anchorOffsetX)
         _anchorOffsetY = mutableStateOf(this@Hud.anchorOffsetY)
         _groupPath = mutableStateOf(this@Hud.groupPath)

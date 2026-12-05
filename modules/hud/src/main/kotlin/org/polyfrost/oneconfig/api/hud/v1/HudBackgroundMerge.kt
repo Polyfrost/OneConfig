@@ -278,21 +278,23 @@ internal object HudBackgroundMerge {
         while (true) {
             var bestParent = -1
             var bestChild = -1
-            var bestPinned = false
+            var bestRank = -1
             for (cur in seen) {
                 for (contact in neighbours[cur].orEmpty()) {
                     val n = contact.other
                     if (n in seen) continue
-                    val pinned = contact.pins and pin != 0
-                    if (bestChild != -1 && (bestPinned || !pinned)) continue
+                    val rank = (if (contact.pins and pin != 0) 2 else 0) +
+                        (if (items[n].hud.mergeLink(axis)?.parent === items[cur].hud) 1 else 0)
+                    if (rank <= bestRank) continue
                     if (reaches(cur, items[n].hud)) continue
                     bestParent = cur
                     bestChild = n
-                    bestPinned = pinned
+                    bestRank = rank
                 }
             }
             if (bestChild == -1) {
-                val next = component.firstOrNull { it !in seen } ?: break
+                val next = component.firstOrNull { it !in seen && items[it].hud.mergeLink(axis)?.parent?.let(index::get) == null }
+                    ?: component.firstOrNull { it !in seen } ?: break
                 seen.add(next)
                 pivot[next] = fraction(items[next].hud.effectiveGrowthAnchor, axis)
                 continue

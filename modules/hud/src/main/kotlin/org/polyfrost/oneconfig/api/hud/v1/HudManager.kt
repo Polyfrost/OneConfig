@@ -1432,6 +1432,7 @@ public object HudManager {
             else zOrdered(activeInstances.filter { it in mergeable || it in collapsed }) {
                 floatArrayOf(it.x, it.y, it.scaledWidth, it.scaledHeight)
             }
+            restoreMergeLinks(linkable)
             var groups = HudBackgroundMerge.computeGroups(linkable, refW, refH)
             if (releaseStaleMergeLinks(groups)) groups = HudBackgroundMerge.computeGroups(linkable, refW, refH)
             updateMergeLinks(groups)
@@ -1573,6 +1574,16 @@ public object HudManager {
             }
             releaseStaleMergeLinks(groups)
             for (hud in activeInstances) hud.keepMergedPosition()
+        }
+    }
+
+    private fun restoreMergeLinks(linkable: List<Hud>) {
+        if (activeInstances.none { it.hasPendingMergeLink }) return
+        val candidates = Collections.newSetFromMap(IdentityHashMap<Hud, Boolean>())
+        for (hud in linkable) if (HudBackgroundMerge.canMerge(hud)) candidates.add(hud)
+        Snapshot.withMutableSnapshot {
+            for (hud in activeInstances) hud.restoreMergeLinks(candidates)
+            for (hud in candidates) hud.keepMergedPosition()
         }
     }
 
