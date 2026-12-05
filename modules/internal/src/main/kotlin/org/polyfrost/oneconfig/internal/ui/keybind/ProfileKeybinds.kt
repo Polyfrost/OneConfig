@@ -4,6 +4,7 @@ import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
+import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl.OneConfigKeybindAdapter
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
@@ -20,6 +21,8 @@ import java.util.function.Predicate
 object ProfileKeybinds {
     private val LOGGER = LoggerFactory.getLogger("OneConfig/ProfileKeybinds")
     private const val FILE_NAME = "profile-keybinds"
+
+    private val adapter = OneConfigKeybindAdapter()
 
     private val props = LinkedHashMap<String, Property<OneConfigKeybind>>()
     private val switching = AtomicBoolean()
@@ -44,14 +47,25 @@ object ProfileKeybinds {
             val path = file()
             if (Files.exists(path)) {
                 val existing = ConfigManager.profiles().toSet()
+                var migrate = false
                 Files.readAllLines(path, StandardCharsets.UTF_8).forEach { line ->
                     val parts = line.split('\t', limit = 4)
                     if (parts.size < 4) return@forEach
                     val profile = parts[3]
                     val mods = parts[0].toByteOrNull() ?: return@forEach
                     if (profile !in existing) return@forEach
-                    props[profile] = create(profile, parseCodes(parts[1]), parseCodes(parts[2]), mods)
+                    val keys = parseInputs(parts[1])
+                    val mouse = parseInputs(parts[2])
+                    val read = if ((keys + mouse).all { it.toIntOrNull() != null }) {
+                        // raw codes from the old format, migrated to names on load
+                        migrate = true
+                        OneConfigKeybind(keys.map(String::toInt).toIntArray(), mouse.map(String::toInt).toIntArray(), mods, 0L) { true }
+                    } else {
+                        adapter.deserialize(mapOf("keyCodes" to keys, "mouseBtns" to mouse, "mods" to mods))
+                    }
+                    props[profile] = create(profile, read)
                 }
+                if (migrate) persist()
             }
         } catch (e: Exception) {
             LOGGER.error("Failed to load profile keybinds", e)
@@ -62,17 +76,20 @@ object ProfileKeybinds {
     @Synchronized
     fun property(profile: String): Property<OneConfigKeybind> {
         init()
-        return props.getOrPut(profile) { create(profile, null, null, 0) }
+        return props.getOrPut(profile) { create(profile, null) }
     }
 
-    private fun parseCodes(raw: String): IntArray? =
-        raw.split(',').mapNotNull { it.toIntOrNull() }.toIntArray().takeIf { it.isNotEmpty() }
+    private fun parseInputs(raw: String): List<String> = raw.split(',').filter { it.isNotEmpty() }
 
-    private fun create(profile: String, keys: IntArray?, mouse: IntArray?, mods: Byte): Property<OneConfigKeybind> {
-        val bind = BindNotInScreen(keys, mouse, mods, 0L) { pressed ->
+    private fun joinInputs(inputs: Any?): String = (inputs as List<*>?).orEmpty().joinToString(",")
+
+    private fun create(profile: String, from: OneConfigKeybind?): Property<OneConfigKeybind> {
+        val bind = BindNotInScreen(from?.keyCodes, from?.mouseBtns, from?.mods ?: 0, 0L) { pressed ->
             if (pressed) switchTo(profile)
             true
         }
+        bind.unresolvedKeyInputs = from?.unresolvedKeyInputs
+        bind.unresolvedMouseInputs = from?.unresolvedMouseInputs
         KeybindManager.register(bind)
         val prop = Properties.simple<OneConfigKeybind>("profile:$profile", profile, null, bind, OneConfigKeybind::class.java)
         prop.addCallback(Predicate<OneConfigKeybind> {
@@ -87,7 +104,7 @@ object ProfileKeybinds {
         val old = props.remove(oldProfile) ?: return
         val bind = old.get() ?: return
         KeybindManager.unregister(bind)
-        props[newProfile] = create(newProfile, bind.keyCodes, bind.mouseBtns, bind.mods)
+        props[newProfile] = create(newProfile, bind)
         persist()
     }
 
@@ -103,8 +120,9 @@ object ProfileKeybinds {
         try {
             val lines = props.mapNotNull { (profile, prop) ->
                 val bind = prop.get()
-                if (bind == null || !bind.isBound) return@mapNotNull null
-                "${bind.mods}\t${bind.keyCodes?.joinToString(",").orEmpty()}\t${bind.mouseBtns?.joinToString(",").orEmpty()}\t$profile"
+                if (bind == null || !bind.isBound && !bind.hasUnresolvedInputs) return@mapNotNull null
+                val saved = adapter.serialize(bind)
+                "${bind.mods}\t${joinInputs(saved["keyCodes"])}\t${joinInputs(saved["mouseBtns"])}\t$profile"
             }
             val path = file()
             Files.createDirectories(path.parent)
