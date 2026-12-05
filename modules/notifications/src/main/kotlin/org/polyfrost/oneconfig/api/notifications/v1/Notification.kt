@@ -29,25 +29,9 @@ package org.polyfrost.oneconfig.api.notifications.v1
 import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.skia.Image
 import org.polyfrost.compose.render.PolyBitmap
-import org.polyfrost.compose.render.PolyColor
 import java.util.concurrent.Callable
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
-
-/**
- * The visual category of a [Notification]
- */
-public enum class NotificationType(public val iconName: String) {
-    INFO("info"),
-    SUCCESS("check-circle"),
-    ERROR("alert-circle"),
-    PROGRESS("refresh"),
-
-    @ApiStatus.Experimental
-    WARNING("alert-circle");
-
-    public val accent: PolyColor get() = NotificationTheme.accentFor(this)
-}
 
 /**
  * A labeled button rendered underneath a notification body

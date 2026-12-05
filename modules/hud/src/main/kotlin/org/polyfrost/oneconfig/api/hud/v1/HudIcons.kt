@@ -4,10 +4,10 @@ package org.polyfrost.oneconfig.api.hud.v1
 
 import androidx.compose.runtime.Composable
 import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.design.ui.theme.ThemeStyle
 import org.polyfrost.oneconfig.api.notifications.v1.SvgMask
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
-import org.polyfrost.oneconfig.api.ui.v1.theme.ThemeStyle
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
@@ -28,7 +28,7 @@ public object HudIcons {
     private val cache = ConcurrentHashMap<String, Entry>()
 
     @Composable
-    public fun bitmap(name: String, size: Int, pixelStyle: Boolean = OneConfigTheme.current.style == ThemeStyle.Pixel): PolyBitmap? {
+    public fun bitmap(name: String, size: Int, pixelStyle: Boolean = PolyTheme.current.style == ThemeStyle.Pixel): PolyBitmap? {
         val px = size.coerceIn(1, MAX_SIZE)
         return cache.getOrPut("$name@$px@$pixelStyle") { Entry(load(resolve(name, pixelStyle), px)) }.bitmap
     }

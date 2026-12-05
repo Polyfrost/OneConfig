@@ -409,7 +409,13 @@ class NotificationsManagerConcurrencyTest {
         val loader = object : URLClassLoader(arrayOf(NotificationsManager::class.java.protectionDomain.codeSource.location), javaClass.classLoader) {
             override fun loadClass(name: String, resolve: Boolean): Class<*> =
                 if (!name.startsWith(pkg)) super.loadClass(name, resolve)
-                else synchronized(getClassLoadingLock(name)) { findLoadedClass(name) ?: findClass(name) }
+                else synchronized(getClassLoadingLock(name)) {
+                    findLoadedClass(name) ?: try {
+                        findClass(name)
+                    } catch (_: ClassNotFoundException) {
+                        super.loadClass(name, resolve)
+                    }
+                }
         }
         val dirty = mutableIntStateOf(0)
         val old = Snapshot.takeSnapshot()

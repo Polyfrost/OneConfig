@@ -22,14 +22,14 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.TextField
+import org.polyfrost.design.ui.internal.components.iconButtonLabel
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.TextField
 import org.polyfrost.oneconfig.internal.ui.api.settings.FileOptionData
 import org.polyfrost.oneconfig.internal.ui.api.shown
-import org.polyfrost.oneconfig.internal.ui.components.iconButtonLabel
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 
 @Composable
 fun FileOption(data: FileOptionData) {

@@ -28,6 +28,9 @@ package org.polyfrost.oneconfig.api.platform.v1;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.nio.file.Path;
+import java.util.List;
+
 public interface ScreenPlatform {
 
     /** Runs an action on the thread which owns the game's UI. */
@@ -106,4 +109,15 @@ public interface ScreenPlatform {
 
     @Nullable
     <T> T current();
+
+    default void addFileDropListener(FileDropListener listener) {
+    }
+
+    default void removeFileDropListener(FileDropListener listener) {
+    }
+
+    @FunctionalInterface
+    interface FileDropListener {
+        void onFilesDropped(List<Path> paths, float windowX, float windowY);
+    }
 }

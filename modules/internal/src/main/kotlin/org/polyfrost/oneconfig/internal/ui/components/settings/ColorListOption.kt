@@ -21,22 +21,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.a11y.focusRing
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuEntry
-import org.polyfrost.oneconfig.api.ui.v1.components.MenuSeparator
-import org.polyfrost.oneconfig.api.ui.v1.components.Placement
-import org.polyfrost.oneconfig.api.ui.v1.components.colorSwatchMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.contextMenu
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.a11y.focusRing
+import org.polyfrost.design.ui.components.MenuEntry
+import org.polyfrost.design.ui.components.MenuSeparator
+import org.polyfrost.design.ui.components.colorSwatchMenu
+import org.polyfrost.design.ui.components.contextMenu
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.internal.components.ColorPickerModel
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.components.colorToHex
+import org.polyfrost.design.ui.internal.components.rememberInteractionSource
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.readableOn
 import org.polyfrost.oneconfig.internal.ui.api.settings.ColorListOptionData
-import org.polyfrost.oneconfig.internal.ui.components.Icon
 import org.polyfrost.oneconfig.internal.ui.components.Text
-import org.polyfrost.oneconfig.internal.ui.components.rememberInteractionSource
 import org.polyfrost.oneconfig.internal.ui.components.translated
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
-import org.polyfrost.oneconfig.internal.ui.themes.readableOn
-import org.polyfrost.oneconfig.api.ui.v1.components.ColorPickerPopup as KitColorPickerPopup
+import org.polyfrost.design.ui.components.ColorPickerPopup as KitColorPickerPopup
+import org.polyfrost.design.ui.components.Placement as KitPlacement
 
 private val DefaultEntryColor = Color.White
 
@@ -121,7 +123,7 @@ private fun RowScope.ColorSwatch(
                 .clip(shape)
                 .background(color, shape)
                 .border(1.dp, theme.borderColor, shape)
-                .oneConfigClickable(
+                .control(
                     label = "${translated("oneconfig.colour", "Colour")} #$hex",
                     onClick = { onExpandedChange(!expanded) },
                     shape = shape,
@@ -142,7 +144,7 @@ private fun RowScope.ColorSwatch(
                 model,
                 onColorChange,
                 { onExpandedChange(false) },
-                placement = Placement.BelowEnd,
+                placement = KitPlacement.BelowEnd,
             )
         }
     }

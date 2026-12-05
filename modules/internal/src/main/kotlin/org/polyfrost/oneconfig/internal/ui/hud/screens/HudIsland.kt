@@ -65,6 +65,21 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.polyfrost.design.ui.a11y.A11yRole
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.KeyCap
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.components.backdropBlur
+import org.polyfrost.design.ui.internal.components.canRenderIcon
+import org.polyfrost.design.ui.internal.components.rememberInteractionSource
+import org.polyfrost.design.ui.internal.components.rememberSvgResourcePainter
+import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
@@ -72,24 +87,11 @@ import org.polyfrost.oneconfig.api.hud.v1.HudPreset
 import org.polyfrost.oneconfig.api.ui.v1.HudEditorLauncherButton
 import org.polyfrost.oneconfig.api.ui.v1.HudEditorLauncherSlot
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
-import org.polyfrost.oneconfig.api.ui.v1.a11y.A11yRole
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.KeyCap
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigDestination
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPages
-import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
-import org.polyfrost.oneconfig.internal.ui.components.Icon
 import org.polyfrost.oneconfig.internal.ui.components.Text
-import org.polyfrost.oneconfig.internal.ui.components.backdropBlur
-import org.polyfrost.oneconfig.internal.ui.components.canRenderIcon
-import org.polyfrost.oneconfig.internal.ui.components.rememberInteractionSource
-import org.polyfrost.oneconfig.internal.ui.components.rememberSvgResourcePainter
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.hud.HudModCardData
 import org.polyfrost.oneconfig.internal.ui.hud.isCompatHud
@@ -109,8 +111,6 @@ import org.polyfrost.oneconfig.internal.ui.search.SearchScope
 import org.polyfrost.oneconfig.internal.ui.search.isShownKeybind
 import org.polyfrost.oneconfig.internal.ui.search.leadsTo
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
-import org.polyfrost.oneconfig.internal.ui.themes.Accent
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 import kotlin.math.roundToInt
 
 internal val ISLAND_WIDTH = 620.dp
@@ -132,7 +132,7 @@ private val LAUNCHER_SHADOW = Color(0x2E000000)
 private val LAUNCHER_DIM = Color(0x1F000000)
 private const val DEFAULT_BRAND_ICON = "/assets/oneconfig/brand/oneconfig-icon.svg"
 
-internal fun brandIconPath(): String = OneConfigTheme.brandIconOverride ?: DEFAULT_BRAND_ICON
+internal fun brandIconPath(): String = PolyTheme.brandIconOverride ?: DEFAULT_BRAND_ICON
 
 internal enum class IslandPanel { None, Library, Search }
 
@@ -168,7 +168,7 @@ internal fun HudIslandSurface(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = OneConfigTheme.shape(if (expanded) ISLAND_PANEL_RADIUS else ISLAND_PILL_RADIUS)
+    val shape = PolyTheme.shape(if (expanded) ISLAND_PANEL_RADIUS else ISLAND_PILL_RADIUS)
     val widen by Motion.animateFloatAsState(if (expanded) 1f else 0f, tween(ISLAND_COLLAPSE_MS, easing = FastOutSlowInEasing), label = "islandWiden")
     val progress by Motion.animateFloatAsState(
         if (collapsed) 1f else 0f,
@@ -193,7 +193,7 @@ internal fun HudIslandSurface(
                 IslandPillContent(Modifier.layoutId(ISLAND_PILL_ID).graphicsLayer { alpha = (progress * 2f - 1f).coerceIn(0f, 1f) })
             }
             if (collapsed || progress > 0f) {
-                Box(Modifier.layoutId(ISLAND_CATCHER_ID).oneConfigClickable(expandLabel, onExpand, role = A11yRole.Button, indication = false))
+                Box(Modifier.layoutId(ISLAND_CATCHER_ID).control(expandLabel, onExpand, role = A11yRole.Button, indication = false))
             }
         },
         modifier = modifier
@@ -226,7 +226,7 @@ private fun IslandButton(
     style: ControlStyle = ControlStyle.Secondary,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val shape = OneConfigTheme.shape(ISLAND_CONTROL / 2)
+    val shape = PolyTheme.shape(ISLAND_CONTROL / 2)
     if (icon != null) {
         TextButton(
             text, icon, onClick, modifier.height(ISLAND_CONTROL), style = style, size = ControlSize.Compact, trailing = trailing,
@@ -318,9 +318,9 @@ private fun IslandIconButton(icon: String, label: String, onClick: () -> Unit) {
     Box(
         Modifier
             .size(ISLAND_CONTROL)
-            .clip(OneConfigTheme.shape(ISLAND_CONTROL / 2))
+            .clip(PolyTheme.shape(ISLAND_CONTROL / 2))
             .background(if (hovered) theme.textColor.copy(alpha = 0.08f) else Color.Transparent)
-            .oneConfigClickable(label, onClick, role = A11yRole.Button, indication = false, interactionSource = source),
+            .control(label, onClick, role = A11yRole.Button, indication = false, interactionSource = source),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, modifier = Modifier.size(16.dp), color = theme.textColorSecondary)
@@ -394,9 +394,9 @@ private fun IslandCloseButton(onClose: () -> Unit) {
     Box(
         Modifier
             .size(ISLAND_CONTROL)
-            .clip(OneConfigTheme.shape(ISLAND_CONTROL / 2))
+            .clip(PolyTheme.shape(ISLAND_CONTROL / 2))
             .background(if (hovered) theme.textColor.copy(alpha = 0.08f) else Color.Transparent)
-            .oneConfigClickable(translated("oneconfig.button.close", "Close"), onClose, role = A11yRole.Button, indication = false, interactionSource = source),
+            .control(translated("oneconfig.button.close", "Close"), onClose, role = A11yRole.Button, indication = false, interactionSource = source),
         contentAlignment = Alignment.Center,
     ) {
         Icon("close", modifier = Modifier.size(18.dp), color = theme.textColor)
@@ -480,7 +480,7 @@ private fun SidebarEntry(icon: String?, label: String, count: Int, selected: Boo
                     else -> Color.Transparent
                 }
             )
-            .oneConfigClickable(label, onClick, role = A11yRole.Button, selected = selected, indication = false, interactionSource = source)
+            .control(label, onClick, role = A11yRole.Button, selected = selected, indication = false, interactionSource = source)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -678,7 +678,7 @@ private fun SearchHitRow(hit: IslandHit, onClick: () -> Unit) {
             .height(36.dp)
             .clip(theme.buttonShape)
             .background(if (hovered) theme.textColor.copy(alpha = 0.07f) else Color.Transparent)
-            .oneConfigClickable(hit.title, onClick, role = A11yRole.Button, indication = false, interactionSource = source)
+            .control(hit.title, onClick, role = A11yRole.Button, indication = false, interactionSource = source)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -717,7 +717,7 @@ private fun LauncherButton(
     val hovered by source.collectIsHoveredAsState()
     val pressed by source.collectIsPressedAsState()
     val active = hovered && enabled
-    val shape = OneConfigTheme.shape(LAUNCHER_RADIUS)
+    val shape = PolyTheme.shape(LAUNCHER_RADIUS)
     val hover by Motion.animateFloatAsState(if (active) 1f else 0f, tween(120), label = "launcherHover")
     val rimColor = lerp(LocalTheme.current.borderColor, LAUNCHER_RIM_HOVER, hover)
     val fill = hover * 0.08f
@@ -742,7 +742,7 @@ private fun LauncherButton(
                 }
             }
             .clip(shape)
-            .oneConfigClickable(label, onClick, role = A11yRole.Button, enabled = enabled, indication = false, interactionSource = source),
+            .control(label, onClick, role = A11yRole.Button, enabled = enabled, indication = false, interactionSource = source),
         contentAlignment = Alignment.Center,
     ) {
         content()

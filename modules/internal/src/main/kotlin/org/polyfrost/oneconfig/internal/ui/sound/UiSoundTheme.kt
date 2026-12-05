@@ -3,9 +3,9 @@ package org.polyfrost.oneconfig.internal.ui.sound
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import org.polyfrost.design.ui.internal.themes.UITheme
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.oneconfig.internal.ui.themes.ThemeRegistry
-import org.polyfrost.oneconfig.internal.ui.themes.UITheme
 
 enum class UiSoundTheme {
     MODERN,

@@ -1474,6 +1474,9 @@ public abstract class Hud(
     private var _font: MutableState<Font> = mutableStateOf(Font.Minecraft)
     public var font: Font get() = _font.value; set(v) { _font.value = v }
 
+    private var _fontFamily: MutableState<String> = mutableStateOf("")
+    public var fontFamily: String get() = _fontFamily.value; set(v) { _fontFamily.value = v }
+
     private var _caseType: MutableState<Int> = mutableStateOf(0)
     public var caseType: Int get() = _caseType.value; set(v) { _caseType.value = v }
 
@@ -2101,6 +2104,7 @@ public abstract class Hud(
                 tree["staticH"] = ktProperty(out::staticH).apply { addDisplayCondition(hideFromConfigUi) }
             }
             tree["font"] = ktProperty(out::font).apply { addDisplayCondition(hideFromConfigUi) }
+            tree["fontFamily"] = ktProperty(out::fontFamily).apply { addDisplayCondition(hideFromConfigUi) }
             tree["caseType"] = ktProperty(out::caseType).apply { addDisplayCondition(hideFromConfigUi) }
             tree["textScale"] = ktProperty(out::textScale).apply { addDisplayCondition(hideFromConfigUi) }
             tree["textBold"] = ktProperty(out::textBold).apply { addDisplayCondition(hideFromConfigUi) }
@@ -2388,6 +2392,7 @@ public abstract class Hud(
         _staticW = mutableStateOf(this@Hud.staticW)
         _staticH = mutableStateOf(this@Hud.staticH)
         _font = mutableStateOf(this@Hud.font)
+        _fontFamily = mutableStateOf(this@Hud.fontFamily)
         _caseType = mutableStateOf(this@Hud.caseType)
         _textScale = mutableStateOf(this@Hud.textScale)
         _textBold = mutableStateOf(this@Hud.textBold)

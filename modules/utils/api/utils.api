@@ -229,6 +229,7 @@ public final class org/polyfrost/oneconfig/api/platform/v1/Platform {
 }
 
 public abstract interface class org/polyfrost/oneconfig/api/platform/v1/ScreenPlatform {
+	public fun addFileDropListener (Lorg/polyfrost/oneconfig/api/platform/v1/ScreenPlatform$FileDropListener;)V
 	public fun close ()V
 	public abstract fun current ()Ljava/lang/Object;
 	public fun display (Ljava/lang/Object;)V
@@ -239,6 +240,7 @@ public abstract interface class org/polyfrost/oneconfig/api/platform/v1/ScreenPl
 	public fun narrate (Ljava/lang/String;Z)V
 	public fun narratorActive ()Z
 	public fun pixelRatio ()F
+	public fun removeFileDropListener (Lorg/polyfrost/oneconfig/api/platform/v1/ScreenPlatform$FileDropListener;)V
 	public fun runOnUiThread (Ljava/lang/Runnable;)V
 	public fun screenToMcScale ()F
 	public fun showMessage (Ljava/lang/String;)V
@@ -248,6 +250,10 @@ public abstract interface class org/polyfrost/oneconfig/api/platform/v1/ScreenPl
 	public abstract fun viewportWidth ()I
 	public abstract fun windowHeight ()I
 	public abstract fun windowWidth ()I
+}
+
+public abstract interface class org/polyfrost/oneconfig/api/platform/v1/ScreenPlatform$FileDropListener {
+	public abstract fun onFilesDropped (Ljava/util/List;FF)V
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/ArrayCastUtils {

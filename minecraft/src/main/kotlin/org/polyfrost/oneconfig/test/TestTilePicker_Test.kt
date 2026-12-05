@@ -26,7 +26,7 @@ import org.polyfrost.oneconfig.internal.ui.components.picker.TilePicker
 import org.polyfrost.oneconfig.internal.ui.components.picker.toggleEntry
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOptionWidth
 import org.polyfrost.oneconfig.internal.ui.components.settings.TileListOption
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 
 @Option(display = TestTilePickerVisualizer_Test::class)
 @Target(AnnotationTarget.FIELD)

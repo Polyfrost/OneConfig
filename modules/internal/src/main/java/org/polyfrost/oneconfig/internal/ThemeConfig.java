@@ -3,6 +3,10 @@ package org.polyfrost.oneconfig.internal;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.polyfrost.compose.render.PolyColor;
+import org.polyfrost.design.ui.internal.themes.GlassTint;
+import org.polyfrost.design.ui.internal.themes.PaletteAccent;
+import org.polyfrost.design.ui.internal.themes.ProviderKt;
+import org.polyfrost.design.ui.internal.themes.ReduceTransparency;
 import org.polyfrost.oneconfig.api.config.v1.Config;
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager;
 import org.polyfrost.oneconfig.api.config.v1.Node;
@@ -13,18 +17,12 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch;
-import org.polyfrost.oneconfig.internal.ui.components.AnimationsMotionScale;
-import org.polyfrost.oneconfig.internal.ui.components.ReducedMotion;
 import org.polyfrost.oneconfig.internal.ui.shell.ShellAppearance;
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController;
 import org.polyfrost.oneconfig.internal.ui.sound.SoundThemeSelection;
 import org.polyfrost.oneconfig.internal.ui.sound.UiSoundEvent;
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds;
-import org.polyfrost.oneconfig.internal.ui.themes.GlassTint;
-import org.polyfrost.oneconfig.internal.ui.themes.PaletteAccent;
 import org.polyfrost.oneconfig.internal.ui.themes.PrefsSync;
-import org.polyfrost.oneconfig.internal.ui.themes.ProviderKt;
-import org.polyfrost.oneconfig.internal.ui.themes.ReduceTransparency;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -267,8 +265,6 @@ public class ThemeConfig extends Config {
             });
         addCallback(
             "animations", (Boolean v) -> {
-                AnimationsMotionScale.setAnimations(v);
-                ReducedMotion.setEnabled(reducedMotion || !v);
                 PrefsSync.animations(v);
                 return false;
             });
@@ -285,7 +281,6 @@ public class ThemeConfig extends Config {
             });
         addCallback(
             "reducedMotion", (Boolean v) -> {
-                ReducedMotion.setEnabled(v || !animations);
                 PrefsSync.reducedMotion(v);
                 return false;
             });
@@ -327,8 +322,6 @@ public class ThemeConfig extends Config {
         GlassTint.setMode(glassTint);
         ReduceTransparency.setEnabled(reduceTransparency);
         PaletteAccent.load(paletteAccents);
-        AnimationsMotionScale.setAnimations(animations);
-        ReducedMotion.setEnabled(reducedMotion || !animations);
         PrefsSync.sync();
     }
 

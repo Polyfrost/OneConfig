@@ -33,20 +33,23 @@ import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.design.ui.a11y.Motion
+import org.polyfrost.design.ui.components.FeedbackHosts
+import org.polyfrost.design.ui.internal.components.LocalSearchFieldFocused
+import org.polyfrost.design.ui.internal.components.RetainedVisibility
+import org.polyfrost.design.ui.internal.themes.DESIGN_HEIGHT_DP
+import org.polyfrost.design.ui.internal.themes.DESIGN_WIDTH_DP
+import org.polyfrost.design.ui.internal.themes.EDGE_MARGIN_FRACTION
+import org.polyfrost.design.ui.internal.themes.Theme
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.a11y.Motion
-import org.polyfrost.oneconfig.api.ui.v1.components.FeedbackHosts
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ThemeConfig
-import org.polyfrost.oneconfig.internal.ui.components.LocalSearchFieldFocused
-import org.polyfrost.oneconfig.internal.ui.components.RetainedVisibility
 import org.polyfrost.oneconfig.internal.ui.hud.screens.HudDragLayer
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShellNavController
 import org.polyfrost.oneconfig.internal.ui.shell.Shell
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
-import org.polyfrost.oneconfig.internal.ui.themes.Theme
 import org.polyfrost.oneconfig.internal.ui.themes.ThemeRegistry
 import kotlin.math.pow
 
@@ -214,10 +217,6 @@ fun OneConfigInterface(
         }
     }
 }
-
-internal const val DESIGN_WIDTH_DP  = 1391f
-internal const val DESIGN_HEIGHT_DP = 700f
-internal const val EDGE_MARGIN_FRACTION = 0.9f
 
 private val EaseOutExpo = Easing { x -> if (x >= 1f) 1f else 1f - 2f.pow(-10f * x) }
 

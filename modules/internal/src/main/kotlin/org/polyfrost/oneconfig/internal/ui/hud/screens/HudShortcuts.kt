@@ -2,15 +2,15 @@ package org.polyfrost.oneconfig.internal.ui.hud.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import org.polyfrost.design.ui.components.MouseGesture
+import org.polyfrost.design.ui.components.Shortcut
+import org.polyfrost.design.ui.components.ShortcutGroup
+import org.polyfrost.design.ui.components.ShortcutHint
+import org.polyfrost.design.ui.components.ShortcutInput
+import org.polyfrost.design.ui.components.ShortcutSheetDialog
+import org.polyfrost.design.ui.components.shortcutKeys
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
-import org.polyfrost.oneconfig.api.ui.v1.components.MouseGesture
-import org.polyfrost.oneconfig.api.ui.v1.components.Shortcut
-import org.polyfrost.oneconfig.api.ui.v1.components.ShortcutGroup
-import org.polyfrost.oneconfig.api.ui.v1.components.ShortcutHint
-import org.polyfrost.oneconfig.api.ui.v1.components.ShortcutInput
-import org.polyfrost.oneconfig.api.ui.v1.components.ShortcutSheetDialog
-import org.polyfrost.oneconfig.api.ui.v1.components.shortcutKeys
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.components.translated

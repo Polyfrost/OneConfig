@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
-import org.polyfrost.oneconfig.api.ui.v1.components.ArmedConfirmButton
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlStyle
-import org.polyfrost.oneconfig.api.ui.v1.components.TextButton
+import org.polyfrost.design.ui.components.ArmedConfirmButton
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.oneconfig.internal.ui.api.settings.ButtonOptionData
 import org.polyfrost.oneconfig.internal.ui.components.translated
 

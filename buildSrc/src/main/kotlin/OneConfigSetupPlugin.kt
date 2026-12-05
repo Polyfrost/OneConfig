@@ -181,6 +181,8 @@ class OneConfigSetupPlugin : Plugin<Project> {
             "api"(versionedCatalog["commonmark"])
             "modApi"("org.polyfrost:polycompose-${stonecutter.current.project}:$polyComposeVersion")
             handleApiDep(versionedCatalog.bundles["adventure"])
+            handleApiDep(versionedCatalog["design-ui"])
+            handleApiDep(versionedCatalog["design-tokens"])
 
             if (adventurePlatform != null) {
                 "modApi"(adventurePlatform) { exclude("net.fabricmc.fabric-api") }

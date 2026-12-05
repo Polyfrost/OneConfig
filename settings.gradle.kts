@@ -122,6 +122,7 @@ listOf(
     "events",
     "notifications",
     "ui",
+    "ui-compat",
     "internal",
     "utils",
     "mod-toggles",

@@ -16,18 +16,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.polyfrost.design.ui.components.TooltipBox
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.components.rememberInteractionSource
+import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudGroup
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import org.polyfrost.oneconfig.api.ui.v1.components.TooltipBox
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
-import org.polyfrost.oneconfig.internal.ui.components.Icon
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.localizedLabel
-import org.polyfrost.oneconfig.internal.ui.components.rememberInteractionSource
 import org.polyfrost.oneconfig.internal.ui.hud.screens.hudGroupMembers
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 
 /** The Settings tab of [group], which lists what is inside it and has what its HUDs share, with [onOpen] stepping into one */
 @Composable
@@ -76,7 +76,7 @@ internal fun GroupRow(text: String, icon: String, enabled: Boolean = true, descr
                 .fillMaxWidth()
                 .alpha(if (enabled) 1f else 0.5f)
                 .background(background, theme.buttonShape)
-                .oneConfigClickable(text, onClick, enabled = enabled, shape = theme.buttonShape, indication = false, interactionSource = interactionSource)
+                .control(text, onClick, enabled = enabled, shape = theme.buttonShape, indication = false, interactionSource = interactionSource)
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
