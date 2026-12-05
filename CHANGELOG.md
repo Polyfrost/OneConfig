@@ -5,6 +5,16 @@ All notable changes to OneConfig are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- API: `TreeList.property` makes a list whose entries each have their own settings. Entries can be added, removed and dragged into a new order, and each one opens its settings on a page of its own. Search finds settings inside every entry
+- API: `subcategoryArgs` and `categoryArgs` metadata fill the `%s` placeholders in translated subcategory and category names
+
+### Fixed
+- Category tabs are hidden when every setting in them is hidden
+- Tree lists keep their entries when the config loads again
+
 ## [1.11.0] - 2026-12-05
 
 ### Added

@@ -70,6 +70,7 @@ import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.sound.UiSoundEvent
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds
 import java.util.ArrayDeque
+import java.util.IdentityHashMap
 import kotlin.math.roundToInt
 
 /**
@@ -192,6 +193,16 @@ internal class ListEntriesState<T>(initial: List<T>, private val onCommit: (List
         })
     }
 
+    fun sync(values: List<T>) {
+        insertAt = -1
+        pending = false
+        val existing = IdentityHashMap<Any?, ArrayDeque<ListRowEntry<T>>>()
+        entries.forEach { entry ->
+            existing.getOrPut(entry.value) { ArrayDeque() }.addLast(entry)
+        }
+        entries = values.map { value -> existing[value]?.pollFirst() ?: ListRowEntry(nextId++, value) }
+    }
+
     private fun apply(list: List<ListRowEntry<T>>) {
         entries = list
         onCommit(list.map { it.value })
@@ -221,6 +232,8 @@ internal fun <T> ListOptionContainer(
     onAdd: () -> Unit,
     showAddWhenFull: Boolean = false,
     rowInsertActions: Boolean = true,
+    minEntries: Int = 0,
+    duplicable: Boolean = true,
     entryHeight: Dp = ListEntryHeight,
     maxHeight: Dp = 280.dp,
     containScroll: Boolean = false,
@@ -241,11 +254,13 @@ internal fun <T> ListOptionContainer(
     )
 
     val full = maxEntries > 0 && entries.size >= maxEntries
+    val removable = entries.size > minEntries
 
     fun rowMenu(entry: ListRowEntry<T>): List<MenuEntry> {
         val index = state.indexOf(entry.id)
         if (index < 0) return emptyList()
         val canAdd = maxEntries <= 0 || state.size < maxEntries
+        val canRemove = state.size > minEntries
         return buildList<MenuEntry> {
             if (reorderable) {
                 add(
@@ -269,11 +284,13 @@ internal fun <T> ListOptionContainer(
                 add(MenuSeparator)
             }
             if (rowInsertActions) {
-                add(MenuAction(translated("oneconfig.list.duplicate", "Duplicate"), { state.duplicate(entry.id) }, icon = "copy-plus", enabled = canAdd))
+                if (duplicable) {
+                    add(MenuAction(translated("oneconfig.list.duplicate", "Duplicate"), { state.duplicate(entry.id) }, icon = "copy-plus", enabled = canAdd))
+                }
                 add(MenuAction(translated("oneconfig.list.insert_above", "Insert above"), { state.insertAbove(entry.id, onAdd) }, icon = "plus", enabled = canAdd))
                 add(MenuSeparator)
             }
-            add(MenuAction(translated("oneconfig.list.remove", "Remove"), { state.remove(entry.id) }, icon = "trash", danger = true))
+            add(MenuAction(translated("oneconfig.list.remove", "Remove"), { state.remove(entry.id) }, icon = "trash", danger = true, enabled = canRemove))
         }
     }
 
@@ -334,6 +351,7 @@ internal fun <T> ListOptionContainer(
                                 dragHandle = if (!reorderable) null else { handleModifier ->
                                     handleModifier.reorderHandle(reorder, entry.id)
                                 },
+                                removable = removable,
                                 onRemove = { state.remove(entry.id) },
                                 rowEntries = { rowMenu(entry) },
                                 content = { ctx -> row(entry, ctx) },
@@ -365,6 +383,7 @@ private fun EntryRow(
     dragging: Boolean,
     modifier: Modifier,
     dragHandle: ((Modifier) -> Modifier)?,
+    removable: Boolean,
     onRemove: () -> Unit,
     rowEntries: () -> List<MenuEntry>,
     content: @Composable RowScope.(ListRowContext) -> Unit,
@@ -409,6 +428,7 @@ private fun EntryRow(
             translated("oneconfig.list.remove", "Remove"),
             onRemove,
             size = ControlSize.Compact,
+            enabled = removable,
             danger = true,
         )
     }

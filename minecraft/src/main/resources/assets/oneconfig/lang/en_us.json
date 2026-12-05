@@ -980,6 +980,8 @@
   "oneconfig.list.duplicate": "Duplicate",
   "oneconfig.list.insert_above": "Insert above",
   "oneconfig.list.remove": "Remove",
+  "oneconfig.list.edit": "Edit",
+  "oneconfig.list.entry": "Entry %s",
   "oneconfig.notifications.empty": "You're all caught up.",
   "oneconfig.notifications.dismiss": "Dismiss",
   "oneconfig.notifications.copy": "Copy text",
