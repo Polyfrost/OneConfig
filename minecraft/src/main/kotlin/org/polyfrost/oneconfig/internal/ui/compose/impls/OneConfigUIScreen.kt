@@ -395,6 +395,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
     //?}
 
     private fun handleOneConfigKeybind(onRelease: Boolean = false): Boolean {
+        if (!onRelease && OneConfigComposeHooks.isKeybindBlockedByTyping) return false
         if (closeRequested) return cancelClose()
         // the minimal menu's footer advertises this keybind as opening the HUD editor
         if (shell.layout.minimal) {

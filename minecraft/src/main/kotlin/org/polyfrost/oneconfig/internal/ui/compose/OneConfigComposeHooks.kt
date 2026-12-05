@@ -8,6 +8,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsRenderer
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
+import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 import org.polyfrost.oneconfig.api.ui.v1.platform.HudFrameHooks
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 
@@ -32,6 +33,9 @@ object OneConfigComposeHooks {
             if (bind.mouseBtns?.isNotEmpty() == true || bind.mods != KeyModifiers.NONE) return null
             return bind.keyCodes?.toSet()
         }
+
+    val isKeybindBlockedByTyping: Boolean
+        get() = TextInputFocus.isTyping && !OneConfigConfig.oneConfigKeybind.firesWhileTyping
 
     @JvmField
     val drawHuds: (RenderContext, RenderContext) -> Unit = { stable, volatile ->
