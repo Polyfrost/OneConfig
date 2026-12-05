@@ -5,6 +5,11 @@ All notable changes to OneConfig are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Fixed external edits to config files being ignored after OneConfig had saved them, or when made in editors that save by replacing the file, such as Vim or VS Code
+
 ## [1.11.0] - 2026-12-05
 
 ### Added

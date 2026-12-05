@@ -44,6 +44,7 @@ import org.polyfrost.oneconfig.api.platform.v1.ScreenPlatform;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -204,6 +205,32 @@ public class WatcherUpdateThreadTest {
             backend.addWatcher();
             staleSave.run();
             assertFalse(Files.exists(file), "closed watcher must not recreate a file after profile switch");
+        } finally {
+            backend.closeWatcher();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void externalEditAfterSaveIsApplied(boolean renameSave) throws Exception {
+        Path file = tempDir.resolve("watch.json");
+        Files.writeString(file, "{ \"flag\": false }");
+        FileBackend backend = new FileBackend(tempDir, NightConfigSerializer.JSON);
+        Tree tree = Tree.tree("watch.json");
+        Property<Boolean> flag = Properties.simple("flag", null, null, false);
+        tree.put(flag);
+        backend.register(tree);
+        backend.addWatcher();
+        try {
+            assertTrue(backend.save(tree));
+            if (renameSave) {
+                // like vim and VS Code
+                Path edited = Files.writeString(Files.createDirectory(tempDir.resolve("editor")).resolve("watch.json"), "{ \"flag\": true }");
+                Files.move(edited, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } else {
+                Files.writeString(file, "{ \"flag\": true }");
+            }
+            while (!flag.get()) awaitTask().run();
         } finally {
             backend.closeWatcher();
         }
