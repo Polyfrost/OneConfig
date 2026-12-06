@@ -183,6 +183,7 @@ fun SearchResultsScreen(query: String, columns: Int = MOD_GRID_COLUMNS) {
                         val openPage = remember(row) { { option: Property<*> -> navigation.openPageOf(row, option) } }
                         CompositionLocalProvider(
                             LocalConfigId provides mod?.id,
+                            LocalSubmenuPath provides row.submenu,
                             LocalSearchExpands provides true,
                             LocalOpenOptionPage provides openPage,
                         ) {

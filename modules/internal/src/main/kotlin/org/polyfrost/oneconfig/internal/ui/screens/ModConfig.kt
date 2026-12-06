@@ -21,9 +21,13 @@ import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.PropertyModToggle
+import org.polyfrost.oneconfig.internal.ui.components.settings.rememberTreeListChanges
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
-import org.polyfrost.oneconfig.internal.ui.search.submenuTrail
+import org.polyfrost.oneconfig.internal.ui.search.SubmenuStep
+import org.polyfrost.oneconfig.internal.ui.search.followEntries
+import org.polyfrost.oneconfig.internal.ui.search.submenuSteps
+import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import java.util.function.Predicate
 
 private val LOGGER = LogManager.getLogger("OneConfig/UI")
@@ -89,13 +93,14 @@ fun ModConfig(id: String, initialCategory: String? = null, submenu: String? = nu
                 // switching a mod can swap the values of its options so the page is rebuilt afterwards
                 key(revision, tree) {
                     val trail = remember(tree, submenu) {
-                        submenu?.let(tree::submenuTrail).also {
+                        submenu?.let(tree::submenuSteps).also {
                             if (submenu != null && it == null) LOGGER.warn("Config {} has no submenu {}", id, submenu)
                         }
                     }
                     val path = submenu.takeIf { trail != null }
+                    if (path != null && trail != null && trail.any { it.list != null }) FollowEntries(ModConfigRoute(id, initialCategory, path), trail)
                     ConfigScreen(
-                        trail?.last() ?: tree,
+                        trail?.last()?.tree ?: tree,
                         initialCategory,
                         pageKey = ModConfigRoute(id, submenu = path).pageKey,
                         locked = locked,
@@ -107,5 +112,16 @@ fun ModConfig(id: String, initialCategory: String? = null, submenu: String? = nu
                 tree.getMetadata<Any>("preview")?.let { PreviewPanel(it, tree, id) }
             }
         }
+    }
+}
+
+@Composable
+private fun FollowEntries(route: ModConfigRoute, trail: List<SubmenuStep>) {
+    val navigation = LocalShell.current.navigation
+    val changes = rememberTreeListChanges(remember(trail) { trail.mapNotNull { it.list } })
+    LaunchedEffect(route, trail, changes) {
+        val path = route.submenu ?: return@LaunchedEffect
+        val now = trail.followEntries(path)
+        if (now != path) navigation.discard(route, ModConfigRoute(route.id, submenu = now))
     }
 }

@@ -40,11 +40,15 @@ import org.polyfrost.oneconfig.api.config.v1.Node;
 import org.polyfrost.oneconfig.api.config.v1.Properties;
 import org.polyfrost.oneconfig.api.config.v1.Property;
 import org.polyfrost.oneconfig.api.config.v1.Tree;
+import org.polyfrost.oneconfig.api.config.v1.TreeList;
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer;
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils;
 import org.yaml.snakeyaml.DumperOptions;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.polyfrost.oneconfig.api.config.v1.Tree.tree;
@@ -81,10 +85,11 @@ public class NightConfigSerializer implements FileSerializer<String> {
                 Object unapplied = p.getUnappliedStoredValue();
                 Object o = unapplied != null ? unapplied : p.get();
                 if (o == null) continue;
-                if (!WrappingUtils.isSimpleObject(o) && ObjectSerializer.isSerializable(o)) {
-                    Object out = ObjectSerializer.INSTANCE.serialize(o, true);
-                    if (out instanceof Map) cfg.add(n.getID(), mapsToConfigs((Map<String, Object>) out));
-                    else cfg.add(n.getID(), out);
+                TreeList<?> list = TreeList.of(p);
+                if (list != null) {
+                    cfg.add(n.getID(), toConfigValue(list.encode(o)));
+                } else if (!WrappingUtils.isSimpleObject(o) && ObjectSerializer.isSerializable(o)) {
+                    cfg.add(n.getID(), toConfigValue(ObjectSerializer.INSTANCE.serialize(o, true)));
                 } else cfg.add(n.getID(), o);
             } else {
                 Tree in = (Tree) n;
@@ -106,6 +111,8 @@ public class NightConfigSerializer implements FileSerializer<String> {
                             ObjectSerializer.INSTANCE.deserialize(configsToMaps(c))
                     ));
                 } else b.put(read(c, tree(e.getKey())));
+            } else if (v instanceof List) {
+                b.put(Properties.simple(e.getKey(), null, null, readList((List<?>) v)));
             } else {
                 b.put(Properties.simple(e.getKey(), null, null, v == NullObject.NULL_OBJECT ? null : v));
             }
@@ -113,25 +120,62 @@ public class NightConfigSerializer implements FileSerializer<String> {
         return b;
     }
 
-    @SuppressWarnings("unchecked")
-    private static Config mapsToConfigs(Map<String, Object> map) {
-        Config c = new BackedConfig(map);
-        for (Map.Entry<String, Object> e : map.entrySet()) {
-            if (e.getValue() instanceof Map) {
-                Config cc = mapsToConfigs((Map<String, Object>) e.getValue());
-                c.set(e.getKey(), cc);
+    // objects in lists stay plain maps: the file's "class" field doesn't get to pick what is created, the property
+    // reading them knows its own type (see TreeList)
+    private static List<Object> readList(List<?> list) {
+        List<Object> out = new ArrayList<>(list.size());
+        for (Object v : list) {
+            if (v instanceof Config) {
+                out.add(configsToMaps((Config) v));
+            } else if (v instanceof List) {
+                out.add(readList((List<?>) v));
             } else {
-                c.add(e.getKey(), e.getValue());
+                out.add(v == NullObject.NULL_OBJECT ? null : v);
+            }
+        }
+        return out;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object toConfigValue(Object value) {
+        if (value instanceof Map) return mapsToConfigs((Map<String, Object>) value);
+        if (value instanceof List) {
+            List<?> list = (List<?>) value;
+            List<Object> out = new ArrayList<>(list.size());
+            for (Object v : list) out.add(toConfigValue(v));
+            return out;
+        }
+        return value;
+    }
+
+    private static Config mapsToConfigs(Map<String, Object> map) {
+        Config c = new BackedConfig(new LinkedHashMap<>(map));
+        for (Map.Entry<String, Object> e : map.entrySet()) {
+            Object v = e.getValue();
+            if (v instanceof Map || v instanceof List) {
+                c.set(e.getKey(), toConfigValue(v));
+            } else {
+                c.add(e.getKey(), v);
             }
         }
         return c;
     }
 
+    private static Object fromConfigValue(Object value) {
+        if (value instanceof Config) return configsToMaps((Config) value);
+        if (value instanceof List) {
+            List<?> list = (List<?>) value;
+            List<Object> out = new ArrayList<>(list.size());
+            for (Object v : list) out.add(fromConfigValue(v));
+            return out;
+        }
+        return value;
+    }
+
     private static Map<String, Object> configsToMaps(Config cfg) {
         Map<String, Object> out = new HashMap<>(cfg.size(), 1f);
         for (Config.Entry e : cfg.entrySet()) {
-            Object v = e.getRawValue();
-            out.put(e.getKey(), v instanceof Config ? configsToMaps((Config) v) : v);
+            out.put(e.getKey(), fromConfigValue(e.getRawValue()));
         }
         return out;
     }

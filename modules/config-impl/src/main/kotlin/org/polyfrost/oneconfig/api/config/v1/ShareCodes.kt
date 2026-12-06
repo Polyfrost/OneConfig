@@ -84,7 +84,9 @@ private fun exportValue(prop: Property<*>): Any? {
 }
 
 private fun encodeValue(prop: Property<*>, value: Any): Any? = runCatching {
+    val list = TreeList.of(prop)
     when {
+        list != null -> toJsonValue(list.encode(value))
         value is Float && !value.isFinite() -> null
         value is Double && !value.isFinite() -> null
         value is Enum<*> -> value.name
@@ -169,7 +171,7 @@ private fun applyTree(
 private fun applyValue(prop: Property<*>, raw: Any?): Boolean = try {
     val current = prop.get()
     val plain = toPlain(raw)
-    val value = decodeAs(WrappingUtils.getWrapped(prop.type), plain, current)
+    val value = if (plain is List<*> && TreeList.of(prop) != null) plain else decodeAs(WrappingUtils.getWrapped(prop.type), plain, current)
     when {
         plain == null -> applyNull(prop as Property<Any?>, current)
         value == null -> false

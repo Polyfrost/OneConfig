@@ -140,6 +140,7 @@ import org.polyfrost.oneconfig.api.config.v1.MetaKeys
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.config.v1.enableToggle
 import org.polyfrost.oneconfig.api.config.v1.get
@@ -176,6 +177,7 @@ import org.polyfrost.oneconfig.internal.ui.components.settings.identitySet
 import org.polyfrost.oneconfig.internal.ui.components.settings.optionContextMenu
 import org.polyfrost.oneconfig.internal.ui.components.settings.rememberChangedFromDefault
 import org.polyfrost.oneconfig.internal.ui.components.settings.rememberOptionMenu
+import org.polyfrost.oneconfig.internal.ui.components.settings.rememberTreeListChanges
 import org.polyfrost.oneconfig.internal.ui.components.settings.resetTree
 import org.polyfrost.oneconfig.internal.ui.components.settings.treeHasDefault
 import org.polyfrost.oneconfig.internal.ui.components.translated
@@ -188,8 +190,10 @@ import org.polyfrost.oneconfig.internal.ui.search.SearchRow
 import org.polyfrost.oneconfig.internal.ui.search.SearchScope
 import org.polyfrost.oneconfig.internal.ui.search.SettingNode
 import org.polyfrost.oneconfig.internal.ui.search.SubcategoryGroup
+import org.polyfrost.oneconfig.internal.ui.search.anchor
 import org.polyfrost.oneconfig.internal.ui.search.buildCategories
 import org.polyfrost.oneconfig.internal.ui.search.buildSearchIndex
+import org.polyfrost.oneconfig.internal.ui.search.childPath
 import org.polyfrost.oneconfig.internal.ui.search.filterHiddenNodes
 import org.polyfrost.oneconfig.internal.ui.search.flattenEntries
 import org.polyfrost.oneconfig.internal.ui.search.flattenSearchEntries
@@ -218,6 +222,8 @@ internal val LocalConfigId = staticCompositionLocalOf<String?> { null }
 
 internal val LocalSearchExpands = staticCompositionLocalOf { false }
 
+internal val LocalSubmenuPath = staticCompositionLocalOf<String?> { null }
+
 /**
  * @param locked shows every option but [lockExempt] dimmed and out of reach, for a mod that is switched off
  * @param configId the config [tree] belongs to
@@ -235,7 +241,7 @@ fun ConfigScreen(
     submenu: String? = null,
 ) {
     key(System.identityHashCode(tree)) {
-        CompositionLocalProvider(LocalConfigId provides configId) {
+        CompositionLocalProvider(LocalConfigId provides configId, LocalSubmenuPath provides submenu) {
             ConfigScreenContent(tree, initialCategory, pageKey, locked, lockExempt, header, submenu)
         }
     }
@@ -258,6 +264,9 @@ private fun ConfigScreenContent(
     val navigation = LocalShell.current.navigation
     val groupOff = rememberSwitchValue(tree.takeIf { it.isSubmenu() }?.enableToggle) == false
     val locksAll = locked && lockExempt?.isMarkedSwitch() != false && !tree.isLockExempt()
+    val revision = rememberDisplayRevision(categories)
+    val listRevision = rememberTreeListRevision(categories)
+    val visibleCategories = remember(categories, revision) { categories.filter { filterHiddenNodes(it) != null } }
 
     // an option jumped to from search opens on its own tab, kept once the jump is done
     val jump = navigation.pendingJump
@@ -266,7 +275,8 @@ private fun ConfigScreenContent(
     }
     SideEffect { jumpCategory?.let { navigation.rememberCategory(pageKey, it.name) } }
     val savedCategory = jumpCategory?.name ?: navigation.selectedCategory(pageKey) ?: initialCategory
-    val selectedCategory = categories.firstOrNull { it.name.equals(savedCategory, ignoreCase = true) }
+    val selectedCategory = visibleCategories.firstOrNull { it.name.equals(savedCategory, ignoreCase = true) }
+        ?: visibleCategories.firstOrNull()
         ?: categories.firstOrNull()
 
     fun selectCategory(category: CategoryGroup) {
@@ -274,12 +284,11 @@ private fun ConfigScreenContent(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
-        if (localSearchQuery.isBlank() && categories.size > 1) {
-            CategoryTabs(categories, selectedCategory, Modifier.padding(horizontal = PageGutter), ::selectCategory)
+        if (localSearchQuery.isBlank() && visibleCategories.size > 1) {
+            CategoryTabs(visibleCategories, selectedCategory, Modifier.padding(horizontal = PageGutter), ::selectCategory)
         }
 
-        val revision = rememberDisplayRevision(categories)
-        val index = remember(categories) { buildSearchIndex(categories) }
+        val index = remember(categories, listRevision) { buildSearchIndex(categories, submenu = submenu) }
         val search = rememberSearchResults(index, localSearchQuery, LocalConfigId.current ?: pageKey, pageKey)
         val results = search.results
 
@@ -435,7 +444,10 @@ private fun ConfigScreenContent(
                                 decorate = decorate,
                             ) { item ->
                                 val lock = locksAll && !item.isLockExempt(lockExempt)
-                                CompositionLocalProvider(LocalOptionEnabled provides !(lock || groupOff)) {
+                                CompositionLocalProvider(
+                                    LocalOptionEnabled provides !(lock || groupOff),
+                                    LocalSubmenuPath provides (index[item.node.anchor()]?.submenu ?: submenu),
+                                ) {
                                     ConfigListRow(item)
                                 }
                             }
@@ -833,6 +845,12 @@ private fun rememberDisplayRevision(categories: List<CategoryGroup>): Int {
     return revision
 }
 
+@Composable
+private fun rememberTreeListRevision(categories: List<CategoryGroup>): Int {
+    val lists = remember(categories) { categoryProperties(categories).mapNotNull { TreeList.of(it) } }
+    return rememberTreeListChanges(lists)
+}
+
 private class LocalSearchResults(
     val results: Map<SearchRow?, List<SearchDocument<*>>>?,
     val query: String?,
@@ -847,7 +865,7 @@ private fun rememberSearchResults(
 ): LocalSearchResults {
     var results by remember(pageKey) { mutableStateOf<Map<SearchRow?, List<SearchDocument<*>>>?>(null) }
     var searchedQuery by remember(pageKey) { mutableStateOf<String?>(null) }
-    LaunchedEffect(index, query, pageKey) {
+    LaunchedEffect(index, query, pageKey, SearchCorpus.revision) {
         results = if (query.isBlank()) emptyMap() else withContext(Dispatchers.Default) {
             SearchCorpus.searchGrouped(query, setOf(SearchScope.Config(scopeId))) { document ->
                 (document.payload as? Node)?.let(index::get)
@@ -967,7 +985,9 @@ internal fun SettingEntryRow(node: SettingNode, compact: Boolean = false) {
     when (node) {
         is SettingNode.Leaf -> SettingRow(node.prop, compact = compact)
         is SettingNode.Accordion -> key(System.identityHashCode(node.tree)) {
-            AccordionRow(node, compact = compact)
+            CompositionLocalProvider(LocalSubmenuPath provides childPath(LocalSubmenuPath.current, node.tree.id)) {
+                AccordionRow(node, compact = compact)
+            }
         }
         is SettingNode.Submenu -> key(System.identityHashCode(node.tree)) {
             SubmenuRow(node, compact = compact)
