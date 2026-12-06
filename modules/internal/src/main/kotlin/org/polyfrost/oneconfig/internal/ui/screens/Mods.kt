@@ -145,6 +145,7 @@ import org.polyfrost.oneconfig.internal.ui.components.settings.resetTree
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.HotwireGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
+import org.polyfrost.oneconfig.internal.ui.search.searchAliases
 import org.polyfrost.oneconfig.internal.ui.search.searchMatches
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
@@ -443,8 +444,12 @@ private fun ModTypeHeader(entry: ModGridEntry.Header, modifier: Modifier = Modif
     )
 }
 
-private fun ConfigData.matchesFilter(query: String): Boolean =
-    listOfNotNull(title.asRenderText(), id, description, authors).any { searchMatches(it, query, 0) }
+private fun ConfigData.matchesFilter(query: String): Boolean {
+    val fields = listOfNotNull(title.asRenderText(), id, description, authors) + searchAliases()
+    if (fields.any { searchMatches(it, query, 0) }) return true
+    val words = query.split(' ').filter { it.isNotEmpty() }
+    return words.size > 1 && words.all { word -> fields.any { searchMatches(it, word, 0) } }
+}
 
 private fun List<ModGridEntry>.cardData(key: Any): ConfigData? =
     firstNotNullOfOrNull { (it as? ModGridEntry.Card)?.data?.takeIf { mod -> mod.id == key } }
