@@ -13,6 +13,7 @@ import org.apache.logging.log4j.Logger;
 public final class ModMenuShimLoader {
     private static final Logger LOGGER = LogManager.getLogger("OneConfig/ModMenuShim");
     private static final String SHIM_RESOURCE = "META-INF/oneconfig/modmenu-api-shim.jar";
+    private static final String INTERMEDIARY_SHIM_RESOURCE = "META-INF/oneconfig/modmenu-api-shim-intermediary.jar";
     private static final String SHIM_ENTRYPOINT = "org.polyfrost.oneconfig.internal.compat.ModMenuApiCompat";
     private static boolean loaded;
 
@@ -36,9 +37,12 @@ public final class ModMenuShimLoader {
         Path dir = FabricLoader.getInstance().getGameDir().resolve(".oneconfig");
         Files.createDirectories(dir);
         Path out = dir.resolve("modmenu-api-shim.jar");
-        try (InputStream stream = ModMenuShimLoader.class.getClassLoader().getResourceAsStream(SHIM_RESOURCE)) {
+        String resource = "intermediary".equals(FabricLoader.getInstance().getMappingResolver().getCurrentRuntimeNamespace())
+            ? INTERMEDIARY_SHIM_RESOURCE
+            : SHIM_RESOURCE;
+        try (InputStream stream = ModMenuShimLoader.class.getClassLoader().getResourceAsStream(resource)) {
             if (stream == null) {
-                throw new IllegalStateException("Missing " + SHIM_RESOURCE);
+                throw new IllegalStateException("Missing " + resource);
             }
             Files.copy(stream, out, StandardCopyOption.REPLACE_EXISTING);
         }

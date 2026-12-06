@@ -3,6 +3,7 @@ import dev.kikugie.stonecutter.build.StonecutterBuildExtension
 import gg.essential.gradle.util.RelocationTransform.Companion.registerRelocationAttribute
 import gg.essential.gradle.util.prebundle
 import groovy.json.JsonOutput
+import net.fabricmc.loom.task.RemapJarTask
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -107,6 +108,18 @@ class OneConfigSetupPlugin : Plugin<Project> {
             tasks.named<ProcessResources>("processResources") {
                 from(modMenuApiShimJar) {
                     into("META-INF/oneconfig")
+                }
+            }
+            if (pluginManager.hasPlugin("net.fabricmc.fabric-loom-remap")) {
+                val remappedShimJar = tasks.register<RemapJarTask>("remapModMenuApiShimJar") {
+                    inputFile.set(modMenuApiShimJar.flatMap { it.archiveFile })
+                    archiveFileName.set("modmenu-api-shim-intermediary.jar")
+                    destinationDirectory.set(layout.buildDirectory.dir("modMenuShim"))
+                }
+                tasks.named<Jar>("jar") {
+                    from(remappedShimJar) {
+                        into("META-INF/oneconfig")
+                    }
                 }
             }
         }
