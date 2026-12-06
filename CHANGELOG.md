@@ -7,8 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-- Chat draws over HUDs, like it does over the rest of the vanilla HUD. HUDs still draw over chat while the tab list or HUD editor is open, or when Gnetum is installed
+### Added
+- "Draw HUDs Under Chat" option in Preferences > HUDs, so chat draws over HUDs like it does over the rest of the vanilla HUD. Works with Gnetum
 
 ## [1.11.0] - 2026-12-05
 

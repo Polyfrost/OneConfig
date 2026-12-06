@@ -240,6 +240,13 @@ public class OneConfigConfig extends Config {
     )
     public static float hudToggleAllHoldThreshold = 300f;
 
+    @Switch(
+        title = "oneconfig.preferences.huds_under_chat.title",
+        subcategory = "oneconfig.preferences.category.huds",
+        description = "oneconfig.preferences.huds_under_chat.description"
+    )
+    public static boolean hudsUnderChat = false;
+
     @Slider(
         title = "oneconfig.preferences.hud_drag_ui_opacity.title",
         subcategory = "oneconfig.preferences.category.hud_editor",

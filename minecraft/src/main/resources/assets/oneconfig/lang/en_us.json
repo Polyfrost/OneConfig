@@ -61,6 +61,8 @@
   "oneconfig.preferences.hud_toggle_all_mode.description": "Held hides HUDs only while the key is held. Toggle switches them on each press. Quick Press switches on a tap and switches back when a longer hold is released.",
   "oneconfig.preferences.hud_toggle_all_hold_threshold.title": "Hold Threshold (ms)",
   "oneconfig.preferences.hud_toggle_all_hold_threshold.description": "How long the key must be held in Quick Press mode before releasing it switches back.",
+  "oneconfig.preferences.huds_under_chat.title": "Draw HUDs Under Chat",
+  "oneconfig.preferences.huds_under_chat.description": "Draws chat over HUDs, like the rest of the vanilla HUD. HUDs still draw over chat while the tab list is open.",
   "oneconfig.preferences.key_mode.held": "Held",
   "oneconfig.preferences.key_mode.toggle": "Toggle",
   "oneconfig.preferences.key_mode.quick_press": "Quick Press",

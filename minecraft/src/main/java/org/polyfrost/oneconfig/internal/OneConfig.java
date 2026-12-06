@@ -27,6 +27,8 @@
 //~ gui_graphics
 package org.polyfrost.oneconfig.internal;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.function.BooleanSupplier;
 import com.mojang.brigadier.Command;
 import net.fabricmc.api.ClientModInitializer;
@@ -117,7 +119,9 @@ public class OneConfig implements ClientModInitializer {
     private static final String CONTROLLER_CATEGORY = "oneconfig.controller.category";
     private static boolean initialized = false;
     private static final boolean HUD_CACHE_LOADED = FabricLoader.getInstance().isModLoaded("gnetum");
+    private static final Field HUD_CACHE_RENDERING = HUD_CACHE_LOADED ? findHudCacheRendering() : null;
     private static boolean hudSubmitted = false;
+    private static boolean hudSubmittedToCache = false;
 
     public static boolean isInitialized() {
         return initialized;
@@ -299,10 +303,35 @@ public class OneConfig implements ClientModInitializer {
             //? if > 1.8.9
             GuiGraphicsExtractor graphics
     ) {
-        if (hudSubmitted || HUD_CACHE_LOADED || HudManager.isTabListVisible || HudManager.INSTANCE.isEditorOpen()) return;
+        if (!OneConfigConfig.hudsUnderChat || HudManager.isTabListVisible || HudManager.INSTANCE.isEditorOpen()) return;
+        if (HUD_CACHE_LOADED && HUD_CACHE_RENDERING == null) return;
+        boolean toCache = isHudCacheRendering();
+        if (hudSubmitted && (toCache || !hudSubmittedToCache)) return;
         hudSubmitted = true;
+        hudSubmittedToCache = toCache;
         //~ if = 1.8.9 '(graphics)' -> '()'
         submitHud(graphics);
+    }
+
+    private static Field findHudCacheRendering() {
+        //? if >= 1.21.10 {
+        try {
+            Field field = Class.forName("me.decce.gnetum.Gnetum").getField("rendering");
+            if (field.getType() == boolean.class && Modifier.isStatic(field.getModifiers())) return field;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            LOGGER.warn("Gnetum is loaded but its render state is unavailable, HUDs stay above chat", e);
+        }
+        //?}
+        return null;
+    }
+
+    private static boolean isHudCacheRendering() {
+        if (HUD_CACHE_RENDERING == null) return false;
+        try {
+            return HUD_CACHE_RENDERING.getBoolean(null);
+        } catch (IllegalAccessException e) {
+            return false;
+        }
     }
 
     public static void submitHudAfterVanilla(
