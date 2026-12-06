@@ -147,8 +147,6 @@ private const val SNAP_HOLD = 0.01f
 /** Backstop for walking a chain of HUDs anchored to one another */
 private const val MAX_ANCHOR_DEPTH = 16
 
-private const val MIN_VISIBLE = 12f
-
 private val REDRAW_GETTERS = arrayOf("getAlwaysRedraw", "getBorderEnabled", "getBorderChroma")
 
 private val BORDER_OPTIONS = arrayOf("border", "borderEnabled", "borderColor", "borderChroma", "borderChromaSpeed", "borderSize")
@@ -693,6 +691,17 @@ public abstract class Hud(
         return maxOf(w, minW * scale).coerceAtLeast(1f)
     }
 
+    @ApiStatus.Internal
+    public fun emptyEdge(edge: Int): Float {
+        if ((showBackground && hasBackground()) || borderEnabled || hasExternalGeometry || this is LegacyHudMarker) return 0f
+        return effectiveScale * when (edge) {
+            0 -> padLeft
+            1 -> padTop
+            2 -> padRight
+            else -> padBottom
+        }
+    }
+
     public open val scaledHeight: Float get() {
         if (isCollapsed) return 0f
         val scale = effectiveScale
@@ -846,15 +855,23 @@ public abstract class Hud(
     private fun keepVisibleX(absX: Float, w: Float): Float {
         val sw = HudManager.guiScreenWidth
         if (sw <= 0f) return absX
-        val keep = minOf(w, MIN_VISIBLE)
-        return absX.coerceIn(minOf(keep - w, 0f), maxOf(sw - keep, 0f))
+        return keepOnScreen(absX, w, sw, 0)
     }
 
     private fun keepVisibleY(absY: Float, h: Float): Float {
         val sh = HudManager.guiScreenHeight
         if (sh <= 0f) return absY
-        val keep = minOf(h, MIN_VISIBLE)
-        return absY.coerceIn(minOf(keep - h, 0f), maxOf(sh - keep, 0f))
+        return keepOnScreen(absY, h, sh, 1)
+    }
+
+    private fun keepOnScreen(pos: Float, size: Float, screen: Float, axis: Int): Float {
+        var start = emptyEdge(axis)
+        var end = emptyEdge(axis + 2)
+        if (start + end >= size) {
+            start = 0f
+            end = 0f
+        }
+        return pos.coerceIn(-start, maxOf(screen - size + end, -start))
     }
 
     protected open fun updateRelativeX(absX: Float) {
