@@ -317,6 +317,22 @@ public class OneConfig implements ClientModInitializer {
         submitHud(graphics);
     }
 
+    //? if = 1.8.9 {
+    /*private static boolean hudPrepared = false;
+
+    public static void renderBelowChat() {
+        prepareHud();
+        hudPrepared = true;
+        submitHudBelowChat();
+    }
+
+    public static void renderAfterVanilla() {
+        if (!hudPrepared) prepareHud();
+        hudPrepared = false;
+        submitHudAfterVanilla();
+    }
+    *///?}
+
     /** Submits the legacy HUDs (unless the OneConfig menu draws them) and the GlHost HUD blit into the vanilla HUD */
     public static void submitHud(
             //? if > 1.8.9

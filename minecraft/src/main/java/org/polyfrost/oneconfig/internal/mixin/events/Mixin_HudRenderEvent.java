@@ -65,7 +65,7 @@ public class Mixin_HudRenderEvent {
         // newer versions submit from Mixin_HudBelowChat or Mixin_HudPrepareEvent, after HUD caching mods like Gnetum composite their output
         //? if = 1.8.9 {
         /*LegacyVanillaHudSampler.sample(this);
-        OneConfig.render();
+        OneConfig.renderAfterVanilla();
         *///?}
     }
 
