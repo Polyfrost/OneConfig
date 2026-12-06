@@ -63,6 +63,7 @@ import org.polyfrost.design.ui.internal.components.AnimationsMotionScale
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.compose.minecraft.screen.ComposeSupport
 import org.polyfrost.compose.minecraft.screen.sceneDensity
+import org.polyfrost.oneconfig.internal.ui.compose.ConfigPreviewContent
 import org.polyfrost.oneconfig.internal.ui.compose.OneConfigComposeHooks
 import org.polyfrost.oneconfig.internal.ui.guiCloseAnimationMillis
 import org.polyfrost.oneconfig.internal.ui.hud.LegacyHudRenderer
@@ -70,6 +71,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.screens.HudEditorViewport
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindRecordingBus
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
+import org.polyfrost.oneconfig.internal.ui.screens.ConfigPreviewHost
 import org.polyfrost.oneconfig.internal.ui.shell.HudEditorRoute
 import org.polyfrost.oneconfig.internal.ui.shell.SearchFocus
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
@@ -117,6 +119,10 @@ class OneConfigUIScreen @JvmOverloads constructor(
         private val LOGGER = LogManager.getLogger("OneConfig/UI")
 
         private val shell: ShellController = ShellController.shared
+
+        init {
+            ConfigPreviewHost.content = ConfigPreviewContent.content
+        }
 
         private var sharedScreen: OneConfigUIScreen? = null
 
@@ -499,6 +505,8 @@ class OneConfigUIScreen @JvmOverloads constructor(
         super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
         //?} else
         //super.render(mouseX, mouseY, tickDelta)
+        ConfigPreviewContent.mouseX = mouseX
+        ConfigPreviewContent.mouseY = mouseY
     }
 
     private fun easeOutExpo(progress: Float): Float {

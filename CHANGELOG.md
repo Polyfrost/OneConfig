@@ -5,6 +5,11 @@ All notable changes to OneConfig are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- API: experimental `ConfigPreview` shows a live preview on a mod's config page. Set it as the tree's `preview` metadata. Users can drag, resize and hide the panel
+
 ## [1.11.0] - 2026-12-05
 
 ### Added
