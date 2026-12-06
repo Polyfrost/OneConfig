@@ -4,6 +4,7 @@ import net.kyori.adventure.text.ComponentLike
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.dsl.subcategory
 import org.polyfrost.oneconfig.api.config.v1.internal.ConfigVisualizer
 import org.polyfrost.oneconfig.api.hud.v1.Hud
@@ -149,6 +150,10 @@ private fun treeDocuments(
         if (node is Tree) {
             node.map.forEach { (id, child) ->
                 walk(child, "$path.$id", nodeCategory, nodeSubcategory, title)
+            }
+        } else if (node is Property<*>) {
+            TreeList.of(node)?.trees()?.forEachIndexed { index, entry ->
+                walk(entry, "$path[$index]", nodeCategory, nodeSubcategory, title)
             }
         }
     }
