@@ -116,6 +116,8 @@ public class OneConfig implements ClientModInitializer {
     private static final Logger LOGGER = LogManager.getLogger("OneConfig");
     private static final String CONTROLLER_CATEGORY = "oneconfig.controller.category";
     private static boolean initialized = false;
+    private static final boolean HUD_CACHE_LOADED = FabricLoader.getInstance().isModLoaded("gnetum");
+    private static boolean hudSubmitted = false;
 
     public static boolean isInitialized() {
         return initialized;
@@ -249,6 +251,7 @@ public class OneConfig implements ClientModInitializer {
      * Runs the offscreen passes before vanilla extracts the HUD to maintain compatibility with Gnetum
      */
     public static void prepareHud() {
+        hudSubmitted = false;
         if (GlHost.INSTANCE.unavailableReason() != null) return;
 
         ScreenPlatform screen = Platform.screen();
@@ -290,6 +293,28 @@ public class OneConfig implements ClientModInitializer {
             });
         }
         *///?}
+    }
+
+    public static void submitHudBelowChat(
+            //? if > 1.8.9
+            GuiGraphicsExtractor graphics
+    ) {
+        if (hudSubmitted || HUD_CACHE_LOADED || HudManager.isTabListVisible) return;
+        hudSubmitted = true;
+        //~ if = 1.8.9 '(graphics)' -> '()'
+        submitHud(graphics);
+    }
+
+    public static void submitHudAfterVanilla(
+            //? if > 1.8.9
+            GuiGraphicsExtractor graphics
+    ) {
+        if (hudSubmitted) {
+            hudSubmitted = false;
+            return;
+        }
+        //~ if = 1.8.9 '(graphics)' -> '()'
+        submitHud(graphics);
     }
 
     /** Submits the legacy HUDs (unless the OneConfig menu draws them) and the GlHost HUD blit into the vanilla HUD */
