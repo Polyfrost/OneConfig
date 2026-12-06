@@ -59,6 +59,9 @@ internal object ConfigPreviewContent {
 
     @JvmField var mouseY = 0
 
+    //? if <= 1.8.9
+    //@JvmField var screenPartialTick = 1f
+
     //? if >= 1.21.8
     private var state: GuiRenderState? = null
 
@@ -138,14 +141,15 @@ internal object ConfigPreviewContent {
             val now = System.nanoTime()
             //bump so rendering is caught up
             if (now - lastDrawNanos > IDLE_NANOS) {
+                if (now - lastDrawNanos > RELEASE_NANOS) close()
                 if (now - bumpedAt > HEARTBEAT_NANOS) {
                     bumpedAt = now
                     rendered.longValue++
                 }
                 return
             }
-            val width = ceil(fractionW * McWindow.viewportWidth()).toInt().coerceAtMost(MAX_PX)
-            val height = ceil(fractionH * McWindow.viewportHeight()).toInt().coerceAtMost(MAX_PX)
+            val width = ceil(fractionW * McWindow.viewportWidth()).toInt()
+            val height = ceil(fractionH * McWindow.viewportHeight()).toInt()
             if (width <= 0 || height <= 0) return
             val target = offscreen ?: PolyOffscreen(width, height).also { offscreen = it }
             target.resize(width, height)
@@ -167,7 +171,7 @@ internal object ConfigPreviewContent {
 
     private const val IDLE_NANOS = 250_000_000L
     private const val HEARTBEAT_NANOS = 100_000_000L
-    private const val MAX_PX = 2048
+    private const val RELEASE_NANOS = 1_000_000_000L
 
     private fun render(preview: ConfigPreview, target: RenderTarget, width: Int, height: Int, origin: FloatArray): Boolean {
         val scale = McWindow.guiScale().coerceAtLeast(1)
@@ -189,18 +193,24 @@ internal object ConfigPreviewContent {
             val renderer = gameRenderer.`polycompose$getGuiRenderer`()
             val state = state ?: GuiRenderState().also { this.state = it }
             //? if >= 1.21.11 {
-            val graphics = GuiGraphicsExtractor(mc, state, guiWidth, guiHeight)
+            val graphics = GuiGraphicsExtractor(mc, state, mx, my)
             //?} else
             //val graphics = GuiGraphicsExtractor(mc, state)
             GuiTargetRedirect.target = target
             GuiTargetRedirect.scissorTransform = GuiTargetRedirect.ScissorTransform { left, top, right, bottom ->
-                intArrayOf(left, target.height - bottom, right - left, bottom - top)
+                intArrayOf(left * scale, target.height - bottom * scale, (right - left) * scale, (bottom - top) * scale)
             }
             val accessor = renderer as GuiRendererAccessor
             val previous = accessor.`polycompose$getRenderState`()
             accessor.`polycompose$setRenderState`(state)
             try {
                 preview.render(graphics, guiWidth, guiHeight, mx, my, tickDelta)
+                //? if >= 26.1 {
+                graphics.extractDeferredElements(mx, my, tickDelta)
+                //?} elif >= 1.21.10 {
+                /*graphics.renderDeferredElements()
+                *///?} else
+                //graphics.renderDeferredTooltip()
                 //? if >= 26.2 {
                 renderer.render()
                 //?} else
@@ -243,6 +253,6 @@ internal object ConfigPreviewContent {
         //?} elif > 1.8.9 {
         /*return Minecraft.getInstance().timer.getGameTimeDeltaPartialTick(false)
         *///?} else
-        //return 1f
+        //return screenPartialTick
     }
 }

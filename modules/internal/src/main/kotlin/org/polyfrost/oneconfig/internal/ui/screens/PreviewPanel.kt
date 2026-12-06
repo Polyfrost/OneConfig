@@ -359,6 +359,7 @@ internal fun PreviewPanel(callback: Any, tree: Tree, id: String) {
                         val corner =
                             if (bottom) (if (right) Alignment.BottomEnd else Alignment.BottomStart) else (if (right) Alignment.TopEnd else Alignment.TopStart)
                         val hover = remember { MutableInteractionSource() }
+                        val cornerAt = remember { arrayOfNulls<LayoutCoordinates>(1) }
                         val hovered by hover.collectIsHoveredAsState()
                         val grip by Motion.animateFloatAsState(
                             if (hovered) 1f else 0f,
@@ -378,7 +379,8 @@ internal fun PreviewPanel(callback: Any, tree: Tree, id: String) {
                                         cornerRadius
                                     )
                                 }
-                                .resizesPanel(right, bottom, panel),
+                                .onPlaced { cornerAt[0] = it }
+                                .resizesPanel(right, bottom, cornerAt),
                         )
                     }
                 }

@@ -507,6 +507,8 @@ class OneConfigUIScreen @JvmOverloads constructor(
         //super.render(mouseX, mouseY, tickDelta)
         ConfigPreviewContent.mouseX = mouseX
         ConfigPreviewContent.mouseY = mouseY
+        //? if <= 1.8.9
+        //ConfigPreviewContent.screenPartialTick = tickDelta
     }
 
     private fun easeOutExpo(progress: Float): Float {
