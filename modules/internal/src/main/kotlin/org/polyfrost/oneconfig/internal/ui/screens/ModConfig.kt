@@ -85,23 +85,26 @@ fun ModConfig(id: String, initialCategory: String? = null, submenu: String? = nu
                 }
             }
 
-            // switching a mod can swap the values of its options so the page is rebuilt afterwards
-            key(revision, tree) {
-                val trail = remember(tree, submenu) {
-                    submenu?.let(tree::submenuTrail).also {
-                        if (submenu != null && it == null) LOGGER.warn("Config {} has no submenu {}", id, submenu)
+            Box(Modifier.fillMaxSize()) {
+                // switching a mod can swap the values of its options so the page is rebuilt afterwards
+                key(revision, tree) {
+                    val trail = remember(tree, submenu) {
+                        submenu?.let(tree::submenuTrail).also {
+                            if (submenu != null && it == null) LOGGER.warn("Config {} has no submenu {}", id, submenu)
+                        }
                     }
+                    val path = submenu.takeIf { trail != null }
+                    ConfigScreen(
+                        trail?.last() ?: tree,
+                        initialCategory,
+                        pageKey = ModConfigRoute(id, submenu = path).pageKey,
+                        locked = locked,
+                        lockExempt = ownSwitch,
+                        configId = id,
+                        submenu = path,
+                    )
                 }
-                val path = submenu.takeIf { trail != null }
-                ConfigScreen(
-                    trail?.last() ?: tree,
-                    initialCategory,
-                    pageKey = ModConfigRoute(id, submenu = path).pageKey,
-                    locked = locked,
-                    lockExempt = ownSwitch,
-                    configId = id,
-                    submenu = path,
-                )
+                tree.getMetadata<Any>("preview")?.let { PreviewPanel(it, tree, id) }
             }
         }
     }
