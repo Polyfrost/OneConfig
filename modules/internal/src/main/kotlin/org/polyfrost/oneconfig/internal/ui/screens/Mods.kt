@@ -340,7 +340,8 @@ fun ColumnScope.ModsGrid(category: ModCategory) {
     val focusManager = LocalFocusManager.current
     val gridLines = remember(flat) { modGridLines(flat, MOD_GRID_COLUMNS) }
     val cardHeight = with(density) { ModCardHeight.roundToPx() }
-    val scrollbarAdapter = remember(gridState, gridLines, cardHeight) { ModGridScrollbarAdapter(gridState, gridLines, cardHeight) }
+    val headerHeight = with(density) { ModHeaderHeightEstimate.roundToPx() }
+    val scrollbarAdapter = remember(gridState, gridLines, cardHeight, headerHeight) { ModGridScrollbarAdapter(gridState, gridLines, cardHeight, headerHeight) }
     ScrollContainer(
         gridState,
         gutter = PageGutter,
@@ -592,6 +593,7 @@ private const val CARD_CONTENT_TYPE = "card"
 private const val MOD_GRID_COLUMNS = 4
 private val ModGridSpacing = 19.dp
 private val ModCardHeight = 140.dp
+private val ModHeaderHeightEstimate = 16.dp
 
 private class ModGridLines(val firstItem: IntArray, val header: BooleanArray, val lineOfItem: IntArray) {
     val size: Int get() = firstItem.size
@@ -624,14 +626,15 @@ private class ModGridScrollbarAdapter(
     private val state: LazyGridState,
     private val lines: ModGridLines,
     private val cardHeight: Int,
+    private val headerHeight: Int,
 ) : ScrollbarAdapter {
-    private var headerHeight = -1
+    private var measuredHeaderHeight = -1
     private var measuredCardHeight = -1
 
     private fun measure() {
         for (item in state.layoutInfo.visibleItemsInfo) {
             when (item.contentType) {
-                HEADER_CONTENT_TYPE -> headerHeight = item.size.height
+                HEADER_CONTENT_TYPE -> measuredHeaderHeight = item.size.height
                 CARD_CONTENT_TYPE -> measuredCardHeight = item.size.height
             }
         }
@@ -639,7 +642,7 @@ private class ModGridScrollbarAdapter(
 
     private fun lineHeight(line: Int): Int {
         val card = if (measuredCardHeight >= 0) measuredCardHeight else cardHeight
-        return if (!lines.header[line]) card else if (headerHeight >= 0) headerHeight else card
+        return if (!lines.header[line]) card else if (measuredHeaderHeight >= 0) measuredHeaderHeight else headerHeight
     }
 
     private fun lineOffset(line: Int, spacing: Int): Int {
