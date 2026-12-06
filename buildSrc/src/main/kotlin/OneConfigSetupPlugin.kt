@@ -111,16 +111,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
             }
         }
 
-        // The legacy fade_in_blur post/program shaders use the pre-1.21.4 format and are unused on 1.21.1+
-        if (stonecutter.eval(stonecutter.current.version, ">= 1.21.4")
-            && stonecutter.eval(stonecutter.current.version, "< 1.21.5")) {
-            tasks.named<ProcessResources>("processResources") {
-                exclude("assets/minecraft/shaders/post/fade_in_blur.json")
-                exclude("assets/minecraft/shaders/program/fade_in_blur.json")
-                exclude("assets/minecraft/shaders/program/fade_in_blur.fsh")
-            }
-        }
-
         configurations.configureEach {
             exclude(group = "org.jetbrains.skiko")
             exclude(group = "org.jetbrains.compose.ui", module = "ui-skiko")
@@ -151,10 +141,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
             stonecutter.eval(stonecutter.current.version, ">= 26.2") -> "7.1.1"
             stonecutter.eval(stonecutter.current.version, ">= 26.1") -> "6.9.0"
             stonecutter.eval(stonecutter.current.version, ">= 1.21.11") -> "6.8.0"
-            stonecutter.eval(stonecutter.current.version, ">= 1.21.10") -> "6.7.0"
-            stonecutter.eval(stonecutter.current.version, ">= 1.21.8") -> "6.6.0"
-            stonecutter.eval(stonecutter.current.version, ">= 1.21.5") -> "6.4.0"
-            stonecutter.eval(stonecutter.current.version, ">= 1.21.4") -> "6.3.0"
             stonecutter.eval(stonecutter.current.version, ">= 1.21.1") -> "5.14.2"
             else -> error("No adventure-platform-fabric version for ${stonecutter.current.version}")
         }?.let { "net.kyori:adventure-platform-fabric:$it" }
@@ -236,10 +222,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
                     stonecutter.eval(stonecutter.current.version, ">= 26.2") -> "0.159.0+26.2"
                     stonecutter.eval(stonecutter.current.version, ">= 26.1") -> "0.155.2+26.1.2"
                     stonecutter.eval(stonecutter.current.version, ">= 1.21.11") -> "0.141.6+1.21.11"
-                    stonecutter.eval(stonecutter.current.version, ">= 1.21.10") -> "0.138.4+1.21.10"
-                    stonecutter.eval(stonecutter.current.version, ">= 1.21.8") -> "0.136.1+1.21.8"
-                    stonecutter.eval(stonecutter.current.version, ">= 1.21.5") -> "0.128.2+1.21.5"
-                    stonecutter.eval(stonecutter.current.version, ">= 1.21.4") -> "0.119.4+1.21.4"
                     else -> "0.116.17+1.21.1"
                 }
                 "modApi"("net.fabricmc.fabric-api:fabric-api:$fullFabricApiVersion")

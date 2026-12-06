@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `subcategoryArgs` and `categoryArgs` metadata fill the `%s` placeholders in translated subcategory and category names
 - API: experimental `ConfigPreview` shows a live preview on a mod's config page. Set it as the tree's `preview` metadata. Users can drag, resize and hide the panel
 
+### Removed
+- Dropped support for Minecraft 1.21.4–1.21.10
+
 ### Fixed
 - Category tabs are hidden when every setting in them is hidden
 - Tree lists keep their entries when the config loads again

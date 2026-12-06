@@ -244,9 +244,7 @@ class McUiSoundService : UiSoundService {
                         try {
                             //? if >= 1.21.11 {
                             mc.soundManager.refreshCategoryVolume(SoundSource.MUSIC)
-                            //? } else if >= 1.21.10 {
-                            /*mc.soundManager.updateSourceVolume(SoundSource.MUSIC)
-                            *///? } else {
+                            //? } else {
                             /*//~ if = 1.8.9 'SoundSource' -> 'SoundCategory'
                             mc.soundManager.updateSourceVolume(SoundSource.MUSIC, mc.options.getSoundSourceVolume(SoundSource.MUSIC))
                             *///? }

@@ -40,10 +40,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.polyfrost.oneconfig.internal.mixin.keybind.KeyMappingAccessor;
 //?}
 
-//? if = 1.21.10 {
-/*import net.minecraft.resources.ResourceLocation;
-*///?}
-
 //? if < 1.21.10 && > 1.8.9 {
 /*import org.polyfrost.oneconfig.internal.mixin.keybind.KeyMappingCategoryAccessor;
 *///?}
@@ -61,14 +57,12 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
 
     //? if >=1.21.10 {
     private final Map<String, KeyMapping.Category> categories = new HashMap<>();
-    //~if >= 1.21.11 'ResourceLocation' -> 'Identifier'
     private static final Map<Identifier, String> CATEGORY_LABELS = new ConcurrentHashMap<>();
     private final Set<String> usedPaths = new HashSet<>();
 
     private KeyMapping.Category categoryFor(String name) {
         String label = (name == null || name.isBlank()) ? "OneConfig" : name;
         return categories.computeIfAbsent(label, n -> {
-            //~if >= 1.21.11 'ResourceLocation' -> 'Identifier'
             Identifier id = Identifier.fromNamespaceAndPath("oneconfig", uniquePath(n));
             KeyMapping.Category category = KeyMapping.Category.register(id);
             CATEGORY_LABELS.put(id, n);
@@ -84,7 +78,6 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         return path;
     }
 
-    //~if >= 1.21.11 'ResourceLocation' -> 'Identifier'
     public static String categoryLabel(Identifier id) {
         return CATEGORY_LABELS.get(id);
     }

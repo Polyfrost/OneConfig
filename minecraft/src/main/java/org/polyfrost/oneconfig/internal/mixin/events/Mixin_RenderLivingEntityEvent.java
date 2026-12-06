@@ -43,9 +43,7 @@ public class Mixin_RenderLivingEntityEvent {
             //? if >= 1.21.9 {
             //~ if >= 26.1 'state/Camera' -> 'state/level/Camera'
             method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
-            //? } elif >= 1.21.2 {
-            /*method = "render(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
-            *///?} elif > 1.8.9 {
+            //?} elif > 1.8.9 {
             /*method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             *///?} else
             //method = "render(Lnet/minecraft/entity/living/LivingEntity;DDDFF)V",
@@ -54,9 +52,7 @@ public class Mixin_RenderLivingEntityEvent {
     )
     //? if >= 1.21.9 {
     private void onPreEntityRenderCallback(LivingEntityRenderState entity, PoseStack matrixStack, SubmitNodeCollector renderQueue, CameraRenderState cameraState, CallbackInfo ci) {
-    //?} elif >= 1.21.2 {
-    /*private void onPreEntityRenderCallback(LivingEntityRenderState entity, PoseStack matrixStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
-    *///?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*private void onPreEntityRenderCallback(LivingEntity entity, float entityYaw, float partialTicks, PoseStack matrixStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
     *///?} else {
     /*private void onPreEntityRenderCallback(LivingEntity entity, double x, double y, double z, float yaw, float partialTicks, CallbackInfo ci) {
@@ -84,9 +80,7 @@ public class Mixin_RenderLivingEntityEvent {
             //? if >= 1.21.9 {
             //~ if >= 26.1 'state/Camera' -> 'state/level/Camera'
             method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
-            //? } elif >= 1.21.2 {
-             /*method = "render(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
-            *///?} elif > 1.8.9 {
+            //?} elif > 1.8.9 {
             /*method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             *///?} else
             //method = "render(Lnet/minecraft/entity/living/LivingEntity;DDDFF)V",
@@ -94,9 +88,7 @@ public class Mixin_RenderLivingEntityEvent {
     )
     //? if >= 1.21.9 {
     private void onPostEntityRenderCallback(LivingEntityRenderState entity, PoseStack matrixStack, SubmitNodeCollector renderQueue, CameraRenderState cameraState, CallbackInfo ci) {
-    //?} elif >= 1.21.2 {
-    /*private void onPostEntityRenderCallback(LivingEntityRenderState entity, PoseStack matrixStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
-    *///?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*private void onPostEntityRenderCallback(LivingEntity entity, float entityYaw, float partialTicks, PoseStack matrixStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
     *///?} else {
     /*private void onPostEntityRenderCallback(LivingEntity entity, double x, double y, double z, float yaw, float partialTicks, CallbackInfo ci) {
