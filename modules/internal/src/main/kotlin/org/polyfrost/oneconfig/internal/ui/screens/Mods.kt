@@ -18,9 +18,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.v2.ScrollbarAdapter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -152,6 +154,7 @@ import org.polyfrost.oneconfig.internal.ui.shell.ShellNavigation
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
 import org.polyfrost.oneconfig.internal.ui.shell.rememberRestorableLazyGridState
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper
+import kotlin.math.roundToInt
 
 enum class ModCategory(
     val title: String,
@@ -335,9 +338,13 @@ fun ColumnScope.ModsGrid(category: ModCategory) {
     }
 
     val focusManager = LocalFocusManager.current
+    val gridLines = remember(flat) { modGridLines(flat, MOD_GRID_COLUMNS) }
+    val cardHeight = with(density) { ModCardHeight.roundToPx() }
+    val scrollbarAdapter = remember(gridState, gridLines, cardHeight) { ModGridScrollbarAdapter(gridState, gridLines, cardHeight) }
     ScrollContainer(
         gridState,
         gutter = PageGutter,
+        adapter = scrollbarAdapter,
         modifier = Modifier
             .weight(1f)
             // see overlayActive above: the overlay card has to be able to leave the grid while it exists
@@ -355,9 +362,9 @@ fun ColumnScope.ModsGrid(category: ModCategory) {
         CompositionLocalProvider(LocalModEnabledStates provides enabledStates) {
         LazyVerticalGrid(
             state = gridState,
-            columns = GridCells.Fixed(4),
-            verticalArrangement = Arrangement.spacedBy(19.dp),
-            horizontalArrangement = Arrangement.spacedBy(19.dp),
+            columns = GridCells.Fixed(MOD_GRID_COLUMNS),
+            verticalArrangement = Arrangement.spacedBy(ModGridSpacing),
+            horizontalArrangement = Arrangement.spacedBy(ModGridSpacing),
             contentPadding = PaddingValues(horizontal = PageGutter),
             modifier = Modifier.fillMaxSize().scrollFade(gridState).onGloballyPositioned {
                 animateItems = true
@@ -582,6 +589,104 @@ private fun Modifier.dropSlotOutline(favorite: Boolean, alpha: () -> Float): Mod
 private const val HEADER_CONTENT_TYPE = "header"
 private const val CARD_CONTENT_TYPE = "card"
 
+private const val MOD_GRID_COLUMNS = 4
+private val ModGridSpacing = 19.dp
+private val ModCardHeight = 140.dp
+
+private class ModGridLines(val firstItem: IntArray, val header: BooleanArray, val lineOfItem: IntArray) {
+    val size: Int get() = firstItem.size
+}
+
+private fun modGridLines(entries: List<ModGridEntry>, columns: Int): ModGridLines {
+    val firstItem = ArrayList<Int>()
+    val header = ArrayList<Boolean>()
+    val lineOfItem = IntArray(entries.size)
+    var slot = columns
+    entries.forEachIndexed { index, entry ->
+        if (entry is ModGridEntry.Header) {
+            firstItem.add(index)
+            header.add(true)
+            slot = columns
+        } else {
+            if (slot >= columns) {
+                firstItem.add(index)
+                header.add(false)
+                slot = 0
+            }
+            slot++
+        }
+        lineOfItem[index] = firstItem.size - 1
+    }
+    return ModGridLines(firstItem.toIntArray(), header.toBooleanArray(), lineOfItem)
+}
+
+private class ModGridScrollbarAdapter(
+    private val state: LazyGridState,
+    private val lines: ModGridLines,
+    private val cardHeight: Int,
+) : ScrollbarAdapter {
+    private var headerHeight = -1
+    private var measuredCardHeight = -1
+
+    private fun measure() {
+        for (item in state.layoutInfo.visibleItemsInfo) {
+            when (item.contentType) {
+                HEADER_CONTENT_TYPE -> headerHeight = item.size.height
+                CARD_CONTENT_TYPE -> measuredCardHeight = item.size.height
+            }
+        }
+    }
+
+    private fun lineHeight(line: Int): Int {
+        val card = if (measuredCardHeight >= 0) measuredCardHeight else cardHeight
+        return if (!lines.header[line]) card else if (headerHeight >= 0) headerHeight else card
+    }
+
+    private fun lineOffset(line: Int, spacing: Int): Int {
+        var offset = 0
+        for (i in 0 until line) offset += lineHeight(i) + spacing
+        return offset
+    }
+
+    override val viewportSize: Double
+        get() = state.layoutInfo.viewportSize.height.toDouble()
+
+    override val contentSize: Double
+        get() {
+            val info = state.layoutInfo
+            val spacing = info.mainAxisItemSpacing
+            measure()
+            val total = (lineOffset(lines.size, spacing) - spacing).coerceAtLeast(0)
+            return (total + info.beforeContentPadding + info.afterContentPadding).toDouble()
+        }
+
+    override val scrollOffset: Double
+        get() {
+            val line = lines.lineOfItem.getOrNull(state.firstVisibleItemIndex) ?: return 0.0
+            measure()
+            val offset = lineOffset(line, state.layoutInfo.mainAxisItemSpacing) + state.firstVisibleItemScrollOffset
+            return offset.toDouble().coerceIn(0.0, maxOffset)
+        }
+
+    private val maxOffset: Double get() = (contentSize - viewportSize).coerceAtLeast(0.0)
+
+    override suspend fun scrollTo(scrollOffset: Double) {
+        if (lines.size == 0) return
+        val target = scrollOffset.coerceIn(0.0, maxOffset).roundToInt()
+        measure()
+        val spacing = state.layoutInfo.mainAxisItemSpacing
+        var line = 0
+        var start = 0
+        while (line < lines.size - 1) {
+            val next = start + lineHeight(line) + spacing
+            if (next > target) break
+            start = next
+            line++
+        }
+        state.scrollToItem(lines.firstItem[line], target - start)
+    }
+}
+
 private val ModCardFooterHeight = 36.dp
 
 private val ModCardNameSize = 14.sp
@@ -655,7 +760,7 @@ fun ModCard(
     }
 
     Card(
-        modifier = modifier.fillMaxWidth().height(140.dp)
+        modifier = modifier.fillMaxWidth().height(ModCardHeight)
             .then(
                 if (interactive) {
                     // cards never take focus, otherwise they slide in from off screen when scrolled back into view
