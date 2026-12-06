@@ -16,6 +16,7 @@ internal object DefaultSearchProvider : SearchProvider {
         if (q.isEmpty()) return emptyList()
         val searchingKeybinds = SearchScope.Keybinds in scopes
         val searchingConfig = scopes.any { it is SearchScope.Config }
+        val words = q.split(' ').filter { it.isNotEmpty() }
         return SearchCorpus.corpus.values.filter {
             if (scopes.none { s -> s in it.scopes }) {
                 return@filter false
@@ -23,7 +24,8 @@ internal object DefaultSearchProvider : SearchProvider {
 
             val meta = it.metadata
             if (it.scopes.contains(SearchScope.Mods)) {
-                return@filter meta.title.matches(q) || meta.tags.any { t -> t.matches(q) }
+                return@filter meta.title.matches(q) || meta.tags.any { t -> t.matches(q) } ||
+                    words.size > 1 && words.all { w -> meta.title.matches(w) || meta.tags.any { t -> t.matches(w) } }
             }
             if (meta.title.matches(q) || meta.description.matches(q)) return@filter true
             if (meta.tags.any { t -> t.matches(q) }) return@filter true

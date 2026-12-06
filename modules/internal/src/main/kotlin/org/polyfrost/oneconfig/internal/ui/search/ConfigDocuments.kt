@@ -84,6 +84,9 @@ object KeybindDocumentSource : SearchDocumentSource {
     }
 }
 
+internal fun ConfigData.searchAliases(): List<String> =
+    ((this as? TreeConfigData)?.tree?.getMetadata<Any?>("aliases") as? Iterable<*>)?.filterIsInstance<String>().orEmpty()
+
 private fun modDocument(config: ConfigData): SearchDocument<ConfigData> {
     val tree = (config as? TreeConfigData)?.tree
     return SearchDocument(
@@ -95,7 +98,7 @@ private fun modDocument(config: ConfigData): SearchDocument<ConfigData> {
             description = config.description?.asRenderText()?.takeIf { it.isNotBlank() },
             category = localizedLabel(config.category.name)?.takeIf { it.isNotBlank() },
             subcategory = tree?.subcategory?.asRenderText()?.takeIf { it.isNotBlank() },
-            tags = (tree?.getMetadata<Any?>("aliases") as? Iterable<*>)?.filterIsInstance<String>().orEmpty(),
+            tags = config.searchAliases(),
         ),
         payload = config,
     )
