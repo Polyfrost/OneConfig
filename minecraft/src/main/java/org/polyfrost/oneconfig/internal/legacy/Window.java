@@ -59,7 +59,11 @@ public final class Window {
         return this.scaled.getHeight();
     }
 
-    public double getGuiScale() {
+    public int getGuiScale() {
+        return this.scaled.getScale();
+    }
+
+    public double getExactGuiScale() {
         int scale = this.scaled.getScale();
         double scaledWidth = this.scaled.getScaledWidth();
         if (scaledWidth <= 0) return scale;
