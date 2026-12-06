@@ -17,8 +17,6 @@ import net.minecraft.client.gui.Hud;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 //?} else if >= 1.21.6 {
 /*import com.mojang.blaze3d.pipeline.RenderPipeline;
-*///?} else if >= 1.21.4 {
-/*import java.util.function.Function;
 *///?}
 //? if >= 1.21.11 {
 import net.minecraft.resources.Identifier;
@@ -71,10 +69,6 @@ public abstract class Mixin_VanillaHudElements {
         "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
         //?} else if >= 1.21.11 {
         /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
-        *///?} else if >= 1.21.6 {
-        /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/ResourceLocation;IIII)V";
-        *///?} else if >= 1.21.4 {
-        /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Ljava/util/function/Function;Lnet/minecraft/resources/ResourceLocation;IIII)V";
         *///?} else {
         /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIII)V";
         *///?}
@@ -85,10 +79,6 @@ public abstract class Mixin_VanillaHudElements {
         "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V";
         //?} else if >= 1.21.11 {
         /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V";
-        *///?} else if >= 1.21.6 {
-        /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/ResourceLocation;IIIIIIII)V";
-        *///?} else if >= 1.21.4 {
-        /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Ljava/util/function/Function;Lnet/minecraft/resources/ResourceLocation;IIIIIIII)V";
         *///?} else {
         /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIIIIIII)V";
         *///?}
@@ -134,9 +124,7 @@ public abstract class Mixin_VanillaHudElements {
         GuiGraphicsExtractor graphics,
         //? if >= 1.21.6 {
         RenderPipeline pipeline,
-        //?} else if >= 1.21.4 {
-        /*Function<?, ?> renderType,
-        *///?}
+        //?}
         //? if >= 1.21.11 {
         Identifier sprite,
         //?} else {
@@ -156,9 +144,7 @@ public abstract class Mixin_VanillaHudElements {
         GuiGraphicsExtractor graphics,
         //? if >= 1.21.6 {
         RenderPipeline pipeline,
-        //?} else if >= 1.21.4 {
-        /*Function<?, ?> renderType,
-        *///?}
+        //?}
         //? if >= 1.21.11 {
         Identifier sprite,
         //?} else {
@@ -176,9 +162,7 @@ public abstract class Mixin_VanillaHudElements {
         GuiGraphicsExtractor graphics,
         //? if >= 1.21.6 {
         RenderPipeline pipeline,
-        //?} else if >= 1.21.4 {
-        /*Function<?, ?> renderType,
-        *///?}
+        //?}
         //? if >= 1.21.11 {
         Identifier sprite,
         //?} else {

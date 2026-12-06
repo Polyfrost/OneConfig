@@ -192,10 +192,7 @@ internal object ConfigPreviewContent {
             val gameRenderer = mc.gameRenderer as GameRendererAccessor
             val renderer = gameRenderer.`polycompose$getGuiRenderer`()
             val state = state ?: GuiRenderState().also { this.state = it }
-            //? if >= 1.21.11 {
             val graphics = GuiGraphicsExtractor(mc, state, mx, my)
-            //?} else
-            //val graphics = GuiGraphicsExtractor(mc, state)
             GuiTargetRedirect.target = target
             GuiTargetRedirect.scissorTransform = GuiTargetRedirect.ScissorTransform { left, top, right, bottom ->
                 intArrayOf(left * scale, target.height - bottom * scale, (right - left) * scale, (bottom - top) * scale)
@@ -207,10 +204,9 @@ internal object ConfigPreviewContent {
                 preview.render(graphics, guiWidth, guiHeight, mx, my, tickDelta)
                 //? if >= 26.1 {
                 graphics.extractDeferredElements(mx, my, tickDelta)
-                //?} elif >= 1.21.10 {
+                //?} else {
                 /*graphics.renderDeferredElements()
-                *///?} else
-                //graphics.renderDeferredTooltip()
+                *///?}
                 //? if >= 26.2 {
                 renderer.render()
                 //?} else
@@ -225,8 +221,7 @@ internal object ConfigPreviewContent {
                 intArrayOf(left * scale, target.height - bottom * scale, (right - left) * scale, (bottom - top) * scale)
             }
             withGuiProjection(guiWidth, guiHeight) {
-                //? if < 1.21.5
-                //target.bindWrite(true)
+                target.bindWrite(true)
                 val mc = Minecraft.getInstance()
                 val graphics = GuiGraphicsExtractor(mc, mc.renderBuffers().bufferSource())
                 preview.render(graphics, guiWidth, guiHeight, mx, my, tickDelta)
