@@ -299,7 +299,7 @@ public class OneConfig implements ClientModInitializer {
             //? if > 1.8.9
             GuiGraphicsExtractor graphics
     ) {
-        if (hudSubmitted || HUD_CACHE_LOADED || HudManager.isTabListVisible) return;
+        if (hudSubmitted || HUD_CACHE_LOADED || HudManager.isTabListVisible || HudManager.INSTANCE.isEditorOpen()) return;
         hudSubmitted = true;
         //~ if = 1.8.9 '(graphics)' -> '()'
         submitHud(graphics);
