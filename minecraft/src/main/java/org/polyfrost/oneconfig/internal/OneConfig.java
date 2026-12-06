@@ -350,6 +350,7 @@ public class OneConfig implements ClientModInitializer {
     /*private static boolean hudPrepared = false;
 
     public static void renderBelowChat() {
+        if (!OneConfigConfig.hudsUnderChat) return;
         prepareHud();
         hudPrepared = true;
         submitHudBelowChat();
