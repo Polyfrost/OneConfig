@@ -92,6 +92,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
     override fun extractBeneathBlur(ctx: GuiGraphicsExtractor): Boolean {
         if (client.level != null) return false
         if (prepareHudsOffWorld()) BlazeHud.markDirty()
+        if (HudEditorViewport.vanillaGhostsEnabled) VanillaHudPreview.extract(ctx, Platform.screen().guiWidth(), Platform.screen().guiHeight())
         BlazeHud.render(ctx, OneConfigComposeHooks.drawHuds)
         return true
     }
