@@ -8,6 +8,10 @@ public class OptionsImpl implements Options {
     public float getGuiScale() {
         // effective scale never 0 or Auto and matches what GlHost.blitHud uses
         // options.guiScale().get() returns the raw option which mis-sizes the HUD into the top-left
+        //? if = 1.8.9 {
+        /*return (float) Minecraft.getInstance().getWindow().getExactGuiScale();
+        *///?} else {
         return (float) Minecraft.getInstance().getWindow().getGuiScale();
+        //?}
     }
 }
