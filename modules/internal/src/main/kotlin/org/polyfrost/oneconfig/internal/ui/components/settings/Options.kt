@@ -108,7 +108,7 @@ private val resetEpochs = mutableStateMapOf<Int, Int>()
 
 /** True if [prop] has a captured default value that can be restored */
 fun optionHasDefault(prop: Property<*>, seen: MutableSet<Property<*>> = identitySet()): Boolean =
-    seen.add(prop) && (TreeList.of(prop)?.canReset == true || prop.getMetadata<Any?>("default") != null ||(prop.getMetadata<Boolean>("defaultNull") == true && !prop.isValueless()) ||
+    seen.add(prop) && ((TreeList.of(prop)?.canReset ?: (prop.getMetadata<Any?>("default") != null || (prop.getMetadata<Boolean>("defaultNull") == true && !prop.isValueless()))) ||
         prop.getMetadata<Collection<Property<*>>>("resetWith")?.any { optionHasDefault(it, seen) } == true)
 
 private fun Property<*>.isValueless(): Boolean = type == Void.TYPE || type == Void::class.java
@@ -128,9 +128,10 @@ fun bumpResetEpoch(prop: Property<*>) {
 fun resetOption(prop: Property<*>, seen: MutableSet<Property<*>> = identitySet()) {
     if (!seen.add(prop)) return
     val treeList = TreeList.of(prop)
-    if (treeList != null && treeList.reset()) {
+    if (treeList != null) {
+        val reset = treeList.reset()
         prop.getMetadata<Collection<Property<*>>>("resetWith")?.forEach { resetOption(it, seen) }
-        bumpResetEpoch(prop)
+        if (reset) bumpResetEpoch(prop)
         return
     }
     val def = prop.getMetadata<Any?>("default")

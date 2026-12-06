@@ -40,12 +40,14 @@ import org.polyfrost.oneconfig.api.config.v1.Node;
 import org.polyfrost.oneconfig.api.config.v1.Properties;
 import org.polyfrost.oneconfig.api.config.v1.Property;
 import org.polyfrost.oneconfig.api.config.v1.Tree;
+import org.polyfrost.oneconfig.api.config.v1.TreeList;
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer;
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils;
 import org.yaml.snakeyaml.DumperOptions;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -83,7 +85,10 @@ public class NightConfigSerializer implements FileSerializer<String> {
                 Object unapplied = p.getUnappliedStoredValue();
                 Object o = unapplied != null ? unapplied : p.get();
                 if (o == null) continue;
-                if (!WrappingUtils.isSimpleObject(o) && ObjectSerializer.isSerializable(o)) {
+                TreeList<?> list = TreeList.of(p);
+                if (list != null) {
+                    cfg.add(n.getID(), toConfigValue(list.encode(o)));
+                } else if (!WrappingUtils.isSimpleObject(o) && ObjectSerializer.isSerializable(o)) {
                     cfg.add(n.getID(), toConfigValue(ObjectSerializer.INSTANCE.serialize(o, true)));
                 } else cfg.add(n.getID(), o);
             } else {
@@ -144,7 +149,7 @@ public class NightConfigSerializer implements FileSerializer<String> {
     }
 
     private static Config mapsToConfigs(Map<String, Object> map) {
-        Config c = new BackedConfig(map);
+        Config c = new BackedConfig(new LinkedHashMap<>(map));
         for (Map.Entry<String, Object> e : map.entrySet()) {
             Object v = e.getValue();
             if (v instanceof Map || v instanceof List) {

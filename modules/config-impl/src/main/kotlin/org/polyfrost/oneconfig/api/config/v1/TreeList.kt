@@ -4,6 +4,7 @@ import org.apache.logging.log4j.LogManager
 import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.oneconfig.utils.v1.WrappingUtils
 import java.util.ArrayDeque
 import java.util.IdentityHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -23,6 +24,7 @@ public class TreeList<T> private constructor(
     private var trees: List<Tree> = emptyList()
     private val ids = AtomicInteger()
     private var seen: List<Any?> = emptyList()
+    private val loaded = IdentityHashMap<Any?, Tree>()
     private val changeListeners = CopyOnWriteArrayList<Runnable>()
     private val entryClass: Class<*> by lazy { newEntry.get()?.javaClass ?: Any::class.java }
 
@@ -44,8 +46,9 @@ public class TreeList<T> private constructor(
         if (entries.size != keys.size || entries.indices.any { entries[it] !== keys[it] }) {
             val pool = IdentityHashMap<Any?, ArrayDeque<Tree>>()
             keys.forEachIndexed { index, key -> pool.getOrPut(key) { ArrayDeque() }.addLast(trees[index]) }
-            trees = entries.mapIndexed { index, entry -> pool[entry]?.pollFirst() ?: build(entry, index) }
+            trees = entries.mapIndexed { index, entry -> pool[entry]?.pollFirst() ?: loaded.remove(entry) ?: build(entry, index) }
             keys = ArrayList<Any?>(entries)
+            loaded.clear()
         }
         trees.forEachIndexed { index, tree -> tree[MetaKeys.TITLE] = title(index) }
         return trees
@@ -99,9 +102,12 @@ public class TreeList<T> private constructor(
         return runCatching { pattern.format(number) }.getOrDefault(pattern)
     }
 
-    public fun toggleOf(entry: T): Property<Boolean>? {
+    public fun toggleOf(entry: T): Property<Boolean>? = treeOf(entry)?.let(::entryToggle)
+
+    /** The [entry toggle][ENTRY_TOGGLE] in the settings of the entry that [tree] was built for */
+    public fun entryToggle(tree: Tree): Property<Boolean>? {
         val id = prop.getMetadata<Any?>(ENTRY_TOGGLE)?.toString()?.takeIf { it.isNotBlank() } ?: return null
-        val toggle = treeOf(entry)?.let { findProperty(it, id) } ?: return null
+        val toggle = findProperty(tree, id) ?: return null
         if (toggle.type != Boolean::class.javaPrimitiveType && toggle.type != Boolean::class.javaObjectType) return null
         return Property.recast(toggle)
     }
@@ -151,31 +157,98 @@ public class TreeList<T> private constructor(
         }
         if (tree.id == null) tree.setID("entry" + ids.incrementAndGet())
         tree.addMetadata(SUBMENU, true)
+        tree.addMetadata(KEY, this)
+        Config.captureDefaults(tree)
         return tree
     }
 
     /**
-     * Config files hold the entries as plain maps. They only become objects of the class [newEntry] makes, whatever
-     * class the file names, so a shared profile can't make OneConfig load and create a class of its choosing
+     * [entries] as the plain maps config files and share codes hold: the values of the settings in each entry's tree,
+     * read back by [coerce]
+     */
+    @ApiStatus.Internal
+    @Suppress("UNCHECKED_CAST")
+    public fun encode(entries: Any): Any? {
+        val list = entries as? List<*> ?: return null
+        return list.mapIndexedNotNull { index, entry ->
+            when (entry) {
+                null -> null
+                is Map<*, *> -> entry
+                else -> values(synchronized(this) { trees.getOrNull(keys.indexOfFirst { it === entry }) } ?: build(entry as T, index))
+            }
+        }
+    }
+
+    /**
+     * Config files hold the entries as plain maps of their settings. Each becomes a fresh [newEntry] whose tree loads
+     * those values the way any config loads, so the file never picks a class to create. Its tree keeps the defaults
+     * [newEntry] made and is reused once the list holds the entry
      */
     @Suppress("UNCHECKED_CAST")
     private fun coerce(value: List<T>?): List<T>? {
-        if (value == null || value.none { it is Map<*, *> }) return value
-        return value.mapNotNull { element ->
+        if (value == null || value.none(::isFileData)) return value
+        return value.mapIndexedNotNull { index, element ->
             when {
                 element is Map<*, *> -> try {
-                    ObjectSerializer.INSTANCE.deserialize(element as Map<String, Any?>, entryClass) as T
+                    newEntry.get().also { entry ->
+                        val tree = build(entry, index)
+                        tree.overwrite(stored(tree, element), true, false, null)
+                        synchronized(this) { loaded[entry] = tree }
+                    }
                 } catch (t: Throwable) {
                     LOGGER.error("dropped an entry of list {} that could not be read as {}", prop.id, entryClass.name, t)
                     null
                 }
-                entryClass.isInstance(element) -> element
-                else -> {
+                isFileData(element) -> {
                     LOGGER.error("dropped an entry of list {} that is a {} instead of a {}", prop.id, element?.javaClass?.name, entryClass.name)
                     null
                 }
+                else -> element
             }
         }
+    }
+
+    /** Plain data from a config file or share code rather than an entry the mod made */
+    private fun isFileData(element: Any?): Boolean =
+        !entryClass.isInstance(element) && (element is Map<*, *> || element is List<*> || WrappingUtils.isSimpleObject(element))
+
+    private fun values(tree: Tree): Map<String, Any?> {
+        val out = LinkedHashMap<String, Any?>()
+        for ((id, node) in tree.map) {
+            when (node) {
+                is Tree -> out[id] = values(node)
+                is Property<*> -> {
+                    if (node.type == Void::class.java) continue
+                    val value = node.get() ?: continue
+                    out[id] = of(node)?.encode(value)
+                        ?: if (!WrappingUtils.isSimpleObject(value) && ObjectSerializer.isSerializable(value)) ObjectSerializer.INSTANCE.serialize(value, true) else value
+                }
+            }
+        }
+        return out
+    }
+
+    /** [saved] as a tree of plain properties for [live] to overwrite itself with, objects read as their setting's type */
+    @Suppress("UNCHECKED_CAST")
+    private fun stored(live: Tree, saved: Map<*, *>): Tree {
+        val out = Tree.tree(live.id)
+        for ((key, raw) in saved) {
+            if (key !is String || raw == null) continue
+            when (val node = live[key]) {
+                is Tree -> if (raw is Map<*, *>) out.put(stored(node, raw))
+                is Property<*> -> {
+                    val type = WrappingUtils.getWrapped(node.type)
+                    val value = if (raw !is Map<*, *> || of(node) != null || Map::class.java.isAssignableFrom(type)) raw else try {
+                        ObjectSerializer.INSTANCE.deserialize(raw as Map<String, Any?>, type)
+                    } catch (t: Throwable) {
+                        LOGGER.error("could not read setting {} of an entry of list {} as {}", key, prop.id, type.name, t)
+                        continue
+                    }
+                    out.put(Properties.simple(key, null, null, value))
+                }
+            }
+        }
+        return out
     }
 
     private fun findProperty(tree: Tree, id: String): Property<*>? {
@@ -206,8 +279,9 @@ public class TreeList<T> private constructor(
          * don't put it into ids, titles or anything else that has to follow the entry. [entryTitle][ENTRY_TITLE]
          * names entries by their current position
          *
-         * [newEntry] makes the entry the add button inserts, and its class is the one entries are read as from config
-         * files. [defaults] makes a fresh list for reset, or leaves the list without one when null
+         * [newEntry] makes the entry the add button inserts. Only the settings in an entry's tree are saved: loading
+         * makes a new entry and sets its tree to the saved values, so state that isn't a setting there starts as
+         * [newEntry] made it. [defaults] makes a fresh list for reset, or leaves the list without one when null
          *
          * Use [setReferential][Property.setReferential] on the returned property to change the list so open screens
          * see it straight away. A list the mod swaps on its own is picked up within a frame while it is on screen
@@ -244,6 +318,10 @@ public class TreeList<T> private constructor(
 
         @JvmStatic
         public fun of(prop: Property<*>): TreeList<*>? = prop.getMetadata<Any?>(KEY) as? TreeList<*>
+
+        /** The list whose entry [tree] holds the settings of */
+        @JvmStatic
+        public fun ofEntry(tree: Tree): TreeList<*>? = tree.getMetadata<Any?>(KEY) as? TreeList<*>
 
         @JvmStatic
         @ApiStatus.Internal

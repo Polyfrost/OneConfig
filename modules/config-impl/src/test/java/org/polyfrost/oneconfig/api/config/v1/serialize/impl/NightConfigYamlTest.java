@@ -33,6 +33,8 @@ import org.polyfrost.oneconfig.api.config.v1.Tree;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -75,6 +77,17 @@ public class NightConfigYamlTest {
         assertEquals(List.of("a", "b"), out.getProp("lines").get());
         assertEquals(Mode.B, out.getProp("mode").get());
         assertEquals(10, out.getChild("position").getProp("x").get());
+    }
+
+    @Test
+    void savingLeavesLiveMapsAlone() {
+        Map<String, Object> inner = new LinkedHashMap<>();
+        inner.put("a", 1);
+        inner.put("b", List.of("x"));
+        Map<String, Object> live = Collections.unmodifiableMap(inner);
+        Tree src = Tree.tree("test.yml").put(Properties.simple("rows", null, null, List.of(live)));
+        assertDoesNotThrow(() -> NightConfigSerializer.YAML.serialize(src));
+        assertEquals(List.of("x"), inner.get("b"));
     }
 
     public static class Entry {

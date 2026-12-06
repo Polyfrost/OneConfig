@@ -397,6 +397,7 @@ public final class org/polyfrost/oneconfig/api/config/v1/TreeList {
 	public final fun add ()Z
 	public final fun addListener (Ljava/lang/Runnable;)V
 	public final fun entries ()Ljava/util/List;
+	public final fun entryToggle (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
 	public final fun getCanReset ()Z
 	public final fun getMaxEntries ()I
 	public final fun getMinEntries ()I
@@ -406,6 +407,7 @@ public final class org/polyfrost/oneconfig/api/config/v1/TreeList {
 	public final fun move (II)Z
 	public final fun newEntry ()Ljava/lang/Object;
 	public static final fun of (Lorg/polyfrost/oneconfig/api/config/v1/Property;)Lorg/polyfrost/oneconfig/api/config/v1/TreeList;
+	public static final fun ofEntry (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Lorg/polyfrost/oneconfig/api/config/v1/TreeList;
 	public final fun pollChanges ()Z
 	public static final fun property (Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/util/function/Supplier;Ljava/util/function/Consumer;Ljava/util/function/Supplier;Ljava/util/function/BiFunction;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
 	public static final fun property (Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/util/function/Supplier;Ljava/util/function/Consumer;Ljava/util/function/Supplier;Ljava/util/function/BiFunction;Ljava/util/function/Supplier;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
@@ -422,6 +424,7 @@ public final class org/polyfrost/oneconfig/api/config/v1/TreeList {
 
 public final class org/polyfrost/oneconfig/api/config/v1/TreeList$Companion {
 	public final fun of (Lorg/polyfrost/oneconfig/api/config/v1/Property;)Lorg/polyfrost/oneconfig/api/config/v1/TreeList;
+	public final fun ofEntry (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Lorg/polyfrost/oneconfig/api/config/v1/TreeList;
 	public final fun property (Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/util/function/Supplier;Ljava/util/function/Consumer;Ljava/util/function/Supplier;Ljava/util/function/BiFunction;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
 	public final fun property (Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/util/function/Supplier;Ljava/util/function/Consumer;Ljava/util/function/Supplier;Ljava/util/function/BiFunction;Ljava/util/function/Supplier;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
 	public static synthetic fun property$default (Lorg/polyfrost/oneconfig/api/config/v1/TreeList$Companion;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/util/function/Supplier;Ljava/util/function/Consumer;Ljava/util/function/Supplier;Ljava/util/function/BiFunction;Ljava/util/function/Supplier;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/config/v1/Property;

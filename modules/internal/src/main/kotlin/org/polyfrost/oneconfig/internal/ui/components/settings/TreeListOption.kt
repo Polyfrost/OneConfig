@@ -10,20 +10,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.TreeList
-import org.polyfrost.oneconfig.api.ui.v1.components.ControlSize
-import org.polyfrost.oneconfig.api.ui.v1.components.IconButton
-import org.polyfrost.oneconfig.api.ui.v1.components.Text
-import org.polyfrost.oneconfig.api.ui.v1.components.oneConfigClickable
 import org.polyfrost.oneconfig.internal.ui.api.settings.BooleanOptionData
 import org.polyfrost.oneconfig.internal.ui.api.settings.TreeListOptionData
+import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.screens.LocalConfigId
 import org.polyfrost.oneconfig.internal.ui.screens.LocalSubmenuPath
+import org.polyfrost.oneconfig.internal.ui.screens.rememberDisplay
 import org.polyfrost.oneconfig.internal.ui.search.entryPath
+import org.polyfrost.oneconfig.internal.ui.search.rowHead
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
-import org.polyfrost.oneconfig.internal.ui.themes.LocalTheme
 
 @Composable
 fun TreeListOption(data: TreeListOptionData) {
@@ -77,14 +80,17 @@ fun TreeListOption(data: TreeListOptionData) {
         }
         Text(
             title,
-            Modifier.weight(1f).then(if (open != null) Modifier.oneConfigClickable(title, open, enabled = enabled, indication = false) else Modifier),
-            color = ctx.contentColor,
             style = LocalTheme.current.typography.label,
+            modifier = Modifier.weight(1f).then(if (open != null) Modifier.control(title, open, enabled = enabled, indication = false) else Modifier),
+            color = ctx.contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        list.toggleOf(entry.value)?.let { toggle ->
-            BooleanOption(BooleanOptionData(toggle, BooleanOptionData.Style.Switch), enabled)
+        list.treeOf(entry.value)?.let(::rowHead)?.let { head ->
+            val display = rememberDisplay(head)
+            if (display != Property.Display.HIDDEN) {
+                BooleanOption(BooleanOptionData(Property.recast<Boolean>(head), BooleanOptionData.Style.Switch), enabled && display != Property.Display.DISABLED)
+            }
         }
         if (open != null) {
             IconButton(

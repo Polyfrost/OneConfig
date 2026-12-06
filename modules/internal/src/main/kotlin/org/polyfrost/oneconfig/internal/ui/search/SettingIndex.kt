@@ -185,13 +185,22 @@ internal fun treeListEntries(prop: Property<*>, parentPath: String?): List<Setti
     val list = TreeList.of(prop) ?: return emptyList()
     return list.trees().mapIndexed { index, tree ->
         val path = entryPath(parentPath, prop, index)
-        SettingNode.Submenu(tree, null, path, submenuContent(tree, path))
+        SettingNode.Submenu(tree, rowHead(tree), path, submenuContent(tree, path))
     }
+}
+
+/**
+ * The option on the row that opens [tree]. A tree list entry row only has room for a switch, so it shows the entry's
+ * boolean head ahead of the list's entry toggle, and an entry's other heads stay on its page
+ */
+internal fun rowHead(tree: Tree): Property<*>? {
+    val list = TreeList.ofEntry(tree) ?: return groupHead(tree)
+    return groupHead(tree)?.takeIf { it.isBooleanHead() } ?: list.entryToggle(tree)
 }
 
 /** The rows of the page of the submenu [tree] without its own head which sits on the row opening it */
 internal fun submenuContent(tree: Tree, path: String?): List<CategoryGroup> {
-    val head = groupHead(tree)
+    val head = rowHead(tree)
     return buildCategories(tree, path) { it !== head }
 }
 
@@ -302,7 +311,9 @@ internal fun buildSearchIndex(
             }
             fun indexEntries(prop: Property<*>, parent: String?) {
                 treeListEntries(prop, parent).forEach { entry ->
-                    owners[entry.tree] = SearchRow(modTitle, category.name, subcategoryLabel, groupLabel, entry, mod, entry.path)
+                    val entryRow = SearchRow(modTitle, category.name, subcategoryLabel, groupLabel, entry, mod, entry.path)
+                    owners[entry.tree] = entryRow
+                    rowHead(entry.tree)?.let { owners[it] = entryRow }
                     val entryTrail = listOfNotNull(trail, entry.tree.localizedTitle().asRenderText()).joinToString(" / ")
                     val named = entry.content.size > 1
                     entry.content.forEach { inner ->
