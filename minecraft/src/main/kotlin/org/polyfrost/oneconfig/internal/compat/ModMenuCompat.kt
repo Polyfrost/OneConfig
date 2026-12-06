@@ -14,6 +14,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.platform.v1.internal.CompatibilityPlatformImpl
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
+import org.polyfrost.oneconfig.internal.ui.api.TreeConfigData
 import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
@@ -159,15 +160,16 @@ object ModMenuCompat {
     private val Mod.ownId: String get() = CompatibilityPlatformImpl.liveCopies[id] ?: id
 
     // a mod can ship both a native OneConfig config and a Mod Menu entrypoint
-    // the native one registers under its file id "legacyskyblock.json" while Mod Menu uses the bare
-    // loader id "legacyskyblock" so the differing ids would show as two cards
+    // the native one registers under a file id such as "legacyskyblock.json" or "lootbeams-oneconfig.json" while
+    // Mod Menu uses the bare loader id, so the differing ids would show as two cards
+    // the tree is matched to its mod the way its card is, so the card it shows is the one that is kept
     // nativeLoadedConfigs tracks foreign-compat configs and mods with a config entrypoint, not other native
     // configs, so detect the native tree from the registry
     private fun hasNativeOcConfig(modId: String): Boolean = runCatching {
         ConfigManager.active().trees().any { tree ->
-            val id = tree.id ?: return@any false
-            id.removeSuffix(".json") == modId &&
-                tree.getMetadata<Boolean>(Backend.UI_ONLY_METADATA) != true
+            tree.id != null &&
+                tree.getMetadata<Boolean>(Backend.UI_ONLY_METADATA) != true &&
+                TreeConfigData(tree, ConfigSource.OC).modId == modId
         }
     }.getOrDefault(false)
 
