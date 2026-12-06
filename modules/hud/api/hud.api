@@ -154,6 +154,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public final fun getVisibilityKeyActive ()Z
 	public final fun getVisibilityKeyHoldThreshold ()I
 	public final fun getVisibilityKeyMode ()Lorg/polyfrost/oneconfig/api/ui/v1/keybind/KeyPressMode;
+	public final fun getVisibilityKeyToggled ()Z
 	public final fun getVisibilityKeybind ()Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;
 	public fun getX ()F
 	public fun getY ()F
@@ -177,6 +178,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public fun onEditorDragEnd ()V
 	public fun onEditorDragStart ()V
 	public fun onUserMoved ()V
+	public fun releaseVisibilityKey ()V
 	public fun remove ()V
 	public final fun reseedStaticHeight ()V
 	public final fun reseedStaticSizeIfNeeded ()V
@@ -481,6 +483,7 @@ public final class org/polyfrost/oneconfig/api/hud/v1/HudManager {
 	public static final fun registerLater (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)V
 	public static final fun registerLater (Lkotlin/jvm/functions/Function0;)V
 	public static synthetic fun registerLater$default (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
+	public static final fun releaseVisibilityKeys ()V
 	public final fun removeHud (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;Z)V
 	public static synthetic fun removeHud$default (Lorg/polyfrost/oneconfig/api/hud/v1/HudManager;Lorg/polyfrost/oneconfig/api/hud/v1/Hud;ZILjava/lang/Object;)V
 	public static final fun resetAllHudsKey ()V

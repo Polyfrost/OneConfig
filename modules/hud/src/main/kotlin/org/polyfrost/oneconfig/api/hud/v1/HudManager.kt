@@ -220,6 +220,12 @@ public object HudManager {
         for (hud in activeInstances) hud.resetVisibilityKey()
     }
 
+    @JvmStatic
+    public fun releaseVisibilityKeys() {
+        if (allHudsKeyState.isDown) resetAllHudsKey()
+        for (hud in activeInstances) hud.releaseVisibilityKey()
+    }
+
     /**
      * Overrides how OneConfig decides whether the tab list is open, for mods which change when it opens
      *

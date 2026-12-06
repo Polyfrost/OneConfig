@@ -394,7 +394,7 @@ public class OneConfig implements ClientModInitializer {
         EventManager.register(WorldEvent.Load.class, e -> {
             showFirstLaunchNotification();
         });
-        EventManager.register(WorldEvent.Unload.class, e -> HudManager.resetVisibilityKeys());
+        EventManager.register(WorldEvent.Unload.class, e -> HudManager.releaseVisibilityKeys());
         // after loading finishes so translation keys are available
         EventManager.register(ResourceFinishedLoading.class, e -> SearchCorpus.INSTANCE.init());
         EventManager.register(ResourceFinishedLoading.class, e -> CompatLoader.INSTANCE.onResourcesLoaded());

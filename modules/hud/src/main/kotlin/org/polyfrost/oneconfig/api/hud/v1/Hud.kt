@@ -541,6 +541,21 @@ public abstract class Hud(
     /** Whether the [visibilityKeyMode] and [visibilityKeyHoldThreshold] settings apply to this HUD */
     public open fun hasVisibilityKeyMode(): Boolean = hasVisibilityKeybind()
 
+    private var _visibilityKeyToggled: MutableState<Boolean> = mutableStateOf(false)
+
+    @set:ApiStatus.Internal
+    public var visibilityKeyToggled: Boolean
+        get() = _visibilityKeyToggled.value
+        set(v) {
+            _visibilityKeyToggled.value = v
+            if (visibilityKeyMode == KeyPressMode.Held || visibilityKeyState.isDown) return
+            visibilityKeyState.restore(v)
+            _visibilityKeyActive.put(v)
+        }
+
+    private val visibilityKeyInUse: Boolean
+        get() = hasVisibilityKeyMode() && (!hasVisibilityKeybind() || visibilityKeybind.isBound)
+
     /** Whether this HUD is hidden right now, taking [visibilityKeybind] into account */
     public val effectivelyHidden: Boolean get() = hidden != visibilityKeyActive
 
@@ -555,7 +570,18 @@ public abstract class Hud(
     public fun visibilityKeyInput(down: Boolean) {
         if (HudManager.isEditing && down) return
         visibilityKeyState.input(down, visibilityKeyMode, visibilityKeyHoldThreshold.toLong())
-        _visibilityKeyActive.put(visibilityKeyState.active)
+        val active = visibilityKeyState.active
+        _visibilityKeyActive.put(active)
+        if (!down && visibilityKeyMode != KeyPressMode.Held) _visibilityKeyToggled.value = active
+    }
+
+    @MustBeInvokedByOverriders
+    public open fun releaseVisibilityKey() {
+        if (visibilityKeyMode == KeyPressMode.Held || !hasVisibilityKeybind()) {
+            resetVisibilityKey()
+            return
+        }
+        visibilityKeyInput(false)
     }
 
     /**
@@ -571,25 +597,30 @@ public abstract class Hud(
     /**
      * Puts this HUD back to its configured visibility and forgets any key press in progress
      *
-     * Called when the editor's show/hide action is used on this HUD, the world unloads or the key or its mode
-     * changes, so a HUD driven by
-     * another input (see [hasVisibilityKeybind]) can override it to reset that input too
+     * Called when the editor's show/hide action is used on this HUD or the key or its mode changes, and on world
+     * unload for Held mode or a HUD driven by another input (see [hasVisibilityKeybind]), which can override it to
+     * reset that input too
      */
     @MustBeInvokedByOverriders
     public open fun resetVisibilityKey() {
         visibilityKeyState.reset()
         _visibilityKeyActive.put(false)
+        _visibilityKeyToggled.value = false
     }
 
     private fun refreshVisibilityKeybind() {
+        val toggled = _visibilityKeyToggled.value
         registeredVisibilityKeybind?.let(KeybindManager::unregister)
         registeredVisibilityKeybind = null
         resetVisibilityKey()
         val src = visibilityKeybind
-        if (!isReal || !hasVisibilityKeybind() || !src.isBound) return
-        registeredVisibilityKeybind = KeybindManager.register(
-            BindNotInScreen(src.keyCodes, src.mouseBtns, src.mods, 0L) { visibilityKeyInput(it); true }
-        )
+        if (isReal && hasVisibilityKeybind() && src.isBound) {
+            registeredVisibilityKeybind = KeybindManager.register(
+                BindNotInScreen(src.keyCodes, src.mouseBtns, src.mods, 0L) { visibilityKeyInput(it); true }
+            )
+        }
+        if (toggled && visibilityKeyInUse) visibilityKeyToggled = true
+        bumpRevision()
     }
 
     @Transient
@@ -2102,6 +2133,7 @@ public abstract class Hud(
                     description = "How long the key must be held in Quick Press mode before releasing it switches back."
                     addDisplayCondition(hideFromConfigUi)
                 }
+                tree["visibilityKeyToggled"] = ktProperty(out::visibilityKeyToggled).apply { addDisplayCondition(hideFromConfigUi) }
             }
             tree["alignment"] = ktProperty(out::alignment).apply { addDisplayCondition(hideFromConfigUi) }
             tree["growthAnchor"] = ktProperty(out::growthAnchor).apply {
@@ -2383,6 +2415,7 @@ public abstract class Hud(
         visibilityKeyState = KeyPressState()
         registeredVisibilityKeybind = null
         _visibilityKeyActive = mutableStateOf(false)
+        _visibilityKeyToggled = mutableStateOf(false)
         _staticWidth = mutableStateOf(this@Hud.staticWidth)
         _section = mutableStateOf(this@Hud.section)
         _relativeX = mutableStateOf(this@Hud.relativeX)

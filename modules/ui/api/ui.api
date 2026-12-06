@@ -504,6 +504,7 @@ public final class org/polyfrost/oneconfig/api/ui/v1/keybind/KeyPressState {
 	public static synthetic fun input$default (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/KeyPressState;ZLorg/polyfrost/oneconfig/api/ui/v1/keybind/KeyPressMode;JJILjava/lang/Object;)Z
 	public final fun isDown ()Z
 	public final fun reset ()Z
+	public final fun restore (Z)V
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/keybind/KeybindHelper {
