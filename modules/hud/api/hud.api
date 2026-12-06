@@ -154,6 +154,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public final fun getVisibilityKeyActive ()Z
 	public final fun getVisibilityKeyHoldThreshold ()I
 	public final fun getVisibilityKeyMode ()Lorg/polyfrost/oneconfig/api/ui/v1/keybind/KeyPressMode;
+	public final fun getVisibilityKeyShows ()Z
 	public final fun getVisibilityKeyToggled ()Z
 	public final fun getVisibilityKeybind ()Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;
 	public fun getX ()F
@@ -262,6 +263,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public final fun setUseGuiScale (Z)V
 	public final fun setVisibilityKeyHoldThreshold (I)V
 	public final fun setVisibilityKeyMode (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/KeyPressMode;)V
+	public final fun setVisibilityKeyShows (Z)V
 	public final fun setVisibilityKeybind (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;)V
 	public fun setX (F)V
 	public fun setY (F)V

@@ -492,7 +492,8 @@ public abstract class Hud(
     /**
      * Key which temporarily flips this HUD between shown and hidden without touching [hidden]
      *
-     * Whether it shows or hides the HUD depends on [hidden] so a shown HUD is hidden by it and a hidden HUD shown
+     * Whether it shows or hides the HUD depends on [hidden] so a shown HUD is hidden by it and a hidden HUD shown,
+     * unless [visibilityKeyShows] is set
      */
     public var visibilityKeybind: OneConfigKeybind
         get() = _visibilityKeybind.value
@@ -541,6 +542,15 @@ public abstract class Hud(
     /** Whether the [visibilityKeyMode] and [visibilityKeyHoldThreshold] settings apply to this HUD */
     public open fun hasVisibilityKeyMode(): Boolean = hasVisibilityKeybind()
 
+    private var _visibilityKeyShows: MutableState<Boolean> = mutableStateOf(false)
+
+    public var visibilityKeyShows: Boolean
+        get() = _visibilityKeyShows.value
+        set(v) {
+            if (_visibilityKeyShows.value != v) resetVisibilityKey()
+            _visibilityKeyShows.put(v)
+        }
+
     private var _visibilityKeyToggled: MutableState<Boolean> = mutableStateOf(false)
 
     @set:ApiStatus.Internal
@@ -557,7 +567,12 @@ public abstract class Hud(
         get() = hasVisibilityKeyMode() && (!hasVisibilityKeybind() || visibilityKeybind.isBound)
 
     /** Whether this HUD is hidden right now, taking [visibilityKeybind] into account */
-    public val effectivelyHidden: Boolean get() = hidden != visibilityKeyActive
+    public val effectivelyHidden: Boolean
+        get() = if (visibilityKeyShows && visibilityKeyInUse) {
+            hidden || (!HudManager.isEditing && !visibilityKeyActive)
+        } else {
+            hidden != visibilityKeyActive
+        }
 
     /**
      * Feeds the held state of whatever key flips this HUD's visibility through [visibilityKeyMode]
@@ -2133,6 +2148,10 @@ public abstract class Hud(
                     description = "How long the key must be held in Quick Press mode before releasing it switches back."
                     addDisplayCondition(hideFromConfigUi)
                 }
+                tree["visibilityKeyShows"] = ktProperty(out::visibilityKeyShows, "Key Action").apply {
+                    description = "Flip: the key hides a shown HUD and shows a hidden one. Show: the HUD only shows while the key is active."
+                    addDisplayCondition(hideFromConfigUi)
+                }
                 tree["visibilityKeyToggled"] = ktProperty(out::visibilityKeyToggled).apply { addDisplayCondition(hideFromConfigUi) }
             }
             tree["alignment"] = ktProperty(out::alignment).apply { addDisplayCondition(hideFromConfigUi) }
@@ -2415,6 +2434,7 @@ public abstract class Hud(
         visibilityKeyState = KeyPressState()
         registeredVisibilityKeybind = null
         _visibilityKeyActive = mutableStateOf(false)
+        _visibilityKeyShows = mutableStateOf(this@Hud.visibilityKeyShows)
         _visibilityKeyToggled = mutableStateOf(false)
         _staticWidth = mutableStateOf(this@Hud.staticWidth)
         _section = mutableStateOf(this@Hud.section)
