@@ -2230,6 +2230,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             threshold = SNAP_DISTANCE_PX * s,
             snapping = !altHeld,
             gridEnabled = HudEditorViewport.gridEnabled,
+            clamp = { x, y -> clampMoveFrom(starts, x, y) },
         )
         applyMove(starts, snappedX, snappedY)
     }
@@ -2942,6 +2943,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     threshold = SNAP_DISTANCE_PX * s,
                     snapping = !event.keyboardModifiers.isAltPressed,
                     gridEnabled = HudEditorViewport.gridEnabled,
+                    clamp = { x, y -> clampMoveFrom(starts, x, y) },
                 )
                 Snapshot.withMutableSnapshot {
                     dragTick++
@@ -4761,10 +4763,10 @@ fun HudDragLayer(modifier: Modifier = Modifier) {
                         threshold = SNAP_DISTANCE_PX * s,
                         snapping = !event.keyboardModifiers.isAltPressed,
                         gridEnabled = HudEditorViewport.gridEnabled,
+                        clamp = { x, y -> clampMoveFrom(dragStarts, x, y) },
                     )
-                    val (cdx, cdy) = clampMoveFrom(dragStarts, dx, dy)
                     Snapshot.withMutableSnapshot {
-                        HudGroups.moveFrom(dragSet, dragStarts, cdx, cdy)
+                        HudGroups.moveFrom(dragSet, dragStarts, dx, dy)
                     }
                 } else {
                     if (lockedPressHud != null) {
