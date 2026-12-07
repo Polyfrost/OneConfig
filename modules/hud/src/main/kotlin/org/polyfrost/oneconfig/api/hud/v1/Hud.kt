@@ -1421,8 +1421,21 @@ public abstract class Hud(
     @get:ApiStatus.Experimental
     public val isCollapsed: Boolean get() = _collapsed.value && !HudManager.ignoreCollapse
 
+    @Transient
+    private var collapsedState: MutableState<Boolean>? = null
+    @Transient
+    private var collapsedWritten = false
+
     internal fun setCollapsed(collapsed: Boolean) {
-        _collapsed.put(collapsed)
+        val state = _collapsed
+        if (state === collapsedState && collapsed == collapsedWritten) return
+        state.put(collapsed)
+        if (Snapshot.isInSnapshot) {
+            collapsedState = null
+            return
+        }
+        collapsedState = state
+        collapsedWritten = collapsed
     }
 
     private var _groupPath: MutableState<String> = mutableStateOf("")
@@ -1562,7 +1575,7 @@ public abstract class Hud(
     public var keepBgWhenHidden: Boolean get() = _keepBgWhenHidden.value; set(v) { _keepBgWhenHidden.put(v) }
 
     internal val keepsHiddenBackground: Boolean
-        get() = effectivelyHidden && keepBgWhenHidden && showBackground &&
+        get() = keepBgWhenHidden && effectivelyHidden && showBackground &&
             (mergeBackground || HudGroups.wholeGroupBackgroundOf(this) != null) &&
             hasBackground() && canMergeBackground() && this !is LegacyHudMarker
 
@@ -1707,6 +1720,15 @@ public abstract class Hud(
 
     @Transient
     internal var lastDrawRender = -1L
+
+    @Transient
+    internal var drawnPass = -1L
+
+    @Transient
+    internal var drawnVisible = false
+
+    @Transient
+    internal var notShowingLive = false
 
     @Transient
     internal var sizedScale = Float.NaN
@@ -2342,6 +2364,10 @@ public abstract class Hud(
     override fun clone(): Hud = (super.clone() as Hud).apply {
         _runtime = null
         lastDraw = null
+        drawnPass = -1L
+        drawnVisible = false
+        notShowingLive = false
+        collapsedState = null
         revision = AtomicInteger(this@Hud.revision.get())
         _pinnedCorner = mutableStateOf(null)
         unpinPending = false
