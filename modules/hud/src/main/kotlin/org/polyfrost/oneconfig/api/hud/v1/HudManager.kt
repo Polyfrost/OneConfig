@@ -1256,8 +1256,13 @@ public object HudManager {
                     continue
                 }
                 frameDrawn[hud] = visible
-                hud.frameUnderChat = readDrawsUnderChat(hud)
-                if (hud.frameUnderChat) underChat = true
+                val under = readDrawsUnderChat(hud)
+                if (under != hud.frameUnderChat) {
+                    hud.frameUnderChat = under
+                    mergedDraw.fill(null)
+                    contentDirty = true
+                }
+                if (under) underChat = true
                 drawnKey = drawnKey * 31L + System.identityHashCode(hud) * 2L + (if (visible) 1L else 0L)
             }
             hud.setVisible(visible)
@@ -1851,7 +1856,7 @@ public object HudManager {
         }
         for (i in previous.indices) {
             val hud = previous[i]
-            if (hud.lastDrawRender != renderId) drawReadObserver.clear(hud)
+            if (hud.lastDrawRender != renderId && hud.lastDrawLayer == layer) drawReadObserver.clear(hud)
         }
         layerSpareHuds[layer] = previous
         layerDrawnHuds[layer] = drawnHuds
