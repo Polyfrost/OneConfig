@@ -197,6 +197,31 @@ class HudPositionMigrationTest {
     }
 
     @Test
+    void anchoringKeepsAClampedHudWhereItShows() throws Exception {
+        HudManager.INSTANCE.initialize();
+
+        Hud hud = HudManager.INSTANCE.getHudsOfType(MigHud.class).get(0);
+        Hud target = HudManager.INSTANCE.getHudsOfType(AnchorHud.class).get(0);
+        target.setAbsolutePosition(300f, 200f);
+        hud.clearAnchor();
+        hud.setSection(Section.TopLeft);
+        HudManager.systemReposition = true;
+        try {
+            hud.setX(-20f);
+            hud.setY(-20f);
+        } finally {
+            HudManager.systemReposition = false;
+        }
+        float x = hud.getX();
+        float y = hud.getY();
+        assertTrue(x > -20f && y > -20f, "the stored position must be clamped on screen");
+
+        hud.anchorTo(target, HudAnchor.Right, HudAnchor.Left);
+        assertEquals(x, hud.getX(), 0.001f, "anchoring must not move the HUD");
+        assertEquals(y, hud.getY(), 0.001f, "anchoring must not move the HUD");
+    }
+
+    @Test
     void cachedPositionFollowsAnchorTarget() throws Exception {
         HudManager.INSTANCE.initialize();
         HudManager.isGuiScreenOpen = false;
