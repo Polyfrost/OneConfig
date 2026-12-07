@@ -1,0 +1,18 @@
+[versions]
+# adventure-platform-fabric for 26.4 needs this loader
+loader = "0.20.1"
+# placeholder until PolyCompose releases 26.4 support
+polycompose = "3.1.5-SNAPSHOT"
+
+modmenu = "22.0.0-beta.2"
+moulconfig = "3.11.0"
+
+[libraries]
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "loader" }
+fabric-loader-junit = { module = "net.fabricmc:fabric-loader-junit", version.ref = "loader" }
+
+modmenu = { module = "com.terraformersmc:modmenu", version.ref = "modmenu"}
+moulconfig = { module = "org.notenoughupdates.moulconfig:common", version.ref = "moulconfig" }
+
+[bundles]
+compat = ["modmenu"]

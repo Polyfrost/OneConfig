@@ -97,6 +97,7 @@ public final class VanillaHudSampler {
         ));
         try {
             //? if >= 1.21.8 {
+            //~ if >= 26.4-alpha '(graphics, deltaTracker)' -> '(graphics)'
             accessor.oneconfig$drawBossOverlay(graphics, deltaTracker);
             //?} else
             //accessor.oneconfig$bossOverlay().render(graphics);
@@ -139,6 +140,7 @@ public final class VanillaHudSampler {
         accessor.oneconfig$setOverlayMessageTime(60);
         accessor.oneconfig$setAnimateOverlayMessage(false);
         try {
+            //~ if >= 26.4-alpha '(graphics, deltaTracker)' -> '(graphics)'
             accessor.oneconfig$drawOverlayMessage(graphics, deltaTracker);
         } finally {
             accessor.oneconfig$setOverlayMessage(message);

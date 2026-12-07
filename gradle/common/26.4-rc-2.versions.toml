@@ -1,0 +1,4 @@
+[versions]
+minecraft = "26.4-rc-2"
+# Fabric Loader normalizes 26.4-rc-2 to 26.4-rc.2, which `~26.4` and `26.4.x` reject
+minecraft-range = ">=26.4-alpha <26.5-alpha"
