@@ -57,6 +57,18 @@ class ServerProfileRulesTest {
         assertNull(ServerProfileRules.match("", servers))
     }
 
+    private class MemoryStore(var saved: PendingRestore? = null) : RestoreStore {
+        override fun load() = saved
+        override fun save(pending: PendingRestore) {
+            saved = pending
+        }
+        override fun clear() {
+            saved = null
+        }
+    }
+
+    private val store = MemoryStore()
+
     private class FakeOps(var active: String, val existing: MutableSet<String>) : ProfileOps {
         val opened = mutableListOf<String>()
         override fun activeProfile() = active
@@ -70,7 +82,7 @@ class ServerProfileRulesTest {
     @Test
     fun `leaving restores the profile active before the join`() {
         val ops = FakeOps("", mutableSetOf("pvp", "smp"))
-        val switcher = ServerProfileSwitcher(ops)
+        val switcher = ServerProfileSwitcher(ops, store)
         assertEquals("pvp", switcher.onJoin("na.minemen.club", servers))
         assertEquals("", switcher.onLeave())
         assertEquals(listOf("pvp", ""), ops.opened)
@@ -80,7 +92,7 @@ class ServerProfileRulesTest {
     @Test
     fun `an unassigned server or one already active changes nothing`() {
         val ops = FakeOps("pvp", mutableSetOf("pvp"))
-        val switcher = ServerProfileSwitcher(ops)
+        val switcher = ServerProfileSwitcher(ops, store)
         assertNull(switcher.onJoin("hypixel.net", servers))
         assertNull(switcher.onJoin("minemen.club", servers))
         assertNull(switcher.onLeave())
@@ -90,7 +102,7 @@ class ServerProfileRulesTest {
     @Test
     fun `a manual switch while connected is kept on leave`() {
         val ops = FakeOps("main", mutableSetOf("main", "pvp", "other"))
-        val switcher = ServerProfileSwitcher(ops)
+        val switcher = ServerProfileSwitcher(ops, store)
         switcher.onJoin("minemen.club", servers)
         ops.active = "other"
         assertNull(switcher.onLeave())
@@ -100,7 +112,7 @@ class ServerProfileRulesTest {
     @Test
     fun `a repeated login on the same connection does not undo a manual switch`() {
         val ops = FakeOps("main", mutableSetOf("main", "pvp", "other"))
-        val switcher = ServerProfileSwitcher(ops)
+        val switcher = ServerProfileSwitcher(ops, store)
         switcher.onJoin("minemen.club", servers)
         ops.active = "other"
         assertNull(switcher.onJoin("minemen.club", servers))
@@ -111,7 +123,7 @@ class ServerProfileRulesTest {
     @Test
     fun `each new connection switches again`() {
         val ops = FakeOps("main", mutableSetOf("main", "pvp", "smp"))
-        val switcher = ServerProfileSwitcher(ops)
+        val switcher = ServerProfileSwitcher(ops, store)
         switcher.onJoin("minemen.club", servers)
         assertEquals("main", switcher.onLeave())
         assertEquals("smp", switcher.onJoin("donutsmp.net", servers))
@@ -121,7 +133,7 @@ class ServerProfileRulesTest {
     @Test
     fun `a missing assigned profile is not opened`() {
         val ops = FakeOps("main", mutableSetOf("main"))
-        val switcher = ServerProfileSwitcher(ops)
+        val switcher = ServerProfileSwitcher(ops, store)
         assertNull(switcher.onJoin("minemen.club", servers))
         assertEquals(emptyList<String>(), ops.opened)
     }
@@ -129,7 +141,7 @@ class ServerProfileRulesTest {
     @Test
     fun `renames are followed and deletes cancel the restore`() {
         val ops = FakeOps("main", mutableSetOf("main", "pvp"))
-        val switcher = ServerProfileSwitcher(ops)
+        val switcher = ServerProfileSwitcher(ops, store)
         switcher.onJoin("minemen.club", servers)
         ops.existing += "main2"
         switcher.onRenamed("main", "main2")
@@ -147,9 +159,73 @@ class ServerProfileRulesTest {
             override fun exists(profile: String) = true
             override fun open(profile: String) = throw IllegalStateException("busy")
         }
-        val switcher = ServerProfileSwitcher(ops)
+        val switcher = ServerProfileSwitcher(ops, store)
         runCatching { switcher.onJoin("minemen.club", servers) }
-        assertNull(switcher.restoreTo)
+        assertNull(switcher.pending)
+        assertNull(store.saved)
         assertNull(switcher.onLeave())
+    }
+
+    @Test
+    fun `the restore target is saved while switched and cleared on leave`() {
+        val ops = FakeOps("main", mutableSetOf("main", "pvp"))
+        val switcher = ServerProfileSwitcher(ops, store)
+        switcher.onJoin("minemen.club", servers)
+        assertEquals(PendingRestore("main", "pvp"), store.saved)
+        switcher.onLeave()
+        assertNull(store.saved)
+    }
+
+    @Test
+    fun `a restore left behind by a closed game is applied on the next start`() {
+        val ops = FakeOps("pvp", mutableSetOf("main", "pvp"))
+        val saved = MemoryStore(PendingRestore("main", "pvp"))
+        assertEquals("main", ServerProfileSwitcher(ops, saved).resume())
+        assertEquals("main", ops.active)
+        assertNull(saved.saved)
+    }
+
+    @Test
+    fun `a manual switch before the game closed is kept on the next start`() {
+        val ops = FakeOps("other", mutableSetOf("main", "pvp", "other"))
+        val saved = MemoryStore(PendingRestore("main", "pvp"))
+        assertNull(ServerProfileSwitcher(ops, saved).resume())
+        assertEquals(emptyList<String>(), ops.opened)
+        assertNull(saved.saved)
+    }
+
+    @Test
+    fun `a deleted restore target is not opened on the next start`() {
+        val ops = FakeOps("pvp", mutableSetOf("pvp"))
+        val saved = MemoryStore(PendingRestore("main", "pvp"))
+        assertNull(ServerProfileSwitcher(ops, saved).resume())
+        assertNull(saved.saved)
+    }
+
+    @Test
+    fun `nothing happens on start without a saved restore`() {
+        val ops = FakeOps("pvp", mutableSetOf("pvp"))
+        assertNull(ServerProfileSwitcher(ops, store).resume())
+        assertEquals(emptyList<String>(), ops.opened)
+    }
+
+    @Test
+    fun `renames and deletes update the saved restore`() {
+        val ops = FakeOps("main", mutableSetOf("main", "pvp"))
+        val switcher = ServerProfileSwitcher(ops, store)
+        switcher.onJoin("minemen.club", servers)
+        switcher.onRenamed("main", "main2")
+        assertEquals(PendingRestore("main2", "pvp"), store.saved)
+        switcher.onDeleted("pvp")
+        assertNull(store.saved)
+    }
+
+    @Test
+    fun `the saved restore round trips and rejects malformed data`() {
+        val pending = PendingRestore("", "pvp")
+        assertEquals(pending, PendingRestore.decode(pending.encode()))
+        assertEquals(pending, PendingRestore.decode(pending.encode() + "\n"))
+        assertNull(PendingRestore.decode("garbage"))
+        assertNull(PendingRestore.decode("pvp\tpvp"))
     }
 }

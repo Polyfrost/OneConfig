@@ -335,6 +335,7 @@ public class OneConfig implements ClientModInitializer {
 
     private static void registerEventHandlers() {
         EventManager.register(ShutdownEvent.class, e -> MinecraftKeybindProfiles.shutdown());
+        EventManager.register(ShutdownEvent.class, e -> ServerProfiles.onShutdown());
         EventManager.register(InitializationEvent.class, e -> {
             HudManager.INSTANCE.setProfileReloadDispatcher(r -> {
                 Minecraft mc = Minecraft.getInstance();
