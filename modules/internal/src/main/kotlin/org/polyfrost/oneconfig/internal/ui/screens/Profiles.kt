@@ -99,6 +99,7 @@ import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
+import org.polyfrost.oneconfig.internal.profiles.ServerProfiles
 import org.polyfrost.oneconfig.internal.ui.api.settings.KeybindOptionData
 import org.polyfrost.oneconfig.internal.ui.components.HeaderMenu
 import org.polyfrost.oneconfig.internal.ui.components.StripTab
@@ -128,6 +129,7 @@ private data class UiProfile(
     val icon: String,
     val active: Boolean,
     val favorite: Boolean,
+    val servers: List<String> = emptyList(),
 ) {
     val editable: Boolean get() = id.isNotEmpty()
 }
@@ -145,7 +147,7 @@ private const val ProfileMoreRestAlpha = 0.6f
 private const val ProfileStarHintAlpha = 0.6f
 private const val BusyOverlayDelayMs = 400L
 private const val OverlayFrameTimeoutMs = 500L
-private enum class ProfileEditor { Rename, Clone, Icon, Keybind }
+private enum class ProfileEditor { Rename, Clone, Icon, Keybind, Servers }
 private val ProfileIconOptions = listOf(
     "profiles",
     "star",
@@ -401,6 +403,9 @@ fun Profiles() {
                 onIconChange = { profile, icon, onSuccess, onError ->
                     runProfileAction(onSuccess, onError) { ConfigManager.setProfileIcon(profile.id, icon) }
                 },
+                onServersChange = { profile, servers, onSuccess, onError ->
+                    runProfileAction(onSuccess, onError) { ServerProfiles.setServers(profile.id, servers.split(',')) }
+                },
                 onDelete = { profile ->
                     Confirm.ask(
                         translated("oneconfig.profiles.delete.title", "Delete profile?"),
@@ -494,6 +499,7 @@ private fun loadProfiles(): List<UiProfile> {
             icon = icons[id] ?: "profiles",
             active = id == active,
             favorite = id in favorites,
+            servers = ServerProfiles.servers(id),
         )
     }
 }
@@ -516,6 +522,7 @@ private fun ColumnScope.ProfilesGrid(
     onRename: (UiProfile, String, () -> Unit, (String) -> Unit) -> Unit,
     onClone: (UiProfile, String, () -> Unit, (String) -> Unit) -> Unit,
     onIconChange: (UiProfile, String, () -> Unit, (String) -> Unit) -> Unit,
+    onServersChange: (UiProfile, String, () -> Unit, (String) -> Unit) -> Unit,
     onDelete: (UiProfile) -> Unit,
     onExport: (UiProfile) -> Unit,
 ) {
@@ -612,6 +619,9 @@ private fun ColumnScope.ProfilesGrid(
                     },
                     onIconChange = { icon, onSuccess, onError ->
                         onIconChange(profile, icon, onSuccess, onError)
+                    },
+                    onServersChange = { servers, onSuccess, onError ->
+                        onServersChange(profile, servers, onSuccess, onError)
                     },
                     onDelete = { onDelete(profile) },
                     onExport = { onExport(profile) },
@@ -870,6 +880,7 @@ private fun ProfileCard(
     onRename: (String, () -> Unit, (String) -> Unit) -> Unit,
     onClone: (String, () -> Unit, (String) -> Unit) -> Unit,
     onIconChange: (String, () -> Unit, (String) -> Unit) -> Unit,
+    onServersChange: (String, () -> Unit, (String) -> Unit) -> Unit,
     onDelete: () -> Unit,
     onExport: () -> Unit,
 ) {
@@ -911,6 +922,7 @@ private fun ProfileCard(
             add(MenuAction(translated("oneconfig.profiles.menu.icon", "Change icon"), { openEditor(ProfileEditor.Icon) }, icon = "paintbrush", enabled = !busy))
         }
         add(MenuAction(translated("oneconfig.profiles.menu.keybind", "Change keybind"), { openEditor(ProfileEditor.Keybind) }, icon = "keyboard", enabled = !busy))
+        add(MenuAction(translated("oneconfig.profiles.menu.servers", "Assign servers"), { openEditor(ProfileEditor.Servers) }, icon = "cloud", enabled = !busy))
         add(MenuAction(translated("oneconfig.profiles.menu.export_zip", "Export as zip..."), onExport, icon = "upload", enabled = !busy))
         if (profile.editable) {
             add(MenuSeparator)
@@ -983,6 +995,35 @@ private fun ProfileCard(
     }
 
     if (editor == ProfileEditor.Keybind) ProfileKeybindDialog(keybindProp, ::closeEditor)
+
+    if (editor == ProfileEditor.Servers) {
+        var serversError by remember { mutableStateOf<Pair<String, String>?>(null) }
+        TextPromptDialog(
+            title = translated("oneconfig.profiles.servers.title", "Assign servers"),
+            subtitle = translated(
+                "oneconfig.profiles.servers.subtitle",
+                "Joining one of these servers switches to this profile, and leaving switches back. Separate servers with commas.",
+            ),
+            placeholder = "mc.hypixel.net, minemen.club",
+            initial = profile.servers.joinToString(", "),
+            onConfirm = { servers ->
+                if (!busy) {
+                    onServersChange(
+                        servers,
+                        {
+                            serversError = null
+                            onEditorChange(null)
+                        },
+                        { message -> serversError = servers to message },
+                    )
+                }
+            },
+            onDismiss = { if (!busy) closeEditor() },
+            validate = { value ->
+                serversError?.takeIf { it.first == value }?.second
+            },
+        )
+    }
 
     if (editor == ProfileEditor.Rename || editor == ProfileEditor.Clone) {
         val renaming = editor == ProfileEditor.Rename
