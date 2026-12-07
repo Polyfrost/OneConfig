@@ -38,11 +38,7 @@ public abstract class Mixin_DebugOpenEvent {
 *///? } else {
 @Mixin(DebugScreenEntryList.class)
 public abstract class Mixin_DebugOpenEvent {
-    //? if < 1.21.11 {
-    /*@Inject(method = "toggleF3Visible", at = @At("TAIL"))
-    *///? } else {
     @Inject(method = "toggleDebugOverlay", at = @At("TAIL"))
-    //? }
     private void onDebugOpen(CallbackInfo ci) {
         if (OneConfig.isDebugScreenVisible()) {
             EventManager.INSTANCE.post(HudEvent.Debug.OPENED);

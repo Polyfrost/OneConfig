@@ -77,6 +77,8 @@ import org.polyfrost.oneconfig.internal.ui.compose.McFontService;
 import org.polyfrost.oneconfig.internal.ui.compose.OneConfigComposeHooks;
 //? if >= 1.21.8
 import org.polyfrost.compose.minecraft.render.blaze.BlazeHud;
+//? if >= 1.21.8
+import org.polyfrost.compose.minecraft.render.blaze.BlazeHudLayer;
 import org.polyfrost.compose.minecraft.render.gl.GlHost;
 import org.polyfrost.compose.minecraft.mc.McItemIcons;
 import org.polyfrost.oneconfig.internal.ui.compose.impls.HudEditorUIScreen;
@@ -126,6 +128,11 @@ public class OneConfig implements ClientModInitializer {
     private static final MethodHandle HUD_CACHE_DEFERS = HUD_CACHE_RENDERING != null ? findHudCacheDefers() : null;
     private static boolean hudSubmitted = false;
     private static boolean hudSubmittedDeferred = false;
+    private static boolean hudLayersSplit = false;
+    //? if >= 1.21.8 {
+    private static BlazeHudLayer underChatHud;
+    //?} else
+    //private static GlHost.HudLayer underChatHud;
 
     public static boolean isInitialized() {
         return initialized;
@@ -239,7 +246,6 @@ public class OneConfig implements ClientModInitializer {
     public static boolean isDebugScreenVisible() {
         Minecraft minecraft = Minecraft.getInstance();
         //? if >= 1.21.9 {
-        //~ if < 1.21.11 'isOverlayVisible' -> 'isF3Visible'
         if (!minecraft.debugEntries.isOverlayVisible()) return false;
         //?}
         return minecraft.getDebugOverlay().showDebugScreen();
@@ -291,31 +297,75 @@ public class OneConfig implements ClientModInitializer {
             return;
         }
         //? if >= 1.21.8 {
-        if (HudManager.INSTANCE.beginFrame(sw, sh, McItemIcons::renderPending, true, true)) BlazeHud.markDirty();
+        boolean dirty = HudManager.INSTANCE.beginFrame(sw, sh, McItemIcons::renderPending, true, true);
         //?} else {
         /*//~ if = 1.8.9 'GlHost.vanillaPipeline' -> 'true'
-        if (HudManager.INSTANCE.beginFrame(sw, sh, McItemIcons::renderPending, false, GlHost.vanillaPipeline)) {
-            GlHost.INSTANCE.drawHudGl((ctx, volatileCtx) -> {
-                HudManager.INSTANCE.render(ctx, sw, sh, volatileCtx);
+        boolean dirty = HudManager.INSTANCE.beginFrame(sw, sh, McItemIcons::renderPending, false, GlHost.vanillaPipeline);
+        *///?}
+        boolean split = HudManager.getHasUnderChatHuds() && !(OneConfigConfig.hudsUnderChat && !HudManager.isTabListVisible)
+                && !(HUD_CACHE_LOADED && HUD_CACHE_DEFERS == null);
+        if (split != hudLayersSplit) {
+            hudLayersSplit = split;
+            HudManager.setChatLayersSplit(split);
+            dirty = true;
+        }
+        if (!dirty) return;
+        //? if >= 1.21.8 {
+        BlazeHud.markDirty();
+        if (underChatHud != null) underChatHud.markDirty();
+        //?} else {
+        /*if (split) {
+            underChatHud().draw((ctx, volatileCtx) -> {
+                HudManager.INSTANCE.render(ctx, sw, sh, volatileCtx, HudManager.LAYER_UNDER_CHAT);
                 return Unit.INSTANCE;
             });
         }
+        int layer = split ? HudManager.LAYER_OVER_CHAT : HudManager.LAYER_ALL;
+        GlHost.INSTANCE.drawHudGl((ctx, volatileCtx) -> {
+            HudManager.INSTANCE.render(ctx, sw, sh, volatileCtx, layer);
+            return Unit.INSTANCE;
+        });
         *///?}
     }
+
+    //? if >= 1.21.8 {
+    private static int defaultHudLayer = HudManager.LAYER_ALL;
+
+    public static void renderDefaultHud(GuiGraphicsExtractor graphics, int layer) {
+        if (layer != defaultHudLayer) {
+            defaultHudLayer = layer;
+            BlazeHud.markDirty();
+        }
+        BlazeHud.render(graphics, layer == HudManager.LAYER_OVER_CHAT ? OneConfigComposeHooks.drawHudsOverChat : OneConfigComposeHooks.drawHuds);
+    }
+
+    private static BlazeHudLayer underChatHud() {
+        if (underChatHud == null) underChatHud = new BlazeHudLayer();
+        return underChatHud;
+    }
+    //?} else {
+    /*private static GlHost.HudLayer underChatHud() {
+        if (underChatHud == null) underChatHud = GlHost.INSTANCE.newHudLayer();
+        return underChatHud;
+    }
+    *///?}
 
     public static void submitHudBelowChat(
             //? if > 1.8.9
             GuiGraphicsExtractor graphics
     ) {
-        if (!OneConfigConfig.hudsUnderChat || HudManager.isTabListVisible || HudManager.INSTANCE.isEditorOpen()) return;
+        boolean all = OneConfigConfig.hudsUnderChat && !HudManager.isTabListVisible;
+        if (!all && !hudLayersSplit || HudManager.INSTANCE.isEditorOpen()) return;
         if (HUD_CACHE_LOADED && HUD_CACHE_DEFERS == null) return;
         boolean deferred = isHudCacheRendering();
         if (deferred && !isHudCacheDeferring()) return;
         if (hudSubmitted && (deferred || !hudSubmittedDeferred)) return;
         hudSubmitted = true;
         hudSubmittedDeferred = deferred;
-        //~ if = 1.8.9 '(graphics)' -> '()'
-        submitHud(graphics);
+        //? if > 1.8.9 {
+        submitHudLayer(graphics, hudLayersSplit ? HudManager.LAYER_UNDER_CHAT : HudManager.LAYER_ALL);
+        //?} else
+        //submitHudLayer(hudLayersSplit ? HudManager.LAYER_UNDER_CHAT : HudManager.LAYER_ALL);
     }
 
     private static Field findHudCacheRendering() {
@@ -363,6 +413,10 @@ public class OneConfig implements ClientModInitializer {
     ) {
         if (hudSubmitted) {
             hudSubmitted = false;
+            //? if > 1.8.9 {
+            if (hudLayersSplit) submitHudLayer(graphics, HudManager.LAYER_OVER_CHAT);
+            //?} else
+            //if (hudLayersSplit) submitHudLayer(HudManager.LAYER_OVER_CHAT);
             return;
         }
         //~ if = 1.8.9 '(graphics)' -> '()'
@@ -373,7 +427,7 @@ public class OneConfig implements ClientModInitializer {
     /*private static boolean hudPrepared = false;
 
     public static void renderBelowChat() {
-        if (!OneConfigConfig.hudsUnderChat) return;
+        if (!OneConfigConfig.hudsUnderChat && !HudManager.getHasUnderChatHuds()) return;
         prepareHud();
         hudPrepared = true;
         submitHudBelowChat();
@@ -391,7 +445,22 @@ public class OneConfig implements ClientModInitializer {
             //? if > 1.8.9
             GuiGraphicsExtractor graphics
     ) {
-        if (!HudManager.isConfigUiOpen || !GlHost.INSTANCE.getDrawsGuiOverScreen()) {
+        //? if > 1.8.9 {
+        if (hudLayersSplit) submitHudLayer(graphics, HudManager.LAYER_UNDER_CHAT);
+        submitHudLayer(graphics, hudLayersSplit ? HudManager.LAYER_OVER_CHAT : HudManager.LAYER_ALL);
+        //?} else {
+        /*if (hudLayersSplit) submitHudLayer(HudManager.LAYER_UNDER_CHAT);
+        submitHudLayer(hudLayersSplit ? HudManager.LAYER_OVER_CHAT : HudManager.LAYER_ALL);
+        *///?}
+    }
+
+    private static void submitHudLayer(
+            //? if > 1.8.9
+            GuiGraphicsExtractor graphics,
+            int layer
+    ) {
+        boolean under = layer == HudManager.LAYER_UNDER_CHAT;
+        if (!under && (!HudManager.isConfigUiOpen || !GlHost.INSTANCE.getDrawsGuiOverScreen())) {
             //~ if = 1.8.9 '(graphics)' -> '()'
             LegacyHudRenderer.INSTANCE.renderLive(graphics);
         }
@@ -401,7 +470,8 @@ public class OneConfig implements ClientModInitializer {
         boolean absolute = HudManager.viewport != null;
         if (absolute) graphics.pose().pushMatrix().identity();
         try {
-            BlazeHud.render(graphics, OneConfigComposeHooks.drawHuds);
+            if (under) underChatHud().render(graphics, OneConfigComposeHooks.drawHudsUnderChat);
+            else renderDefaultHud(graphics, layer);
         } finally {
             if (absolute) graphics.pose().popMatrix();
         }
@@ -412,12 +482,14 @@ public class OneConfig implements ClientModInitializer {
             graphics.pose().setIdentity();
         }
         try {
-            GlHost.INSTANCE.blitHud(graphics);
+            if (under) underChatHud().blit(graphics);
+            else GlHost.INSTANCE.blitHud(graphics);
         } finally {
             if (absolute) graphics.pose().popPose();
         }
         *///?} else {
-        /*GlHost.INSTANCE.blitHud();
+        /*if (under) underChatHud().blit();
+        else GlHost.INSTANCE.blitHud();
         *///?}
     }
 

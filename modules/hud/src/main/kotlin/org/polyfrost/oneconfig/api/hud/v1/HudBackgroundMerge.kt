@@ -101,6 +101,7 @@ internal object HudBackgroundMerge {
         private val chromaSpeed: Float,
         private val loops: List<Loop>,
         private val shading: Shading? = null,
+        val members: List<Hud> = huds,
     ) {
         private val path by lazy(LazyThreadSafetyMode.NONE) {
             PolyPath().also { pb -> for (loop in loops) emitLoop(pb, loop) }
@@ -221,6 +222,7 @@ internal object HudBackgroundMerge {
             chroma = style.bgChroma,
             chromaSpeed = style.bgChromaSpeed,
             loops = loops,
+            members = members,
         )
     }
 

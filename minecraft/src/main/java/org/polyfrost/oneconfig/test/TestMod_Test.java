@@ -30,8 +30,12 @@ import org.polyfrost.oneconfig.api.commands.v1.CommandManager;
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.InitializationEvent;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
+import org.polyfrost.oneconfig.api.ui.v1.platform.ConfigPreview;
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry;
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource;
+
+//? if = 1.8.9
+//import net.minecraft.client.gui.GuiElement;
 
 public final class TestMod_Test {
     public static void initialize() {
@@ -43,6 +47,15 @@ public final class TestMod_Test {
             if (config.getTree() == null) {
                 config.preload();
             }
+            //? if > 1.8.9 {
+            config.getTree().addMetadata("preview", (ConfigPreview) (ctx, width, height, mouseX, mouseY, tickDelta) -> {
+            //?} else
+            //config.getTree().addMetadata("preview", (ConfigPreview) (width, height, mouseX, mouseY, tickDelta) -> {
+                int inset = (int) ((Math.sin(System.currentTimeMillis() / 300.0) + 1) * Math.min(width, height) / 8);
+                //~ if = 1.8.9 'ctx.fill' -> 'GuiElement.fill'
+                ctx.fill(inset, inset, width - inset, height - inset, TestConfig_Test.dependentColor);
+            });
+            config.getTree().addMetadata("previewGlow", 5);
             ConfigRegistry.INSTANCE.registerTree(config.getTree(), ConfigSource.OC);
             TestKtConfig.INSTANCE.preload();
             ConfigRegistry.INSTANCE.registerTree(TestKtConfig.INSTANCE.getTree(), ConfigSource.OC);

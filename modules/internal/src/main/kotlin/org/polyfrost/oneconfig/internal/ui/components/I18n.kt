@@ -50,7 +50,18 @@ fun Node.localizedDescription(): Any? {
 }
 
 fun Node.localizedGroup(metadataKey: String, keyMetadataKey: String, default: String): String {
-    return localizedString(getMetadata(keyMetadataKey), getMetadata<String>(metadataKey) ?: default)
+    val args = formatArgs(getMetadata<Any?>("${metadataKey}Args"))
+        ?: return localizedString(getMetadata(keyMetadataKey), getMetadata<String>(metadataKey) ?: default)
+    val fallback = getMetadata<String>(metadataKey) ?: default
+    val key = getMetadata<String>(keyMetadataKey)?.trim()?.takeIf { it.isNotEmpty() } ?: translationKeyOrNull(fallback)
+    return runCatching { translated(key.orEmpty(), fallback, *args) }.getOrDefault(fallback)
+}
+
+private fun formatArgs(value: Any?): Array<Any?>? = when (value) {
+    null -> null
+    is Array<*> -> arrayOf(*value)
+    is Iterable<*> -> value.toList().toTypedArray()
+    else -> arrayOf(value)
 }
 
 fun translated(key: String, fallback: String, vararg args: Any?): String =
