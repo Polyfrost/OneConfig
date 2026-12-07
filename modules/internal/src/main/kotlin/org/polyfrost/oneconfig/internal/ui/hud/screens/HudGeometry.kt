@@ -36,8 +36,8 @@ internal fun moveHudsBy(selection: Collection<Hud>, dx: Float, dy: Float): Boole
     }
     if (dx == 0f && dy == 0f) return true
     val free = huds.filter { !it.isAnchored }
-    val cdx = clampGroupDelta(dx, free, HudManager.guiScreenWidth, { it.x }, { it.scaledWidth }, 0)
-    val cdy = clampGroupDelta(dy, free, HudManager.guiScreenHeight, { it.y }, { it.scaledHeight }, 1)
+    val cdx = clampGroupDelta(dx, free, HudManager.guiScreenWidth, { it.x }, { it.scaledWidth })
+    val cdy = clampGroupDelta(dy, free, HudManager.guiScreenHeight, { it.y }, { it.scaledHeight })
     if (cdx == 0f && cdy == 0f) return true
     val oneOff = moveSession == null
     if (oneOff) {
@@ -75,9 +75,17 @@ internal fun endHudMove() {
 
 internal fun clampMoveFrom(starts: Map<Hud, Pair<Float, Float>>, dx: Float, dy: Float): Pair<Float, Float> {
     val free = HudGroups.roots(starts.keys)
-    val cdx = clampGroupDelta(dx, free, HudManager.guiScreenWidth, { starts.getValue(it).first }, { it.scaledWidth }, 0)
-    val cdy = clampGroupDelta(dy, free, HudManager.guiScreenHeight, { starts.getValue(it).second }, { it.scaledHeight }, 1)
+    val cdx = clampGroupDelta(dx, free, HudManager.guiScreenWidth, { starts.getValue(it).first }, { it.scaledWidth })
+    val cdy = clampGroupDelta(dy, free, HudManager.guiScreenHeight, { starts.getValue(it).second }, { it.scaledHeight })
     return cdx to cdy
+}
+
+internal fun moveHudsFrom(starts: Map<Hud, Pair<Float, Float>>, dx: Float, dy: Float) {
+    val (cdx, cdy) = clampMoveFrom(starts, dx, dy)
+    applyHudTargets(HudGroups.roots(starts.keys).mapNotNull { member ->
+        val (x, y) = starts[member] ?: return@mapNotNull null
+        Triple(member, x + cdx, y + cdy)
+    })
 }
 
 private inline fun clampGroupDelta(
@@ -86,7 +94,6 @@ private inline fun clampGroupDelta(
     screen: Float,
     pos: (Hud) -> Float,
     size: (Hud) -> Float,
-    axis: Int,
 ): Float {
     if (screen <= 0f) return delta
     var lo = Float.NEGATIVE_INFINITY
@@ -94,14 +101,9 @@ private inline fun clampGroupDelta(
     for (hud in huds) {
         val p = pos(hud)
         val s = size(hud)
-        var start = hud.emptyEdge(axis)
-        var end = hud.emptyEdge(axis + 2)
-        if (start + end >= s) {
-            start = 0f
-            end = 0f
-        }
-        lo = maxOf(lo, -start - p)
-        hi = minOf(hi, maxOf(screen - s + end, -start) - p)
+        val far = screen - s
+        lo = maxOf(lo, minOf(0f, far) - p)
+        hi = minOf(hi, maxOf(0f, far) - p)
     }
     if (lo > hi) return delta
     return delta.coerceIn(minOf(lo, 0f), maxOf(hi, 0f))

@@ -508,8 +508,7 @@ public abstract class Hud(
     public var visibilityKeyMode: KeyPressMode
         get() = _visibilityKeyMode.value
         set(v) {
-            if (_visibilityKeyMode.value != v) resetVisibilityKey()
-            _visibilityKeyMode.value = v
+            if (_visibilityKeyMode.value != v) resetKeepingToggled { _visibilityKeyMode.value = v }
         }
 
     private var _visibilityKeyHoldThreshold: MutableState<Int> = mutableStateOf(300)
@@ -547,8 +546,7 @@ public abstract class Hud(
     public var visibilityKeyShows: Boolean
         get() = _visibilityKeyShows.value
         set(v) {
-            if (_visibilityKeyShows.value != v) resetVisibilityKey()
-            _visibilityKeyShows.put(v)
+            if (_visibilityKeyShows.value != v) resetKeepingToggled { _visibilityKeyShows.put(v) }
         }
 
     private var _visibilityKeyToggled: MutableState<Boolean> = mutableStateOf(false)
@@ -558,10 +556,17 @@ public abstract class Hud(
         get() = _visibilityKeyToggled.value
         set(v) {
             _visibilityKeyToggled.value = v
-            if (visibilityKeyMode == KeyPressMode.Held || visibilityKeyState.isDown) return
+            if (visibilityKeyMode == KeyPressMode.Held || visibilityKeyState.isDown || !visibilityKeyInUse) return
             visibilityKeyState.restore(v)
             _visibilityKeyActive.put(v)
         }
+
+    private inline fun resetKeepingToggled(change: () -> Unit) {
+        val toggled = _visibilityKeyToggled.value
+        resetVisibilityKey()
+        change()
+        if (toggled) visibilityKeyToggled = true
+    }
 
     private val visibilityKeyInUse: Boolean
         get() = hasVisibilityKeyMode() && (!hasVisibilityKeybind() || visibilityKeybind.isBound)
@@ -569,7 +574,7 @@ public abstract class Hud(
     /** Whether this HUD is hidden right now, taking [visibilityKeybind] into account */
     public val effectivelyHidden: Boolean
         get() = if (visibilityKeyShows && visibilityKeyInUse) {
-            hidden || (!HudManager.isEditing && !visibilityKeyActive)
+            hidden || (!HudManager.isPreviewing(this) && !visibilityKeyActive)
         } else {
             hidden != visibilityKeyActive
         }
@@ -584,10 +589,11 @@ public abstract class Hud(
      */
     public fun visibilityKeyInput(down: Boolean) {
         if (HudManager.isEditing && down) return
+        val wasDown = visibilityKeyState.isDown
         visibilityKeyState.input(down, visibilityKeyMode, visibilityKeyHoldThreshold.toLong())
         val active = visibilityKeyState.active
         _visibilityKeyActive.put(active)
-        if (!down && visibilityKeyMode != KeyPressMode.Held) _visibilityKeyToggled.value = active
+        if (wasDown && !down && visibilityKeyMode != KeyPressMode.Held) _visibilityKeyToggled.value = active
     }
 
     @MustBeInvokedByOverriders
@@ -634,7 +640,7 @@ public abstract class Hud(
                 BindNotInScreen(src.keyCodes, src.mouseBtns, src.mods, 0L) { visibilityKeyInput(it); true }
             )
         }
-        if (toggled && visibilityKeyInUse) visibilityKeyToggled = true
+        if (toggled && (visibilityKeyInUse || src.hasUnresolvedInputs)) visibilityKeyToggled = true
         bumpRevision()
     }
 
@@ -737,17 +743,6 @@ public abstract class Hud(
         return maxOf(w, minW * scale).coerceAtLeast(1f)
     }
 
-    @ApiStatus.Internal
-    public fun emptyEdge(edge: Int): Float {
-        if ((showBackground && hasBackground()) || borderEnabled || hasExternalGeometry || this is LegacyHudMarker) return 0f
-        return effectiveScale * when (edge) {
-            0 -> padLeft
-            1 -> padTop
-            2 -> padRight
-            else -> padBottom
-        }
-    }
-
     public open val scaledHeight: Float get() {
         if (isCollapsed) return 0f
         val scale = effectiveScale
@@ -844,9 +839,19 @@ public abstract class Hud(
         return sectionY(sh) - anchorFracY * scaledHeight
     }
 
-    internal val rawX: Float get() = rawX(resolvedAnchorX, scaledWidth)
+    private val shownX: Float
+        get() {
+            val a = resolvedAnchorX
+            val raw = rawX(a, scaledWidth)
+            return if (a != null) raw else keepVisibleX(raw, scaledWidth)
+        }
 
-    internal val rawY: Float get() = rawY(resolvedAnchorY, scaledHeight)
+    private val shownY: Float
+        get() {
+            val a = resolvedAnchorY
+            val raw = rawY(a, scaledHeight)
+            return if (a != null) raw else keepVisibleY(raw, scaledHeight)
+        }
 
     private fun rawX(a: ResolvedAnchor?, w: Float): Float {
         if (a != null) {
@@ -898,26 +903,14 @@ public abstract class Hud(
             updateRelativeY(v)
         }
 
-    private fun keepVisibleX(absX: Float, w: Float): Float {
-        val sw = HudManager.guiScreenWidth
-        if (sw <= 0f) return absX
-        return keepOnScreen(absX, w, sw, 0)
-    }
+    private fun keepVisibleX(absX: Float, w: Float): Float = keepOnScreen(absX, w, HudManager.guiScreenWidth)
 
-    private fun keepVisibleY(absY: Float, h: Float): Float {
-        val sh = HudManager.guiScreenHeight
-        if (sh <= 0f) return absY
-        return keepOnScreen(absY, h, sh, 1)
-    }
+    private fun keepVisibleY(absY: Float, h: Float): Float = keepOnScreen(absY, h, HudManager.guiScreenHeight)
 
-    private fun keepOnScreen(pos: Float, size: Float, screen: Float, axis: Int): Float {
-        var start = emptyEdge(axis)
-        var end = emptyEdge(axis + 2)
-        if (start + end >= size) {
-            start = 0f
-            end = 0f
-        }
-        return pos.coerceIn(-start, maxOf(screen - size + end, -start))
+    private fun keepOnScreen(pos: Float, size: Float, screen: Float): Float {
+        if (screen <= 0f) return pos
+        val far = screen - size
+        return pos.coerceIn(minOf(0f, far), maxOf(0f, far))
     }
 
     protected open fun updateRelativeX(absX: Float) {
@@ -1079,8 +1072,8 @@ public abstract class Hud(
     @ApiStatus.Internal
     public open fun settlePin() {
         if (!unpinPending) return
-        val absX = rawX
-        val absY = rawY
+        val absX = shownX
+        val absY = shownY
         pinnedCorner = null
         unpinPending = false
         keepingPosition { Snapshot.withMutableSnapshot { setAbsolutePosition(absX, absY) } }
@@ -1103,8 +1096,8 @@ public abstract class Hud(
     }
 
     public fun setGrowthAnchorKeepingPosition(anchor: HudAnchor) {
-        val absX = rawX
-        val absY = rawY
+        val absX = shownX
+        val absY = shownY
         growthAnchor = anchor
         snapEdgeX = HudSnapEdge.None
         snapEdgeY = HudSnapEdge.None
@@ -1139,8 +1132,8 @@ public abstract class Hud(
         val newX = if (mergeLinkX != null) snapEdgeX else edgeX
         val newY = if (mergeLinkY != null) snapEdgeY else edgeY
         if (this is LegacyHudMarker || (newX == snapEdgeX && newY == snapEdgeY)) return
-        val absX = rawX
-        val absY = rawY
+        val absX = shownX
+        val absY = shownY
         snapEdgeX = newX
         snapEdgeY = newY
         keepingPosition {
@@ -1263,8 +1256,8 @@ public abstract class Hud(
 
     /** Moves this HUD's own anchor point to [point] without moving the HUD on screen */
     public fun setSelfAnchorPointKeepingPosition(point: HudAnchor) {
-        val absX = rawX
-        val absY = rawY
+        val absX = shownX
+        val absY = shownY
         selfAnchorPoint = point
         keepingPosition {
             updateRelativeX(absX)
@@ -1454,8 +1447,8 @@ public abstract class Hud(
         if (target === this) return
         val id = target.tree?.id ?: return
         if (target.anchorChainContains(this)) return
-        val absX = rawX
-        val absY = rawY
+        val absX = shownX
+        val absY = shownY
         // the user placed this HUD by hand so a merge no longer gets to move it around
         mergeLinkX = null
         mergeLinkY = null
@@ -1468,8 +1461,8 @@ public abstract class Hud(
     /** Drops the anchor leaving the HUD where it currently sits on screen */
     public fun clearAnchor() {
         if (anchorTargetId.isEmpty()) return
-        val absX = rawX
-        val absY = rawY
+        val absX = shownX
+        val absY = shownY
         anchorTargetId = ""
         anchorOffsetX = 0f
         anchorOffsetY = 0f

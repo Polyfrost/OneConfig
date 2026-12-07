@@ -1903,13 +1903,9 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     }
 
     fun applyMove(from: Map<Hud, Pair<Float, Float>>, dx: Float, dy: Float) {
-        val (cdx, cdy) = clampMoveFrom(from, dx, dy)
         lastNudgeAt[0] = System.currentTimeMillis()
         Snapshot.withMutableSnapshot {
-            applyHudTargets(HudGroups.roots(from.keys).mapNotNull { member ->
-                val (x, y) = from[member] ?: return@mapNotNull null
-                Triple(member, x + cdx, y + cdy)
-            })
+            moveHudsFrom(from, dx, dy)
             moveTicks++
         }
     }
@@ -2949,10 +2945,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 )
                 Snapshot.withMutableSnapshot {
                     dragTick++
-                    applyHudTargets(HudGroups.roots(draggedGroup).mapNotNull { member ->
-                        val ms = starts[member] ?: return@mapNotNull null
-                        Triple(member, ms.first + dx, ms.second + dy)
-                    })
+                    moveHudsFrom(starts, dx, dy)
                 }
             } else if (marqueeActive) {
                 if (event.changes.none { it.pressed }) {
@@ -4769,8 +4762,9 @@ fun HudDragLayer(modifier: Modifier = Modifier) {
                         snapping = !event.keyboardModifiers.isAltPressed,
                         gridEnabled = HudEditorViewport.gridEnabled,
                     )
+                    val (cdx, cdy) = clampMoveFrom(dragStarts, dx, dy)
                     Snapshot.withMutableSnapshot {
-                        HudGroups.moveFrom(dragSet, dragStarts, dx, dy)
+                        HudGroups.moveFrom(dragSet, dragStarts, cdx, cdy)
                     }
                 } else {
                     if (lockedPressHud != null) {

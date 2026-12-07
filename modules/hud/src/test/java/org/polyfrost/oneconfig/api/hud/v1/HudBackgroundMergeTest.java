@@ -114,6 +114,55 @@ class HudBackgroundMergeTest {
         assertEquals(120f, bottom.getX(), 0.01f);
     }
 
+    private static void storeLeftX(Hud hud, float x) {
+        hud.setSection(Section.TopLeft);
+        HudManager.systemReposition = true;
+        try {
+            hud.setX(x);
+        } finally {
+            HudManager.systemReposition = false;
+        }
+    }
+
+    @Test
+    void mergedHudsClampedOnScreenMoveAsOne() {
+        screen();
+        PlainHud top = place("clamped-top", HudAnchor.TopLeft, 0f, 100f, 100f, 20f);
+        PlainHud bottom = place("clamped-bottom", HudAnchor.TopLeft, 0f, 120f, 60f, 20f);
+        storeLeftX(top, -30f);
+        storeLeftX(bottom, -20f);
+        assertEquals(1, link(List.of(top, bottom)));
+        assertEquals(0f, top.getX(), 0.01f);
+        assertEquals(10f, bottom.getX(), 0.01f);
+    }
+
+    @Test
+    void clampOnTheLiveScreenDoesNotMergeHudsApartInTheLayout() {
+        screen();
+        PlainHud top = place("ref-top", HudAnchor.TopLeft, 0f, 100f, 100f, 20f);
+        PlainHud bottom = place("ref-bottom", HudAnchor.TopLeft, 0f, 120f, 100f, 20f);
+        storeLeftX(top, 860f);
+        storeLeftX(bottom, 1100f);
+        HudManager.guiScreenWidth = 1200f;
+        try {
+            assertEquals(0, link(List.of(top, bottom)));
+            assertEquals(1100f, bottom.getX(), 0.01f);
+        } finally {
+            HudManager.guiScreenWidth = 960f;
+        }
+    }
+
+    @Test
+    void growthAnchorChangeKeepsTheClampedEdge() {
+        screen();
+        PlainHud hud = place("clamped-growth", HudAnchor.TopLeft, 0f, 100f, 100f, 20f);
+        storeLeftX(hud, -10f);
+        assertEquals(0f, hud.getX(), 0.01f);
+        hud.setGrowthAnchorKeepingPosition(HudAnchor.TopRight);
+        hud.setRenderedW(50f);
+        assertEquals(50f, hud.getX(), 0.01f);
+    }
+
     @Test
     void stackedRightGrowingParentDoesNotShiftFlushChild() {
         screen();
