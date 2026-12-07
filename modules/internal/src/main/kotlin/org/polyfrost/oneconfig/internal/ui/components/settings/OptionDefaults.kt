@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.internal.ui.components.settings
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.MetaKeys
 import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.config.v1.get
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
@@ -16,7 +17,7 @@ private const val MAX_TEXT_DEFAULT_LENGTH = 24
 
 internal fun optionDiffersFromDefault(prop: Property<*>): Boolean {
     val value = runCatching { prop.get() }.getOrNull()
-    if (value is OneConfigKeybind) return false
+    if (value is OneConfigKeybind || TreeList.of(prop)?.canReset == false) return false
     val default = prop.getMetadata<Any?>("default")
         ?: return prop.getMetadata<Boolean>("defaultNull") == true && value != null && prop.type != Void.TYPE && prop.type != Void::class.java
     return sameValue(value, default) == false

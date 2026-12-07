@@ -208,6 +208,10 @@ public fun interface Visualizer {
         @Composable override fun visualize(prop: Property<*>) { Visualizer[SliderListVisualizer::class.java]?.visualize(prop) }
     }
 
+    public class TreeListVisualizer : Visualizer {
+        @Composable override fun visualize(prop: Property<*>) { Visualizer[TreeListVisualizer::class.java]?.visualize(prop) }
+    }
+
     public companion object {
         private val registry = HashMap<Class<out Visualizer>, Visualizer>()
 

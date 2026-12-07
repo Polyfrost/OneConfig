@@ -235,7 +235,6 @@ public class OneConfig implements ClientModInitializer {
     public static boolean isDebugScreenVisible() {
         Minecraft minecraft = Minecraft.getInstance();
         //? if >= 1.21.9 {
-        //~ if < 1.21.11 'isOverlayVisible' -> 'isF3Visible'
         if (!minecraft.debugEntries.isOverlayVisible()) return false;
         //?}
         return minecraft.getDebugOverlay().showDebugScreen();

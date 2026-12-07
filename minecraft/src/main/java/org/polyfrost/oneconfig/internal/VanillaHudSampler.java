@@ -55,8 +55,6 @@ public final class VanillaHudSampler {
         GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(minecraft, new GuiRenderState(), -1, -1);
         //?} else if >= 1.21.11 {
         /*GuiGraphics graphics = new GuiGraphics(minecraft, new GuiRenderState(), -1, -1);
-        *///?} else if >= 1.21.8 {
-        /*GuiGraphics graphics = new GuiGraphics(minecraft, new GuiRenderState());
         *///?} else {
         /*GuiGraphics graphics = new GuiGraphics(minecraft, minecraft.renderBuffers().bufferSource());
         *///?}
