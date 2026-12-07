@@ -48,7 +48,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
-import java.nio.file.attribute.FileTime
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.ScheduledFuture
@@ -355,9 +354,6 @@ object CustomThemes {
 
     private var skipped: List<JsonElement> = emptyList()
     private var loaded = false
-
-    @Volatile
-    private var fileStamp: FileTime? = null
     private var pendingSave: ScheduledFuture<*>? = null
 
     @Volatile
@@ -379,7 +375,6 @@ object CustomThemes {
         try {
             val path = file()
             if (!Files.exists(path)) return
-            fileStamp = stamp(path)
             val contents = read(path)
             if (contents == null) {
                 backUp(path)
@@ -407,12 +402,16 @@ object CustomThemes {
             logger.error("{} must be a JSON array of themes", FILE_NAME)
             return null
         }
+        return classify(array)
+    }
+
+    private fun classify(array: JsonArray): FileContents {
         val specs = ArrayList<CustomThemeSpec>()
         val skipped = ArrayList<JsonElement>()
         array.forEachIndexed { index, element ->
             val reason = try {
                 val obj = element.takeIf { it.isJsonObject }?.asJsonObject ?: throw IllegalArgumentException("not a JSON object")
-                val id = obj.get("id")?.takeIf { it.isJsonPrimitive }?.asString?.filter { it.isLetterOrDigit() }?.take(16)
+                val id = idOf(obj)
                 when {
                     id.isNullOrEmpty() -> "\"id\" must be a short string of letters and digits"
                     specs.any { it.id == id } -> "another theme already uses the id $id"
@@ -433,42 +432,8 @@ object CustomThemes {
         return FileContents(specs, skipped)
     }
 
-    internal fun reloadIfChanged() {
-        if (!loaded) return
-        val contents = synchronized(writeLock) {
-            if (pendingBytes != null) return
-            val path = file()
-            val stamp = stamp(path) ?: return
-            if (stamp == fileStamp) return
-            fileStamp = stamp
-            try {
-                read(path)
-            } catch (e: Exception) {
-                logger.error("Failed to reload {}", FILE_NAME, e)
-                null
-            }
-        } ?: return
-        val ids = contents.specs.mapTo(HashSet()) { it.id }
-        val skippedIds = idsOf(contents.skipped)
-        _specs.filter { it.id !in ids }.forEach { gone ->
-            _specs.remove(gone)
-            if (gone.id !in skippedIds) ThemeRegistry.removeCustom(gone.themeId)
-        }
-        for (spec in contents.specs) {
-            val index = _specs.indexOfFirst { it.id == spec.id }
-            if (index >= 0 && _specs[index] == spec) continue
-            if (index >= 0) _specs[index] = spec else _specs += spec
-            ThemeRegistry.upsertCustom(spec.toUITheme())
-        }
-        skipped = contents.skipped
-        ThemeRegistry.restoreSavedCustom()
-    }
-
-    private fun idsOf(entries: List<JsonElement>): Set<String> = entries.mapNotNullTo(HashSet()) { element ->
+    private fun idOf(element: JsonElement): String? =
         element.takeIf { it.isJsonObject }?.asJsonObject?.get("id")?.takeIf { it.isJsonPrimitive }?.asString?.filter { it.isLetterOrDigit() }?.take(16)
-    }
-
-    private fun stamp(path: Path): FileTime? = runCatching { Files.getLastModifiedTime(path) }.getOrNull()
 
     private fun exportFor(profileDir: Path): ByteArray? {
         val out = JsonArray()
@@ -614,7 +579,7 @@ object CustomThemes {
         var id: String
         do {
             id = UUID.randomUUID().toString().replace("-", "").take(8)
-        } while (_specs.any { it.id == id } || id in idsOf(skipped))
+        } while (_specs.any { it.id == id } || skipped.any { idOf(it) == id })
         return id
     }
 
@@ -637,11 +602,13 @@ object CustomThemes {
 
     private fun file(): Path = ConfigManager.internal().folder.resolve(FILE_NAME)
 
+    private fun savedForm(): JsonArray = JsonArray().apply {
+        _specs.forEach { add(it.toJson(true)) }
+        skipped.forEach(::add)
+    }
+
     private fun scheduleSave() {
-        val bytes = JsonArray().apply {
-            _specs.forEach { add(it.toJson(true)) }
-            skipped.forEach(::add)
-        }.toString().toByteArray(StandardCharsets.UTF_8)
+        val bytes = savedForm().toString().toByteArray(StandardCharsets.UTF_8)
         val seq = writeSeq.incrementAndGet()
         synchronized(writeLock) { pendingBytes = bytes }
         pendingSave?.cancel(false)
@@ -666,7 +633,6 @@ object CustomThemes {
             } catch (_: Exception) {
                 Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING)
             }
-            fileStamp = stamp(path)
             if (pendingBytes === bytes) pendingBytes = null
             return true
         } catch (e: Exception) {
