@@ -253,6 +253,9 @@ public abstract class Hud(
     @ExperimentalOneConfigUiApi
     public open val defaultStaticWidth: Boolean get() = false
 
+    @get:ApiStatus.Experimental
+    public open val drawsUnderChat: Boolean get() = false
+
     private var _staticWidth: MutableState<Boolean> = mutableStateOf(false)
     public var staticWidth: Boolean
         get() = _staticWidth.value
@@ -1707,6 +1710,9 @@ public abstract class Hud(
 
     @Transient
     internal var lastDrawRender = -1L
+
+    @Transient
+    internal var frameUnderChat = false
 
     @Transient
     internal var sizedScale = Float.NaN

@@ -318,18 +318,21 @@ public object HudManager {
     }
 
     private var drawnHuds = ArrayList<Hud>()
-    private var nextDrawnHuds = ArrayList<Hud>()
+    private val layerDrawnHuds = Array(3) { ArrayList<Hud>() }
+    private val layerSpareHuds = Array(3) { ArrayList<Hud>() }
+    private val layerLastRender = LongArray(3) { Long.MIN_VALUE }
+    private val layerReadScopes = arrayOf<Any>(this, Any(), Any())
     private var renderId = 0L
     private var drawEpoch = 0
     private var framePos = FloatArray(0)
     private var frameRedraw = BooleanArray(0)
     private var frameVolatile = BooleanArray(0)
     private var frameSize = FloatArray(0)
-    private var mergedDraw: Triple<List<HudBackgroundMerge.Group>, Any, Any>? = null
+    private val mergedDraw = arrayOfNulls<Triple<List<HudBackgroundMerge.Group>, Any, Any>>(3)
 
     internal var frameId = 0L
         private set
-    private var preparedFrameValid = false
+    private val preparedFrameValid = BooleanArray(3)
     private var lastFrameKey = Long.MIN_VALUE
     private var lastFrameViewport: HudViewport? = null
     private var lastFrameWidth = Float.NaN
@@ -1182,7 +1185,40 @@ public object HudManager {
 
     private fun liveRedraw(hud: Hud): Boolean = !hud.redrawOverridden && lastDraw(hud) != null
 
-    private fun lastDraw(hud: Hud): HudDraw? = if (hud.lastDrawRender == renderId - 1) hud.lastDraw else null
+    private fun lastDraw(hud: Hud): HudDraw? {
+        val id = hud.lastDrawRender
+        return if (id == layerLastRender[LAYER_ALL] || id == layerLastRender[LAYER_UNDER_CHAT] || id == layerLastRender[LAYER_OVER_CHAT]) hud.lastDraw else null
+    }
+
+    private fun readDrawsUnderChat(hud: Hud): Boolean = try {
+        hud.drawsUnderChat
+    } catch (e: Throwable) {
+        LOGGER.error("Failed to check whether HUD ${hud.title} draws under chat", e)
+        false
+    }
+
+    private fun inLayer(hud: Hud, layer: Int): Boolean = layer == LAYER_ALL || hud.frameUnderChat == (layer == LAYER_UNDER_CHAT)
+
+    private fun inLayer(group: HudBackgroundMerge.Group, layer: Int): Boolean {
+        if (layer == LAYER_ALL) return true
+        var under = false
+        for (hud in group.huds) if (hud.frameUnderChat) under = true
+        return under == (layer == LAYER_UNDER_CHAT)
+    }
+
+    @ApiStatus.Internal
+    public const val LAYER_ALL: Int = 0
+
+    @ApiStatus.Internal
+    public const val LAYER_UNDER_CHAT: Int = 1
+
+    @ApiStatus.Internal
+    public const val LAYER_OVER_CHAT: Int = 2
+
+    @ApiStatus.Internal
+    @JvmStatic
+    public var hasUnderChatHuds: Boolean = false
+        private set
 
     private fun stored(hud: Hud, draw: HudDraw) {
         hud.lastDraw = draw
@@ -1204,6 +1240,7 @@ public object HudManager {
         layoutOrder.clear()
         frameDrawn.clear()
         var volatileContent = false
+        var underChat = false
         val instances = activeInstances
         var drawnKey = instances.size.toLong()
         for (i in instances.indices) {
@@ -1219,6 +1256,8 @@ public object HudManager {
                     continue
                 }
                 frameDrawn[hud] = visible
+                hud.frameUnderChat = readDrawsUnderChat(hud)
+                if (hud.frameUnderChat) underChat = true
                 drawnKey = drawnKey * 31L + System.identityHashCode(hud) * 2L + (if (visible) 1L else 0L)
             }
             hud.setVisible(visible)
@@ -1251,6 +1290,7 @@ public object HudManager {
         for (i in frameOrder.indices) layoutOrder.add(frameOrder[i])
         for (i in backgroundOnly.indices) layoutOrder.add(backgroundOnly[i])
         backgroundOnly.clear()
+        hasUnderChatHuds = underChat
         return volatileContent
     }
 
@@ -1334,7 +1374,7 @@ public object HudManager {
 
         val dirty = contentDirty || keyChanged || neverCache
         contentDirty = false
-        preparedFrameValid = dirty || alwaysRender
+        preparedFrameValid.fill(dirty || alwaysRender)
         return dirty
     }
 
@@ -1607,7 +1647,12 @@ public object HudManager {
     @ApiStatus.Internal
     @InternalOneConfigUiApi
     public fun drawMergedBackgrounds(ctx: RenderContext) {
+        drawMergedBackgrounds(ctx, LAYER_ALL)
+    }
+
+    private fun drawMergedBackgrounds(ctx: RenderContext, layer: Int) {
         for (group in frameGroups) {
+            if (!inLayer(group, layer)) continue
             try {
                 group.draw(ctx)
             } catch (e: Throwable) {
@@ -1736,9 +1781,12 @@ public object HudManager {
     @ApiStatus.Internal
     @InternalOneConfigUiApi
     @JvmOverloads
-    public fun render(ctx: RenderContext, screenWidth: Float, screenHeight: Float, volatileCtx: RenderContext? = null) {
-        val prepared = preparedFrameValid
-        preparedFrameValid = false
+    public fun render(ctx: RenderContext, screenWidth: Float, screenHeight: Float, volatileCtx: RenderContext? = null, layer: Int = LAYER_ALL) {
+        val prepared = preparedFrameValid[layer]
+        if (layer == LAYER_ALL) preparedFrameValid.fill(false) else {
+            preparedFrameValid[layer] = false
+            preparedFrameValid[LAYER_ALL] = false
+        }
         val scale = if (prepared) {
             drawScale()
         } else {
@@ -1756,8 +1804,8 @@ public object HudManager {
         val cr = ctx.renderer as? CapturingRenderer
         val cacheNodes = ctx.cacheNodes
         ctx.cacheNodes = cr != null
-        val previous = drawnHuds
-        drawnHuds = nextDrawnHuds
+        val previous = layerDrawnHuds[layer]
+        drawnHuds = layerSpareHuds[layer]
         drawnHuds.clear()
         val framePositions = !isEditing
         if (framePositions) {
@@ -1786,24 +1834,27 @@ public object HudManager {
         if (framePositions) {
             mergedCtx = ctx
             mergedCr = cr
+            mergedLayer = layer
             try {
-                drawReadObserver.observeReads(this, onDrawStateChanged, mergedBackgroundsBlock)
+                drawReadObserver.observeReads(layerReadScopes[layer], onDrawStateChanged, mergedBackgroundsBlock)
             } finally {
                 mergedCtx = null
                 mergedCr = null
             }
-            drawFrameHuds(ctx, cr, splitCtx, true, screenWidth, screenHeight, scale)
+            drawFrameHuds(ctx, cr, splitCtx, true, screenWidth, screenHeight, scale, layer)
         } else {
-            drawReadObserver.observeReads(this, onDrawStateChanged) {
-                drawMergedBackgroundsCached(ctx, cr)
-                drawFrameHuds(ctx, cr, splitCtx, false, screenWidth, screenHeight, scale)
+            drawReadObserver.observeReads(layerReadScopes[layer], onDrawStateChanged) {
+                drawMergedBackgroundsCached(ctx, cr, layer)
+                drawFrameHuds(ctx, cr, splitCtx, false, screenWidth, screenHeight, scale, layer)
             }
         }
         for (i in previous.indices) {
             val hud = previous[i]
             if (hud.lastDrawRender != renderId) drawReadObserver.clear(hud)
         }
-        nextDrawnHuds = previous
+        layerSpareHuds[layer] = previous
+        layerDrawnHuds[layer] = drawnHuds
+        layerLastRender[layer] = renderId
         renderId++
 
         ctx.cacheNodes = cacheNodes
@@ -1814,24 +1865,25 @@ public object HudManager {
 
     private var mergedCtx: RenderContext? = null
     private var mergedCr: CapturingRenderer? = null
+    private var mergedLayer = LAYER_ALL
 
     private val mergedBackgroundsBlock: () -> Unit = {
         val ctx = mergedCtx
-        if (ctx != null) drawMergedBackgroundsCached(ctx, mergedCr)
+        if (ctx != null) drawMergedBackgroundsCached(ctx, mergedCr, mergedLayer)
     }
 
-    private fun drawMergedBackgroundsCached(ctx: RenderContext, cr: CapturingRenderer?) {
+    private fun drawMergedBackgroundsCached(ctx: RenderContext, cr: CapturingRenderer?, layer: Int) {
         if (cr == null || anyChromaGroup()) {
-            drawMergedBackgrounds(ctx)
+            drawMergedBackgrounds(ctx, layer)
         } else {
-            val cached = mergedDraw
+            val cached = mergedDraw[layer]
             if (cached != null && cached.first === frameGroups && cr.sameState(cached.second) && cr.valid(cached.third)) {
                 cr.append(cached.third)
             } else {
                 val key = cr.stateKey()
                 val mark = cr.mark()
-                drawMergedBackgrounds(ctx)
-                mergedDraw = Triple(frameGroups, key, cr.since(mark))
+                drawMergedBackgrounds(ctx, layer)
+                mergedDraw[layer] = Triple(frameGroups, key, cr.since(mark))
             }
         }
     }
@@ -1844,11 +1896,13 @@ public object HudManager {
         screenWidth: Float,
         screenHeight: Float,
         scale: Float,
+        layer: Int,
     ) {
         val splitCr = splitCtx?.renderer as? CapturingRenderer
         try {
             for (i in frameOrder.indices) {
                 val hud = frameOrder[i]
+                if (!inLayer(hud, layer)) continue
                 val hudCtx: RenderContext
                 val hudCr: CapturingRenderer?
                 if (splitCtx != null && frameVolatile[i]) {
@@ -2081,7 +2135,7 @@ public object HudManager {
         registryTree = null
         zOrderCache = emptyList()
         zOrderFrame = Long.MIN_VALUE
-        preparedFrameValid = false
+        preparedFrameValid.fill(false)
         lastMergeKey = null
         frameOrder.clear()
         layoutOrder.clear()
