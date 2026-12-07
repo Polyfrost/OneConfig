@@ -27,6 +27,9 @@
 //~ gui_graphics
 package org.polyfrost.oneconfig.internal;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.function.BooleanSupplier;
@@ -122,8 +125,9 @@ public class OneConfig implements ClientModInitializer {
     private static boolean initialized = false;
     private static final boolean HUD_CACHE_LOADED = FabricLoader.getInstance().isModLoaded("gnetum");
     private static final Field HUD_CACHE_RENDERING = HUD_CACHE_LOADED ? findHudCacheRendering() : null;
+    private static final MethodHandle HUD_CACHE_DEFERS = HUD_CACHE_RENDERING != null ? findHudCacheDefers() : null;
     private static boolean hudSubmitted = false;
-    private static boolean hudSubmittedToCache = false;
+    private static boolean hudSubmittedDeferred = false;
     private static boolean hudLayersSplit = false;
     //? if >= 1.21.8 {
     private static BlazeHudLayer underChatHud;
@@ -340,11 +344,12 @@ public class OneConfig implements ClientModInitializer {
     ) {
         boolean all = OneConfigConfig.hudsUnderChat && !HudManager.isTabListVisible;
         if (!all && !hudLayersSplit || HudManager.INSTANCE.isEditorOpen()) return;
-        if (HUD_CACHE_LOADED && HUD_CACHE_RENDERING == null) return;
-        boolean toCache = isHudCacheRendering();
-        if (hudSubmitted && (toCache || !hudSubmittedToCache)) return;
+        if (HUD_CACHE_LOADED && HUD_CACHE_DEFERS == null) return;
+        boolean deferred = isHudCacheRendering();
+        if (deferred && !isHudCacheDeferring()) return;
+        if (hudSubmitted && (deferred || !hudSubmittedDeferred)) return;
         hudSubmitted = true;
-        hudSubmittedToCache = toCache;
+        hudSubmittedDeferred = deferred;
         //? if > 1.8.9 {
         submitHudLayer(graphics, hudLayersSplit ? HudManager.LAYER_UNDER_CHAT : HudManager.LAYER_ALL);
         //?} else
@@ -361,6 +366,24 @@ public class OneConfig implements ClientModInitializer {
         }
         //?}
         return null;
+    }
+
+    private static MethodHandle findHudCacheDefers() {
+        try {
+            return MethodHandles.publicLookup().findStatic(Class.forName("me.decce.gnetum.Gnetum"),
+                    "isCurrentElementUncached", MethodType.methodType(boolean.class));
+        } catch (ReflectiveOperationException | LinkageError e) {
+            LOGGER.warn("Gnetum is loaded but its element state is unavailable, HUDs stay above chat", e);
+            return null;
+        }
+    }
+
+    private static boolean isHudCacheDeferring() {
+        try {
+            return (boolean) HUD_CACHE_DEFERS.invokeExact();
+        } catch (Throwable e) {
+            return false;
+        }
     }
 
     private static boolean isHudCacheRendering() {
