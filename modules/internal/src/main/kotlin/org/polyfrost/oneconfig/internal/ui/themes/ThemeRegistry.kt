@@ -126,6 +126,15 @@ object ThemeRegistry {
         resolve(CUSTOM_KEY_PREFIX + target)?.let(::activate)
     }
 
+    internal fun restoreSavedCustom() {
+        val saved = ThemeConfig.activeTheme
+        if (!saved.startsWith(CUSTOM_KEY_PREFIX) || activeTheme?.configKey == saved) return
+        val theme = resolve(saved) ?: return
+        activeTheme = theme
+        syncNotificationTheme(UiFonts.apply(theme))
+        UiSounds.syncAmbienceTheme()
+    }
+
     private fun selectedCustomId(): String? =
         ThemeConfig.activeTheme.takeIf { it.startsWith(CUSTOM_KEY_PREFIX) }?.removePrefix(CUSTOM_KEY_PREFIX)
 
