@@ -306,6 +306,7 @@ public class OneConfig implements ClientModInitializer {
                 && !(HUD_CACHE_LOADED && HUD_CACHE_DEFERS == null);
         if (split != hudLayersSplit) {
             hudLayersSplit = split;
+            HudManager.setChatLayersSplit(split);
             dirty = true;
         }
         if (!dirty) return;

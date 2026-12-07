@@ -809,6 +809,7 @@ public object HudManager {
     private var pointerOrderHas = BooleanArray(0)
     private var pointerOrderBounds = FloatArray(0)
     private var pointerCount = -1
+    private var pointerLayerKey = 0L
     private var pointerCache: List<Hud> = emptyList()
     private val pointerScratch = FloatArray(4)
 
@@ -850,6 +851,12 @@ public object HudManager {
                 bounds[o + 3] = b[3]
             }
         }
+        val split = chatLayersSplit
+        val layerKey = if (split) underChatKey else 0L
+        if (layerKey != pointerLayerKey) {
+            pointerLayerKey = layerKey
+            same = false
+        }
         if (same) {
             pointerCount = n
             return pointerCache
@@ -870,9 +877,10 @@ public object HudManager {
         val out = ArrayList<Hud>(n)
         val orderHas = pointerOrderHas
         val orderBounds = pointerOrderBounds
-        for (d in 0..max) {
+        for (pass in 0..(if (split) 1 else 0)) for (d in 0..max) {
             for (i in 0 until n) {
                 if (depth[i] != d) continue
+                if (split && list[i].frameUnderChat != (pass == 0)) continue
                 val k = out.size
                 out.add(list[i])
                 orderHas[k] = has[i]
@@ -1198,11 +1206,31 @@ public object HudManager {
 
     private fun inLayer(hud: Hud, layer: Int): Boolean = layer == LAYER_ALL || hud.frameUnderChat == (layer == LAYER_UNDER_CHAT)
 
-    private fun inLayer(group: HudBackgroundMerge.Group, layer: Int): Boolean {
-        if (layer == LAYER_ALL) return true
+    private fun inLayer(group: HudBackgroundMerge.Group, layer: Int): Boolean =
+        layer == LAYER_ALL || group.members.isNotEmpty() && inLayer(group.members[0], layer)
+
+    private var underChatKey = 0L
+
+    private fun assignChatLayers() {
+        for (group in frameGroups) {
+            val huds = group.members
+            if (huds.any { it.frameUnderChat } && !huds.all { it.frameUnderChat }) {
+                for (hud in huds) hud.frameUnderChat = false
+            }
+        }
+        var key = 0L
         var under = false
-        for (hud in group.huds) if (hud.frameUnderChat) under = true
-        return under == (layer == LAYER_UNDER_CHAT)
+        for (hud in layoutOrder) {
+            if (!hud.frameUnderChat) continue
+            under = true
+            key = key * 31L + System.identityHashCode(hud)
+        }
+        if (key != underChatKey) {
+            underChatKey = key
+            contentDirty = true
+            mergedDraw.fill(null)
+        }
+        hasUnderChatHuds = under
     }
 
     @ApiStatus.Internal
@@ -1218,6 +1246,10 @@ public object HudManager {
     @JvmStatic
     public var hasUnderChatHuds: Boolean = false
         private set
+
+    @ApiStatus.Internal
+    @JvmStatic
+    public var chatLayersSplit: Boolean = false
 
     private fun stored(hud: Hud, draw: HudDraw) {
         hud.lastDraw = draw
@@ -1240,11 +1272,11 @@ public object HudManager {
         layoutOrder.clear()
         frameDrawn.clear()
         var volatileContent = false
-        var underChat = false
         val instances = activeInstances
         var drawnKey = instances.size.toLong()
         for (i in instances.indices) {
             val hud = instances[i]
+            hud.frameUnderChat = false
             if (hud is LegacyHudMarker) continue
             val visible = shouldDraw(hud)
             val backgroundOnly = !visible && keepsBackgroundOnly(hud)
@@ -1256,13 +1288,7 @@ public object HudManager {
                     continue
                 }
                 frameDrawn[hud] = visible
-                val under = readDrawsUnderChat(hud)
-                if (under != hud.frameUnderChat) {
-                    hud.frameUnderChat = under
-                    mergedDraw.fill(null)
-                    contentDirty = true
-                }
-                if (under) underChat = true
+                hud.frameUnderChat = readDrawsUnderChat(hud)
                 drawnKey = drawnKey * 31L + System.identityHashCode(hud) * 2L + (if (visible) 1L else 0L)
             }
             hud.setVisible(visible)
@@ -1295,7 +1321,6 @@ public object HudManager {
         for (i in frameOrder.indices) layoutOrder.add(frameOrder[i])
         for (i in backgroundOnly.indices) layoutOrder.add(backgroundOnly[i])
         backgroundOnly.clear()
-        hasUnderChatHuds = underChat
         return volatileContent
     }
 
@@ -1346,6 +1371,7 @@ public object HudManager {
             if (showingPreviews) renderRevision.intValue++
         }
         updateBackgroundGroups(huds, screenWidth, screenHeight, scale)
+        assignChatLayers()
 
         // Atlas rendering can invalidate HUD content after composition has reconciled icon handles.
         // Run it before consuming contentDirty so those changes are drawn in this frame.
