@@ -43,8 +43,8 @@ internal object VanillaHudPreview {
             ctx.blitSprite(RenderPipelines.GUI_TEXTURED, FOOD_EMPTY, foodX, statsY, 9, 9)
             ctx.blitSprite(RenderPipelines.GUI_TEXTURED, FOOD_FULL, foodX, statsY, 9, 9)
         }
-        if (VanillaHudHooks.top(VanillaHudElement.CROSSHAIR) != null) return
-        ctx.blitSprite(RenderPipelines.GUI_TEXTURED, CROSSHAIR, (width - 15) / 2, (height - 15) / 2, 15, 15)
+        if (VanillaHudHooks.top(VanillaHudElement.CROSSHAIR)?.let { it.intercept == null } == true) return
+        ctx.blitSprite(RenderPipelines.CROSSHAIR, CROSSHAIR, (width - 15) / 2, (height - 15) / 2, 15, 15)
     }
 }
 //?}
