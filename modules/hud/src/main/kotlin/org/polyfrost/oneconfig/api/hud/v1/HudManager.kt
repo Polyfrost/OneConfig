@@ -1186,8 +1186,7 @@ public object HudManager {
     private fun liveRedraw(hud: Hud): Boolean = !hud.redrawOverridden && lastDraw(hud) != null
 
     private fun lastDraw(hud: Hud): HudDraw? {
-        val id = hud.lastDrawRender
-        return if (id == layerLastRender[LAYER_ALL] || id == layerLastRender[LAYER_UNDER_CHAT] || id == layerLastRender[LAYER_OVER_CHAT]) hud.lastDraw else null
+        return if (hud.lastDrawRender == layerLastRender[hud.lastDrawLayer]) hud.lastDraw else null
     }
 
     private fun readDrawsUnderChat(hud: Hud): Boolean = try {
@@ -1223,6 +1222,7 @@ public object HudManager {
     private fun stored(hud: Hud, draw: HudDraw) {
         hud.lastDraw = draw
         hud.lastDrawRender = renderId
+        hud.lastDrawLayer = renderLayer
         drawnHuds.add(hud)
     }
 
@@ -1804,6 +1804,7 @@ public object HudManager {
         val cr = ctx.renderer as? CapturingRenderer
         val cacheNodes = ctx.cacheNodes
         ctx.cacheNodes = cr != null
+        renderLayer = layer
         val previous = layerDrawnHuds[layer]
         drawnHuds = layerSpareHuds[layer]
         drawnHuds.clear()
@@ -1866,6 +1867,7 @@ public object HudManager {
     private var mergedCtx: RenderContext? = null
     private var mergedCr: CapturingRenderer? = null
     private var mergedLayer = LAYER_ALL
+    private var renderLayer = LAYER_ALL
 
     private val mergedBackgroundsBlock: () -> Unit = {
         val ctx = mergedCtx

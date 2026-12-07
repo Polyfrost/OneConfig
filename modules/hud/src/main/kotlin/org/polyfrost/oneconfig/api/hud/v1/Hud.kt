@@ -1712,6 +1712,9 @@ public abstract class Hud(
     internal var lastDrawRender = -1L
 
     @Transient
+    internal var lastDrawLayer = 0
+
+    @Transient
     internal var frameUnderChat = false
 
     @Transient

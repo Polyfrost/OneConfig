@@ -302,7 +302,8 @@ public class OneConfig implements ClientModInitializer {
         /*//~ if = 1.8.9 'GlHost.vanillaPipeline' -> 'true'
         boolean dirty = HudManager.INSTANCE.beginFrame(sw, sh, McItemIcons::renderPending, false, GlHost.vanillaPipeline);
         *///?}
-        boolean split = HudManager.getHasUnderChatHuds() && !(OneConfigConfig.hudsUnderChat && !HudManager.isTabListVisible);
+        boolean split = HudManager.getHasUnderChatHuds() && !(OneConfigConfig.hudsUnderChat && !HudManager.isTabListVisible)
+                && !(HUD_CACHE_LOADED && HUD_CACHE_DEFERS == null);
         if (split != hudLayersSplit) {
             hudLayersSplit = split;
             dirty = true;
@@ -327,6 +328,16 @@ public class OneConfig implements ClientModInitializer {
     }
 
     //? if >= 1.21.8 {
+    private static int defaultHudLayer = HudManager.LAYER_ALL;
+
+    public static void renderDefaultHud(GuiGraphicsExtractor graphics, int layer) {
+        if (layer != defaultHudLayer) {
+            defaultHudLayer = layer;
+            BlazeHud.markDirty();
+        }
+        BlazeHud.render(graphics, layer == HudManager.LAYER_OVER_CHAT ? OneConfigComposeHooks.drawHudsOverChat : OneConfigComposeHooks.drawHuds);
+    }
+
     private static BlazeHudLayer underChatHud() {
         if (underChatHud == null) underChatHud = new BlazeHudLayer();
         return underChatHud;
@@ -459,7 +470,7 @@ public class OneConfig implements ClientModInitializer {
         if (absolute) graphics.pose().pushMatrix().identity();
         try {
             if (under) underChatHud().render(graphics, OneConfigComposeHooks.drawHudsUnderChat);
-            else BlazeHud.render(graphics, layer == HudManager.LAYER_OVER_CHAT ? OneConfigComposeHooks.drawHudsOverChat : OneConfigComposeHooks.drawHuds);
+            else renderDefaultHud(graphics, layer);
         } finally {
             if (absolute) graphics.pose().popMatrix();
         }
