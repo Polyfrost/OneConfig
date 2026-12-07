@@ -133,27 +133,29 @@ object ServerProfiles {
                 translated("oneconfig.profiles.servers.invalid", "\"%s\" is not a server address", it.trim())
             )
         }
-        val map = loaded()
+        val map = LinkedHashMap(loaded())
         map.values.removeAll { it == profile }
         normalized.forEach { map[it] = profile }
-        persist(rethrow = true)
+        persist(map, rethrow = true)
     }
 
     @Synchronized
     private fun reassign(profile: String, newProfile: String?) {
-        val map = loaded()
+        val map = LinkedHashMap(loaded())
         if (profile !in map.values) return
         if (newProfile == null) map.values.removeAll { it == profile }
         else map.replaceAll { _, value -> if (value == profile) newProfile else value }
-        persist()
+        servers = map
+        persist(map)
     }
 
-    private fun persist(rethrow: Boolean = false) {
+    private fun persist(map: LinkedHashMap<String, String>, rethrow: Boolean = false) {
         try {
-            val lines = loaded().map { (server, profile) -> "$server\t$profile" }
+            val lines = map.map { (server, profile) -> "$server\t$profile" }
             val path = file()
             Files.createDirectories(path.parent)
             AtomicFiles.write(path, lines.joinToString("\n").toByteArray(StandardCharsets.UTF_8))
+            servers = map
         } catch (e: Exception) {
             LOGGER.error("Failed to persist profile servers", e)
             if (rethrow) throw e
@@ -163,11 +165,7 @@ object ServerProfiles {
     @JvmStatic
     fun onJoin(address: String?) {
         if (address.isNullOrBlank()) return
-        val snapshot = synchronized(this) {
-            val map = loaded()
-            if (map.isEmpty()) return
-            LinkedHashMap(map)
-        }
+        val snapshot = synchronized(this) { LinkedHashMap(loaded()) }
         runInOrder(create = true) {
             val opened = switcher.onJoin(address, snapshot) ?: return@runInOrder
             notifySwitched(opened)

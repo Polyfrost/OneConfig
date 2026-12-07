@@ -16,9 +16,9 @@ public class Mixin_ServerProfileLeave {
 
     //? if > 1.8.9 {
     //? if >= 1.21.11 {
-    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", at = @At("HEAD"))
+    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", at = @At("RETURN"))
     //?} else {
-    /*@Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", at = @At("HEAD"))
+    /*@Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", at = @At("RETURN"))
     *///?}
     private void oneconfig$leaveServer(CallbackInfo ci) {
         ServerProfiles.onLeave();

@@ -411,13 +411,21 @@ public class OneConfig implements ClientModInitializer {
 
     private static Notification firstLaunchToast;
 
+    //? if = 1.8.9
+    /*public static String directConnectAddress;*/
+
     private static String currentServerAddress() {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.isLocalServer()) return null;
         //? if > 1.8.9 {
         ServerData server = mc.getCurrentServer();
-        //?} else
-        /*ServerListEntry server = mc.getCurrentServerEntry();*/
         return server == null ? null : server.ip;
+        //?} else {
+        /*ServerListEntry server = mc.getCurrentServerEntry();
+        String direct = directConnectAddress;
+        directConnectAddress = null;
+        return server == null ? direct : server.ip;
+        *///?}
     }
 
     private static void showFirstLaunchNotification() {
