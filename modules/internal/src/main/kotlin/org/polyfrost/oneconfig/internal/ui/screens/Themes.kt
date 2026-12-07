@@ -116,7 +116,6 @@ private val UITheme.family: String get() = name.removeSuffix(DARK_SUFFIX).remove
 
 @Composable
 fun Themes() {
-    LaunchedEffect(Unit) { CustomThemes.reloadIfChanged() }
     val revision = ConfigRegistry.revision
     val tree = ConfigRegistry.findTree(THEMES_ID)
     if (tree == null) {
