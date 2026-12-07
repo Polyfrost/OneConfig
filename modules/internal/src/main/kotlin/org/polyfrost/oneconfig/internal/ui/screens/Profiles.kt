@@ -410,6 +410,7 @@ fun Profiles() {
                         icon = "trash",
                     )
                 },
+                onImport = ::importProfile,
                 onExport = { profile ->
                     runProfileDialog(
                         prompt = {
@@ -517,6 +518,7 @@ private fun ColumnScope.ProfilesGrid(
     onClone: (UiProfile, String, () -> Unit, (String) -> Unit) -> Unit,
     onIconChange: (UiProfile, String, () -> Unit, (String) -> Unit) -> Unit,
     onDelete: (UiProfile) -> Unit,
+    onImport: () -> Unit,
     onExport: (UiProfile) -> Unit,
 ) {
     var editingProfileId by remember { mutableStateOf<String?>(null) }
@@ -561,6 +563,7 @@ private fun ColumnScope.ProfilesGrid(
                         createTick = createTick,
                         onValueChange = onNewProfileNameChange,
                         onCreate = onCreateProfile,
+                        onImport = onImport,
                         onCreatingChange = { creating ->
                             creatingProfile = creating
                             if (creating) {
@@ -719,6 +722,7 @@ private fun CreateProfileCard(
     createTick: Int,
     onValueChange: (String) -> Unit,
     onCreate: () -> Unit,
+    onImport: () -> Unit,
     onCreatingChange: (Boolean) -> Unit,
 ) {
     val theme = LocalTheme.current
@@ -726,8 +730,12 @@ private fun CreateProfileCard(
         if (createTick > 0) onCreatingChange(false)
     }
     val label = translated("oneconfig.profiles.new", "New profile")
+    val importLabel = translated("oneconfig.profiles.import", "Import profile...")
     Card(
-        Modifier.fillMaxWidth().height(ProfileCardHeight),
+        Modifier
+            .fillMaxWidth()
+            .height(ProfileCardHeight)
+            .contextMenu(enabled = !creating) { listOf(MenuAction(importLabel, onImport, icon = "down", enabled = !busy)) },
         onClick = { if (!creating) onCreatingChange(true) },
         label = label,
     ) {
@@ -768,6 +776,10 @@ private fun CreateProfileCard(
                     onValueChange("")
                     onCreatingChange(false)
                 }
+            }
+        } else {
+            ActionRow {
+                ActionIcon("down", importLabel, enabled = !busy, tint = theme.textColorSecondary, hoveredTint = Accent, onClick = onImport)
             }
         }
     }
