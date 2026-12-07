@@ -71,10 +71,26 @@ internal interface ProfileOps {
     fun open(profile: String)
 }
 
-internal class ServerProfileSwitcher(private val ops: ProfileOps) {
-    var restoreTo: String? = null
-        private set
-    var switchedTo: String? = null
+internal data class PendingRestore(val restoreTo: String, val switchedTo: String) {
+    fun encode(): String = "$restoreTo\t$switchedTo"
+
+    companion object {
+        fun decode(raw: String): PendingRestore? {
+            val parts = raw.trimEnd('\n', '\r').split('\t')
+            if (parts.size != 2 || parts[0] == parts[1]) return null
+            return PendingRestore(parts[0], parts[1])
+        }
+    }
+}
+
+internal interface RestoreStore {
+    fun load(): PendingRestore?
+    fun save(pending: PendingRestore)
+    fun clear()
+}
+
+internal class ServerProfileSwitcher(private val ops: ProfileOps, private val store: RestoreStore) {
+    var pending: PendingRestore? = null
         private set
 
     private var joined = false
@@ -86,32 +102,51 @@ internal class ServerProfileSwitcher(private val ops: ProfileOps) {
         val active = ops.activeProfile()
         if (target == active || !ops.exists(target)) return null
         ops.open(target)
-        restoreTo = active
-        switchedTo = target
+        track(PendingRestore(active, target))
         return target
     }
 
     fun onLeave(): String? {
-        val previous = restoreTo
-        val switched = switchedTo
         joined = false
-        restoreTo = null
-        switchedTo = null
-        if (previous == null || switched == null) return null
-        if (ops.activeProfile() != switched || previous == switched || !ops.exists(previous)) return null
-        ops.open(previous)
-        return previous
+        val restore = pending ?: return null
+        try {
+            return restore(restore)
+        } finally {
+            track(null)
+        }
+    }
+
+    fun resume(): String? {
+        val restore = store.load() ?: return null
+        try {
+            return restore(restore)
+        } finally {
+            store.clear()
+        }
+    }
+
+    private fun restore(restore: PendingRestore): String? {
+        if (ops.activeProfile() != restore.switchedTo || !ops.exists(restore.restoreTo)) return null
+        ops.open(restore.restoreTo)
+        return restore.restoreTo
     }
 
     fun onRenamed(oldProfile: String, newProfile: String) {
-        if (restoreTo == oldProfile) restoreTo = newProfile
-        if (switchedTo == oldProfile) switchedTo = newProfile
+        val current = pending ?: return
+        val renamed = PendingRestore(
+            if (current.restoreTo == oldProfile) newProfile else current.restoreTo,
+            if (current.switchedTo == oldProfile) newProfile else current.switchedTo,
+        )
+        if (renamed != current) track(renamed)
     }
 
     fun onDeleted(profile: String) {
-        if (restoreTo == profile || switchedTo == profile) {
-            restoreTo = null
-            switchedTo = null
-        }
+        val current = pending ?: return
+        if (current.restoreTo == profile || current.switchedTo == profile) track(null)
+    }
+
+    private fun track(next: PendingRestore?) {
+        pending = next
+        if (next == null) store.clear() else store.save(next)
     }
 }

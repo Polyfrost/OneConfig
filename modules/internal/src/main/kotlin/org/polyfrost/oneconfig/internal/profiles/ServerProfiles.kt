@@ -15,6 +15,7 @@ import java.util.concurrent.Executors
 object ServerProfiles {
     private val LOGGER = LoggerFactory.getLogger("OneConfig/ServerProfiles")
     private const val FILE_NAME = "profile-servers"
+    private const val RESTORE_FILE_NAME = "profile-servers-restore"
 
     private var servers: LinkedHashMap<String, String>? = null
     private var initialized = false
@@ -32,7 +33,35 @@ object ServerProfiles {
         }
 
         override fun open(profile: String) = ConfigManager.openProfile(profile)
+    }, object : RestoreStore {
+        override fun load(): PendingRestore? = try {
+            PendingRestore.decode(String(Files.readAllBytes(restoreFile()), StandardCharsets.UTF_8))
+        } catch (e: Exception) {
+            LOGGER.error("Failed to read the pending server profile restore", e)
+            null
+        }
+
+        override fun save(pending: PendingRestore) {
+            try {
+                val path = restoreFile()
+                Files.createDirectories(path.parent)
+                AtomicFiles.write(path, pending.encode().toByteArray(StandardCharsets.UTF_8))
+            } catch (e: Exception) {
+                LOGGER.error("Failed to save the pending server profile restore", e)
+            }
+        }
+
+        override fun clear() {
+            try {
+                Files.deleteIfExists(restoreFile())
+            } catch (e: Exception) {
+                LOGGER.error("Failed to clear the pending server profile restore", e)
+            }
+        }
     })
+
+    @Volatile
+    private var shuttingDown = false
 
     private val listener = object : ConfigManager.ProfileChangeListener {
         override fun onProfileChanged(newProfile: String) {}
@@ -54,9 +83,22 @@ object ServerProfiles {
         if (initialized) return
         initialized = true
         ConfigManager.addProfileChangeListener(listener)
+        if (Files.exists(restoreFile())) {
+            runInOrder(create = true) {
+                val restored = switcher.resume() ?: return@runInOrder
+                notifySwitched(restored)
+            }
+        }
+    }
+
+    @JvmStatic
+    fun onShutdown() {
+        shuttingDown = true
     }
 
     private fun file(): Path = ConfigManager.internal().folder.resolve(FILE_NAME)
+
+    private fun restoreFile(): Path = ConfigManager.internal().folder.resolve(RESTORE_FILE_NAME)
 
     @Synchronized
     private fun loaded(): LinkedHashMap<String, String> {
@@ -143,6 +185,7 @@ object ServerProfiles {
     private fun runInOrder(create: Boolean = false, action: () -> Unit) {
         val running = executor ?: if (create) startExecutor() else return
         running.execute {
+            if (shuttingDown) return@execute
             try {
                 action()
             } catch (t: Throwable) {
