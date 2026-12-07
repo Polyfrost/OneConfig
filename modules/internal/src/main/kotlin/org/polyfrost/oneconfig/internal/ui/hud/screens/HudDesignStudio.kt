@@ -1779,6 +1779,11 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     }
 
     LaunchedEffect(HudManager.editorOpenRevision.intValue) {
+        try {
+            history.begin()
+        } catch (e: Exception) {
+            LOGGER.error("Failed to record HUD history", e)
+        }
         val pending = HudManager.pendingSelection
         val pendingAdd = HudManager.pendingAdd
         HudManager.pendingSelection = null
@@ -2032,13 +2037,21 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         if (visible && HudManager.allHudsHiddenByKey) notifyAllHudsHidden()
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(visible) {
+        var polling = true
         while (true) {
+            val open = visible && HudManager.isEditorOpen
             try {
-                history.poll(busy = isDragging || isResizing || pointerDown || moveSource != null)
+                if (open) {
+                    history.poll(busy = isDragging || isResizing || pointerDown || moveSource != null)
+                } else if (polling) {
+                    history.settle()
+                }
             } catch (e: Exception) {
                 LOGGER.error("Failed to record HUD history", e)
             }
+            if (!visible) break
+            polling = open
             delay(250)
         }
     }

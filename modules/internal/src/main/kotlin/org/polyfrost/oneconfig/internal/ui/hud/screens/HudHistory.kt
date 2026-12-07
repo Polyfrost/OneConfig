@@ -201,6 +201,7 @@ internal class HudHistory {
         recorded = now
         settling = null
         pending = null
+        wasBusy = false
     }
 
     private fun record(now: Layout) {
@@ -239,6 +240,15 @@ internal class HudHistory {
         pending = now
         val previous = settling
         if (previous != null && sameLayout(previous, now)) record(now) else settling = now
+    }
+
+    fun begin() {
+        reset(capture())
+    }
+
+    fun settle() {
+        checkpoint()
+        wasBusy = false
     }
 
     fun checkpoint() {
