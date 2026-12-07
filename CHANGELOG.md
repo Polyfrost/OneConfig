@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - "Draw HUDs Under Chat" option in Preferences > HUDs, so chat draws over HUDs like it does over the rest of the vanilla HUD. Works with Gnetum on 1.21.10 and newer
 - API: experimental `Hud.drawsUnderChat` draws a HUD under chat, where vanilla draws its own HUD elements, while other HUDs stay over chat
+
+## [1.11.1] - 2026-12-07
+
+### Added
 - API: `TreeList.property` makes a list whose entries each have their own settings. Entries can be added, removed and dragged into a new order, and each one opens its settings on a page of its own. Search finds settings inside every entry
 - API: `subcategoryArgs` and `categoryArgs` metadata fill the `%s` placeholders in translated subcategory and category names
 - API: experimental `ConfigPreview` shows a live preview on a mod's config page. Set it as the tree's `preview` metadata. Users can drag, resize and hide the panel
