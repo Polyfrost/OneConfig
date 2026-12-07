@@ -312,23 +312,33 @@ internal class HudDragSnapper {
         delta = Offset.Zero
     }
 
-    fun move(rawDx: Float, rawDy: Float, threshold: Float, snapping: Boolean, gridEnabled: Boolean): Offset {
+    fun move(
+        rawDx: Float,
+        rawDy: Float,
+        threshold: Float,
+        snapping: Boolean,
+        gridEnabled: Boolean,
+        clamp: (Float, Float) -> Pair<Float, Float>,
+    ): Offset {
         val ctx = context
         val start = startRect
-        if (ctx == null || start == null) return Offset(rawDx, rawDy)
+        if (ctx == null || start == null) return clamp(rawDx, rawDy).let { (x, y) -> Offset(x, y) }
         snapped = snapping
         if (!snapping) {
-            delta = Offset(rawDx, rawDy)
-            result = ctx.feedback(start.translate(rawDx, rawDy), false)
-            return Offset(rawDx, rawDy)
+            val (dx, dy) = clamp(rawDx, rawDy)
+            delta = Offset(dx, dy)
+            result = ctx.feedback(start.translate(dx, dy), false)
+            return delta
         }
         val grabbed = grabbedRect
-        val dx = snapDelta(rawDx, true, gridEnabled, start, grabbed) { r, raw ->
-            ctx.snapX(raw, r.top + rawDy, r.width, r.height, threshold)
-        }
-        val dy = snapDelta(rawDy, false, gridEnabled, start, grabbed) { r, raw ->
-            ctx.snapY(r.left + rawDx, raw, r.width, r.height, threshold)
-        }
+        val (dx, dy) = clamp(
+            snapDelta(rawDx, true, gridEnabled, start, grabbed) { r, raw ->
+                ctx.snapX(raw, r.top + rawDy, r.width, r.height, threshold)
+            },
+            snapDelta(rawDy, false, gridEnabled, start, grabbed) { r, raw ->
+                ctx.snapY(r.left + rawDx, raw, r.width, r.height, threshold)
+            },
+        )
         delta = Offset(dx, dy)
         val group = start.translate(dx, dy)
         val feedback = ctx.feedback(group, true)
