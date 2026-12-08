@@ -459,6 +459,7 @@ internal object ModGates {
         if (flashbackBlockedToast?.let(NotificationsManager::contains) == true) return
         flashbackBlockedToast = Notifications.builder("Flashback is off", "Its switch in the OneConfig mods menu is off, so it can't record or open replays.")
             .type(NotificationType.WARNING)
+            .duration(10_000L)
             .action(NotificationAction("Turn on", true) { ModToggles.setEnabled("flashback", true) })
             .send()
     }

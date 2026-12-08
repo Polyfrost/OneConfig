@@ -26,7 +26,7 @@ public class Mixin_Toggle_Flashback {
             at = @At(value = "INVOKE", target = "Lcom/moulberry/flashback/Flashback;startRecordingReplay()V"),
             require = 0
     )
-    private void oneconfig$skipAutoStart(Operation<Void> original) {
+    private static void oneconfig$skipAutoStart(Operation<Void> original) {
         if (ModToggles.isEnabled("flashback")) original.call();
     }
 }
