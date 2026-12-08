@@ -1,8 +1,6 @@
 [versions]
 # adventure-platform-fabric for 26.4 needs this loader
 loader = "0.20.1"
-# placeholder until PolyCompose releases 26.4 support
-polycompose = "3.1.5-SNAPSHOT"
 
 modmenu = "22.0.0-beta.2"
 # built for 26.4-pre-1
