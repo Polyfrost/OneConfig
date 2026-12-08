@@ -97,6 +97,13 @@ public interface ScreenPlatform {
     default void narrate(String text, boolean interrupt) {
     }
 
+    /**
+     * Shows a screen after the given number of frames, or closes the open screen when it is null.
+     * <p>
+     * With fewer than one frame, the change happens right away, except while a chat screen is open:
+     * then it waits a frame so a screen opened from a chat command isn't replaced when chat closes
+     * after the command.
+     */
     void display(@Nullable Object screen, int frames);
 
     default void display(Object screen) {

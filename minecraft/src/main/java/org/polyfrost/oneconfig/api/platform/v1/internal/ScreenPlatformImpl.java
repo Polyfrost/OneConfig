@@ -33,6 +33,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 //? if > 1.8.9
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.apache.logging.log4j.LogManager;
@@ -115,6 +116,11 @@ public class ScreenPlatformImpl implements ScreenPlatform {
     public void display(@Nullable Object screen, int frames) {
         if (!Minecraft.getInstance().isSameThread()) {
             Minecraft.getInstance().schedule(() -> display(screen, frames));
+            return;
+        }
+        // chat runs a command before closing itself, which would replace a screen set right away
+        if (frames < 1 && current() instanceof ChatScreen) {
+            display(screen, 1);
             return;
         }
         String unavailable = screen instanceof ComposeScreen ? ComposeSupport.INSTANCE.unavailableReason() : null;
