@@ -150,7 +150,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
 
         val adventurePlatform = when {
             isOrnithe -> null
-            stonecutter.eval(stonecutter.current.version, ">= 26.4-alpha") -> "7.3.0-SNAPSHOT"
+            stonecutter.eval(stonecutter.current.version, ">= 26.4-alpha") -> "7.3.0-20261203.155821-6"
             stonecutter.eval(stonecutter.current.version, ">= 26.3") -> "7.2.0"
             stonecutter.eval(stonecutter.current.version, ">= 26.2") -> "7.1.1"
             stonecutter.eval(stonecutter.current.version, ">= 26.1") -> "6.9.0"

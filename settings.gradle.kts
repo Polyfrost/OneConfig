@@ -48,7 +48,7 @@ val versions = buildList {
     fun fabric(version: String) = add(version to listOf(FABRIC))
     fun ornithe(version: String) = add(version to listOf(ORNITHE))
 
-    fabric("26.4-rc-2")
+    fabric("26.4")
     fabric("26.3")
     fabric("26.2")
     fabric("26.1")
