@@ -31,6 +31,9 @@ object VanillaHudFootprint {
     var measuredHeight: Float = 0f
         private set
 
+    var measuredInWorld: Boolean = false
+        private set
+
     @JvmStatic
     @JvmOverloads
     fun begin(sample: Boolean = false) {
@@ -86,6 +89,7 @@ object VanillaHudFootprint {
         }
         measuredWidth = guiWidth
         measuredHeight = guiHeight
+        measuredInWorld = HudManager.inWorld
         if (next != rects) Snapshot.withMutableSnapshot { rects = next }
     }
 
