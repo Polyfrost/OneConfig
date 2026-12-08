@@ -35,6 +35,7 @@ import net.minecraft.client.renderer.GameRenderer;
 public class Mixin_HudPrepareEvent {
     //? if >= 26.2 {
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
+            //~ if >= 26.4-alpha 'Lnet/minecraft/client/DeltaTracker;)V' -> ')V'
             target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
     //? } elif >= 26.1 {
     /*@Inject(method = "extractGui", at = @At(value = "INVOKE",
@@ -51,6 +52,7 @@ public class Mixin_HudPrepareEvent {
     @Shadow @Final private Hud hud;
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
+            //~ if >= 26.4-alpha 'Lnet/minecraft/client/DeltaTracker;)V' -> ')V'
             target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
             shift = At.Shift.AFTER))
     private void afterHudCallback(CallbackInfo ci, @Local(name = "graphics") GuiGraphicsExtractor graphics) {

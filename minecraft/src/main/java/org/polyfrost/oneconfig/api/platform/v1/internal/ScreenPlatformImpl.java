@@ -195,6 +195,7 @@ public class ScreenPlatformImpl implements ScreenPlatform {
     //? if > 1.8.9 {
     public void dispatchFileDrop(List<Path> paths) {
         MouseHandler mouse = Minecraft.getInstance().mouseHandler;
+        //~ if >= 26.4-alpha 'pos()' -> 'pos'
         dispatchFileDrop(paths, (float) mouse.xpos(), (float) mouse.ypos());
     }
     //?}

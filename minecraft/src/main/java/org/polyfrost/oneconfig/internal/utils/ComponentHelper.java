@@ -24,6 +24,7 @@ public class ComponentHelper {
         sb.append(indentation).append(component.getClass().getSimpleName()).append(" {\n");
 
         StringBuilder textBuilder = new StringBuilder();
+        //~ if >= 26.4-alpha '.visit(' -> '.visitUnbounded('
         component.getContents().visit((content) -> {
             textBuilder.append(content);
             return Optional.empty();

@@ -203,6 +203,7 @@ internal object ConfigPreviewContent {
             try {
                 preview.render(graphics, guiWidth, guiHeight, mx, my, tickDelta)
                 //? if >= 26.1 {
+                //~ if >= 26.4-alpha '(mx, my, tickDelta)' -> '()'
                 graphics.extractDeferredElements(mx, my, tickDelta)
                 //?} else {
                 /*graphics.renderDeferredElements()

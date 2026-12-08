@@ -67,6 +67,7 @@ public class I18nPlatformImpl implements I18nPlatform {
             case Component component1 -> component1.getString();
             case FormattedText text -> {
                 var componentUtil = ComponentUtil.toStringFormattedTextContentConsumer();
+                //~ if >= 26.4-alpha '.visit(' -> '.visitUnbounded('
                 text.visit(componentUtil.getFirst());
                 yield componentUtil.getSecond().invoke();
             }

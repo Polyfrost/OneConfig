@@ -474,7 +474,11 @@ class OneConfigUIScreen @JvmOverloads constructor(
         return false
     }
 
-    //? if > 1.8.9 {
+    //? if >= 26.4-alpha {
+    /*override fun extractRenderState(ctx: GuiGraphicsExtractor) {
+        val mouseX = ctx.mouseX()
+        val mouseY = ctx.mouseY()
+    *///?} elif > 1.8.9 {
     //~ if >= 26.1 'render' -> 'extractRenderState'
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
     //?} else {
@@ -500,7 +504,9 @@ class OneConfigUIScreen @JvmOverloads constructor(
             McItemIcons.renderPending()
         }
         HudEditorViewport.update(Platform.screen().windowWidth(), Platform.screen().windowHeight())
-        //? if > 1.8.9 {
+        //? if >= 26.4-alpha {
+        /*super.extractRenderState(ctx)
+        *///?} elif > 1.8.9 {
         //~ if >= 26.1 'render' -> 'extractRenderState'
         super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
         //?} else

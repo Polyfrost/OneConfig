@@ -48,6 +48,7 @@ val versions = buildList {
     fun fabric(version: String) = add(version to listOf(FABRIC))
     fun ornithe(version: String) = add(version to listOf(ORNITHE))
 
+    fabric("26.4")
     fabric("26.3")
     fabric("26.2")
     fabric("26.1")
@@ -75,7 +76,7 @@ dependencyResolutionManagement {
             from(files(rootProject.projectDir.resolve("gradle/ornithe.versions.toml")))
         }
         versions.forEach { (version, loaders) ->
-            val common = "common$version".replace(".", "")
+            val common = "common$version".replace(Regex("[.-]"), "")
             create(common) {
                 println("creating version catalogue $common")
                 val file = rootProject.projectDir.resolve("gradle/common/$version.versions.toml")
@@ -89,7 +90,7 @@ dependencyResolutionManagement {
             }
 
             loaders.forEach { loader ->
-                val name = "${loader.name}$version".replace(".", "")
+                val name = "${loader.name}$version".replace(Regex("[.-]"), "")
                 create(name) {
                     println("creating version catalogue $name")
                     val file = rootProject.projectDir.resolve("gradle/${loader.name}/$version.versions.toml")

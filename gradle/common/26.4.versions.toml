@@ -1,0 +1,4 @@
+[versions]
+minecraft = "26.4"
+# also accepts 26.4 pre-releases (normalized to e.g. 26.4-rc.2), which `~26.4` and `26.4.x` reject
+minecraft-range = ">=26.4-alpha <26.5-alpha"
