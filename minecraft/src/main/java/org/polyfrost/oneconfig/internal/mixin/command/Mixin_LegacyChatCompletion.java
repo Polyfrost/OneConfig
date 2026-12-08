@@ -16,7 +16,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.ArrayDeque;
 import java.util.concurrent.CompletableFuture;
 
 // Apply above default mixin priority
@@ -30,15 +29,11 @@ public abstract class Mixin_LegacyChatCompletion {
 
     @Unique
     @Nullable
-    private ArrayDeque<CompletableFuture<String[]>> ocfg$clientSuggestions;
+    private CompletableFuture<String[]> ocfg$clientSuggestions;
 
     @Unique
     @Nullable
-    private ArrayDeque<String> ocfg$suggestionInputs;
-
-    @Unique
-    @Nullable
-    private ArrayDeque<Integer> ocfg$suggestionRequests;
+    private String ocfg$suggestionInput;
 
     @Unique
     private int ocfg$suggestionRequest;
@@ -52,28 +47,34 @@ public abstract class Mixin_LegacyChatCompletion {
             )
     )
     private void ocfg$prepareClientSuggestions(String text, String cursor, CallbackInfo ci) {
-        if (ocfg$clientSuggestions == null) {
-            ocfg$clientSuggestions = new ArrayDeque<>();
-            ocfg$suggestionInputs = new ArrayDeque<>();
-            ocfg$suggestionRequests = new ArrayDeque<>();
-        }
-
         ocfg$suggestionRequest++;
-        ocfg$clientSuggestions.addLast(ClientCommandInternals.getCompletions(text));
-        ocfg$suggestionInputs.addLast(text);
-        ocfg$suggestionRequests.addLast(ocfg$suggestionRequest);
+        ocfg$clientSuggestions = ClientCommandInternals.getCompletions(text);
+        ocfg$suggestionInput = text;
+    }
+
+    @Inject(
+            method = "keyPressed(CI)V",
+            at = @At(
+                    value = "FIELD",
+                    target = "Lnet/minecraft/client/gui/screen/game/ChatScreen;completed:Z",
+                    opcode = Opcodes.PUTFIELD
+            )
+    )
+    private void ocfg$clearClientSuggestions(char chr, int key, CallbackInfo ci) {
+        ocfg$clientSuggestions = null;
+        ocfg$suggestionInput = null;
     }
 
     @WrapMethod(method = "setMessageHistory")
     private void ocfg$addClientSuggestions(String[] serverSuggestions, Operation<Void> original) {
-        if (ocfg$clientSuggestions == null || ocfg$clientSuggestions.isEmpty()) {
+        CompletableFuture<String[]> future = ocfg$clientSuggestions;
+        String input = ocfg$suggestionInput;
+        if (future == null || input == null) {
             original.call((Object) serverSuggestions);
             return;
         }
 
-        CompletableFuture<String[]> future = ocfg$clientSuggestions.removeFirst();
-        String input = ocfg$suggestionInputs.removeFirst();
-        int request = ocfg$suggestionRequests.removeFirst();
+        int request = ocfg$suggestionRequest;
         future.whenCompleteAsync((clientSuggestions, throwable) -> {
             //noinspection ConstantValue
             if (request != ocfg$suggestionRequest || !completed || Minecraft.getInstance().screen != (Object) this) return;
