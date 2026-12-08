@@ -14,8 +14,6 @@ import org.polyfrost.oneconfig.api.ui.v1.internal.loadBridge
 import java.util.Collections
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.function.BooleanSupplier
-import kotlin.experimental.and
-import kotlin.experimental.inv
 import kotlin.experimental.or
 
 public object KeybindManager {
@@ -41,7 +39,9 @@ public object KeybindManager {
 
     private val downKeys = HashSet<Int>()
     private val downMouse = HashSet<Int>()
-    private var mods: Byte = KeyModifiers.NONE
+    // presses since the last check, so a tap released within one frame still fires
+    private val tappedKeys = HashSet<Int>()
+    private val tappedMouse = HashSet<Int>()
     private var inputChanged = false
 
     init {
@@ -50,18 +50,19 @@ public object KeybindManager {
             // so tracking it in downKeys would leave 0 stuck and match any keybind bound to code 0
             if (key == 0) return@eventHandler
             if (state == KeyInputEvent.REPEAT) return@eventHandler
-            val down = state == KeyInputEvent.PRESSED
-            val mod = KeyModifiers.of(key)
-            if (mod != KeyModifiers.NONE) {
-                mods = if (down) (mods or mod) else (mods and mod.inv())
+            if (state == KeyInputEvent.PRESSED) {
+                downKeys += key
+                tappedKeys += key
+            } else {
+                downKeys -= key
             }
-            if (down) downKeys.add(key) else downKeys.remove(key)
             inputChanged = true
         }
 
         eventHandler { (btn, state): MouseInputEvent ->
             if (state == 1) {
                 downMouse += btn
+                tappedMouse += btn
             } else {
                 downMouse -= btn
             }
@@ -235,7 +236,7 @@ public object KeybindManager {
     /** True when [bind] contains [button] and matches the current input state */
     @JvmStatic
     public fun isTriggeredByMouse(bind: OneConfigKeybind, button: Int): Boolean =
-        bind.mouseBtns?.contains(button) == true && bind.test(downKeys, downMouse, mods)
+        bind.mouseBtns?.contains(button) == true && bind.test(downKeys, downMouse, modsOf(downKeys))
 
     /** Keys held down right now, including ones pressed before the current screen opened */
     @JvmStatic
@@ -244,16 +245,23 @@ public object KeybindManager {
     @JvmStatic
     public fun builder(): KeybindHelper = KeybindHelper()
 
+    private fun modsOf(keys: Set<Int>) = keys.fold(KeyModifiers.NONE) { acc, key -> acc or KeyModifiers.of(key) }
+
     @OptIn(ExperimentalOneConfigUiApi::class)
     private fun checkBinds() {
         inputChanged = false
+        val keys = downKeys + tappedKeys
+        val mouse = downMouse + tappedMouse
+        val mods = modsOf(keys)
+        tappedKeys.clear()
+        tappedMouse.clear()
         val typing = TextInputFocus.isTyping
         val captured = isInputCaptured()
         for (bind in binds) {
             // action is @Transient, so deserializers that skip the constructor (e.g. Gson) leave it null
             @Suppress("SENSELESS_COMPARISON")
             if (bind.action == null) continue
-            val triggered = !captured && (!typing || bind.firesWhileTyping) && bind.test(downKeys, downMouse, mods)
+            val triggered = !captured && (!typing || bind.firesWhileTyping) && bind.test(keys, mouse, mods)
             val wasActive = bind in activeBinds
             try {
                 if (triggered && !wasActive) {
@@ -276,6 +284,7 @@ public object KeybindManager {
         activeBinds.clear()
         downKeys.clear()
         downMouse.clear()
-        mods = KeyModifiers.NONE
+        tappedKeys.clear()
+        tappedMouse.clear()
     }
 }
