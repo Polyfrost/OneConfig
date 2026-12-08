@@ -89,6 +89,13 @@ public interface ScreenPlatform {
     public fun narrate(text: String?, interrupt: Boolean) {
     }
 
+    /**
+     * Shows a screen after the given number of frames, or closes the open screen when it is null.
+     *
+     * With fewer than one frame, the change happens right away, except while a chat screen is open:
+     * then it waits a frame so a screen opened from a chat command isn't replaced when chat closes
+     * after the command.
+     */
     public fun display(screen: Any?, frames: Int)
 
     public fun display(screen: Any?) {
