@@ -1,0 +1,19 @@
+[versions]
+# adventure-platform-fabric for 26.4 needs this loader
+loader = "0.20.1"
+
+modmenu = "22.0.0-beta.2"
+# built for 26.4-pre-1
+yacl = "3.9.11+26.4-fabric"
+moulconfig = "3.11.0"
+
+[libraries]
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "loader" }
+fabric-loader-junit = { module = "net.fabricmc:fabric-loader-junit", version.ref = "loader" }
+
+modmenu = { module = "com.terraformersmc:modmenu", version.ref = "modmenu"}
+yacl = { module = "dev.isxander:yet-another-config-lib", version.ref = "yacl" }
+moulconfig = { module = "org.notenoughupdates.moulconfig:common", version.ref = "moulconfig" }
+
+[bundles]
+compat = ["modmenu", "yacl"]

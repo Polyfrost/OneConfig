@@ -12,4 +12,9 @@ public interface OneConfigKeybindRecorder {
     void oneconfig$recordKey(int keyCode);
 
     void oneconfig$recordEscape();
+
+    /**
+     * Commits the recording once every recorded key and button is released. Called every frame.
+     */
+    void oneconfig$pollInputs();
 }
