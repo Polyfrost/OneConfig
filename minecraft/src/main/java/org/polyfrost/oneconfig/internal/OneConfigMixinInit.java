@@ -73,6 +73,8 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         //? if = 1.8.9 {
         /*mixins.add("command.Mixin_LegacyChatCompletion");
         mixins.add("fixes.Mixin_RememberUnknownOptions");
+        mixins.add("fixes.Mixin_LegacyEpollConnect");
+        mixins.add("fixes.Mixin_LegacyEpollListener");
         mixins.add("keybind.Mixin_LegacySharedKeyCodes");
         *///?}
 
