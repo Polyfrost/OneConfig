@@ -151,6 +151,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.components.HudPresetPreviewCanvas
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPreviewCanvas
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPreviewState
 import org.polyfrost.oneconfig.internal.ui.hud.components.rememberHudPreview
+import org.polyfrost.oneconfig.internal.ui.hud.configForHud
 import org.polyfrost.oneconfig.internal.ui.hud.hudCanvasControllerMenuEntries
 import org.polyfrost.oneconfig.internal.ui.hud.hudCanvasMenuEntries
 import org.polyfrost.oneconfig.internal.ui.hud.hudCanvasPasteMenuEntries
@@ -4971,7 +4972,7 @@ private fun DesignStudioPanel(
         }
     }
     val title = remember(titleText) { titleText?.asStyledLabel() }
-    val openModSettings = remember(selectedHud, selectedGroup, shared, instancesRevision) {
+    val openModSettings = remember(selectedHud, selectedGroup, shared, instancesRevision, ConfigRegistry.revision) {
         selectedHud?.configId?.takeIf { selectedGroup == null && !shared && it != BUILTIN_HUD_CONFIG_ID }?.let(::modSettingsOpener)
     }
     val subtitle = remember(selectedHud, selectedGroup, sharedHuds, titleText, instancesRevision) {
@@ -5696,10 +5697,10 @@ private fun libraryCardMenu(configId: String?, addLabel: String, onAdd: () -> Un
 }
 
 private fun modSettingsOpener(configId: String): (() -> Unit)? {
-    val config = ConfigRegistry.findById(configId) ?: return null
+    val config = configForHud(configId) ?: return null
     config.onOpen?.let { return it }
     if (config.source != ConfigSource.OC) return null
-    return { OneConfigUI.open(OneConfigDestination.ModConfig(OneConfigPages.modConfig(configId))) }
+    return { OneConfigUI.open(OneConfigDestination.ModConfig(OneConfigPages.modConfig(config.id))) }
 }
 
 @Composable

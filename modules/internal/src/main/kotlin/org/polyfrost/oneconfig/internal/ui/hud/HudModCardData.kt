@@ -44,11 +44,6 @@ private fun withHudSuffix(title: Any): Any {
     return if (text.endsWith("HUD", ignoreCase = true)) title else "$text HUD"
 }
 
-private fun findOwner(ownerId: String): ConfigData? =
-    ConfigRegistry.findById(ownerId)
-        ?: ConfigRegistry.findById("$ownerId.json")
-        ?: ConfigRegistry.configs.toList().firstOrNull { it.id.substringBefore('/').removeSuffix(".json") == ownerId }
-
 private fun ownerVisible(ownerId: String, owner: ConfigData?): Boolean {
     if (ownerId == BUILTIN_HUD_CONFIG_ID) return true
     return ConfigRegistry.shouldShowModCardId(ownerId) &&
@@ -71,7 +66,7 @@ internal fun hudModCardConfigs(): List<ConfigData> = synchronized(cardCache) {
     val seen = HashSet<String>()
     for (hud in cardHuds()) {
         val ownerId = ownerIdOf(hud)
-        val owner = findOwner(ownerId)
+        val owner = configForHud(ownerId)
         if (!ownerVisible(ownerId, owner)) continue
         val id = hudCardId(hud, ownerId)
         if (!seen.add(id)) continue
