@@ -450,7 +450,7 @@ object ComposeUiHarness_Test {
         val s = screen() ?: return
         //? if sdl {
         //~ if >= 26.4 ', 0)' -> ', 0, false)'
-        val e = KeyEvent(code, SDL_GetKeyFromScancode(code, 0.toShort(), false), 0)
+        val e = KeyEvent(code, SDL_GetKeyFromScancode(code, 0.toShort(), false), 0, false)
         //?} else
         //val e = KeyEvent(code, 0, 0)
         s.keyPressed(e)

@@ -36,7 +36,7 @@ public class Mixin_HudPrepareEvent {
     //? if >= 26.2 {
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
             //~ if >= 26.4 'Lnet/minecraft/client/DeltaTracker;)V' -> ')V'
-            target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
+            target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
     //? } elif >= 26.1 {
     /*@Inject(method = "extractGui", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Gui;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
@@ -53,7 +53,7 @@ public class Mixin_HudPrepareEvent {
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
             //~ if >= 26.4 'Lnet/minecraft/client/DeltaTracker;)V' -> ')V'
-            target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
+            target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
             shift = At.Shift.AFTER))
     private void afterHudCallback(CallbackInfo ci, @Local(name = "graphics") GuiGraphicsExtractor graphics) {
         VanillaHudSampler.sample(hud);

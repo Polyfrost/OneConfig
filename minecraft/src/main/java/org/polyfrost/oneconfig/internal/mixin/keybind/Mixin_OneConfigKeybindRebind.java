@@ -111,11 +111,11 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
 
     // from 26.4 the screen has no per-frame method of its own, so Mixin_KeybindRebindPoll polls instead
     //? if >= 26.1 && < 26.4 {
-    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    /*@Inject(method = "extractRenderState", at = @At("HEAD"))
     private void oneconfig$poll(CallbackInfo ci) {
         oneconfig$pollInputs();
     }
-    //?} elif < 26.1 {
+    *///?} elif < 26.1 {
     /*@Inject(method = "render", at = @At("HEAD"))
     //? if > 1.8.9 {
     private void oneconfig$poll(CallbackInfo ci) {

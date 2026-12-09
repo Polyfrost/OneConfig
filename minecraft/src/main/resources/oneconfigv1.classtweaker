@@ -58,8 +58,8 @@ classTweaker v1 official
 #?}
 
 #? if >= 26.4 {
-#accessible field net/minecraft/client/MouseHandler xpos D
-#accessible field net/minecraft/client/MouseHandler ypos D
+accessible field net/minecraft/client/MouseHandler xpos D
+accessible field net/minecraft/client/MouseHandler ypos D
 #?}
 
 #? if > 1.8.9 {

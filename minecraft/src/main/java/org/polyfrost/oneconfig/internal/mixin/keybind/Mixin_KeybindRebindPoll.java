@@ -1,7 +1,7 @@
 package org.polyfrost.oneconfig.internal.mixin.keybind;
 
 //? if >= 26.4 {
-/*import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.oneconfig.internal.ui.keybind.OneConfigKeybindRecorder;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,4 +17,4 @@ public class Mixin_KeybindRebindPoll {
         if ((Object) this instanceof OneConfigKeybindRecorder recorder) recorder.oneconfig$pollInputs();
     }
 }
-*///?}
+//?}
