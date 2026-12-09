@@ -19,7 +19,6 @@ import org.polyfrost.oneconfig.internal.ui.api.settings.NumberOptionData
 import org.polyfrost.oneconfig.internal.ui.api.shown
 import java.math.BigDecimal
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -47,7 +46,7 @@ fun spinnerStep(step: Float, min: Float, max: Float, integral: Boolean = false):
 }
 
 fun integralStep(step: Float, integral: Boolean, min: Float, max: Float): Float =
-    if (integral && max <= Int.MAX_VALUE && abs(min) <= Int.MAX_VALUE) maxOf(1f, step.roundToInt().toFloat()) else step
+    if (integral && max - min <= 1e7f) maxOf(1f, step.roundToInt().toFloat()) else step
 
 fun formatSpinnerValue(v: Float, step: Float = 0f): String {
     if (v == v.toLong().toFloat()) return v.toLong().toString()
