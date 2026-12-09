@@ -447,6 +447,7 @@ fun Hotwire() {
     HeaderMenu {
         listOf(
             MenuAction(translated("oneconfig.page.hotwire.find.title", "Find the broken mod"), { dialog = HotwireDialog.BrokenMod }, icon = "search", enabled = search == null),
+            MenuAction(translated("oneconfig.page.hotwire.settings.title", "Hotwire settings"), { dialog = HotwireDialog.Settings }, icon = "settings"),
         )
     }
     // until it's queued, when Pending tasks has it instead
@@ -553,11 +554,12 @@ fun Hotwire() {
             HotwireDialog.Pending -> PendingDialog(bridge, pending, close)
             HotwireDialog.Profiles -> ProfilesDialog(bridge, { plan(translated("oneconfig.page.hotwire.profiles.switch_to", "Switch to '%s'", it), bridge.planProfile(it)) }, close)
             HotwireDialog.BrokenMod -> BrokenModDialog(bridge, close)
+            HotwireDialog.Settings -> HotwireSettingsDialog(bridge, close)
             null -> {}
         }
         review?.let { (title, plan) -> PlanDialog(bridge, title, plan) { review = null } }
         if (touring) {
-            HotwireTour {
+            HotwireTour(bridge) {
                 OneConfigConfig.markHotwireTourSeen()
                 touring = false
             }
@@ -568,7 +570,7 @@ fun Hotwire() {
 private val SwitchBarHeight = 56.dp
 
 /** The dialogs the Hotwire page opens over its mods, one at a time */
-private enum class HotwireDialog { Report, Pending, Profiles, BrokenMod }
+private enum class HotwireDialog { Report, Pending, Profiles, BrokenMod, Settings }
 
 /** A plan Hotwire made for [title], which goes ahead once confirmed, saving and reopening the world around it when it has to */
 @Composable

@@ -257,6 +257,21 @@ abstract class HotwireBridge {
     /** The address of the server the game is on, or null when it isn't on one */
     abstract val serverAddress: String?
 
+    /** A group of Hotwire's settings, with a [note] under its [title] */
+    class SettingGroup(val title: String, val note: String, val settings: List<Setting>)
+
+    /** One of Hotwire's settings, whose [choices] each pair a name with what picking it does */
+    class Setting(val id: String, val name: String, val choices: List<Pair<String, String>>, val chosen: Int)
+
+    /** Hotwire's Settings page, without its developer settings */
+    abstract fun settings(): List<SettingGroup>
+
+    /** Picks choice [choice] of the setting [id], which Hotwire applies a moment later, or returns false when it couldn't */
+    abstract fun chooseSetting(id: String, choice: Int): Boolean
+
+    /** Marks Hotwire's tour, first choices, and key card as seen, for once OneConfig has shown the player their like */
+    abstract fun skipOnboarding()
+
     /** What a search for the broken mod would turn off and on, the mods it leaves out with why, and the rounds it takes at most */
     class BrokenModPlan(val tested: List<String>, val skipped: List<Pair<String, String>>, val rounds: Int)
 
@@ -302,6 +317,25 @@ abstract class HotwireBridge {
 
     /** Ends what [cutOffSearch] left, turning its mods back on or leaving them off */
     abstract fun endCutOffSearch(turnBackOn: Boolean)
+
+    /** Hotwire's Switch Cache, which works out mods' switches ahead of time: [done] of [of] mods, in bytes where it says so */
+    class SwitchCache(
+        val done: Int,
+        val of: Int,
+        val running: Boolean,
+        val savedBytes: Long,
+        val estimatedBytes: Long,
+        val millisLeft: Long,
+        val outdated: Boolean,
+    )
+
+    /** Null when Hotwire has no Switch Cache this session */
+    abstract fun switchCache(): SwitchCache?
+
+    /** Fills the cache in the background, or pauses it when [go] is false */
+    abstract fun fillSwitchCache(go: Boolean): Boolean
+
+    abstract fun clearSwitchCache(): Boolean
 
     /** Completes once nothing is switching, adding or updating */
     abstract fun awaitIdle(): CompletableFuture<*>
