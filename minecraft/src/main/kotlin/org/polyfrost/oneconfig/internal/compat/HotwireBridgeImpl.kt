@@ -26,16 +26,9 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
         api.addListener { invalidate() }
     }
 
-    // by mod id, as the loader no longer lists a mod while Hotwire has it off
-    private val authors = HashMap<String, String>()
-
     override fun mods() = api.mods.map {
-        val loaded = FabricLoader.getInstance().getModContainer(it.id())
-        loaded.ifPresent { mod ->
-            authors[it.id()] = mod.metadata.authors.joinToString(", ") { person -> person.name }
-        }
-        val nested = loaded.flatMap { mod -> mod.containingMod }.isPresent
-        ModState(it.id(), it.name(), it.version(), authors[it.id()], it.on(), it.switchable(), it.library(), it.copyOf(), it.blocked(), nested)
+        val nested = FabricLoader.getInstance().getModContainer(it.id()).flatMap { mod -> mod.containingMod }.isPresent
+        ModState(it.id(), it.name(), it.version(), it.authors().joinToString(", "), it.on(), it.switchable(), it.library(), it.copyOf(), it.blocked(), nested)
     }
 
     override fun icon(modId: String): String? {
