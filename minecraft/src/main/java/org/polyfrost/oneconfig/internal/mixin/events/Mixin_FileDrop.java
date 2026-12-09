@@ -32,7 +32,7 @@ import org.spongepowered.asm.mixin.Unique;
 public class Mixin_FileDrop {
     // 26.4 no longer passes the event to the complete handler, but every file event carries the same position
     //~ if >= 26.4 'handleDropCompleteEvent' -> 'handleDropFileEvent'
-    @Inject(method = "handleDropCompleteEvent", at = @At("HEAD"))
+    @Inject(method = "handleDropFileEvent", at = @At("HEAD"))
     private void oneconfig$recordDropPosition(SDL_Event event, CallbackInfo ci) {
         SDL_DropEvent drop = event.drop();
         ((ScreenPlatformImpl) Platform.screen()).recordDropPosition(drop.x(), drop.y());
