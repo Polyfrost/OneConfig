@@ -281,6 +281,12 @@ public class OneConfigConfig extends Config {
     public static boolean hudEditorTourSeen = false;
 
     @Include
+    public static float hudLauncherX = 0.5f;
+
+    @Include
+    public static float hudLauncherY = 0.5f;
+
+    @Include
     public static boolean percentMigrated = false;
 
     @Switch(
@@ -1077,6 +1083,22 @@ public class OneConfigConfig extends Config {
         if (INSTANCE != null && INSTANCE.tree != null) {
             try {
                 INSTANCE.getProperty("hudEditorTourSeen").setAs(Boolean.TRUE);
+            } catch (Exception ignored) {
+            }
+            INSTANCE.save();
+        }
+    }
+
+    public static void setHudLauncherPosition(float x, float y) {
+        if (hudLauncherX == x && hudLauncherY == y) {
+            return;
+        }
+        hudLauncherX = x;
+        hudLauncherY = y;
+        if (INSTANCE != null && INSTANCE.tree != null) {
+            try {
+                INSTANCE.getProperty("hudLauncherX").setAs(x);
+                INSTANCE.getProperty("hudLauncherY").setAs(y);
             } catch (Exception ignored) {
             }
             INSTANCE.save();
