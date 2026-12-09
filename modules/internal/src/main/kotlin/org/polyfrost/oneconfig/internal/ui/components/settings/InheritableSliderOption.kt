@@ -31,6 +31,8 @@ fun InheritableSliderOption(data: InheritableSliderOptionData) {
     var revision by remember(data.prop) { mutableStateOf(0) }
     val inherited = remember(data.prop, revision) { data.isInherited }
     var value by remember(data.prop, revision) { mutableStateOf(data.shownValue) }
+    val integral = isIntegralType(data.prop.type)
+    val step = integralStep(data.step, integral)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -44,7 +46,7 @@ fun InheritableSliderOption(data: InheritableSliderOptionData) {
                 .weight(1f, fill = false)
                 .width(LocalOptionWidth.current),
             range = data.min..data.max,
-            step = data.step,
+            step = step,
             muted = inherited,
             trackColor = LocalTheme.current.chipBackground,
             fillColor = Accent,
@@ -53,8 +55,8 @@ fun InheritableSliderOption(data: InheritableSliderOptionData) {
             value = value,
             onValueChange = { value = it; data.set(it); revision++ },
             range = data.min..data.max,
-            step = if (data.step > 0f) data.step else 1f,
-            roundToDecimals = false, fractionDigits = 2,
+            step = if (step > 0f) step else 1f,
+            roundToDecimals = integral, fractionDigits = 2,
             format = data.format,
             width = 80.dp,
             fontSize = 13.sp,
