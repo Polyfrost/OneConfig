@@ -101,6 +101,26 @@ class HotwireBridgeTest {
 
         override fun cleanUpEarlierVersions(modId: String) = TODO()
 
+        override fun profiles() = TODO()
+
+        override fun currentProfile() = TODO()
+
+        override fun planProfile(name: String) = TODO()
+
+        override fun saveProfile(name: String) = TODO()
+
+        override fun renameProfile(from: String, to: String) = TODO()
+
+        override fun deleteProfile(name: String) = TODO()
+
+        override fun addProfileServer(name: String, address: String) = TODO()
+
+        override fun removeProfileServer(name: String, address: String) = TODO()
+
+        override fun setProfileLooks(name: String, packs: Boolean, shader: Boolean) = TODO()
+
+        override val serverAddress = null
+
         override fun awaitIdle() = CompletableFuture.completedFuture(null)
 
         override val onServer = false
