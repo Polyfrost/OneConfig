@@ -37,7 +37,9 @@ fun RangeOption(data: RangeOptionData) {
         data.write(minOf(newStart, newEnd), maxOf(newStart, newEnd))
     }
 
-    val step = spinnerStep(data.step, data.min, data.max)
+    val integral = isIntegralType(data.elementType)
+    val sliderStep = integralStep(data.step, integral)
+    val step = spinnerStep(data.step, data.min, data.max, integral)
 
     when (data.style) {
         RangeOptionData.Style.Slider -> Row(
@@ -49,13 +51,13 @@ fun RangeOption(data: RangeOptionData) {
                 end = end,
                 onValueChange = ::update,
                 range = data.min..data.max,
-                step = data.step,
+                step = sliderStep,
                 modifier = Modifier
                     // the spinners beside the track outgrow narrow columns like the HUD editor's
                     .weight(1f, fill = false)
                     .width(LocalOptionWidth.current),
             )
-            RangeSpinners(start, end, ::update, data.min, data.max, step, width = 80.dp, format = data.format)
+            RangeSpinners(start, end, ::update, data.min, data.max, step, width = 80.dp, format = data.format, roundToDecimals = integral)
         }
         RangeOptionData.Style.Spinner -> Row(
             modifier = Modifier.width(LocalOptionWidth.current),
@@ -65,6 +67,7 @@ fun RangeOption(data: RangeOptionData) {
                 start, end, ::update, data.min, data.max, step,
                 width = (LocalOptionWidth.current - RangeSeparatorWidth) / 2,
                 format = data.format,
+                roundToDecimals = integral,
                 separated = true,
             )
         }
@@ -92,6 +95,7 @@ internal fun RangeSpinners(
     step: Float,
     width: Dp,
     format: ((Float) -> String)?,
+    roundToDecimals: Boolean,
     separated: Boolean = false,
 ) {
     val latest = remember { FloatArray(2) }
@@ -114,7 +118,7 @@ internal fun RangeSpinners(
         },
         range = min..max,
         step = step,
-        roundToDecimals = false, fractionDigits = 2,
+        roundToDecimals = roundToDecimals, fractionDigits = 2,
         format = format,
         width = width,
         stepRange = min..(if (start <= end) end else max),
@@ -135,7 +139,7 @@ internal fun RangeSpinners(
         },
         range = min..max,
         step = step,
-        roundToDecimals = false, fractionDigits = 2,
+        roundToDecimals = roundToDecimals, fractionDigits = 2,
         format = format,
         width = width,
         stepRange = (if (start <= end) start else min)..max,
