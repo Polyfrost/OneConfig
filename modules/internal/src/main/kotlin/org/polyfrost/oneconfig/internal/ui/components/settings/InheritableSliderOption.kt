@@ -32,7 +32,7 @@ fun InheritableSliderOption(data: InheritableSliderOptionData) {
     val inherited = remember(data.prop, revision) { data.isInherited }
     var value by remember(data.prop, revision) { mutableStateOf(data.shownValue) }
     val integral = isIntegralType(data.prop.type)
-    val step = integralStep(data.step, integral)
+    val step = integralStep(data.step, integral, data.min, data.max)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,

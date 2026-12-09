@@ -14,10 +14,13 @@ import org.polyfrost.oneconfig.internal.ui.components.localizedString
 import org.polyfrost.oneconfig.internal.ui.components.localizedText
 import org.polyfrost.oneconfig.internal.ui.components.picker.normalizeIds
 import org.polyfrost.oneconfig.internal.ui.components.settings.formatSpinnerValue
+import org.polyfrost.oneconfig.internal.ui.components.settings.isIntegralType
 import org.polyfrost.oneconfig.internal.ui.components.settings.toNumberType
 import java.awt.Color
 import java.util.function.Function
 import java.util.function.Supplier
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import java.lang.reflect.Array as ReflectArray
@@ -109,11 +112,18 @@ class NumberChainOptionData(prop: Property<*>) : OptionData(prop) {
     fun write(values: List<Float>) = prop.writeNumbers(values)
 }
 
-private fun Property<*>.boundedMin(annotated: Float): Float =
-    getMetadata<Any>("bounds").let { if (it is SliderBounds) runCatching { it.min(annotated) }.getOrDefault(annotated) else annotated }
+private fun Property<*>.boundedMin(annotated: Float): Float {
+    val min = getMetadata<Any>("bounds").let { if (it is SliderBounds) runCatching { it.min(annotated) }.getOrDefault(annotated) else annotated }
+    return if (holdsWholeNumbers()) ceil(min) else min
+}
 
-private fun Property<*>.boundedMax(annotated: Float): Float =
-    getMetadata<Any>("bounds").let { if (it is SliderBounds) runCatching { it.max(annotated) }.getOrDefault(annotated) else annotated }
+private fun Property<*>.boundedMax(annotated: Float): Float {
+    val max = getMetadata<Any>("bounds").let { if (it is SliderBounds) runCatching { it.max(annotated) }.getOrDefault(annotated) else annotated }
+    return if (holdsWholeNumbers()) floor(max) else max
+}
+
+private fun Property<*>.holdsWholeNumbers(): Boolean =
+    isIntegralType(if (type.isArray || get() is List<*>) numberElementType() else type)
 
 private fun Property<*>.valueFormat(type: Class<*>): ((Float) -> String)? {
     val formatter = getMetadata<Any>("formatter") as? ValueFormatter ?: return null
@@ -196,8 +206,8 @@ class InheritableSliderOptionData(prop: Property<*>) : OptionData(prop) {
 }
 
 class NumberOptionData(prop: Property<*>) : OptionData(prop) {
-    val min: Float get() = prop[MetaKeys.MIN]?.toFloat() ?: -10f
-    val max: Float get() = prop[MetaKeys.MAX]?.toFloat() ?: 100f
+    val min: Float get() = prop.boundedMin(prop[MetaKeys.MIN]?.toFloat() ?: -10f)
+    val max: Float get() = prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f)
     val step: Float get() = prop[MetaKeys.STEP]?.toFloat() ?: 0f
     val format: ((Float) -> String)? get() = prop.valueFormat(prop.type)
     val unit: String? get() = localizedString(prop.getMetadata("unitKey"), prop[MetaKeys.UNIT]).takeIf { it.isNotBlank() }

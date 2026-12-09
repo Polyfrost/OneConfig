@@ -18,5 +18,11 @@ class SpinnerFormatTest {
         assertEquals(1f, NumberOptionKt.spinnerStep(0.5f, 0f, 10f, NumberOptionKt.isIntegralType(int.class)));
         assertEquals(2f, NumberOptionKt.spinnerStep(2.4f, 0f, 10f, NumberOptionKt.isIntegralType(Integer.class)));
         assertEquals(0.5f, NumberOptionKt.spinnerStep(0.5f, 0f, 10f, NumberOptionKt.isIntegralType(float.class)));
+        assertEquals(1f, NumberOptionKt.spinnerStep(0f, 0f, 10f, true));
+        assertEquals(1f, NumberOptionKt.integralStep(0f, true, 0f, 1000f));
+        assertEquals(1f, NumberOptionKt.integralStep(0.4f, true, 0f, 1000f));
+        assertEquals(0f, NumberOptionKt.integralStep(0f, true, 0f, 3_000_000_000f));
+        assertEquals(0f, NumberOptionKt.integralStep(0f, true, -3_000_000_000f, 0f));
+        assertEquals(0f, NumberOptionKt.integralStep(0f, false, 0f, 1000f));
     }
 }

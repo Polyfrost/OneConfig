@@ -27,7 +27,7 @@ fun SliderOption(data: SliderOptionData, enabled: Boolean) {
     var value by remember(data.prop) { mutableStateOf(data.numProp.shown()?.toFloat() ?: data.min) }
 
     val integral = isIntegralType(data.prop.type)
-    val step = integralStep(data.step, integral)
+    val step = integralStep(data.step, integral, data.min, data.max)
 
     fun update(newValue: Float) {
         value = newValue
