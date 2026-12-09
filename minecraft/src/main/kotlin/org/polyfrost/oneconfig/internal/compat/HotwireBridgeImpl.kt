@@ -27,6 +27,8 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
         api.addListener { invalidate() }
         // each step of a search for the broken mod, which the page shows while it runs
         api.addBrokenModListener { invalidate() }
+        // Hotwire's card about its key being taken then says it opens from OneConfig too
+        api.pointKeyCardsHere()
     }
 
     override fun mods() = api.mods.map {
@@ -189,6 +191,14 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override val serverAddress: String? get() = Minecraft.getInstance().currentServer?.ip
 
+    override fun settings() = api.settings.map { group ->
+        SettingGroup(group.title(), group.note(), group.settings().map { Setting(it.id(), it.name(), it.choices().map { c -> c.name() to c.explains() }, it.chosen()) })
+    }
+
+    override fun chooseSetting(id: String, choice: Int) = api.chooseSetting(id, choice)
+
+    override fun skipOnboarding() = api.skipOnboarding()
+
     override fun planBrokenModSearch(keepOn: Collection<String>) = api.planBrokenModSearch(keepOn).thenApply { plan ->
         BrokenModPlan(plan.tested(), plan.skipped().map { it.modId() to it.why() }, plan.rounds())
     }
@@ -235,6 +245,14 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override fun cutOffSearch(): List<String> = api.findCutOffSearch()
 
     override fun endCutOffSearch(turnBackOn: Boolean) = if (turnBackOn) api.turnCutOffBackOn() else api.leaveCutOffOff()
+
+    override fun switchCache() = api.switchCache.map {
+        SwitchCache(it.done(), it.of(), it.running(), it.savedBytes(), it.estimatedBytes(), it.millisLeft(), it.outdated())
+    }.orElse(null)
+
+    override fun fillSwitchCache(go: Boolean) = api.fillSwitchCache(go)
+
+    override fun clearSwitchCache() = api.clearSwitchCache()
 
     override fun awaitIdle(): CompletableFuture<*> = api.awaitIdle()
 

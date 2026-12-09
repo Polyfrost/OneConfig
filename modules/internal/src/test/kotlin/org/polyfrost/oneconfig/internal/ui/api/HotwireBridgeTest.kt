@@ -121,6 +121,12 @@ class HotwireBridgeTest {
 
         override val serverAddress = null
 
+        override fun settings() = TODO()
+
+        override fun chooseSetting(id: String, choice: Int) = TODO()
+
+        override fun skipOnboarding() = TODO()
+
         override fun planBrokenModSearch(keepOn: Collection<String>) = TODO()
 
         override fun startBrokenModSearch(keepOn: Collection<String>) = TODO()
@@ -130,6 +136,12 @@ class HotwireBridgeTest {
         override fun cutOffSearch() = TODO()
 
         override fun endCutOffSearch(turnBackOn: Boolean) = TODO()
+
+        override fun switchCache() = TODO()
+
+        override fun fillSwitchCache(go: Boolean) = TODO()
+
+        override fun clearSwitchCache() = TODO()
 
         override fun awaitIdle() = CompletableFuture.completedFuture(null)
 
