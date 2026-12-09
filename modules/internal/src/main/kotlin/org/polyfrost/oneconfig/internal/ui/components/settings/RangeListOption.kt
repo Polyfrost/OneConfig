@@ -58,7 +58,7 @@ private fun RowScope.RangeEntry(
     onValueChange: (start: Float, end: Float) -> Unit,
 ) {
     if (data.style == RangeOptionData.Style.Slider) {
-        RangeSlider(start, end, onValueChange, Modifier.weight(1f), data.min..data.max, integralStep(data.step, integral), size = ControlSize.Compact)
+        RangeSlider(start, end, onValueChange, Modifier.weight(1f), data.min..data.max, integralStep(data.step, integral, data.min, data.max), size = ControlSize.Compact)
         RangeSpinners(start, end, onValueChange, data.min, data.max, step, width = 56.dp, format = data.format, roundToDecimals = integral)
     } else {
         BoxWithConstraints(modifier = Modifier.weight(1f)) {

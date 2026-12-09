@@ -38,7 +38,7 @@ fun RangeOption(data: RangeOptionData) {
     }
 
     val integral = isIntegralType(data.elementType)
-    val sliderStep = integralStep(data.step, integral)
+    val sliderStep = integralStep(data.step, integral, data.min, data.max)
     val step = spinnerStep(data.step, data.min, data.max, integral)
 
     when (data.style) {

@@ -53,7 +53,7 @@ private fun RowScope.NumberEntry(
                 value = value,
                 onValueChange = onValueChange,
                 range = data.min..data.max,
-                step = integralStep(data.step, integral),
+                step = integralStep(data.step, integral, data.min, data.max),
                 size = ControlSize.Compact,
             )
         }
