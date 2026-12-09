@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - The Hotwire page has a Bug report button, which makes Hotwire's bug report and opens its folder or copies it
-- The Hotwire page lists what Hotwire does when the game closes, such as updates and mods turning off, and can undo each
+- The Hotwire page lists what Hotwire does when the game closes, such as updates and mods turning off, and can undo each, or delete the earlier versions it set aside
 - The Hotwire page says when Hotwire needs an urgent update, with a button to update it
 - The Hotwire page shows a short tour the first time it's opened
 - Adding mods through Hotwire can also find resource packs, shaders, and data packs on Modrinth, and download them or turn them on and off

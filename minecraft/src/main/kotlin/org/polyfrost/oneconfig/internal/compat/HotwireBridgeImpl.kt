@@ -157,10 +157,14 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
             // a kind from a newer Hotwire has no words here yet, and its own Pending tasks still list it
             else -> return@mapNotNull null
         }
-        PendingTask(it.modId(), it.name(), kind)
+        PendingTask(it.modId(), it.name(), kind, it.oldVersion(), it.newVersion(), it.closeFailure())
     }
 
     override fun cancelPendingTask(modId: String) = api.cancelPendingTask(modId)
+
+    override fun revertPendingTask(modId: String) = api.revertPendingTask(modId)
+
+    override fun cleanUpEarlierVersions(modId: String) = api.cleanUpEarlierVersions(modId)
 
     override fun awaitIdle(): CompletableFuture<*> = api.awaitIdle()
 
