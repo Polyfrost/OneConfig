@@ -11,6 +11,7 @@ import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.Result as KotlinResult
@@ -317,6 +318,25 @@ abstract class HotwireBridge {
 
     /** Ends what [cutOffSearch] left, turning its mods back on or leaving them off */
     abstract fun endCutOffSearch(turnBackOn: Boolean)
+
+    /** A mod Hotwire switched, when, and who had it switched; [by] names the mod or profile that did */
+    class SwitchEntry(val modId: String, val off: Boolean, val atMillis: Long, val cause: Cause, val by: String) {
+        enum class Cause { Player, Mod, Profile, AntiCrash, Update }
+    }
+
+    /** The switches Hotwire remembers, newest first */
+    abstract fun history(): List<SwitchEntry>
+
+    /** Someone else in this world, and the mods they share, if they do */
+    class OtherPlayer(val id: UUID, val name: String, val sharing: Boolean, val mods: List<Mod>) {
+        /** [project] is its Modrinth project, blank when it isn't on Modrinth */
+        class Mod(val id: String, val on: Boolean, val version: String, val project: String)
+    }
+
+    abstract fun players(): List<OtherPlayer>
+
+    /** Plans matching the mods of the player [id], adding, switching, and updating what differs */
+    abstract fun planMatchPlayer(id: UUID): CompletableFuture<Plan>
 
     /** Hotwire's Switch Cache, which works out mods' switches ahead of time: [done] of [of] mods, in bytes where it says so */
     class SwitchCache(

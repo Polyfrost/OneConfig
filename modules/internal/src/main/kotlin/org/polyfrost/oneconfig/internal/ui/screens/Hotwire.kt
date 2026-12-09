@@ -427,7 +427,7 @@ fun Hotwire() {
     LaunchedEffect(states) { selected.retainAll(states.filter { it.switchable }.mapTo(HashSet()) { it.id }) }
     var dialog by remember { mutableStateOf<HotwireDialog?>(null) }
     var touring by remember { mutableStateOf(!OneConfigConfig.hotwireTourSeen) }
-    // a profile switch, which goes ahead once confirmed
+    // a profile switch or a match with another player, which goes ahead once confirmed
     var review by remember { mutableStateOf<Pair<String, HotwireBridge.Plan>?>(null) }
     val pending = remember(revision) { bridge.pendingTasks() }
     val search = remember(revision) { bridge.brokenModSearch() }
@@ -447,6 +447,8 @@ fun Hotwire() {
     HeaderMenu {
         listOf(
             MenuAction(translated("oneconfig.page.hotwire.find.title", "Find the broken mod"), { dialog = HotwireDialog.BrokenMod }, icon = "search", enabled = search == null),
+            MenuAction(translated("oneconfig.page.hotwire.history.title", "History"), { dialog = HotwireDialog.History }, icon = "undo"),
+            MenuAction(translated("oneconfig.page.hotwire.players.title", "Players in this world"), { dialog = HotwireDialog.Players }, icon = "group"),
             MenuAction(translated("oneconfig.page.hotwire.settings.title", "Hotwire settings"), { dialog = HotwireDialog.Settings }, icon = "settings"),
         )
     }
@@ -554,6 +556,8 @@ fun Hotwire() {
             HotwireDialog.Pending -> PendingDialog(bridge, pending, close)
             HotwireDialog.Profiles -> ProfilesDialog(bridge, { plan(translated("oneconfig.page.hotwire.profiles.switch_to", "Switch to '%s'", it), bridge.planProfile(it)) }, close)
             HotwireDialog.BrokenMod -> BrokenModDialog(bridge, close)
+            HotwireDialog.History -> HistoryDialog(bridge, close)
+            HotwireDialog.Players -> PlayersDialog(bridge, { id, name -> plan(translated("oneconfig.page.hotwire.players.match", "Match %s's mods", name), bridge.planMatchPlayer(id)) }, close)
             HotwireDialog.Settings -> HotwireSettingsDialog(bridge, close)
             null -> {}
         }
@@ -570,7 +574,7 @@ fun Hotwire() {
 private val SwitchBarHeight = 56.dp
 
 /** The dialogs the Hotwire page opens over its mods, one at a time */
-private enum class HotwireDialog { Report, Pending, Profiles, BrokenMod, Settings }
+private enum class HotwireDialog { Report, Pending, Profiles, BrokenMod, History, Players, Settings }
 
 /** A plan Hotwire made for [title], which goes ahead once confirmed, saving and reopening the world around it when it has to */
 @Composable

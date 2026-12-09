@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.internal.ui.screens.HotwireUpdates
 import java.nio.file.Path
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
 class HotwireBridgeTest {
@@ -136,6 +137,12 @@ class HotwireBridgeTest {
         override fun cutOffSearch() = TODO()
 
         override fun endCutOffSearch(turnBackOn: Boolean) = TODO()
+
+        override fun history() = TODO()
+
+        override fun players() = TODO()
+
+        override fun planMatchPlayer(id: UUID) = TODO()
 
         override fun switchCache() = TODO()
 

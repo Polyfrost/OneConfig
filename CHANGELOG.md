@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Hotwire page has Hotwire's profiles, which keep a set of mods on and can switch to one on joining a server. They're apart from OneConfig's own profiles
 - The Hotwire page's menu can find the broken mod, turning half the mods off each round until one is left
 - The Hotwire page's menu has Hotwire's settings and its Switch Cache
+- The Hotwire page's menu shows what Hotwire switched lately, and how other players' mods differ from yours with a button to match them
 
 ### Changed
 - Marked as incompatible with Hotwire versions below 0.9.7.5-beta
