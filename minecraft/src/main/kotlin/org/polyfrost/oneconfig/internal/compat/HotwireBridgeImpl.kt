@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.internal.compat
 
 import dev.moon.hotwire.api.ApiStatus
+import dev.moon.hotwire.api.BrokenModSearchRun
 import dev.moon.hotwire.api.ChangePlan
 import dev.moon.hotwire.api.ChangeRequest
 import dev.moon.hotwire.api.HotwireApi
@@ -24,6 +25,8 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     init {
         // every listener call comes on the game thread, which is the one the pages are composed on
         api.addListener { invalidate() }
+        // each step of a search for the broken mod, which the page shows while it runs
+        api.addBrokenModListener { invalidate() }
     }
 
     override fun mods() = api.mods.map {
@@ -185,6 +188,53 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override fun setProfileLooks(name: String, packs: Boolean, shader: Boolean): CompletableFuture<String> = api.setProfileLooks(name, packs, shader)
 
     override val serverAddress: String? get() = Minecraft.getInstance().currentServer?.ip
+
+    override fun planBrokenModSearch(keepOn: Collection<String>) = api.planBrokenModSearch(keepOn).thenApply { plan ->
+        BrokenModPlan(plan.tested(), plan.skipped().map { it.modId() to it.why() }, plan.rounds())
+    }
+
+    override fun startBrokenModSearch(keepOn: Collection<String>): CompletableFuture<String> = api.startBrokenModSearch(keepOn)
+
+    override fun brokenModSearch(): BrokenModSearch? = api.findBrokenModSearch().map(::SearchImpl).orElse(null)
+
+    // read whole when made, so a page composed from it sees one step of the search throughout
+    private class SearchImpl(private val run: BrokenModSearchRun) : BrokenModSearch {
+        override val phase = when (run.phase) {
+            BrokenModSearchRun.Phase.SWITCHING -> BrokenModSearch.Phase.Switching
+            BrokenModSearchRun.Phase.ASKING -> BrokenModSearch.Phase.Asking
+            BrokenModSearchRun.Phase.RESTORING -> BrokenModSearch.Phase.Restoring
+            // including a phase from a newer Hotwire, which its own end lines still describe
+            else -> BrokenModSearch.Phase.Done
+        }
+        override val round: Int = run.round
+        override val rounds: Int = run.rounds
+        override val question: List<String> = run.question
+        override val endLines: List<String> = run.endLines
+        override val named: List<String> = run.named
+
+        override fun answer(stillBroken: Boolean) {
+            run.answer(stillBroken)
+        }
+
+        override fun stop() {
+            run.stop()
+        }
+
+        // ending a search tells no listener, so the page is told here
+        override fun turnBackOn() {
+            run.turnBackOn()
+            HotwireBridge.invalidate()
+        }
+
+        override fun leaveOff() {
+            run.leaveOff()
+            HotwireBridge.invalidate()
+        }
+    }
+
+    override fun cutOffSearch(): List<String> = api.findCutOffSearch()
+
+    override fun endCutOffSearch(turnBackOn: Boolean) = if (turnBackOn) api.turnCutOffBackOn() else api.leaveCutOffOff()
 
     override fun awaitIdle(): CompletableFuture<*> = api.awaitIdle()
 

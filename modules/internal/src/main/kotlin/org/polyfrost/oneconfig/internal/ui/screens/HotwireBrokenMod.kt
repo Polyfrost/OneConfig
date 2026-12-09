@@ -1,0 +1,216 @@
+package org.polyfrost.oneconfig.internal.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.future.await
+import org.polyfrost.design.ui.a11y.A11y
+import org.polyfrost.design.ui.a11y.Announce
+import org.polyfrost.design.ui.components.Card
+import org.polyfrost.design.ui.components.Checkbox
+import org.polyfrost.design.ui.components.ControlStyle
+import org.polyfrost.design.ui.components.DialogTitle
+import org.polyfrost.design.ui.components.ModalDialog
+import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.oneconfig.api.notifications.v1.Notifications
+import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
+import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge.BrokenModSearch.Phase
+import org.polyfrost.oneconfig.internal.ui.components.Text
+import org.polyfrost.oneconfig.internal.ui.components.translated
+import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
+
+/** Sets up Hotwire's search for the broken mod, which turns half the mods off each round and asks if the problem is still there */
+@Composable
+internal fun BrokenModDialog(bridge: HotwireBridge, onDismiss: () -> Unit) {
+    val theme = LocalTheme.current
+    val names = remember(HotwireBridge.revision) { bridge.mods().associate { it.id to it.name } }
+    // the mods the player chose to never turn off, as Hotwire's own setup lets them
+    val keepOn = remember { mutableStateSetOf<String>() }
+    var plan by remember { mutableStateOf<Result<HotwireBridge.BrokenModPlan>?>(null) }
+    var starting by remember { mutableStateOf(false) }
+    LaunchedEffect(keepOn.toSet()) {
+        plan = HotwireBridge.catching { bridge.planBrokenModSearch(keepOn.toSet()).await() }
+    }
+    val planned = plan?.getOrNull()
+    ModalDialog(
+        onDismiss = onDismiss,
+        title = { DialogTitle(translated("oneconfig.page.hotwire.find.title", "Find the broken mod")) },
+        buttons = {
+            TextButton(translated("oneconfig.page.hotwire.find.not_now", "Not now"), onDismiss)
+            TextButton(translated("oneconfig.page.hotwire.find.start", "Start"), {
+                starting = true
+                bridge.startBrokenModSearch(keepOn.toSet()).whenComplete { refused, error ->
+                    Platform.screen().runOnUiThread {
+                        starting = false
+                        val why = (error?.cause ?: error)?.message ?: refused.orEmpty()
+                        if (why.isBlank()) {
+                            onDismiss()
+                            HotwireBridge.invalidate()
+                        } else {
+                            A11y.announce(why)
+                            Notifications.error("Hotwire", why)
+                        }
+                    }
+                }
+            }, style = ControlStyle.Primary, enabled = !starting && planned?.tested?.isNotEmpty() == true)
+        },
+    ) {
+        val about = listOf(
+            translated("oneconfig.page.hotwire.find.about", "Something broke and you don't know which mod did it? Hotwire splits your mods in half until one is left:"),
+            translated("oneconfig.page.hotwire.find.beat.half", "1. Half your mods go off."),
+            translated("oneconfig.page.hotwire.find.beat.check", "2. You check if the problem is still there."),
+            translated("oneconfig.page.hotwire.find.beat.again", "3. The half that has it gets split again."),
+        )
+        val facts = when {
+            plan == null -> translated("oneconfig.page.hotwire.switch.checking", "Checking what this changes…")
+            planned == null -> plan?.exceptionOrNull()?.let { it.cause ?: it }?.message.orEmpty()
+            planned.tested.isEmpty() -> translated("oneconfig.page.hotwire.find.nothing", "Nothing to test right now.")
+            else -> translated("oneconfig.page.hotwire.find.facts", "%s mods to test, about %s rounds.", planned.tested.size, planned.rounds)
+        }
+        // read out as it changes, as the narrator reads only controls
+        Announce((about + facts).joinToString(" "))
+        about.forEach { Text(it, color = theme.textColor, fontSize = 13.sp) }
+        Text(facts, color = theme.textColor, fontSize = 13.sp)
+        if (planned != null) {
+            Text(
+                translated("oneconfig.page.hotwire.find.keep", "Tick a mod to never turn it off in the search, like one the problem needs to show."),
+                color = theme.textColorSecondary,
+                fontSize = 12.sp,
+            )
+            // kept ones stay listed, as the plan moves them to what it leaves out
+            (planned.tested + keepOn).distinct().sortedBy { names[it]?.lowercase() ?: it }.forEach { id ->
+                // the checkbox's label is only read out, so the name shows beside it
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Checkbox(id in keepOn, { if (!keepOn.remove(id)) keepOn += id }, label = names[id] ?: id)
+                    Text(names[id] ?: id, color = theme.textColor, fontSize = 13.sp)
+                }
+            }
+            val skipped = planned.skipped.filter { (id, _) -> id !in keepOn }
+            if (skipped.isNotEmpty()) {
+                Text(translated("oneconfig.page.hotwire.find.skipped", "Not tested:"), color = theme.textColorSecondary, fontSize = 12.sp)
+                skipped.forEach { (id, why) -> Text("• ${names[id] ?: id}: $why", color = theme.textColorSecondary, fontSize = 12.sp) }
+            }
+        }
+    }
+}
+
+/**
+ * The running search, where the player answers each round, or its end, on the Hotwire page as Hotwire's own screen
+ * shows it, since the player leaves this screen to check the game and comes back to answer
+ */
+@Composable
+internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.BrokenModSearch) {
+    val theme = LocalTheme.current
+    val names = remember(HotwireBridge.revision) { bridge.mods().associate { it.id to it.name } }
+    val lines = when (search.phase) {
+        Phase.Switching -> listOf(translated("oneconfig.page.hotwire.find.switching", "Switching mods. One moment."))
+        Phase.Asking -> search.question + translated("oneconfig.page.hotwire.find.check", "Close this screen to check the game, then come back to answer.")
+        Phase.Restoring -> listOf(translated("oneconfig.page.hotwire.find.restoring", "Putting everything back."))
+        Phase.Done -> search.endLines.drop(1)
+    }
+    val title = when (search.phase) {
+        Phase.Done -> search.endLines.firstOrNull() ?: translated("oneconfig.page.hotwire.find.title", "Find the broken mod")
+        else -> translated("oneconfig.page.hotwire.find.round", "Find the broken mod: round %s of %s", search.round, search.rounds)
+    }
+    // read out with each step, as the narrator reads only controls
+    Announce((listOf(title) + lines).joinToString(" "))
+    Card(Modifier.fillMaxWidth().padding(horizontal = PageGutter), contentPadding = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Icon("search", color = theme.textColor, modifier = Modifier.size(24.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(title, color = theme.textColor, fontSize = 14.sp)
+                    lines.forEach { Text(it, color = theme.textColorSecondary, fontSize = 12.sp) }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                val stop = translated("oneconfig.page.hotwire.find.stop", "Stop")
+                when (search.phase) {
+                    Phase.Switching -> TextButton(stop, search::stop)
+                    Phase.Asking -> {
+                        TextButton(stop, search::stop)
+                        TextButton(translated("oneconfig.page.hotwire.find.fixed", "Fixed"), { search.answer(false) })
+                        TextButton(translated("oneconfig.page.hotwire.find.still", "Still broken"), { search.answer(true) }, style = ControlStyle.Primary)
+                    }
+                    Phase.Restoring -> {}
+                    Phase.Done -> if (search.named.isEmpty()) {
+                        TextButton(translated("oneconfig.page.hotwire.find.done", "Done"), search::leaveOff, style = ControlStyle.Primary)
+                    } else {
+                        TextButton(translated("oneconfig.page.hotwire.find.report", "Report it"), {
+                            reportFound(bridge, search.named.joinToString(", ") { names[it] ?: it })
+                        })
+                        TextButton(translated("oneconfig.page.hotwire.find.turn_on", "Turn it back on"), search::turnBackOn)
+                        TextButton(translated("oneconfig.page.hotwire.find.leave_off", "Keep it off"), search::leaveOff, style = ControlStyle.Primary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Has Hotwire write a report about the mods a search found, for their developer, and copies it */
+private fun reportFound(bridge: HotwireBridge, found: String) {
+    bridge.writeReport("Hotwire's search for the broken mod found $found").whenComplete { file, error ->
+        Platform.screen().runOnUiThread {
+            if (file != null) {
+                copyReportFile(file)
+            } else {
+                Notifications.error(
+                    "Hotwire",
+                    translated("oneconfig.page.hotwire.report.failed", "The bug report couldn't be written: %s", (error?.cause ?: error)?.message.orEmpty()),
+                )
+            }
+        }
+    }
+}
+
+/** The mods a search left off when the game closed in the middle of it, as Hotwire's own screen offers them back */
+@Composable
+internal fun CutOffBanner(bridge: HotwireBridge, off: List<String>) {
+    val theme = LocalTheme.current
+    val names = remember(HotwireBridge.revision) { bridge.mods().associate { it.id to it.name } }
+    val title = translated("oneconfig.page.hotwire.find.cut_off.title", "A search didn't finish")
+    val text = translated(
+        "oneconfig.page.hotwire.find.cut_off.line",
+        "The game closed while Hotwire was looking for a broken mod. Still off from it: %s",
+        off.joinToString(", ") { names[it] ?: it },
+    )
+    // Hotwire ends it on its next tick, which nothing announces, so it goes from here at once
+    var ended by remember { mutableStateOf(false) }
+    if (ended) return
+    fun end(on: Boolean) {
+        ended = true
+        bridge.endCutOffSearch(on)
+        HotwireBridge.invalidateWhenIdle()
+    }
+    Card(Modifier.fillMaxWidth().padding(horizontal = PageGutter), contentPadding = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Icon("warning", color = theme.textColor, modifier = Modifier.size(24.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, color = theme.textColor, fontSize = 14.sp)
+                Text(text, color = theme.textColorSecondary, fontSize = 12.sp)
+            }
+            TextButton(translated("oneconfig.page.hotwire.find.cut_off.leave", "Leave them off"), { end(false) })
+            val turnOn = translated("oneconfig.page.hotwire.find.cut_off.turn_on", "Turn them back on")
+            TextButton(turnOn, { end(true) }, style = ControlStyle.Primary, contentDescription = spokenWith(turnOn, listOf(title, text)))
+        }
+    }
+}

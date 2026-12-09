@@ -64,6 +64,7 @@ import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.DialogTitle
 import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.LoadState
+import org.polyfrost.design.ui.components.MenuAction
 import org.polyfrost.design.ui.components.ModalDialog
 import org.polyfrost.design.ui.components.ProgressBar
 import org.polyfrost.design.ui.components.ScrollContainer
@@ -81,6 +82,7 @@ import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
+import org.polyfrost.oneconfig.internal.ui.components.HeaderMenu
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.HotwireAddRoute
@@ -435,6 +437,8 @@ fun Hotwire() {
     // a profile switch, which goes ahead once confirmed
     var review by remember { mutableStateOf<Pair<String, HotwireBridge.Plan>?>(null) }
     val pending = remember(revision) { bridge.pendingTasks() }
+    val search = remember(revision) { bridge.brokenModSearch() }
+    val cutOff = remember(revision) { if (search == null) bridge.cutOffSearch() else emptyList() }
     // read again as the dialog closes, as saving one there switches nothing
     val currentProfile = remember(revision, dialog) { bridge.currentProfile() }
 
@@ -446,6 +450,12 @@ fun Hotwire() {
             }
         }
     }
+
+    HeaderMenu {
+        listOf(
+            MenuAction(translated("oneconfig.page.hotwire.find.title", "Find the broken mod"), { dialog = HotwireDialog.BrokenMod }, icon = "search", enabled = search == null),
+        )
+    }
     // until it's queued, when Pending tasks has it instead
     val urgent = remember(revision) { bridge.urgentUpdate() }
         ?.takeUnless { pending.any { it.modId == "hotwire" && it.kind == HotwireBridge.PendingTask.Kind.Update } }
@@ -455,6 +465,8 @@ fun Hotwire() {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             urgent?.let { UrgentBanner(bridge, it) }
+            search?.let { BrokenModBanner(bridge, it) }
+            if (cutOff.isNotEmpty()) CutOffBanner(bridge, cutOff)
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = PageGutter),
                 verticalAlignment = Alignment.CenterVertically,
@@ -547,6 +559,7 @@ fun Hotwire() {
             HotwireDialog.Report -> ReportDialog(bridge, close)
             HotwireDialog.Pending -> PendingDialog(bridge, pending, close)
             HotwireDialog.Profiles -> ProfilesDialog(bridge, { plan(translated("oneconfig.page.hotwire.profiles.switch_to", "Switch to '%s'", it), bridge.planProfile(it)) }, close)
+            HotwireDialog.BrokenMod -> BrokenModDialog(bridge, close)
             null -> {}
         }
         review?.let { (title, plan) -> PlanDialog(bridge, title, plan) { review = null } }
@@ -562,7 +575,7 @@ fun Hotwire() {
 private val SwitchBarHeight = 56.dp
 
 /** The dialogs the Hotwire page opens over its mods, one at a time */
-private enum class HotwireDialog { Report, Pending, Profiles }
+private enum class HotwireDialog { Report, Pending, Profiles, BrokenMod }
 
 /** A plan Hotwire made for [title], which goes ahead once confirmed, saving and reopening the world around it when it has to */
 @Composable
