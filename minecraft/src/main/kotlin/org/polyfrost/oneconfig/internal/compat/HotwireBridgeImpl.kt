@@ -35,7 +35,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun mods() = api.mods.map {
         val nested = FabricLoader.getInstance().getModContainer(it.id()).flatMap { mod -> mod.containingMod }.isPresent
-        ModState(it.id(), it.name(), it.version(), it.authors().joinToString(", "), it.on(), it.switchable(), it.library(), it.copyOf(), it.blocked(), nested)
+        ModState(it.id(), it.name(), it.version(), it.authors().joinToString(", "), it.on(), it.switchable(), it.library(), it.copyOf(), it.blocked(), nested, it.crashedOff())
     }
 
     override fun icon(modId: String): String? {
@@ -266,6 +266,8 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     }
 
     override fun planMatchPlayer(id: UUID) = api.planMatchPlayer(id).thenApply<Plan>(::PlanImpl)
+
+    override fun dependents(modId: String): List<String> = api.findDependents(modId)
 
     override fun switchCache() = api.switchCache.map {
         SwitchCache(it.done(), it.of(), it.running(), it.savedBytes(), it.estimatedBytes(), it.millisLeft(), it.outdated())

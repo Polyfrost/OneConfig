@@ -27,7 +27,8 @@ abstract class HotwireBridge {
     /**
      * A mod as Hotwire lists it, with [authors] from its metadata, whether Hotwire counts it a [library], and, for a copy
      * Hotwire runs in another mod's place, the id of that mod in [copyOf]; [blocked] says why it isn't [switchable], in
-     * Hotwire's words, and [nested] is a jar inside another mod's, which only goes on and off with that mod
+     * Hotwire's words, [nested] is a jar inside another mod's, which only goes on and off with that mod, and [crashedOff]
+     * means Anti-Crash turned it off this session, so it may crash again until a restart
      */
     class ModState(
         val id: String,
@@ -40,6 +41,7 @@ abstract class HotwireBridge {
         val copyOf: String? = null,
         val blocked: String = "",
         val nested: Boolean = false,
+        val crashedOff: Boolean = false,
     )
 
     /**
@@ -337,6 +339,9 @@ abstract class HotwireBridge {
 
     /** Plans matching the mods of the player [id], adding, switching, and updating what differs */
     abstract fun planMatchPlayer(id: UUID): CompletableFuture<Plan>
+
+    /** The mods on now that need [modId], which go off along with it */
+    abstract fun dependents(modId: String): List<String>
 
     /** Hotwire's Switch Cache, which works out mods' switches ahead of time: [done] of [of] mods, in bytes where it says so */
     class SwitchCache(

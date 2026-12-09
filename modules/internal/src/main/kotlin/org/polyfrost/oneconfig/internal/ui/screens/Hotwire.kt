@@ -796,6 +796,11 @@ private fun SwitchBar(bridge: HotwireBridge, picked: List<HotwireBridge.ModState
     val planned = planState.value
     val plan = planned?.getOrNull()
     val pickedIds = picked.mapTo(HashSet()) { it.id }
+    // the mods on that need the ones going off, which go off along with them, counted as Hotwire's own bar does
+    val alongWith = remember(turnOff, HotwireBridge.revision) { turnOff.flatMap(bridge::dependents).toSet() - turnOff.toSet() }
+    // turned off by Anti-Crash this session, so they may crash again until a restart, which is confirmed first
+    val crashed = remember(picked) { picked.filter { !it.on && it.crashedOff } }
+    var confirmingCrashed by remember(turnOff, turnOn) { mutableStateOf(false) }
     val updates = HotwireUpdates.found?.getOrNull().orEmpty().filter { it.modId in pickedIds }
     val updating = HotwireUpdates.updating
     var switching by remember { mutableStateOf(false) }
@@ -875,7 +880,15 @@ private fun SwitchBar(bridge: HotwireBridge, picked: List<HotwireBridge.ModState
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(translated("oneconfig.page.hotwire.switch.selected", "%s selected", picked.size), color = theme.textColor, fontSize = 14.sp)
+                Text(
+                    if (alongWith.isEmpty()) {
+                        translated("oneconfig.page.hotwire.switch.selected", "%s selected", picked.size)
+                    } else {
+                        translated("oneconfig.page.hotwire.switch.selected_with", "%s selected +%s that need them", picked.size, alongWith.size)
+                    },
+                    color = theme.textColor,
+                    fontSize = 14.sp,
+                )
                 if (message.isNotBlank()) {
                     // the whole of a long plan shows on hovering it
                     TooltipBox(message) {
@@ -903,10 +916,52 @@ private fun SwitchBar(bridge: HotwireBridge, picked: List<HotwireBridge.ModState
             }
             // the narrator reads only controls, so the button carries the plan it switches by
             if (canSwitch) {
-                TextButton(label, { if (plan.needsReopen) reopenPlan = plan else start(plan) }, style = ControlStyle.Primary, contentDescription = spokenWith(label, listOf(message)))
+                TextButton(label, {
+                    when {
+                        crashed.isNotEmpty() -> confirmingCrashed = true
+                        plan.needsReopen -> reopenPlan = plan
+                        else -> start(plan)
+                    }
+                }, style = ControlStyle.Primary, contentDescription = spokenWith(label, listOf(message)))
             }
         }
         reopenPlan?.let { if (!running) ReopenDialog(it, picked.size, bridge.onServer, onConfirm = { start(it) }, onDismiss = { reopenPlan = null }) }
+        if (confirmingCrashed && plan != null && !running) {
+            CrashedDialog(crashed, label, onDismiss = { confirmingCrashed = false }) { if (plan.needsReopen) reopenPlan = plan else start(plan) }
+        }
+    }
+}
+
+/** Confirms turning on mods Anti-Crash turned off this session, in the words of Hotwire's own screen */
+@Composable
+private fun CrashedDialog(crashed: List<HotwireBridge.ModState>, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val theme = LocalTheme.current
+    val lines = crashed.map {
+        translated(
+            "oneconfig.page.hotwire.switch.crashed",
+            "%s was turned off this session because it crashed. Part of it may still be stuck from that crash, so it can crash again until you restart the game.",
+            it.name,
+        )
+    } + translated("oneconfig.page.hotwire.switch.crashed.ask", "Turn it on anyway?")
+    ModalDialog(
+        onDismiss = onDismiss,
+        title = { DialogTitle(translated("oneconfig.page.hotwire.switch.crashed.title", "Turned off after a crash")) },
+        buttons = {
+            TextButton(translated("oneconfig.page.hotwire.add.back", "Back"), onDismiss)
+            TextButton(
+                confirm,
+                {
+                    onDismiss()
+                    onConfirm()
+                },
+                style = ControlStyle.Primary,
+                contentDescription = spokenWith(confirm, lines),
+            )
+        },
+    ) {
+        // read out when it opens, as the narrator reads only controls
+        Announce(lines.joinToString(" "))
+        lines.forEach { Text(it, color = theme.textColor, fontSize = 13.sp) }
     }
 }
 
@@ -980,6 +1035,7 @@ private fun HotwireTile(
     val label = listOfNotNull(
         mod.name,
         translated("oneconfig.page.hotwire.tile.off", "turned off").takeUnless { mod.on },
+        translated("oneconfig.page.hotwire.tile.crashed", "turned off after a crash").takeIf { mod.crashedOff },
         mod.blocked.takeUnless { mod.switchable },
         translated("oneconfig.page.hotwire.update_available", "Update available").takeIf { hasUpdate },
     ).joinToString(", ")
