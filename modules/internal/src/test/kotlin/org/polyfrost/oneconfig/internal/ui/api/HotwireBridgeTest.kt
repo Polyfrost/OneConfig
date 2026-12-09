@@ -144,6 +144,8 @@ class HotwireBridgeTest {
 
         override fun planMatchPlayer(id: UUID) = TODO()
 
+        override fun dependents(modId: String) = TODO()
+
         override fun switchCache() = TODO()
 
         override fun fillSwitchCache(go: Boolean) = TODO()
