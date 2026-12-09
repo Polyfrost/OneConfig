@@ -121,6 +121,16 @@ class HotwireBridgeTest {
 
         override val serverAddress = null
 
+        override fun planBrokenModSearch(keepOn: Collection<String>) = TODO()
+
+        override fun startBrokenModSearch(keepOn: Collection<String>) = TODO()
+
+        override fun brokenModSearch() = TODO()
+
+        override fun cutOffSearch() = TODO()
+
+        override fun endCutOffSearch(turnBackOn: Boolean) = TODO()
+
         override fun awaitIdle() = CompletableFuture.completedFuture(null)
 
         override val onServer = false

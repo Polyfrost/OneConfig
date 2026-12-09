@@ -257,6 +257,52 @@ abstract class HotwireBridge {
     /** The address of the server the game is on, or null when it isn't on one */
     abstract val serverAddress: String?
 
+    /** What a search for the broken mod would turn off and on, the mods it leaves out with why, and the rounds it takes at most */
+    class BrokenModPlan(val tested: List<String>, val skipped: List<Pair<String, String>>, val rounds: Int)
+
+    /** Hotwire's search for the broken mod as it stood when read, which the page reads again whenever it moves */
+    interface BrokenModSearch {
+        enum class Phase { Switching, Asking, Restoring, Done }
+
+        val phase: Phase
+        val round: Int
+        val rounds: Int
+
+        /** While [Phase.Asking]: why these mods are off, then the question */
+        val question: List<String>
+
+        /** Once [Phase.Done]: Hotwire's end, title first */
+        val endLines: List<String>
+
+        /** Once [Phase.Done]: the mods it found, which are off until [turnBackOn] */
+        val named: List<String>
+
+        fun answer(stillBroken: Boolean)
+
+        fun stop()
+
+        /** Ends a finished search, turning [named] back on */
+        fun turnBackOn()
+
+        /** Ends a finished search, leaving [named] off */
+        fun leaveOff()
+    }
+
+    /** What a search would test while [keepOn] stays on, along with this mod and what it needs */
+    abstract fun planBrokenModSearch(keepOn: Collection<String>): CompletableFuture<BrokenModPlan>
+
+    /** Starts the search, answering blank once it runs, or why not */
+    abstract fun startBrokenModSearch(keepOn: Collection<String>): CompletableFuture<String>
+
+    /** The search running or just finished, the same one Hotwire's own screen shows, or null */
+    abstract fun brokenModSearch(): BrokenModSearch?
+
+    /** The mods a search left off when the game closed in the middle of it */
+    abstract fun cutOffSearch(): List<String>
+
+    /** Ends what [cutOffSearch] left, turning its mods back on or leaving them off */
+    abstract fun endCutOffSearch(turnBackOn: Boolean)
+
     /** Completes once nothing is switching, adding or updating */
     abstract fun awaitIdle(): CompletableFuture<*>
 
