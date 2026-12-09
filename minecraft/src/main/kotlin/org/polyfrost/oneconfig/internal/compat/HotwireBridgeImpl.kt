@@ -12,6 +12,7 @@ import dev.moon.hotwire.api.StoreQuery
 import dev.moon.hotwire.api.SwitchResult
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
@@ -19,6 +20,7 @@ import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
 import dev.moon.hotwire.api.OpeningPrompt as HotwirePrompt
 import dev.moon.hotwire.api.PendingTask as HotwireTask
 import dev.moon.hotwire.api.StoreKind as HotwireKind
+import dev.moon.hotwire.api.SwitchEntry as HotwireEntry
 
 /** [HotwireBridge] through Hotwire's API, which names Hotwire's types, so it must only be loaded when Hotwire is installed */
 class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
@@ -245,6 +247,25 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override fun cutOffSearch(): List<String> = api.findCutOffSearch()
 
     override fun endCutOffSearch(turnBackOn: Boolean) = if (turnBackOn) api.turnCutOffBackOn() else api.leaveCutOffOff()
+
+    override fun history() = api.history.sortedByDescending { it.atMillis() }.mapNotNull {
+        val cause = when (it.cause()) {
+            HotwireEntry.Cause.PLAYER -> SwitchEntry.Cause.Player
+            HotwireEntry.Cause.MOD -> SwitchEntry.Cause.Mod
+            HotwireEntry.Cause.PROFILE -> SwitchEntry.Cause.Profile
+            HotwireEntry.Cause.ANTI_CRASH -> SwitchEntry.Cause.AntiCrash
+            HotwireEntry.Cause.UPDATE -> SwitchEntry.Cause.Update
+            // a cause from a newer Hotwire has no words here yet
+            else -> return@mapNotNull null
+        }
+        SwitchEntry(it.modId(), it.off(), it.atMillis(), cause, it.by())
+    }
+
+    override fun players() = api.players.map { player ->
+        OtherPlayer(player.id(), player.name(), player.sharing(), player.mods().map { OtherPlayer.Mod(it.id(), it.on(), it.version(), it.project()) })
+    }
+
+    override fun planMatchPlayer(id: UUID) = api.planMatchPlayer(id).thenApply<Plan>(::PlanImpl)
 
     override fun switchCache() = api.switchCache.map {
         SwitchCache(it.done(), it.of(), it.running(), it.savedBytes(), it.estimatedBytes(), it.millisLeft(), it.outdated())

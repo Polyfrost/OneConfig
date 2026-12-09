@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
+import java.util.UUID
 
 class HotwireTest {
     @Test
@@ -13,5 +15,29 @@ class HotwireTest {
         assertTrue(picked.pick("a", most = 2))
         assertTrue(picked.pick("c", most = 2))
         assertEquals(setOf("b", "c"), picked)
+    }
+
+    @Test
+    fun aModThatDiffersTwiceFromAnotherPlayerCountsOnce() {
+        val mine = listOf(
+            HotwireBridge.ModState("same", "Same", "1", null, on = true, switchable = true),
+            HotwireBridge.ModState("both", "Both", "1", null, on = true, switchable = true),
+        ).associateBy { it.id }
+        val theirs = HotwireBridge.OtherPlayer(
+            UUID.randomUUID(),
+            "Alex",
+            sharing = true,
+            listOf(
+                HotwireBridge.OtherPlayer.Mod("same", on = true, version = "1", project = "p"),
+                // off for them and at another version
+                HotwireBridge.OtherPlayer.Mod("both", on = false, version = "2", project = "p"),
+                HotwireBridge.OtherPlayer.Mod("new", on = true, version = "1", project = ""),
+            ),
+        )
+        val differences = ModDifferences(theirs, mine)
+        assertEquals(listOf("both"), differences.toTurnOff.map { it.id })
+        assertEquals(listOf("both"), differences.otherVersion.map { it.id })
+        assertEquals(listOf("new"), differences.notOnModrinth.map { it.id })
+        assertEquals(2, differences.count)
     }
 }
