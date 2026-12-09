@@ -474,7 +474,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         return false
     }
 
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*override fun extractRenderState(ctx: GuiGraphicsExtractor) {
         val mouseX = ctx.mouseX()
         val mouseY = ctx.mouseY()
@@ -504,7 +504,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
             McItemIcons.renderPending()
         }
         HudEditorViewport.update(Platform.screen().windowWidth(), Platform.screen().windowHeight())
-        //? if >= 26.4-alpha {
+        //? if >= 26.4 {
         /*super.extractRenderState(ctx)
         *///?} elif > 1.8.9 {
         //~ if >= 26.1 'render' -> 'extractRenderState'

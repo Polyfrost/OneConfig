@@ -183,7 +183,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
 
         //? if sdl
         mixins.add("events.Mixin_FileDrop");
-        //? if >= 26.4-alpha
+        //? if >= 26.4
         //mixins.add("keybind.Mixin_KeybindRebindPoll");
 
         mixins.add("render.Mixin_HudFrameState");

@@ -63,7 +63,7 @@ class McUiSoundService : UiSoundService {
         val event = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("oneconfig", id))
         //?} else
         //val event = Identifier("oneconfig", id)
-        //~ if >= 26.4-alpha 'forUI(event,' -> 'forUI(Holder.direct(event),'
+        //~ if >= 26.4 'forUI(event,' -> 'forUI(Holder.direct(event),'
         mc.soundManager.play(SimpleSoundInstance.forUI(event, pitch, volume.coerceIn(0f, 1f)))
     }
 
@@ -86,7 +86,7 @@ class McUiSoundService : UiSoundService {
 
     //~ if = 1.8.9 'SoundEvent' -> 'Identifier'
     private fun playVanilla(event: SoundEvent, pitch: Float, volume: Float) {
-        //~ if >= 26.4-alpha 'forUI(event,' -> 'forUI(Holder.direct(event),'
+        //~ if >= 26.4 'forUI(event,' -> 'forUI(Holder.direct(event),'
         mc.soundManager.play(SimpleSoundInstance.forUI(event, pitch, volume.coerceIn(0f, 1f)))
     }
 

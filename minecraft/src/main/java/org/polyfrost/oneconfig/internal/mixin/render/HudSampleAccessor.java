@@ -1,7 +1,7 @@
 package org.polyfrost.oneconfig.internal.mixin.render;
 
 //? if > 1.8.9 {
-//? if < 26.4-alpha
+//? if < 26.4
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.network.chat.Component;
@@ -85,15 +85,15 @@ public interface HudSampleAccessor {
 
     //? if >= 26.1 {
     @Invoker("extractBossOverlay")
-    //~ if >= 26.4-alpha 'graphics, DeltaTracker deltaTracker)' -> 'graphics)'
+    //~ if >= 26.4 'graphics, DeltaTracker deltaTracker)' -> 'graphics)'
     void oneconfig$drawBossOverlay(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker);
 
     @Invoker("extractOverlayMessage")
-    //~ if >= 26.4-alpha 'graphics, DeltaTracker deltaTracker)' -> 'graphics)'
+    //~ if >= 26.4 'graphics, DeltaTracker deltaTracker)' -> 'graphics)'
     void oneconfig$drawOverlayMessage(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker);
 
     @Invoker("extractTitle")
-    //~ if >= 26.4-alpha 'graphics, DeltaTracker deltaTracker)' -> 'graphics)'
+    //~ if >= 26.4 'graphics, DeltaTracker deltaTracker)' -> 'graphics)'
     void oneconfig$drawTitle(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker);
 
     @Invoker("displayScoreboardSidebar")
