@@ -1462,19 +1462,20 @@ private fun tourMenuRect(hud: Rect, menu: IntSize, root: IntSize, gap: Float): R
     return Rect(Offset(x.coerceAtLeast(gap), y), Size(menu.width.toFloat(), menu.height.toFloat()))
 }
 
-/** [avoid] is a screen-centred band in gui units, such as the launcher, that the new HUD goes below or above */
+/** [avoid] is a rect in gui units, such as the launcher, that the new HUD goes below or above when they overlap */
 private const val PLACE_GAP = 4f
 
-private fun placeHudCentered(provider: Hud, avoid: ClosedFloatingPointRange<Float>? = null): Hud? = try {
+private fun placeHudCentered(provider: Hud, avoid: Rect? = null): Hud? = try {
     val instance = if (provider.isReal) provider else provider.make()
     HudManager.markProviderKnown(instance)
     val (w, h) = HudGroups.estimatedSize(instance, null)
     val screenH = HudManager.guiScreenHeight
+    val x = (HudManager.guiScreenWidth - w) / 2f
     var y = (screenH - h) / 2f
-    if (avoid != null && y < avoid.endInclusive && y + h > avoid.start) {
-        y = if (avoid.endInclusive + PLACE_GAP + h <= screenH) avoid.endInclusive + PLACE_GAP else avoid.start - PLACE_GAP - h
+    if (avoid != null && x < avoid.right && x + w > avoid.left && y < avoid.bottom && y + h > avoid.top) {
+        y = if (avoid.bottom + PLACE_GAP + h <= screenH) avoid.bottom + PLACE_GAP else avoid.top - PLACE_GAP - h
     }
-    instance.setAbsolutePosition((HudManager.guiScreenWidth - w) / 2f, y.coerceAtLeast(0f))
+    instance.setAbsolutePosition(x, y.coerceAtLeast(0f))
     HudManager.addInstance(instance)
     instance
 } catch (e: Throwable) {
@@ -1526,11 +1527,16 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     var launcherExtent by remember { mutableStateOf(Rect.Zero) }
     val launcherMove = remember { arrayOfNulls<Offset>(2) }
     val lastMarkClick = remember { LongArray(1) }
-    fun launcherBand(): ClosedFloatingPointRange<Float>? {
+    fun launcherBand(): Rect? {
         if (!showLauncher) return null
         val rects = launcherBounds.filterNotNull().ifEmpty { return null }
         val scale = Platform.screen().mcToScreenScale()
-        return rects.minOf { it.top } / scale..rects.maxOf { it.bottom } / scale
+        return Rect(
+            rects.minOf { it.left } / scale,
+            rects.minOf { it.top } / scale,
+            rects.maxOf { it.right } / scale,
+            rects.maxOf { it.bottom } / scale,
+        )
     }
 
     val launcherIntro = remember(HudManager.editorOpenRevision.intValue) { Animatable(if (Motion.reduced) 1f else 0f) }
@@ -2240,6 +2246,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         val press = launcherMove[0] ?: return
         val start = launcherMove[1] ?: return
         if (rootSize.width <= 0 || rootSize.height <= 0) return
+        if ((pointer - press).getDistance() > DRAG_SLOP_PX) lastMarkClick[0] = 0L
         val c = start + (pointer - press)
         launcherPos = Offset(c.x / rootSize.width, c.y / rootSize.height)
     }
@@ -4101,6 +4108,121 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             }
         }
 
+        val islandExpanded = libraryVisible || islandSearchOpen
+        val launcherReachable = showLauncher && !islandExpanded &&
+            !isDragging && !isResizing && !marqueeActive && tourStep == null
+        val launcherShown = launcherReachable && hoveredHud?.let(::launcherCovers) != true
+        LaunchedEffect(launcherReachable) {
+            if (!launcherReachable) {
+                chromeRects.remove(CHROME_LAUNCHER)
+                endLauncherMove()
+            }
+        }
+        val launcherAlpha by Motion.animateFloatAsState(
+            if (launcherShown) 1f else 0f,
+            tween(durationMillis = LAUNCHER_FADE_MS),
+            label = "launcherAlpha",
+        )
+        if (launcherReachable || launcherAlpha > 0.01f) {
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .offset {
+                        val c = launcherCentre()
+                        IntOffset((c.x - rootSize.width / 2f).roundToInt(), (c.y - rootSize.height / 2f).roundToInt())
+                    }
+                    .graphicsLayer { alpha = launcherAlpha },
+            ) {
+                DisposableEffect(Unit) { onDispose { chromeRects.remove(CHROME_LAUNCHER) } }
+                HudLauncher(
+                    onMods = { if (launcherShown) openModsPage() },
+                    extras = HudEditorLauncherButtons.all(),
+                    interactive = launcherShown,
+                    intro = { launcherIntro.value },
+                    markModifier = Modifier
+                        .onGloballyPositioned { coords ->
+                            rootCoords[0]?.takeIf { it.isAttached }?.let { launcherBounds[1] = it.localBoundingBoxOf(coords) }
+                            updateLauncherExtent()
+                        }
+                        .safePointerEvent(PointerEventType.Press, PointerEventPass.Initial) { event ->
+                            if (!launcherShown || !event.buttons.isPrimaryPressed || anchorPickSources.isNotEmpty()) return@safePointerEvent
+                            val local = event.changes.firstOrNull()?.position ?: return@safePointerEvent
+                            val origin = launcherBounds[1]?.topLeft ?: return@safePointerEvent
+                            val press = origin + local
+                            if (topHudAt(press.x, press.y, enteredGroup) != null) return@safePointerEvent
+                            event.changes.forEach { it.consume() }
+                            val now = System.currentTimeMillis()
+                            if (now - lastMarkClick[0] <= DOUBLE_CLICK_MS) {
+                                lastMarkClick[0] = 0L
+                                resetLauncher()
+                            } else {
+                                lastMarkClick[0] = now
+                                startLauncherMove(press)
+                            }
+                        }
+                        .safePointerEvent(PointerEventType.Move, PointerEventPass.Initial) { event ->
+                            if (launcherMove[0] == null) return@safePointerEvent
+                            if (event.changes.none { it.pressed }) {
+                                endLauncherMove()
+                                return@safePointerEvent
+                            }
+                            val local = event.changes.firstOrNull()?.position ?: return@safePointerEvent
+                            val origin = launcherBounds[1]?.topLeft ?: return@safePointerEvent
+                            moveLauncher(origin + local)
+                            event.changes.forEach { it.consume() }
+                        }
+                        .safePointerEvent(PointerEventType.Release, PointerEventPass.Initial) { event ->
+                            if (launcherMove[0] == null) return@safePointerEvent
+                            endLauncherMove()
+                            event.changes.forEach { it.consume() }
+                        },
+                    buttonsModifier = Modifier
+                        .onGloballyPositioned { coords ->
+                            rootCoords[0]?.takeIf { it.isAttached }?.let { launcherBounds[0] = it.localBoundingBoxOf(coords) }
+                            updateLauncherExtent()
+                        }
+                        .safePointerEvent(PointerEventType.Press, PointerEventPass.Initial) { event ->
+                            val local = event.changes.firstOrNull()?.position ?: return@safePointerEvent
+                            val origin = launcherBounds[0]?.topLeft ?: return@safePointerEvent
+                            val plain = !event.keyboardModifiers.isShiftPressed && !KeybindUtils.isActionModifierPressed(event.keyboardModifiers)
+                            launcherPress[0] = if (event.buttons.isPrimaryPressed && plain) origin + local else null
+                        }
+                        .safePointerEvent(PointerEventType.Move, PointerEventPass.Initial) { event ->
+                            val local = event.changes.firstOrNull()?.position ?: return@safePointerEvent
+                            val origin = launcherBounds[0]?.topLeft ?: return@safePointerEvent
+                            if (launcherMove[0] != null) {
+                                if (event.changes.none { it.pressed }) {
+                                    endLauncherMove()
+                                    return@safePointerEvent
+                                }
+                                moveLauncher(origin + local)
+                                event.changes.forEach { it.consume() }
+                                return@safePointerEvent
+                            }
+                            val press = launcherPress[0] ?: return@safePointerEvent
+                            if (event.changes.none { it.pressed }) {
+                                launcherPress[0] = null
+                                return@safePointerEvent
+                            }
+                            if ((origin + local - press).getDistance() <= DRAG_SLOP_PX) return@safePointerEvent
+                            launcherPress[0] = null
+                            if (!launcherReachable) return@safePointerEvent
+                            if (!grabThroughLauncher(press)) {
+                                startLauncherMove(press)
+                                moveLauncher(origin + local)
+                            }
+                            event.changes.forEach { it.consume() }
+                        }
+                        .safePointerEvent(PointerEventType.Release, PointerEventPass.Initial) { event ->
+                            if (launcherMove[0] == null) return@safePointerEvent
+                            endLauncherMove()
+                            event.changes.forEach { it.consume() }
+                        }
+                        .then(if (launcherReachable) Modifier.chromeBlocker(CHROME_LAUNCHER) else Modifier),
+                )
+            }
+        }
+
         Box(
             modifier = Modifier.align(Alignment.TopStart)
                 .offset {
@@ -4223,7 +4345,6 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         // the island follows the selection only, since the pointer crosses HUDs on its way to Add HUD
         val islandTarget = primaryHud()?.takeIf { it in HudManager.activeInstances }
         val draggingHud = draggedHud?.takeIf { isDragging }
-        val islandExpanded = libraryVisible || islandSearchOpen
         Box(
             Modifier
                 .align(Alignment.TopCenter)
@@ -4531,120 +4652,6 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                         )
                     }
                 }
-            }
-        }
-
-        val launcherReachable = showLauncher && !islandExpanded &&
-            !isDragging && !isResizing && !marqueeActive && tourStep == null
-        val launcherShown = launcherReachable && hoveredHud?.let(::launcherCovers) != true
-        LaunchedEffect(launcherReachable) {
-            if (!launcherReachable) {
-                chromeRects.remove(CHROME_LAUNCHER)
-                endLauncherMove()
-            }
-        }
-        val launcherAlpha by Motion.animateFloatAsState(
-            if (launcherShown) 1f else 0f,
-            tween(durationMillis = LAUNCHER_FADE_MS),
-            label = "launcherAlpha",
-        )
-        if (launcherReachable || launcherAlpha > 0.01f) {
-            Box(
-                Modifier
-                    .align(Alignment.Center)
-                    .offset {
-                        val c = launcherCentre()
-                        IntOffset((c.x - rootSize.width / 2f).roundToInt(), (c.y - rootSize.height / 2f).roundToInt())
-                    }
-                    .graphicsLayer { alpha = launcherAlpha },
-            ) {
-                DisposableEffect(Unit) { onDispose { chromeRects.remove(CHROME_LAUNCHER) } }
-                HudLauncher(
-                    onMods = { if (launcherShown) openModsPage() },
-                    extras = HudEditorLauncherButtons.all(),
-                    interactive = launcherShown,
-                    intro = { launcherIntro.value },
-                    markModifier = Modifier
-                        .onGloballyPositioned { coords ->
-                            rootCoords[0]?.takeIf { it.isAttached }?.let { launcherBounds[1] = it.localBoundingBoxOf(coords) }
-                            updateLauncherExtent()
-                        }
-                        .safePointerEvent(PointerEventType.Press, PointerEventPass.Initial) { event ->
-                            if (!launcherShown || !event.buttons.isPrimaryPressed || anchorPickSources.isNotEmpty()) return@safePointerEvent
-                            val local = event.changes.firstOrNull()?.position ?: return@safePointerEvent
-                            val origin = launcherBounds[1]?.topLeft ?: return@safePointerEvent
-                            val press = origin + local
-                            if (topHudAt(press.x, press.y, enteredGroup) != null) return@safePointerEvent
-                            event.changes.forEach { it.consume() }
-                            val now = System.currentTimeMillis()
-                            if (now - lastMarkClick[0] <= DOUBLE_CLICK_MS) {
-                                lastMarkClick[0] = 0L
-                                resetLauncher()
-                            } else {
-                                lastMarkClick[0] = now
-                                startLauncherMove(press)
-                            }
-                        }
-                        .safePointerEvent(PointerEventType.Move, PointerEventPass.Initial) { event ->
-                            if (launcherMove[0] == null) return@safePointerEvent
-                            if (event.changes.none { it.pressed }) {
-                                endLauncherMove()
-                                return@safePointerEvent
-                            }
-                            val local = event.changes.firstOrNull()?.position ?: return@safePointerEvent
-                            val origin = launcherBounds[1]?.topLeft ?: return@safePointerEvent
-                            moveLauncher(origin + local)
-                            event.changes.forEach { it.consume() }
-                        }
-                        .safePointerEvent(PointerEventType.Release, PointerEventPass.Initial) { event ->
-                            if (launcherMove[0] == null) return@safePointerEvent
-                            endLauncherMove()
-                            event.changes.forEach { it.consume() }
-                        },
-                    buttonsModifier = Modifier
-                        .onGloballyPositioned { coords ->
-                            rootCoords[0]?.takeIf { it.isAttached }?.let { launcherBounds[0] = it.localBoundingBoxOf(coords) }
-                            updateLauncherExtent()
-                        }
-                        .safePointerEvent(PointerEventType.Press, PointerEventPass.Initial) { event ->
-                            val local = event.changes.firstOrNull()?.position ?: return@safePointerEvent
-                            val origin = launcherBounds[0]?.topLeft ?: return@safePointerEvent
-                            val plain = !event.keyboardModifiers.isShiftPressed && !KeybindUtils.isActionModifierPressed(event.keyboardModifiers)
-                            launcherPress[0] = if (event.buttons.isPrimaryPressed && plain) origin + local else null
-                        }
-                        .safePointerEvent(PointerEventType.Move, PointerEventPass.Initial) { event ->
-                            val local = event.changes.firstOrNull()?.position ?: return@safePointerEvent
-                            val origin = launcherBounds[0]?.topLeft ?: return@safePointerEvent
-                            if (launcherMove[0] != null) {
-                                if (event.changes.none { it.pressed }) {
-                                    endLauncherMove()
-                                    return@safePointerEvent
-                                }
-                                moveLauncher(origin + local)
-                                event.changes.forEach { it.consume() }
-                                return@safePointerEvent
-                            }
-                            val press = launcherPress[0] ?: return@safePointerEvent
-                            if (event.changes.none { it.pressed }) {
-                                launcherPress[0] = null
-                                return@safePointerEvent
-                            }
-                            if ((origin + local - press).getDistance() <= DRAG_SLOP_PX) return@safePointerEvent
-                            launcherPress[0] = null
-                            if (!launcherReachable) return@safePointerEvent
-                            if (!grabThroughLauncher(press)) {
-                                startLauncherMove(press)
-                                moveLauncher(origin + local)
-                            }
-                            event.changes.forEach { it.consume() }
-                        }
-                        .safePointerEvent(PointerEventType.Release, PointerEventPass.Initial) { event ->
-                            if (launcherMove[0] == null) return@safePointerEvent
-                            endLauncherMove()
-                            event.changes.forEach { it.consume() }
-                        }
-                        .then(if (launcherReachable) Modifier.chromeBlocker(CHROME_LAUNCHER) else Modifier),
-                )
             }
         }
 
