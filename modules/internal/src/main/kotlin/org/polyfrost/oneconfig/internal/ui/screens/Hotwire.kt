@@ -92,6 +92,7 @@ import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.Transferable
 import java.awt.datatransfer.UnsupportedFlavorException
 import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 
@@ -422,10 +423,22 @@ fun Hotwire() {
     val selected = remember { mutableStateSetOf<String>() }
     // a mod Hotwire no longer lists or can no longer switch, like one an update replaced with a copy, has no tile to unpick it by
     LaunchedEffect(states) { selected.retainAll(states.filter { it.switchable }.mapTo(HashSet()) { it.id }) }
-    var reporting by remember { mutableStateOf(false) }
+    var dialog by remember { mutableStateOf<HotwireDialog?>(null) }
     var touring by remember { mutableStateOf(!OneConfigConfig.hotwireTourSeen) }
-    var showingPending by remember { mutableStateOf(false) }
+    // a profile switch, which goes ahead once confirmed
+    var review by remember { mutableStateOf<Pair<String, HotwireBridge.Plan>?>(null) }
     val pending = remember(revision) { bridge.pendingTasks() }
+    // read again as the dialog closes, as saving one there switches nothing
+    val currentProfile = remember(revision, dialog) { bridge.currentProfile() }
+
+    fun plan(title: String, planned: CompletableFuture<HotwireBridge.Plan>) {
+        dialog = null
+        planned.whenComplete { plan, error ->
+            Platform.screen().runOnUiThread {
+                if (plan != null) review = title to plan else notifyHotwireResult(bridge, HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty(), refused = true))
+            }
+        }
+    }
     // until it's queued, when Pending tasks has it instead
     val urgent = remember(revision) { bridge.urgentUpdate() }
         ?.takeUnless { pending.any { it.modId == "hotwire" && it.kind == HotwireBridge.PendingTask.Kind.Update } }
@@ -443,10 +456,12 @@ fun Hotwire() {
                 Chip(translated("oneconfig.page.hotwire.filter.updates", "Has update"), onlyUpdates, { onlyUpdates = !onlyUpdates }, icon = "refresh")
                 Chip(translated("oneconfig.page.hotwire.filter.libraries", "Libraries"), showLibraries, { showLibraries = !showLibraries }, icon = "layers")
                 Spacer(Modifier.weight(1f))
-                if (pending.isNotEmpty() || showingPending) {
-                    TextButton(translated("oneconfig.page.hotwire.pending.button", "Pending (%s)", pending.size), "list", { showingPending = true })
+                if (pending.isNotEmpty() || dialog == HotwireDialog.Pending) {
+                    TextButton(translated("oneconfig.page.hotwire.pending.button", "Pending (%s)", pending.size), "list", { dialog = HotwireDialog.Pending })
                 }
-                TextButton(translated("oneconfig.page.hotwire.report.title", "Bug report"), "alert-circle", { reporting = true })
+                // named after the one on now, as Hotwire's own screen does
+                TextButton(currentProfile ?: translated("oneconfig.page.hotwire.profiles.button", "Profiles"), "profiles", { dialog = HotwireDialog.Profiles })
+                TextButton(translated("oneconfig.page.hotwire.report.title", "Bug report"), "alert-circle", { dialog = HotwireDialog.Report })
                 IconSegments(
                     listOf(
                         IconSegment(false, "grid", translated("oneconfig.page.hotwire.layout.grid", "Grid")),
@@ -520,8 +535,14 @@ fun Hotwire() {
             }
         }
         HotwireUpdates.review?.let { UpdateReviewDialog(it) }
-        if (reporting) ReportDialog(bridge) { reporting = false }
-        if (showingPending) PendingDialog(bridge, pending) { showingPending = false }
+        val close = { dialog = null }
+        when (dialog) {
+            HotwireDialog.Report -> ReportDialog(bridge, close)
+            HotwireDialog.Pending -> PendingDialog(bridge, pending, close)
+            HotwireDialog.Profiles -> ProfilesDialog(bridge, { plan(translated("oneconfig.page.hotwire.profiles.switch_to", "Switch to '%s'", it), bridge.planProfile(it)) }, close)
+            null -> {}
+        }
+        review?.let { (title, plan) -> PlanDialog(bridge, title, plan) { review = null } }
         if (touring) {
             HotwireTour {
                 OneConfigConfig.markHotwireTourSeen()
@@ -532,6 +553,50 @@ fun Hotwire() {
 }
 
 private val SwitchBarHeight = 56.dp
+
+/** The dialogs the Hotwire page opens over its mods, one at a time */
+private enum class HotwireDialog { Report, Pending, Profiles }
+
+/** A plan Hotwire made for [title], which goes ahead once confirmed, saving and reopening the world around it when it has to */
+@Composable
+private fun PlanDialog(bridge: HotwireBridge, title: String, plan: HotwireBridge.Plan, onDismiss: () -> Unit) {
+    val theme = LocalTheme.current
+    val back = {
+        plan.cancel()
+        onDismiss()
+    }
+    ModalDialog(
+        onDismiss = back,
+        title = { DialogTitle(title) },
+        buttons = {
+            TextButton(translated("oneconfig.page.hotwire.add.back", "Back"), back)
+            if (plan.canApply) {
+                val confirm = when {
+                    !plan.needsReopen -> translated("oneconfig.page.hotwire.plan.apply", "Apply")
+                    bridge.onServer -> translated("oneconfig.page.hotwire.plan.leave", "Leave and apply")
+                    else -> translated("oneconfig.page.hotwire.plan.reopen", "Save and apply")
+                }
+                TextButton(
+                    confirm,
+                    {
+                        onDismiss()
+                        plan.accept().whenComplete { result, error ->
+                            Platform.screen().runOnUiThread {
+                                notifyHotwireResult(bridge, result ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()))
+                            }
+                        }
+                    },
+                    style = ControlStyle.Primary,
+                    contentDescription = spokenWith(confirm, plan.lines),
+                )
+            }
+        },
+    ) {
+        // read out when it opens, as the narrator reads only controls
+        Announce(plan.lines.joinToString(" "))
+        plan.lines.forEach { Text(it, color = theme.textColor, fontSize = 13.sp) }
+    }
+}
 
 /** Hotwire's urgent update, which its own screen opens for, offered where the player is already looking */
 @Composable

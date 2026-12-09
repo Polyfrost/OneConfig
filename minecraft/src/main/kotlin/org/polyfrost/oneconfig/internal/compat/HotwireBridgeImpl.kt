@@ -166,6 +166,26 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun cleanUpEarlierVersions(modId: String) = api.cleanUpEarlierVersions(modId)
 
+    override fun profiles() = api.profiles.map { Profile(it.name(), it.modsOn(), it.servers(), it.packs(), it.shader()) }
+
+    override fun currentProfile(): String? = api.findCurrentProfile()
+
+    override fun planProfile(name: String) = api.planProfile(name).thenApply<Plan>(::PlanImpl)
+
+    override fun saveProfile(name: String): CompletableFuture<String> = api.saveProfile(name)
+
+    override fun renameProfile(from: String, to: String): CompletableFuture<String> = api.renameProfile(from, to)
+
+    override fun deleteProfile(name: String): CompletableFuture<String> = api.deleteProfile(name)
+
+    override fun addProfileServer(name: String, address: String): CompletableFuture<String> = api.addProfileServer(name, address)
+
+    override fun removeProfileServer(name: String, address: String): CompletableFuture<String> = api.removeProfileServer(name, address)
+
+    override fun setProfileLooks(name: String, packs: Boolean, shader: Boolean): CompletableFuture<String> = api.setProfileLooks(name, packs, shader)
+
+    override val serverAddress: String? get() = Minecraft.getInstance().currentServer?.ip
+
     override fun awaitIdle(): CompletableFuture<*> = api.awaitIdle()
 
     override val onServer get() = !Minecraft.getInstance().isLocalServer

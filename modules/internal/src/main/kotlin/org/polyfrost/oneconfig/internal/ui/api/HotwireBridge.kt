@@ -225,6 +225,38 @@ abstract class HotwireBridge {
     /** Deletes the versions set aside for [modId] for good, or every mod's when it's blank */
     abstract fun cleanUpEarlierVersions(modId: String): Boolean
 
+    /**
+     * One of Hotwire's profiles, which are its own and apart from OneConfig's: the mods it keeps on, the servers whose
+     * join switches to it, and whether resource [packs] and the [shader] come back with it
+     */
+    class Profile(val name: String, val modsOn: List<String>, val servers: List<String>, val packs: Boolean, val shader: Boolean)
+
+    abstract fun profiles(): List<Profile>
+
+    /** The profile whose mods match the ones on now, or null when none does */
+    abstract fun currentProfile(): String?
+
+    abstract fun planProfile(name: String): CompletableFuture<Plan>
+
+    // these answer blank once done, or why not in Hotwire's words
+
+    /** Saves the mods on now as the profile [name], replacing one of that name */
+    abstract fun saveProfile(name: String): CompletableFuture<String>
+
+    abstract fun renameProfile(from: String, to: String): CompletableFuture<String>
+
+    abstract fun deleteProfile(name: String): CompletableFuture<String>
+
+    /** Has joining [address], with `*` for any part of it, or "singleplayer" for the player's own worlds, switch to the profile [name] */
+    abstract fun addProfileServer(name: String, address: String): CompletableFuture<String>
+
+    abstract fun removeProfileServer(name: String, address: String): CompletableFuture<String>
+
+    abstract fun setProfileLooks(name: String, packs: Boolean, shader: Boolean): CompletableFuture<String>
+
+    /** The address of the server the game is on, or null when it isn't on one */
+    abstract val serverAddress: String?
+
     /** Completes once nothing is switching, adding or updating */
     abstract fun awaitIdle(): CompletableFuture<*>
 

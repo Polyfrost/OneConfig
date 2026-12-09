@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Hotwire page says when Hotwire needs an urgent update, with a button to update it
 - The Hotwire page shows a short tour the first time it's opened
 - Adding mods through Hotwire can also find resource packs, shaders, and data packs on Modrinth, and download them or turn them on and off
+- The Hotwire page has Hotwire's profiles, which keep a set of mods on and can switch to one on joining a server. They're apart from OneConfig's own profiles
 
 ### Changed
 - Marked as incompatible with Hotwire versions below 0.9.7.5-beta
