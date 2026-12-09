@@ -97,6 +97,10 @@ class HotwireBridgeTest {
 
         override fun cancelPendingTask(modId: String) = TODO()
 
+        override fun revertPendingTask(modId: String) = TODO()
+
+        override fun cleanUpEarlierVersions(modId: String) = TODO()
+
         override fun awaitIdle() = CompletableFuture.completedFuture(null)
 
         override val onServer = false

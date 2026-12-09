@@ -95,8 +95,18 @@ abstract class HotwireBridge {
         val acceptAndOpenHotwire: () -> Unit,
     )
 
-    /** A change Hotwire finishes when the game closes, as its Pending tasks list it */
-    class PendingTask(val modId: String, val name: String, val kind: Kind) {
+    /**
+     * A change Hotwire finishes when the game closes, as its Pending tasks list it, with the versions it moves between
+     * where it knows them and why it didn't go through the last time the game closed, if it didn't
+     */
+    class PendingTask(
+        val modId: String,
+        val name: String,
+        val kind: Kind,
+        val oldVersion: String? = null,
+        val newVersion: String? = null,
+        val closeFailure: String = "",
+    ) {
         enum class Kind {
             Update,
             OffAtStart,
@@ -206,8 +216,14 @@ abstract class HotwireBridge {
 
     abstract fun pendingTasks(): List<PendingTask>
 
-    /** Undoes the pending task of [modId], or returns false when Hotwire couldn't */
+    /** Undoes the pending task of [modId], other than a [PendingTask.Kind.Revertable] one, or returns false when Hotwire couldn't */
     abstract fun cancelPendingTask(modId: String): Boolean
+
+    /** Puts back the version a [PendingTask.Kind.Revertable] task set aside when the game closes, or returns false when Hotwire couldn't */
+    abstract fun revertPendingTask(modId: String): Boolean
+
+    /** Deletes the versions set aside for [modId] for good, or every mod's when it's blank */
+    abstract fun cleanUpEarlierVersions(modId: String): Boolean
 
     /** Completes once nothing is switching, adding or updating */
     abstract fun awaitIdle(): CompletableFuture<*>
