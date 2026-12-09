@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.keybind;
 
-//? if >= 26.4-alpha {
+//? if >= 26.4 {
 /*import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.oneconfig.internal.ui.keybind.OneConfigKeybindRecorder;

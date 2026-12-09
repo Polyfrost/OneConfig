@@ -219,7 +219,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         return false
     }
 
-    //? if >= 26.4-alpha {
+    //? if >= 26.4 {
     /*override fun extractRenderState(ctx: GuiGraphicsExtractor) {
     *///?} elif > 1.8.9 {
     //~ if >= 26.1 'render' -> 'extractRenderState'
@@ -239,7 +239,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         //? if < 1.21.8
         //if (client.level == null) prepareHudsOffWorld()
         HudEditorViewport.update(Platform.screen().windowWidth(), Platform.screen().windowHeight())
-        //? if >= 26.4-alpha {
+        //? if >= 26.4 {
         /*super.extractRenderState(ctx)
         *///?} elif > 1.8.9 {
         //~ if >= 26.1 'render' -> 'extractRenderState'
