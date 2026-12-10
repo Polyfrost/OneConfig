@@ -640,8 +640,12 @@ public final class org/polyfrost/oneconfig/api/hud/v1/HudSuppression {
 
 public final class org/polyfrost/oneconfig/api/hud/v1/HudTextKt {
 	public static final fun HudCellText (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;Ljava/util/List;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun HudFontText (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;Ljava/lang/String;FLorg/polyfrost/compose/render/PolyColor;FLjava/lang/String;Lorg/polyfrost/compose/composables/PolyModifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun HudMcText (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;Ljava/lang/String;Lorg/polyfrost/compose/render/PolyColor;FLorg/polyfrost/compose/composables/PolyModifier;Landroidx/compose/runtime/Composer;II)V
 	public static final fun HudText (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;Ljava/util/List;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun plainText (Ljava/util/List;)Ljava/lang/String;
+	public static final fun textOutlineColor (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;Lorg/polyfrost/compose/render/PolyColor;)Lorg/polyfrost/compose/render/PolyColor;
+	public static synthetic fun textOutlineColor$default (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;Lorg/polyfrost/compose/render/PolyColor;ILjava/lang/Object;)Lorg/polyfrost/compose/render/PolyColor;
 	public static final fun toTextRuns (Lnet/kyori/adventure/text/Component;)Ljava/util/List;
 }
 

@@ -10,6 +10,10 @@ import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.format.Style
 import net.kyori.adventure.text.format.TextDecoration
 import org.polyfrost.compose.composables.NodeBox
+import org.polyfrost.compose.composables.NodeCanvas
+import org.polyfrost.compose.composables.NodeMcText
+import org.polyfrost.compose.composables.NodeText
+import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.padding
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
@@ -55,6 +59,55 @@ public fun Hud.HudText(lines: List<List<TextRun>>, alignColumns: Boolean = false
 @Composable
 public fun Hud.HudCellText(lines: List<List<List<TextRun>>>, alignColumns: Boolean = false) {
     HudRunText({ emptyList() }, alignColumns, { lines })
+}
+
+@ExperimentalOneConfigUiApi
+public fun Hud.textOutlineColor(color: PolyColor = textPolyColor): PolyColor? =
+    if (showShadow && fullShadow) shadowPolyColor.multiplyAlpha(color.alphaF) else null
+
+@ExperimentalOneConfigUiApi
+@Composable
+public fun Hud.HudMcText(
+    text: String,
+    color: PolyColor = textPolyColor,
+    scale: Float = textScale,
+    modifier: PolyModifier = PolyModifier,
+) {
+    val outline = textOutlineColor(color)
+    NodeMcText(text, outline, color = color, shadow = showShadow && outline == null, scale = scale, modifier = modifier)
+}
+
+@ExperimentalOneConfigUiApi
+@Composable
+public fun Hud.HudFontText(
+    text: String,
+    fontSize: Float,
+    color: PolyColor = textPolyColor,
+    scale: Float = textScale,
+    font: String = HudFonts.nameOf(this) ?: getPoppinsFontName(),
+    modifier: PolyModifier = PolyModifier,
+) {
+    val outline = textOutlineColor(color)
+    if (outline == null) {
+        NodeText(
+            text,
+            color = color,
+            fontSize = fontSize,
+            shadow = showShadow,
+            shadowColor = shadowPolyColor,
+            shadowOffset = shadowOffsetX,
+            font = font,
+            modifier = modifier,
+        )
+        return
+    }
+    val polyFont = PolyFont(font, fontSize)
+    val metrics = polyFont.metrics
+    NodeCanvas(modifier.size(polyFont.measureTextWidth(text), metrics.descent - metrics.ascent), live = color.chroma || outline.chroma) { x, y, _, _ ->
+        val baseline = y - metrics.ascent
+        textOutline(text, x, baseline, outline, polyFont, scale)
+        text(text, x, baseline, color, polyFont)
+    }
 }
 
 @Composable
