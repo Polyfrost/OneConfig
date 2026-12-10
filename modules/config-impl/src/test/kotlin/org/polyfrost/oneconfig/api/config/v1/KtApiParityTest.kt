@@ -26,7 +26,7 @@ class KtApiParityTest {
         var pct by slider("Percent", 5f) { "$it%" }
         var t by text("Text", regex = "\\d+")
         var notes by text("Notes", multiline = true).fullWidth().onChange { }
-        var key by text("Key", secure = true, secureMask = '•', secureShowLast = 4, secureShowChars = "-")
+        var key by text("Key", secure = true, secureShowLast = 4, secureShowChars = "-")
         var colors by colorList("Colors", intArrayOf(-1), alpha = false)
         var active by masterToggle()
 
@@ -63,7 +63,6 @@ class KtApiParityTest {
         val key = tree.getProp("key")
         assertNotNull(key, "the secure text option 'key' should be collected")
         assertEquals(true, key.getMetadata<Boolean>("secure"))
-        assertEquals('•', key.getMetadata<Char>("secureMask"))
         assertEquals(4, key.getMetadata<Int>("secureShowLast"))
         assertEquals("-", key.getMetadata<String>("secureShowChars"))
         val plain = tree.getProp("t")
@@ -146,7 +145,6 @@ class KtApiParityTest {
         assertEquals(true, list["checkable"])
         val key = dsl.text("a")
         assertFalse(key.secure)
-        assertEquals('*', key.secureMask)
         key.secure = true
         key.secureShowLast = 4
         key.secureShowChars = "-"

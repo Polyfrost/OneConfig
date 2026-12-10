@@ -247,11 +247,10 @@ public open class KtConfig(id: String, title: String, category: Category, icon: 
         placeholderKey: String? = "oneconfig.textinput.placeholder",
         regex: String? = null,
         secure: Boolean = false,
-        secureMask: Char = '*',
         secureShowLast: Int = 0,
         secureShowChars: String = ""
     ): Provider<String> = Provider(def, name, description, category, subcategory, String::class.java, Visualizer.TextVisualizer(), { t, id ->
-        t.text(id, name, def, placeholder, multiline, regex, description.orEmpty(), category, subcategory)
+        t.text(id, name, def, placeholder, multiline, regex, description.orEmpty(), category, subcategory, secure, secureShowLast, secureShowChars)
     }) {
         addMetadata(
             name,
@@ -266,11 +265,6 @@ public open class KtConfig(id: String, title: String, category: Category, icon: 
         )
         if (placeholderKey.isNullOrEmpty()) this.removeMetadata("placeholderKey")
         else this.addMetadata("placeholderKey", placeholderKey)
-        require(secureShowLast >= 0) { "text '$name' has a negative secureShowLast ($secureShowLast)" }
-        this.addMetadata("secure", secure)
-        this.addMetadata("secureMask", secureMask)
-        this.addMetadata("secureShowLast", secureShowLast)
-        this.addMetadata("secureShowChars", secureShowChars)
     }
 
     @JvmSynthetic

@@ -33,14 +33,12 @@ class TextTest {
         Property<?> plain = tree.getProp("plain");
         assertNotNull(plain, "the plain text option 'plain' should be collected");
         assertEquals(false, plain.getMetadata("secure"));
-        assertEquals(Character.valueOf('*'), plain.getMetadata("secureMask"));
         assertEquals(Integer.valueOf(0), plain.getMetadata("secureShowLast"));
         assertNull(plain.getMetadata("secureShowChars"));
 
         Property<?> key = tree.getProp("key");
         assertNotNull(key, "the secure text option 'key' should be collected");
         assertEquals(true, key.getMetadata("secure"));
-        assertEquals(Character.valueOf('#'), key.getMetadata("secureMask"));
         assertEquals(Integer.valueOf(4), key.getMetadata("secureShowLast"));
         assertEquals("-", key.getMetadata("secureShowChars"));
     }
@@ -65,7 +63,7 @@ class TextTest {
         @Text(title = "Plain")
         private String plain = "";
 
-        @Text(title = "Key", secure = true, secureMask = '#', secureShowLast = 4, secureShowChars = "-")
+        @Text(title = "Key", secure = true, secureShowLast = 4, secureShowChars = "-")
         private String key = "";
 
         private SecureTextConfig() {

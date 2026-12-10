@@ -8,8 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- API: `@Text(secure = true)` (also `text(secure = true)` in KtConfig and `secure` in the config DSL) masks sensitive values like API keys, with an eye button to reveal them
-- API: `secureMask`, `secureShowLast` and `secureShowChars` pick the mask character and which characters stay readable, e.g. `****-****-****-abcd`
+- API: `@Text(secure = true)` (also `secure` in KtConfig's `text`, `Tree.text` and the config DSL) masks sensitive values like API keys, with an eye button to reveal them. Fully masked fields block copying, and share codes and profile exports leave secure values out
+- API: `secureShowLast` and `secureShowChars` pick which characters stay readable, e.g. `••••-••••-••••-abcd`. A value too short to hide as many characters as `secureShowLast` shows is masked entirely
 
 ## [1.11.2] - 2026-12-08
 

@@ -68,7 +68,7 @@ private fun encodeTree(tree: Tree, include: (Property<*>) -> Boolean): Config? {
     tree.onAll { key, node ->
         val value = when (node) {
             is Tree -> encodeTree(node, include)
-            is Property<*> -> if (isButton(node) || !include(node)) null else exportValue(node)
+            is Property<*> -> if (isButton(node) || node.holdsSecure || !include(node)) null else exportValue(node)
             else -> null
         }
         if (value != null) out.add(listOf(key), value)
@@ -158,7 +158,7 @@ private fun applyTree(
         val full = if (path.isEmpty()) key else "$path.$key"
         when (val node = target.get(key)) {
             is Tree -> if (raw is UnmodifiableConfig) applyTree(node, raw, full, include, applied, skipped) else skipped.add(full)
-            is Property<*> -> if (!isButton(node) && include(node) && applyValue(node, raw)) {
+            is Property<*> -> if (!isButton(node) && !node.holdsSecure && include(node) && applyValue(node, raw)) {
                 applied.add(full)
                 OptionWidgets.refresh(node)
             } else skipped.add(full)

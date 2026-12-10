@@ -1,0 +1,75 @@
+package org.polyfrost.oneconfig.api.config.v1
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+class SecureShareCodeTest {
+    private fun secure(id: String, value: String): Property<String> =
+        Properties.simple(id, id, "", value).also { it.addMetadata("secure", true) }
+
+    @Test
+    fun leavesSecureValuesOutOfCodes() {
+        val key = secure("key", "secret")
+        val name = Properties.simple("name", "Name", "", "shared")
+        val tree = Tree.tree("secure_share_code").put(key, name)
+        val code = tree.toShareCode("t:")
+        key.setAs("mine")
+        name.setAs("changed")
+
+        val result = tree.applyShareCode(code, "t:")
+
+        assertEquals(ShareCodeResult.Success(listOf("name"), emptyList()), result)
+        assertEquals("mine", key.get())
+        assertEquals("shared", name.get())
+    }
+
+    @Test
+    fun doesNotApplyValuesToSecureOptions() {
+        val code = Tree.tree("secure_share_code").put(Properties.simple("key", "Key", "", "theirs")).toShareCode("t:")
+        val key = secure("key", "mine")
+        val tree = Tree.tree("secure_share_code").put(key)
+
+        val result = tree.applyShareCode(code, "t:")
+
+        assertEquals(ShareCodeResult.Success(emptyList(), listOf("key")), result)
+        assertEquals("mine", key.get())
+    }
+
+    @Test
+    fun leavesTreeListsWithSecureOptionsOutOfCodes() {
+        var entries = listOf(arrayOf("work", "secret"))
+        val list = TreeList.property(
+            "accounts", "Accounts", null,
+            { entries }, { entries = it },
+            { arrayOf("", "") },
+            { entry, _ ->
+                Tree.tree("account").put(
+                    Properties.functional({ entry[0] }, { entry[0] = it }, "label", null, null, String::class.java),
+                    Properties.functional({ entry[1] }, { entry[1] = it }, "secret", null, null, String::class.java)
+                        .also { it.addMetadata("secure", true) },
+                )
+            },
+        )
+        val name = Properties.simple("name", "Name", "", "shared")
+        val tree = Tree.tree("secure_share_code").put(list, name)
+        val code = tree.toShareCode("t:")
+        entries = listOf(arrayOf("mine", "my-secret"))
+        name.setAs("changed")
+
+        val result = tree.applyShareCode(code, "t:")
+
+        assertEquals(ShareCodeResult.Success(listOf("name"), emptyList()), result)
+        assertEquals("mine", entries.single()[0])
+        assertEquals("my-secret", entries.single()[1])
+        assertEquals("shared", name.get())
+
+        val incoming = Tree.tree("secure_share_code")
+            .put(Properties.simple("accounts", "Accounts", "", listOf(mapOf("label" to "theirs", "secret" to "their-secret"))))
+            .toShareCode("t:")
+        val blocked = tree.applyShareCode(incoming, "t:")
+
+        assertEquals(ShareCodeResult.Success(emptyList(), listOf("accounts")), blocked)
+        assertEquals("mine", entries.single()[0])
+        assertEquals("my-secret", entries.single()[1])
+    }
+}

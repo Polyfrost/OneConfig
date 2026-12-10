@@ -262,10 +262,6 @@ public class ConfigDSL(id: String? = null, title: String? = null, description: S
             get() = this["secure"] as? Boolean ?: false
             set(value) { this["secure"] = value }
 
-        public var secureMask: Char
-            get() = this["secureMask"] as? Char ?: '*'
-            set(value) { this["secureMask"] = value }
-
         public var secureShowLast: Int
             get() = this["secureShowLast"] as? Int ?: 0
             set(value) {

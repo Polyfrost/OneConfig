@@ -70,12 +70,21 @@ public @interface Text {
      */
     boolean multiline() default false;
 
+    /**
+     * Hide the value behind a mask, with an eye button to reveal it. For secrets like API keys, which share codes and
+     * profile exports leave out
+     */
     boolean secure() default false;
 
-    char secureMask() default '*';
-
+    /**
+     * How many characters at the end stay readable, like the last four of {@code ••••-••••-••••-abcd}. They are only
+     * shown once at least as many characters stay hidden, so a short value is masked entirely
+     */
     int secureShowLast() default 0;
 
+    /**
+     * Characters that stay readable wherever they are, like the {@code -} in {@code ••••-••••-••••-abcd}
+     */
     String secureShowChars() default "";
 
     String category() default "General";
