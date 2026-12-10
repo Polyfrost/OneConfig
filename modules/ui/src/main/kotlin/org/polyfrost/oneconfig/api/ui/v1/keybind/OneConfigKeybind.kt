@@ -118,6 +118,7 @@ public open class OneConfigKeybind(
             durationNanos = incoming.durationNanos
             unresolvedKeyInputs = incoming.unresolvedKeyInputs
             unresolvedMouseInputs = incoming.unresolvedMouseInputs
+            KeybindManager.refreshMinecraftBinding(this)
         }
         return this
     }
