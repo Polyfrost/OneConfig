@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.internal.ui.hud
 
+import androidx.compose.runtime.snapshots.Snapshot
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -24,9 +25,11 @@ object HudKeybindProvider : KeybindGroupProvider {
 
     init {
         HudManager.addRegistrationListener(KeybindProviderRegistry::invalidate)
+        Snapshot.registerApplyObserver { _, _ -> sync() }
     }
 
-    fun sync(revision: Long) {
+    private fun sync() {
+        val revision = HudManager.revision.toLong() shl 32 or HudManager.instancesRevision.intValue.toLong()
         if (revision == syncedRevision) return
         syncedRevision = revision
         KeybindProviderRegistry.invalidate()
