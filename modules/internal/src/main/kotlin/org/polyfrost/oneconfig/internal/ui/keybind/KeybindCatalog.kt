@@ -24,6 +24,7 @@ data class KeybindEntry(
     val category: String,
     val subcategory: String,
     val prop: Property<*>,
+    val forceVisible: Boolean = false,
 )
 
 fun interface KeybindGroupProvider {
@@ -43,6 +44,11 @@ object KeybindProviderRegistry {
     }
 
     fun groups(): List<KeybindGroup> = providers.flatMap { it.groups() }
+
+    fun invalidate() {
+        SearchCorpus.invalidate(KeybindDocumentSource)
+        revision.intValue++
+    }
 }
 
 fun collectAllKeybindGroups(): List<KeybindGroup> {
