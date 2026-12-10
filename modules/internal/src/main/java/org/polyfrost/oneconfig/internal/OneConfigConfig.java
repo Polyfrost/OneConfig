@@ -281,6 +281,9 @@ public class OneConfigConfig extends Config {
     public static boolean hudEditorTourSeen = false;
 
     @Include
+    public static boolean hotwireTourSeen = false;
+
+    @Include
     public static boolean percentMigrated = false;
 
     @Switch(
@@ -1059,24 +1062,30 @@ public class OneConfigConfig extends Config {
             return;
         }
         showFirstLaunchMessage = false;
-        if (INSTANCE != null && INSTANCE.tree != null) {
-            try {
-                INSTANCE.getProperty("showFirstLaunchMessage").setAs(Boolean.FALSE);
-            } catch (Exception ignored) {
-            }
-            INSTANCE.save();
-        }
+        persist("showFirstLaunchMessage", Boolean.FALSE);
     }
 
     public static void markHudEditorTourSeen() {
-
         if (hudEditorTourSeen) {
             return;
         }
         hudEditorTourSeen = true;
+        persist("hudEditorTourSeen", Boolean.TRUE);
+    }
+
+    public static void markHotwireTourSeen() {
+        if (hotwireTourSeen) {
+            return;
+        }
+        hotwireTourSeen = true;
+        persist("hotwireTourSeen", Boolean.TRUE);
+    }
+
+    // saves a field that was set directly, which the config tree doesn't see on its own
+    private static void persist(String property, Object value) {
         if (INSTANCE != null && INSTANCE.tree != null) {
             try {
-                INSTANCE.getProperty("hudEditorTourSeen").setAs(Boolean.TRUE);
+                INSTANCE.getProperty(property).setAs(value);
             } catch (Exception ignored) {
             }
             INSTANCE.save();

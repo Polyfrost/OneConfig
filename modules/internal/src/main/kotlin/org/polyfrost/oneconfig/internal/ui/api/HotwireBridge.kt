@@ -11,6 +11,7 @@ import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.Result as KotlinResult
@@ -25,7 +26,9 @@ import kotlin.Result as KotlinResult
 abstract class HotwireBridge {
     /**
      * A mod as Hotwire lists it, with [authors] from its metadata, whether Hotwire counts it a [library], and, for a copy
-     * Hotwire runs in another mod's place, the id of that mod in [copyOf]
+     * Hotwire runs in another mod's place, the id of that mod in [copyOf]; [blocked] says why it isn't [switchable], in
+     * Hotwire's words, [nested] is a jar inside another mod's, which only goes on and off with that mod, and [crashedOff]
+     * means Anti-Crash turned it off this session, so it may crash again until a restart
      */
     class ModState(
         val id: String,
@@ -36,6 +39,9 @@ abstract class HotwireBridge {
         val switchable: Boolean,
         val library: Boolean = false,
         val copyOf: String? = null,
+        val blocked: String = "",
+        val nested: Boolean = false,
+        val crashedOff: Boolean = false,
     )
 
     /**
@@ -92,7 +98,37 @@ abstract class HotwireBridge {
         val acceptAndOpenHotwire: () -> Unit,
     )
 
+    /**
+     * A change Hotwire finishes when the game closes, as its Pending tasks list it, with the versions it moves between
+     * where it knows them and why it didn't go through the last time the game closed, if it didn't
+     */
+    class PendingTask(
+        val modId: String,
+        val name: String,
+        val kind: Kind,
+        val oldVersion: String? = null,
+        val newVersion: String? = null,
+        val closeFailure: String = "",
+    ) {
+        enum class Kind {
+            Update,
+            OffAtStart,
+
+            /** Added while the game ran, and copied into the mods folder for the next launch */
+            Copied,
+
+            /** Updated, with its earlier version set aside to go back to */
+            Revertable,
+        }
+    }
+
     class StoreCategory(val name: String, val parts: List<String>)
+
+    /** What Hotwire's store holds, of which only mods go through [plan] */
+    enum class StoreKind { Mod, ResourcePack, Shader, DataPack }
+
+    /** Where a pack from the store is, where [NeedsWorld] is a data pack with no world open to put it in */
+    enum class PackState { Missing, Downloading, Off, On, NeedsWorld }
 
     class StoreHit(
         val projectId: String,
@@ -116,6 +152,12 @@ abstract class HotwireBridge {
     abstract fun icon(modId: String): String?
 
     abstract fun plan(change: Change): CompletableFuture<Plan>
+
+    /** Why Hotwire wouldn't turn [id] [on] or off on its own right now, in its words, or null when it would */
+    abstract fun refusal(id: String, on: Boolean): String?
+
+    /** Why [mod] can't be picked to switch, in Hotwire's words, or null when it can */
+    fun pickRefusal(mod: ModState): String? = if (mod.switchable) refusal(mod.id, !mod.on) else mod.blocked
 
     /** How far the running switch, add or update is, from 0 to 1, or null while Hotwire isn't busy */
     abstract fun progress(): Float?
@@ -141,10 +183,17 @@ abstract class HotwireBridge {
     /** Opens the folder Hotwire saves downloads to in the system's file manager */
     abstract fun openDownloads()
 
-    /** Modrinth's mod categories as Hotwire groups them, where [StoreCategory.parts] are what a search can filter by */
-    abstract fun storeCategories(): List<StoreCategory>
+    /** Modrinth's categories of [kind] as Hotwire groups them, where [StoreCategory.parts] are what a search can filter by */
+    abstract fun storeCategories(kind: StoreKind): List<StoreCategory>
 
-    abstract fun searchStore(words: String, category: String, offset: Int): CompletableFuture<StorePage>
+    abstract fun searchStore(kind: StoreKind, words: String, category: String, offset: Int): CompletableFuture<StorePage>
+
+    abstract fun packState(kind: StoreKind, projectId: String): PackState
+
+    /** Downloads the newest version of a pack that fits this game, which leaves it off */
+    abstract fun fetchPack(kind: StoreKind, projectId: String): CompletableFuture<Result>
+
+    abstract fun togglePack(kind: StoreKind, projectId: String): CompletableFuture<Result>
 
     /** Saves the newest version that fits this game to Downloads */
     abstract fun saveToDownloads(idOrSlug: String): CompletableFuture<Result>
@@ -157,8 +206,161 @@ abstract class HotwireBridge {
 
     abstract fun updateHotwire(): CompletableFuture<Result>
 
+    /** The version of a newer Hotwire, or blank while none is known */
+    abstract fun newerHotwire(): String
+
+    /** A newer Hotwire that Modrinth marks urgent, with its [message] saying why */
+    class UrgentUpdate(val version: String, val message: String)
+
+    abstract fun urgentUpdate(): UrgentUpdate?
+
     /** Has Hotwire write a bug report zip, with the game log and what it did and personal details taken out */
     abstract fun writeReport(reason: String): CompletableFuture<Path>
+
+    abstract fun pendingTasks(): List<PendingTask>
+
+    /** Undoes the pending task of [modId], other than a [PendingTask.Kind.Revertable] one, or returns false when Hotwire couldn't */
+    abstract fun cancelPendingTask(modId: String): Boolean
+
+    /** Puts back the version a [PendingTask.Kind.Revertable] task set aside when the game closes, or returns false when Hotwire couldn't */
+    abstract fun revertPendingTask(modId: String): Boolean
+
+    /** Deletes the versions set aside for [modId] for good, or every mod's when it's blank */
+    abstract fun cleanUpEarlierVersions(modId: String): Boolean
+
+    /**
+     * One of Hotwire's profiles, which are its own and apart from OneConfig's: the mods it keeps on, the servers whose
+     * join switches to it, and whether resource [packs] and the [shader] come back with it
+     */
+    class Profile(val name: String, val modsOn: List<String>, val servers: List<String>, val packs: Boolean, val shader: Boolean)
+
+    abstract fun profiles(): List<Profile>
+
+    /** The profile whose mods match the ones on now, or null when none does */
+    abstract fun currentProfile(): String?
+
+    abstract fun planProfile(name: String): CompletableFuture<Plan>
+
+    // these answer blank once done, or why not in Hotwire's words
+
+    /** Saves the mods on now as the profile [name], replacing one of that name */
+    abstract fun saveProfile(name: String): CompletableFuture<String>
+
+    abstract fun renameProfile(from: String, to: String): CompletableFuture<String>
+
+    abstract fun deleteProfile(name: String): CompletableFuture<String>
+
+    /** Has joining [address], with `*` for any part of it, or "singleplayer" for the player's own worlds, switch to the profile [name] */
+    abstract fun addProfileServer(name: String, address: String): CompletableFuture<String>
+
+    abstract fun removeProfileServer(name: String, address: String): CompletableFuture<String>
+
+    abstract fun setProfileLooks(name: String, packs: Boolean, shader: Boolean): CompletableFuture<String>
+
+    /** The address of the server the game is on, or null when it isn't on one */
+    abstract val serverAddress: String?
+
+    /** A group of Hotwire's settings, with a [note] under its [title] */
+    class SettingGroup(val title: String, val note: String, val settings: List<Setting>)
+
+    /** One of Hotwire's settings, whose [choices] each pair a name with what picking it does */
+    class Setting(val id: String, val name: String, val choices: List<Pair<String, String>>, val chosen: Int)
+
+    /** Hotwire's Settings page, without its developer settings */
+    abstract fun settings(): List<SettingGroup>
+
+    /** Picks choice [choice] of the setting [id], which Hotwire applies a moment later, or returns false when it couldn't */
+    abstract fun chooseSetting(id: String, choice: Int): Boolean
+
+    /** Marks Hotwire's tour, first choices, and key card as seen, for once OneConfig has shown the player their like */
+    abstract fun skipOnboarding()
+
+    /** What a search for the broken mod would turn off and on, the mods it leaves out with why, and the rounds it takes at most */
+    class BrokenModPlan(val tested: List<String>, val skipped: List<Pair<String, String>>, val rounds: Int)
+
+    /** Hotwire's search for the broken mod as it stood when read, which the page reads again whenever it moves */
+    interface BrokenModSearch {
+        enum class Phase { Switching, Asking, Restoring, Done }
+
+        val phase: Phase
+        val round: Int
+        val rounds: Int
+
+        /** While [Phase.Asking]: why these mods are off, then the question */
+        val question: List<String>
+
+        /** Once [Phase.Done]: Hotwire's end, title first */
+        val endLines: List<String>
+
+        /** Once [Phase.Done]: the mods it found, which are off until [turnBackOn] */
+        val named: List<String>
+
+        fun answer(stillBroken: Boolean)
+
+        fun stop()
+
+        /** Ends a finished search, turning [named] back on */
+        fun turnBackOn()
+
+        /** Ends a finished search, leaving [named] off */
+        fun leaveOff()
+    }
+
+    /** What a search would test while [keepOn] stays on, along with this mod and what it needs */
+    abstract fun planBrokenModSearch(keepOn: Collection<String>): CompletableFuture<BrokenModPlan>
+
+    /** Starts the search, answering blank once it runs, or why not */
+    abstract fun startBrokenModSearch(keepOn: Collection<String>): CompletableFuture<String>
+
+    /** The search running or just finished, the same one Hotwire's own screen shows, or null */
+    abstract fun brokenModSearch(): BrokenModSearch?
+
+    /** The mods a search left off when the game closed in the middle of it */
+    abstract fun cutOffSearch(): List<String>
+
+    /** Ends what [cutOffSearch] left, turning its mods back on or leaving them off */
+    abstract fun endCutOffSearch(turnBackOn: Boolean)
+
+    /** A mod Hotwire switched, when, and who had it switched; [by] names the mod or profile that did */
+    class SwitchEntry(val modId: String, val off: Boolean, val atMillis: Long, val cause: Cause, val by: String) {
+        enum class Cause { Player, Mod, Profile, AntiCrash, Update }
+    }
+
+    /** The switches Hotwire remembers, newest first */
+    abstract fun history(): List<SwitchEntry>
+
+    /** Someone else in this world, and the mods they share, if they do */
+    class OtherPlayer(val id: UUID, val name: String, val sharing: Boolean, val mods: List<Mod>) {
+        /** [project] is its Modrinth project, blank when it isn't on Modrinth */
+        class Mod(val id: String, val on: Boolean, val version: String, val project: String)
+    }
+
+    abstract fun players(): List<OtherPlayer>
+
+    /** Plans matching the mods of the player [id], adding, switching, and updating what differs */
+    abstract fun planMatchPlayer(id: UUID): CompletableFuture<Plan>
+
+    /** The mods on now that need [modId], which go off along with it */
+    abstract fun dependents(modId: String): List<String>
+
+    /** Hotwire's Switch Cache, which works out mods' switches ahead of time: [done] of [of] mods, in bytes where it says so */
+    class SwitchCache(
+        val done: Int,
+        val of: Int,
+        val running: Boolean,
+        val savedBytes: Long,
+        val estimatedBytes: Long,
+        val millisLeft: Long,
+        val outdated: Boolean,
+    )
+
+    /** Null when Hotwire has no Switch Cache this session */
+    abstract fun switchCache(): SwitchCache?
+
+    /** Fills the cache in the background, or pauses it when [go] is false */
+    abstract fun fillSwitchCache(go: Boolean): Boolean
+
+    abstract fun clearSwitchCache(): Boolean
 
     /** Completes once nothing is switching, adding or updating */
     abstract fun awaitIdle(): CompletableFuture<*>
