@@ -36,8 +36,10 @@ import org.polyfrost.design.ui.internal.components.blockInteraction
 import org.polyfrost.design.ui.internal.components.rememberInteractionSource
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
+import org.polyfrost.oneconfig.internal.ui.api.settings.KeybindOptionData
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
 import org.polyfrost.oneconfig.internal.ui.components.isEmptyText
@@ -45,12 +47,14 @@ import org.polyfrost.oneconfig.internal.ui.components.localizedDescription
 import org.polyfrost.oneconfig.internal.ui.components.localizedTitle
 import org.polyfrost.oneconfig.internal.ui.components.scrollFade
 import org.polyfrost.oneconfig.internal.ui.components.settings.KeybindConflicts
+import org.polyfrost.oneconfig.internal.ui.components.settings.KeybindOption
 import org.polyfrost.oneconfig.internal.ui.components.settings.Option
 import org.polyfrost.oneconfig.internal.ui.components.settings.OptionMoreButton
 import org.polyfrost.oneconfig.internal.ui.components.settings.optionContextMenu
 import org.polyfrost.oneconfig.internal.ui.components.settings.rememberChangedFromDefault
 import org.polyfrost.oneconfig.internal.ui.components.settings.rememberOptionMenu
 import org.polyfrost.oneconfig.internal.ui.components.translated
+import org.polyfrost.oneconfig.internal.ui.hud.HudKeybindProvider
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindEntry
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindGroup
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindGroupCollapseStore
@@ -70,6 +74,8 @@ fun Keybinds() {
     val revision = ConfigRegistry.revision
 
     val configs = ConfigRegistry.configs.toList()
+    val hudRevision = HudManager.revision.toLong() shl 32 or HudManager.instancesRevision.intValue.toLong()
+    LaunchedEffect(hudRevision) { HudKeybindProvider.sync(hudRevision) }
     val providerRevision = KeybindProviderRegistry.revision.intValue
     val groups = remember(revision, providerRevision, configs) { collectAllKeybindGroups() }
     val localSearchQuery = pageSearchQuery().trim()
@@ -185,7 +191,7 @@ private fun keybindCountLabel(count: Int): String =
 private fun KeybindRow(entry: KeybindEntry, conflictsWith: List<Property<*>>) {
     val theme = LocalTheme.current
     val prop = entry.prop
-    val display = rememberDisplay(prop)
+    val display = rememberDisplay(prop).takeUnless { entry.forceVisible } ?: Property.Display.SHOWN
     if (display == Property.Display.HIDDEN) return
     val enabled = display != Property.Display.DISABLED
     val menu = rememberOptionMenu(prop)
@@ -243,7 +249,7 @@ private fun KeybindRow(entry: KeybindEntry, conflictsWith: List<Property<*>>) {
             }
         }
         Box(Modifier.alpha(displayAlpha(display)).blockInteraction(!enabled)) {
-            Option(prop)
+            if (entry.forceVisible) KeybindOption(KeybindOptionData(prop)) else Option(prop)
         }
         if (showActionButton) OptionMoreButton(menu, hovered = isRowHovered, changed = changed, enabled = enabled)
     }
