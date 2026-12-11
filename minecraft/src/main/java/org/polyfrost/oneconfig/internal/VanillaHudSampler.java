@@ -25,8 +25,13 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-//? if >= 1.21.11
 import net.minecraft.client.gui.components.ChatComponent;
+import org.polyfrost.oneconfig.internal.mixin.render.ChatSampleAccessor;
+//? if >= 26.1 {
+import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.client.multiplayer.chat.GuiMessageSource;
+//?} else
+//import net.minecraft.client.GuiMessage;
 //? if >= 26.2 {
 import net.minecraft.client.gui.Hud;
 //?} else {
@@ -47,6 +52,10 @@ public final class VanillaHudSampler {
     private static final int SAMPLE_INTERVAL = 10;
     private static final int SIDEBAR_LINES = 6;
     private static final UUID SAMPLE_BOSS = UUID.fromString("6f6e6563-6f6e-6669-6773-616d706c6521");
+    private static final int CHAT_FADE_TICKS = 200;
+    private static final List<Component> SAMPLE_CHAT = List.of(
+        Component.literal("Chat message 1"), Component.literal("Chat message 2"), Component.literal("Chat message 3")
+    );
 
     private static int frame;
     private static Objective sampleObjective;
@@ -187,10 +196,10 @@ public final class VanillaHudSampler {
             run(() -> accessor.oneconfig$drawScoreboard(graphics));
             run(() -> sampleActionBar(accessor, graphics, deltaTracker, true));
             run(() -> sampleTitle(accessor, graphics, deltaTracker));
-            //? if >= 1.21.11 {
-            run(() -> sampleChat(minecraft, hud.getChat(), hud.getGuiTicks(), graphics));
+            //? if >= 26.1 {
+            run(() -> withSampleChat(hud.getChat(), hud.getGuiTicks(), () -> sampleChat(minecraft, hud.getChat(), hud.getGuiTicks(), graphics)));
             //?} else
-            //run(() -> accessor.oneconfig$drawChat(graphics, deltaTracker));
+            //run(() -> withSampleChat(hud.getChat(), hud.getGuiTicks(), () -> accessor.oneconfig$drawChat(graphics, deltaTracker)));
             //? if >= 26.4 {
             run(() -> hud.getTabList().extractRenderState(graphics));
             //?} else
@@ -261,19 +270,37 @@ public final class VanillaHudSampler {
         }
     }
 
-    //? if >= 1.21.11 {
+    // Off-world the chat rarely has lines young enough to show, so sample lines are added for the draw only.
+    private static void withSampleChat(ChatComponent chat, int ticks, Runnable draw) {
+        List<GuiMessage.Line> lines = ((ChatSampleAccessor) chat).oneconfig$trimmedMessages();
+        for (GuiMessage.Line line : lines) {
+            if (ticks - line.addedTime() < CHAT_FADE_TICKS) {
+                draw.run();
+                return;
+            }
+        }
+        for (Component message : SAMPLE_CHAT) {
+            //? if >= 26.1 {
+            GuiMessage parent = new GuiMessage(ticks, message, null, GuiMessageSource.SYSTEM_CLIENT, null);
+            lines.add(0, new GuiMessage.Line(parent, message.getVisualOrderText(), true));
+            //?} else
+            //lines.add(0, new GuiMessage.Line(ticks, message.getVisualOrderText(), null, true));
+        }
+        try {
+            draw.run();
+        } finally {
+            lines.subList(0, SAMPLE_CHAT.size()).clear();
+        }
+    }
+
     //? if >= 26.1 {
     private static void sampleChat(Minecraft minecraft, ChatComponent chat, int ticks, GuiGraphicsExtractor graphics) {
-    //?} else
-    //private static void sampleChat(Minecraft minecraft, ChatComponent chat, int ticks, GuiGraphics graphics) {
         if (chat.isChatFocused()) return;
         graphics.nextStratum();
         //? if >= 26.4 {
         chat.extractRenderState(graphics, minecraft.font, ticks, ChatComponent.DisplayMode.BACKGROUND, false);
-        //?} else if >= 26.1 {
-        /*chat.extractRenderState(graphics, minecraft.font, ticks, 0, 0, ChatComponent.DisplayMode.BACKGROUND, false);
-        *///?} else
-        //chat.render(graphics, minecraft.font, ticks, 0, 0, false, false);
+        //?} else
+        //chat.extractRenderState(graphics, minecraft.font, ticks, 0, 0, ChatComponent.DisplayMode.BACKGROUND, false);
     }
     //?}
 }

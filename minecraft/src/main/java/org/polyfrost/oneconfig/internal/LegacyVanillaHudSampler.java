@@ -4,14 +4,18 @@ package org.polyfrost.oneconfig.internal;
 /*import com.mojang.blaze3d.platform.GlStateManager;
 import java.nio.FloatBuffer;
 import java.util.Arrays;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.BossBar;
+import net.minecraft.client.gui.ChatMessage;
 import net.minecraft.client.gui.GameGui;
 import net.minecraft.client.gui.GuiElement;
+import net.minecraft.client.gui.chat.ChatGui;
 import net.minecraft.client.render.TextRenderer;
 import net.minecraft.client.render.Window;
 import net.minecraft.resource.Identifier;
 import net.minecraft.scoreboard.criterion.ScoreboardCriterion;
+import net.minecraft.text.LiteralText;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
@@ -20,6 +24,7 @@ import org.lwjgl.opengl.GL11;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
 import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudElement;
 import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudHooks;
+import org.polyfrost.oneconfig.internal.mixin.render.ChatSampleAccessor;
 import org.polyfrost.oneconfig.internal.mixin.render.LegacyHudSampleAccessor;
 import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint;
 import org.slf4j.Logger;
@@ -32,6 +37,8 @@ public final class LegacyVanillaHudSampler {
     private static final int MAX_INLINE_RECTS = 256;
     private static final FloatBuffer MODELVIEW = BufferUtils.createFloatBuffer(16);
     private static final Identifier WIDGETS = new Identifier("textures/gui/widgets.png");
+    private static final int CHAT_FADE_TICKS = 200;
+    private static final String[] SAMPLE_CHAT = {"Chat message 1", "Chat message 2", "Chat message 3"};
 
     private static int frame;
     private static Objective sampleObjective;
@@ -220,7 +227,7 @@ public final class LegacyVanillaHudSampler {
                 GlStateManager.pushMatrix();
                 GlStateManager.translatef(0f, height - 48f, 0f);
                 try {
-                    gui.getChat().render(gui.getTicks());
+                    drawChat(gui);
                 } finally {
                     GlStateManager.popMatrix();
                 }
@@ -228,6 +235,26 @@ public final class LegacyVanillaHudSampler {
         } finally {
             GlStateManager.color4f(1f, 1f, 1f, 1f);
             VanillaHudFootprint.end(width, height);
+        }
+    }
+
+    private static void drawChat(GameGui gui) {
+        ChatGui chat = gui.getChat();
+        int ticks = gui.getTicks();
+        List<ChatMessage> lines = ((ChatSampleAccessor) chat).oneconfig$trimmedMessages();
+        for (ChatMessage line : lines) {
+            if (ticks - line.getTimeOfCreation() < CHAT_FADE_TICKS) {
+                chat.render(ticks);
+                return;
+            }
+        }
+        for (String message : SAMPLE_CHAT) {
+            lines.add(0, new ChatMessage(ticks, new LiteralText(message), 0));
+        }
+        try {
+            chat.render(ticks);
+        } finally {
+            lines.subList(0, SAMPLE_CHAT.length).clear();
         }
     }
 
