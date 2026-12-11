@@ -36,6 +36,7 @@ import org.polyfrost.design.ui.internal.components.blockInteraction
 import org.polyfrost.design.ui.internal.components.rememberInteractionSource
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.settings.KeybindOptionData
@@ -73,7 +74,10 @@ fun Keybinds() {
 
     val configs = ConfigRegistry.configs.toList()
     val providerRevision = KeybindProviderRegistry.revision.intValue
-    val groups = remember(revision, providerRevision, configs) { collectAllKeybindGroups() }
+    val bindRevision = KeybindConflicts.revision.intValue
+    val groups = remember(revision, providerRevision, configs, HudManager.revision, HudManager.instancesRevision.intValue, bindRevision) {
+        collectAllKeybindGroups()
+    }
     val localSearchQuery = pageSearchQuery().trim()
     val search = rememberKeybindSearchResults(groups, localSearchQuery)
     val searchResults = search.groups

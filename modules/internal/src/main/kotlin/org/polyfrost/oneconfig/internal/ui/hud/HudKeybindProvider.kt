@@ -1,6 +1,5 @@
 package org.polyfrost.oneconfig.internal.ui.hud
 
-import androidx.compose.runtime.snapshots.Snapshot
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -15,27 +14,11 @@ import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindEntry
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindGroup
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindGroupProvider
-import org.polyfrost.oneconfig.internal.ui.keybind.KeybindProviderRegistry
 import org.polyfrost.oneconfig.internal.ui.keybind.isKeybindProperty
 
 private const val VISIBILITY_KEYBIND = "visibilityKeybind"
 
 object HudKeybindProvider : KeybindGroupProvider {
-    @Volatile
-    private var syncedRevision = Long.MIN_VALUE
-
-    init {
-        HudManager.addRegistrationListener(KeybindProviderRegistry::invalidate)
-        Snapshot.registerApplyObserver { _, _ -> sync() }
-    }
-
-    private fun sync() {
-        val revision = HudManager.revision.toLong() shl 32 or HudManager.instancesRevision.intValue.toLong()
-        if (revision == syncedRevision) return
-        syncedRevision = revision
-        KeybindProviderRegistry.invalidate()
-    }
-
     override fun groups(): List<KeybindGroup> {
         val byOwner = LinkedHashMap<String, MutableList<KeybindEntry>>()
         for (hud in placedHuds()) {
@@ -43,7 +26,7 @@ object HudKeybindProvider : KeybindGroupProvider {
             val entries = ArrayList<KeybindEntry>()
             val hudTitle = localizedLabel(hud.title)?.takeIf { it.isNotBlank() } ?: hud.id
             val treeId = tree.id ?: hud.id
-            if (hud.hasVisibilityKeybind()) {
+            if (hud.hasVisibilityKeybind() && hud.visibilityKeybind.isBound) {
                 (tree[VISIBILITY_KEYBIND] as? Property<*>)?.takeIf { it.get() is OneConfigKeybind }?.let {
                     entries += entry("$treeId.$VISIBILITY_KEYBIND", hudTitle, it, forceVisible = true)
                 }
