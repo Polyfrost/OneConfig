@@ -196,6 +196,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         //? if > 1.8.9 {
         mixins.add("render.Mixin_VanillaHudOffWorld");
         mixins.add("render.Mixin_PlayerTabOverlayOffWorld");
+        mixins.add("render.Mixin_PlayerInfoOffWorld");
         //?}
         //? if > 1.8.9 && < 1.21.8
         //mixins.add("render.Mixin_VanillaHudFootprintImmediate");
