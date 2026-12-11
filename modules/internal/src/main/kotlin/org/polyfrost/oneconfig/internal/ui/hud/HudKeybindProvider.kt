@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.internal.ConfigVisualizer
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.ui.components.localizedGroup
 import org.polyfrost.oneconfig.internal.ui.components.localizedLabel
@@ -60,7 +61,7 @@ object HudKeybindProvider : KeybindGroupProvider {
 
     private fun collect(node: Node, path: String, hudTitle: String, entries: MutableList<KeybindEntry>) {
         when (node) {
-            is Property<*> -> if (node.isKeybindProperty()) entries += entry(path, hudTitle, node)
+            is Property<*> -> if (node.isKeybindProperty() && node.isKeybindAction()) entries += entry(path, hudTitle, node)
             is Tree -> node.map.forEach { (id, child) -> collect(child, "$path.$id", hudTitle, entries) }
         }
     }
@@ -71,7 +72,13 @@ object HudKeybindProvider : KeybindGroupProvider {
         subcategory = prop.localizedGroup("subcategory", "subcategoryKey", ConfigVisualizer.DEFAULT_SUBCATEGORY),
         prop = prop,
         forceVisible = forceVisible,
+        owner = hudTitle,
     )
+
+    private fun Property<*>.isKeybindAction(): Boolean {
+        val bind = runCatching { get() }.getOrNull() as? OneConfigKeybind ?: return true
+        return KeybindManager.isRegistered(bind)
+    }
 
     private fun groupTitle(ownerId: String): String {
         val name = if (ownerId == BUILTIN_HUD_CONFIG_ID) "OneConfig" else modNameFor(ownerId) ?: ownerId

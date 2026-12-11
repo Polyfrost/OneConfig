@@ -141,7 +141,7 @@ private class KeySpec(
 private class KeyBlock(val width: Float, val keys: List<KeySpec>)
 
 private class KeyBinding(val group: KeybindGroup, val entry: KeybindEntry, val bind: OneConfigKeybind) {
-    val title: String get() = KeybindConflicts.displayName(entry.prop)
+    val title: String get() = entry.title
     val modTitle: String get() = group.modTitle.asRenderText()
     val singleKey: Boolean get() = entry.prop.getMetadata<Boolean>("singleKey") == true
 }

@@ -942,6 +942,7 @@
   "oneconfig.keybinds.section.count": "%s keybinds",
   "oneconfig.keybinds.section.count.one": "1 keybind",
   "oneconfig.keybinds.hud_group": "%s HUDs",
+  "oneconfig.keybinds.owned_title": "%s: %s",
   "oneconfig.keybind.conflicts": "Conflicts with %s",
   "oneconfig.keymap.title": "Keyboard and mouse",
   "oneconfig.keymap.hint": "Hover a key to see what it does. Click it to change it.",

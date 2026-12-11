@@ -6,6 +6,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
 import org.polyfrost.oneconfig.internal.ui.components.localizedTitle
+import org.polyfrost.oneconfig.internal.ui.keybind.KeybindEntry
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindProviderRegistry
 import org.polyfrost.oneconfig.internal.ui.keybind.collectAllKeybindGroups
 
@@ -14,14 +15,13 @@ internal object KeybindConflicts {
 
     private var cachedKey = Long.MIN_VALUE
     private var cached: Map<Property<*>, List<Property<*>>> = emptyMap()
+    private var titles: Map<Property<*>, String> = emptyMap()
 
-    private fun boundKeybinds(): List<Pair<Property<*>, OneConfigKeybind>> {
-        return collectAllKeybindGroups().flatMap { group ->
-            group.entries.mapNotNull { entry ->
-                (entry.prop.get() as? OneConfigKeybind)
-                    ?.takeIf { it.hasConflictBinding() }
-                    ?.let { entry.prop to it }
-            }
+    private fun boundKeybinds(entries: List<KeybindEntry>): List<Pair<Property<*>, OneConfigKeybind>> {
+        return entries.mapNotNull { entry ->
+            (entry.prop.get() as? OneConfigKeybind)
+                ?.takeIf { it.hasConflictBinding() }
+                ?.let { entry.prop to it }
         }
     }
 
@@ -36,7 +36,9 @@ internal object KeybindConflicts {
     }
 
     private fun computeConflictMap(): Map<Property<*>, List<Property<*>>> {
-        val bound = boundKeybinds()
+        val entries = collectAllKeybindGroups().flatMap { it.entries }
+        titles = entries.filter { it.owner != null }.associate { it.prop to it.title }
+        val bound = boundKeybinds(entries)
         if (bound.size < 2) return emptyMap()
         val conflicting = HashMap<Property<*>, MutableList<Property<*>>>()
         for (i in bound.indices) {
@@ -64,8 +66,10 @@ internal object KeybindConflicts {
 
     fun conflictingProps(): Set<Property<*>> = conflictMap().keys
 
-    fun displayName(prop: Property<*>): String =
-        prop.localizedTitle().asRenderText().takeIf { it.isNotEmpty() } ?: prop.id ?: "Unknown"
+    fun displayName(prop: Property<*>): String {
+        conflictMap()
+        return titles[prop] ?: prop.localizedTitle().asRenderText().takeIf { it.isNotEmpty() } ?: prop.id ?: "Unknown"
+    }
 
     private fun OneConfigKeybind.hasConflictBinding(): Boolean {
         val hasKey = keyCodes?.any { it > 0 } == true

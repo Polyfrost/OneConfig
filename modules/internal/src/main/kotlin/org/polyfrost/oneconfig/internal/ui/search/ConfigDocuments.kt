@@ -69,7 +69,7 @@ object KeybindDocumentSource : SearchDocumentSource {
                     id = "${group.modId}$ID_SEPARATOR${entry.path}",
                     scopes = setOf(SearchScope.Keybinds),
                     metadata = SearchMetadata(
-                        title = entry.prop.localizedTitle().asRenderText().takeIf { it.isNotBlank() },
+                        title = entry.title.takeIf { it.isNotBlank() },
                         id = entry.prop.id?.takeIf { it.isNotBlank() },
                         description = entry.prop.localizedDescription()?.asRenderText()?.takeIf { it.isNotBlank() },
                         section = null,
