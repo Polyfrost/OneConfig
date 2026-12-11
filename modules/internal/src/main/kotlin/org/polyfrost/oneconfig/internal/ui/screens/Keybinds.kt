@@ -216,7 +216,7 @@ private fun KeybindRow(entry: KeybindEntry, conflictsWith: List<Property<*>>) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    prop.localizedTitle(),
+                    if (entry.owner != null) entry.title else prop.localizedTitle(),
                     theme.typography.headingMedium,
                     color = theme.textColor,
                 )
@@ -224,7 +224,7 @@ private fun KeybindRow(entry: KeybindEntry, conflictsWith: List<Property<*>>) {
                     Text(it, color = theme.textColorSecondary, fontSize = theme.typography.label.fontSize)
                 }
                 Text(
-                    "${entry.category} / ${entry.subcategory}",
+                    if (entry.owner != null) entry.subcategory else "${entry.category} / ${entry.subcategory}",
                     color = theme.textColorSecondary,
                     fontSize = theme.typography.caption.fontSize,
                 )

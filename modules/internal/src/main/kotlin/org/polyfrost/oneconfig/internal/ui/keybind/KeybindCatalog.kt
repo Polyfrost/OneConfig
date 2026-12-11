@@ -8,7 +8,10 @@ import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.config.v1.internal.ConfigVisualizer
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.TreeConfigData
+import org.polyfrost.oneconfig.internal.ui.components.asRenderText
 import org.polyfrost.oneconfig.internal.ui.components.localizedGroup
+import org.polyfrost.oneconfig.internal.ui.components.localizedTitle
+import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.search.KeybindDocumentSource
 import org.polyfrost.oneconfig.internal.ui.search.SearchCorpus
 
@@ -25,7 +28,14 @@ data class KeybindEntry(
     val subcategory: String,
     val prop: Property<*>,
     val forceVisible: Boolean = false,
-)
+    val owner: String? = null,
+) {
+    val title: String
+        get() {
+            val base = prop.localizedTitle().asRenderText().takeIf { it.isNotEmpty() } ?: prop.id ?: "Unknown"
+            return owner?.let { translated("oneconfig.keybinds.owned_title", "%s: %s", it, base) } ?: base
+        }
+}
 
 fun interface KeybindGroupProvider {
     fun groups(): List<KeybindGroup>
