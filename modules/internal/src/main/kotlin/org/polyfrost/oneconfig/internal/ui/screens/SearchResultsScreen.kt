@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.polyfrost.design.ui.components.Divider
 import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.LoadState
 import org.polyfrost.design.ui.components.ScrollContainer
@@ -201,6 +202,12 @@ fun SearchResultsScreen(
             }
 
             priorityOptions.forEach { (group, nodes) -> optionGroup(group, nodes) }
+            if (priorityOptions.isNotEmpty() && (matchingMods.isNotEmpty() || otherOptions.isNotEmpty())) {
+                val headerOrder = order++
+                item(key = "header:elsewhere") {
+                    Divider(Modifier.searchReveal(revealed, listState, "header:elsewhere", headerOrder).padding(vertical = 8.dp))
+                }
+            }
             if (matchingMods.isNotEmpty()) {
                 val headerOrder = order++
                 item(key = "header:mods") {
