@@ -20,6 +20,19 @@ import org.polyfrost.oneconfig.internal.mixin.render.BossHealthOverlayAccessor;
 import org.polyfrost.oneconfig.internal.mixin.render.HudSampleAccessor;
 import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint;
 
+//? if >= 1.21.11 {
+import java.util.List;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+//?}
+//? if >= 26.2 {
+import net.minecraft.client.gui.Hud;
+//?} else if >= 1.21.11 {
+/*import net.minecraft.client.gui.Gui;
+*///?}
 //? if >= 26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
@@ -39,6 +52,10 @@ public final class VanillaHudSampler {
     private static int frame;
     private static Objective sampleObjective;
     private static boolean warned;
+    //? if >= 1.21.11 {
+    public static boolean drawingOffWorld;
+    private static List<MobEffectInstance> sampleEffects;
+    //?}
 
     private VanillaHudSampler() {
     }
@@ -67,7 +84,7 @@ public final class VanillaHudSampler {
         try {
             run(() -> sampleBossBar(accessor, graphics, deltaTracker));
             run(() -> sampleSidebar(accessor, graphics, minecraft));
-            run(() -> sampleActionBar(accessor, graphics, deltaTracker));
+            run(() -> sampleActionBar(accessor, graphics, deltaTracker, false));
         } finally {
             HudManager.isSamplingVanilla = false;
             VanillaHudFootprint.end(HudManager.guiScreenWidth, HudManager.guiScreenHeight);
@@ -124,15 +141,16 @@ public final class VanillaHudSampler {
         for (int i = 1; i <= SIDEBAR_LINES; i++) {
             scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly("Scoreboard line " + i), objective).set(SIDEBAR_LINES - i);
         }
+        scoreboard.setDisplayObjective(DisplaySlot.SIDEBAR, objective);
         sampleObjective = objective;
         return objective;
     }
 
     //? if >= 26.1 {
-    private static void sampleActionBar(HudSampleAccessor accessor, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    private static void sampleActionBar(HudSampleAccessor accessor, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, boolean force) {
     //?} else
-    //private static void sampleActionBar(HudSampleAccessor accessor, GuiGraphics graphics, DeltaTracker deltaTracker) {
-        if (accessor.oneconfig$overlayMessageTime() > 0) return;
+    //private static void sampleActionBar(HudSampleAccessor accessor, GuiGraphics graphics, DeltaTracker deltaTracker, boolean force) {
+        if (!force && accessor.oneconfig$overlayMessageTime() > 0) return;
         Component message = accessor.oneconfig$overlayMessage();
         int time = accessor.oneconfig$overlayMessageTime();
         boolean animate = accessor.oneconfig$animateOverlayMessage();
@@ -148,5 +166,108 @@ public final class VanillaHudSampler {
             accessor.oneconfig$setAnimateOverlayMessage(animate);
         }
     }
+    //? if >= 1.21.11 {
+    //? if >= 26.1 {
+    public static void drawOffWorld(GuiGraphicsExtractor graphics) {
+    //?} else
+    //public static void drawOffWorld(GuiGraphics graphics) {
+        Minecraft minecraft = Minecraft.getInstance();
+        //? if >= 26.2 {
+        Hud hud = minecraft.gui.hud;
+        //?} else
+        //Gui hud = minecraft.gui;
+        if (!(hud instanceof HudSampleAccessor accessor)) return;
+        DeltaTracker deltaTracker = minecraft.getDeltaTracker();
+        drawingOffWorld = true;
+        try {
+            run(() -> sampleSelectedItemName(accessor, graphics));
+            //~ if >= 26.4 '(graphics, deltaTracker)' -> '(graphics)'
+            run(() -> accessor.oneconfig$drawEffects(graphics));
+            run(() -> sampleBossBar(accessor, graphics, deltaTracker));
+            //~ if >= 26.4 '(graphics, deltaTracker)' -> '(graphics)'
+            run(() -> accessor.oneconfig$drawScoreboard(graphics));
+            run(() -> sampleActionBar(accessor, graphics, deltaTracker, true));
+            run(() -> sampleTitle(accessor, graphics, deltaTracker));
+            run(() -> sampleChat(minecraft, hud.getChat(), hud.getGuiTicks(), graphics));
+            //? if >= 26.4 {
+            run(() -> hud.getTabList().extractRenderState(graphics));
+            //?} else
+            //run(() -> accessor.oneconfig$drawTabList(graphics, deltaTracker));
+            run(() -> accessor.oneconfig$drawSubtitles(graphics, false));
+        } finally {
+            drawingOffWorld = false;
+        }
+    }
+
+    public static Scoreboard sampleScoreboard() {
+        return sampleObjective().getScoreboard();
+    }
+
+    public static List<MobEffectInstance> sampleEffects() {
+        if (sampleEffects == null) {
+            sampleEffects = List.of(new MobEffectInstance(MobEffects.SPEED, 1200), new MobEffectInstance(MobEffects.POISON, 1200));
+        }
+        return sampleEffects;
+    }
+
+    //? if >= 26.1 {
+    private static void sampleSelectedItemName(HudSampleAccessor accessor, GuiGraphicsExtractor graphics) {
+    //?} else
+    //private static void sampleSelectedItemName(HudSampleAccessor accessor, GuiGraphics graphics) {
+        ItemStack item = accessor.oneconfig$lastToolHighlight();
+        int timer = accessor.oneconfig$toolHighlightTimer();
+        accessor.oneconfig$setLastToolHighlight(new ItemStack(Items.DIAMOND_SWORD));
+        accessor.oneconfig$setToolHighlightTimer(40);
+        try {
+            accessor.oneconfig$drawSelectedItemName(graphics);
+        } finally {
+            accessor.oneconfig$setLastToolHighlight(item);
+            accessor.oneconfig$setToolHighlightTimer(timer);
+        }
+    }
+
+    //? if >= 26.1 {
+    private static void sampleTitle(HudSampleAccessor accessor, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    //?} else
+    //private static void sampleTitle(HudSampleAccessor accessor, GuiGraphics graphics, DeltaTracker deltaTracker) {
+        Component title = accessor.oneconfig$title();
+        Component subtitle = accessor.oneconfig$subtitle();
+        int time = accessor.oneconfig$titleTime();
+        int fadeIn = accessor.oneconfig$titleFadeIn();
+        int stay = accessor.oneconfig$titleStay();
+        int fadeOut = accessor.oneconfig$titleFadeOut();
+        accessor.oneconfig$setTitle(Component.literal("Title"));
+        accessor.oneconfig$setSubtitle(Component.literal("Subtitle"));
+        accessor.oneconfig$setTitleFadeIn(10);
+        accessor.oneconfig$setTitleStay(70);
+        accessor.oneconfig$setTitleFadeOut(20);
+        accessor.oneconfig$setTitleTime(90);
+        try {
+            //~ if >= 26.4 '(graphics, deltaTracker)' -> '(graphics)'
+            accessor.oneconfig$drawTitle(graphics);
+        } finally {
+            accessor.oneconfig$setTitle(title);
+            accessor.oneconfig$setSubtitle(subtitle);
+            accessor.oneconfig$setTitleTime(time);
+            accessor.oneconfig$setTitleFadeIn(fadeIn);
+            accessor.oneconfig$setTitleStay(stay);
+            accessor.oneconfig$setTitleFadeOut(fadeOut);
+        }
+    }
+
+    //? if >= 26.1 {
+    private static void sampleChat(Minecraft minecraft, ChatComponent chat, int ticks, GuiGraphicsExtractor graphics) {
+    //?} else
+    //private static void sampleChat(Minecraft minecraft, ChatComponent chat, int ticks, GuiGraphics graphics) {
+        if (chat.isChatFocused()) return;
+        graphics.nextStratum();
+        //? if >= 26.4 {
+        chat.extractRenderState(graphics, minecraft.font, ticks, ChatComponent.DisplayMode.BACKGROUND, false);
+        //?} else if >= 26.1 {
+        /*chat.extractRenderState(graphics, minecraft.font, ticks, 0, 0, ChatComponent.DisplayMode.BACKGROUND, false);
+        *///?} else
+        //chat.render(graphics, minecraft.font, ticks, 0, 0, false, false);
+    }
+    //?}
 }
 //?}
