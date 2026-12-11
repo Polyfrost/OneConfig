@@ -159,10 +159,10 @@ public interface HudSampleAccessor {
     //?} else {
     /^@Accessor("subtitleOverlay")
     SubtitleOverlay oneconfig$subtitleOverlay();
+    ^///?}
 
     @Invoker("renderChat")
     void oneconfig$drawChat(GuiGraphics graphics, DeltaTracker deltaTracker);
-    ^///?}
     *///?}
 
     //? if >= 26.1 && < 26.4 {

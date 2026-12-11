@@ -188,6 +188,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
 
         mixins.add("render.Mixin_HudFrameState");
         mixins.add("render.Mixin_VanillaHudElements");
+        mixins.add("render.ChatSampleAccessor");
         //? if > 1.8.9 {
         mixins.add("render.HudSampleAccessor");
         mixins.add("render.BossHealthOverlayAccessor");
