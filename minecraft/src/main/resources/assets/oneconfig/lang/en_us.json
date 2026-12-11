@@ -897,7 +897,6 @@
   "oneconfig.mods.empty.hidden.text": "Mods you hide from their card show up here.",
   "oneconfig.mods.empty.favorites": "No favorite mods",
   "oneconfig.mods.empty.favorites.text": "Star a mod on its card to keep it here.",
-  "oneconfig.mods.empty.filter": "No mods match \"%s\"",
   "oneconfig.mods.menu.open": "Open settings",
   "oneconfig.mods.menu.favorite": "Add to favorites",
   "oneconfig.mods.menu.unfavorite": "Remove from favorites",

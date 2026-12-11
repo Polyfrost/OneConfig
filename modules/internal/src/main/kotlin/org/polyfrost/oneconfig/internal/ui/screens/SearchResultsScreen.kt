@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,6 +36,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ModToggles
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.api.ModFavorites
+import org.polyfrost.oneconfig.internal.ui.api.ModHidden
 import org.polyfrost.oneconfig.internal.ui.api.PropertyModToggle
 import org.polyfrost.oneconfig.internal.ui.api.isLockExempt
 import org.polyfrost.oneconfig.internal.ui.api.locksOptions
@@ -65,11 +67,20 @@ private val LIST_GAP = 8.dp
 
 private val MOD_ROW_EXTRA_GAP = MOD_GRID_GAP - LIST_GAP
 
+/**
+ * @param priorityModId the mod whose options are listed first, above the matching mods
+ * @param dropHiddenMods leaves mods hidden from the mods page out of the matching mods
+ */
 @Composable
-fun SearchResultsScreen(query: String, columns: Int = MOD_GRID_COLUMNS) {
+fun SearchResultsScreen(
+    query: String,
+    columns: Int = MOD_GRID_COLUMNS,
+    priorityModId: String? = null,
+    dropHiddenMods: Boolean = false,
+) {
     var searchedQuery by remember { mutableStateOf<String?>(null) }
     var results by remember { mutableStateOf<Map<SearchRow?, List<SearchDocument<*>>>>(emptyMap()) }
-    LaunchedEffect(query) {
+    LaunchedEffect(query, SearchCorpus.revision) {
         val found = withContext(Dispatchers.Default) {
             SearchCorpus.searchGrouped(query, setOf(SearchScope.Mods, SearchScope.Options), GlobalSettingIndex::rowOf)
         }
@@ -77,8 +88,10 @@ fun SearchResultsScreen(query: String, columns: Int = MOD_GRID_COLUMNS) {
         searchedQuery = query
     }
 
-    val matchingMods: List<ConfigData> = remember(results) {
+    val hiddenRevision = if (dropHiddenMods) ModHidden.revision else 0
+    val matchingMods: List<ConfigData> = remember(results, hiddenRevision) {
         results[null].orEmpty().map { it.payload }.filterIsInstance<ConfigData>()
+            .filter { !dropHiddenMods || !ModHidden.isHidden(it.id) }
             .sortedWith(compareByDescending<ConfigData> { ModFavorites.isFavorite(it.id) })
     }
     // grouped by owning mod in order of first appearance so a mod is headed once while keeping its best
@@ -95,6 +108,9 @@ fun SearchResultsScreen(query: String, columns: Int = MOD_GRID_COLUMNS) {
     }
 
     val modRows = remember(matchingMods, columns) { matchingMods.chunked(columns) }
+    val (priorityOptions, otherOptions) = remember(groupedOptions, priorityModId) {
+        groupedOptions.entries.partition { (_, nodes) -> priorityModId != null && nodes.first().second.mod?.id == priorityModId }
+    }
 
     // results already revealed in this search session skip the reveal when a later query keeps them
     val revealed = remember { HashSet<Any>() }
@@ -123,39 +139,7 @@ fun SearchResultsScreen(query: String, columns: Int = MOD_GRID_COLUMNS) {
         ) {
             // each item's place in the list staggers its reveal, see Modifier.searchReveal
             var order = 0
-            if (matchingMods.isNotEmpty()) {
-                val headerOrder = order++
-                item(key = "header:mods") {
-                    SectionHeader(
-                        translated("oneconfig.search.mods_header", "MODS"),
-                        Modifier.searchReveal(revealed, listState, "header:mods", headerOrder),
-                        textStyle = SectionHeaderDefaults.labelStyle,
-                        color = PolyTheme.current.textColorSecondary,
-                        uppercase = false,
-                    )
-                }
-                val firstRowOrder = order
-                order += modRows.size
-                items(modRows.size, key = { "mods-row:$it" }) { index ->
-                    BoxWithConstraints(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = if (index == modRows.lastIndex) 0.dp else MOD_ROW_EXTRA_GAP)
-                    ) {
-                        val cellWidth = with(LocalDensity.current) {
-                            val gap = MOD_GRID_GAP.roundToPx()
-                            ((maxWidth.roundToPx() - gap * (columns - 1)) / columns).toDp()
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(MOD_GRID_GAP)) {
-                            modRows[index].forEach { mod ->
-                                Box(Modifier.searchReveal(revealed, listState, "mod:${mod.id}", firstRowOrder + index).width(cellWidth)) { ModCard(mod) }
-                            }
-                        }
-                    }
-                }
-            }
-
-            groupedOptions.forEach { (group, nodes) ->
+            fun LazyListScope.optionGroup(group: String, nodes: List<Pair<SettingNode, SearchRow>>) {
                 val groupOrder = order++
                 item(key = "header:opts:$group") {
                     SectionHeader(
@@ -195,6 +179,41 @@ fun SearchResultsScreen(query: String, columns: Int = MOD_GRID_COLUMNS) {
                     }
                 }
             }
+
+            priorityOptions.forEach { (group, nodes) -> optionGroup(group, nodes) }
+            if (matchingMods.isNotEmpty()) {
+                val headerOrder = order++
+                item(key = "header:mods") {
+                    SectionHeader(
+                        translated("oneconfig.search.mods_header", "MODS"),
+                        Modifier.searchReveal(revealed, listState, "header:mods", headerOrder),
+                        textStyle = SectionHeaderDefaults.labelStyle,
+                        color = PolyTheme.current.textColorSecondary,
+                        uppercase = false,
+                    )
+                }
+                val firstRowOrder = order
+                order += modRows.size
+                items(modRows.size, key = { "mods-row:$it" }) { index ->
+                    BoxWithConstraints(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = if (index == modRows.lastIndex) 0.dp else MOD_ROW_EXTRA_GAP)
+                    ) {
+                        val cellWidth = with(LocalDensity.current) {
+                            val gap = MOD_GRID_GAP.roundToPx()
+                            ((maxWidth.roundToPx() - gap * (columns - 1)) / columns).toDp()
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(MOD_GRID_GAP)) {
+                            modRows[index].forEach { mod ->
+                                Box(Modifier.searchReveal(revealed, listState, "mod:${mod.id}", firstRowOrder + index).width(cellWidth)) { ModCard(mod) }
+                            }
+                        }
+                    }
+                }
+            }
+
+            otherOptions.forEach { (group, nodes) -> optionGroup(group, nodes) }
         }
     }
 }
@@ -238,6 +257,8 @@ private fun Modifier.searchReveal(revealed: MutableSet<Any>, listState: LazyList
  */
 private fun ShellNavigation.openPageOf(row: SearchRow, option: Property<*>) {
     val id = row.mod?.id ?: return
+    // queued rather than set after navigating so a jump to the page already open still clears its search
+    jumpAfterNextNavigation(option)
     when {
         row.submenu != null -> navigate(ModConfigRoute(id, submenu = row.submenu))
         // OneConfig's own configs have pages of their own rather than a mod page
@@ -245,6 +266,4 @@ private fun ShellNavigation.openPageOf(row: SearchRow, option: Property<*>) {
         id == THEMES_ID -> navigate(ThemesGraph)
         else -> navigate(ModConfigRoute(id))
     }
-    // the page opens on the tab holding the option
-    jumpTo(option)
 }
