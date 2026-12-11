@@ -829,13 +829,16 @@ private fun categoryProperties(categories: List<CategoryGroup>): List<Property<*
     }
 }
 
+@Composable
+private fun rememberDisplayRevision(categories: List<CategoryGroup>): Int =
+    rememberPropertyDisplayRevision(remember(categories) { categoryProperties(categories) })
+
 /**
- * A counter incremented whenever any property in [categories] changes its display state so the entry list
+ * A counter incremented whenever any of [props] changes its display state so the entry list
  * can be rebuilt
  */
 @Composable
-private fun rememberDisplayRevision(categories: List<CategoryGroup>): Int {
-    val props = remember(categories) { categoryProperties(categories) }
+internal fun rememberPropertyDisplayRevision(props: List<Property<*>>): Int {
     var revision by remember(props) { mutableStateOf(0) }
     DisposableEffect(props) {
         val listener = Consumer<Property.Display> { revision++ }
@@ -1269,7 +1272,7 @@ private fun isSwitchHead(tree: Tree, head: Property<*>): Boolean =
     !head.hasVisualizer() || head === tree.enableToggle
 
 @Composable
-private fun rememberSwitchValue(prop: Property<*>?): Boolean? {
+internal fun rememberSwitchValue(prop: Property<*>?): Boolean? {
     if (prop == null || !prop.isBooleanHead()) return null
     return key(System.identityHashCode(prop)) {
         var on by remember { mutableStateOf(prop.shown() == true) }

@@ -32,12 +32,14 @@ import org.polyfrost.design.ui.components.SectionHeaderDefaults
 import org.polyfrost.design.ui.internal.components.blockInteraction
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.api.config.v1.enableToggle
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.api.ModFavorites
 import org.polyfrost.oneconfig.internal.ui.api.ModHidden
 import org.polyfrost.oneconfig.internal.ui.api.PropertyModToggle
+import org.polyfrost.oneconfig.internal.ui.api.TreeConfigData
 import org.polyfrost.oneconfig.internal.ui.api.isLockExempt
 import org.polyfrost.oneconfig.internal.ui.api.locksOptions
 import org.polyfrost.oneconfig.internal.ui.components.rememberModEnabled
@@ -56,6 +58,7 @@ import org.polyfrost.oneconfig.internal.ui.search.SearchScope
 import org.polyfrost.oneconfig.internal.ui.search.SettingNode
 import org.polyfrost.oneconfig.internal.ui.search.anchor
 import org.polyfrost.oneconfig.internal.ui.search.searchNode
+import org.polyfrost.oneconfig.internal.ui.search.submenuTrail
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.ShellNavigation
@@ -80,9 +83,10 @@ fun SearchResultsScreen(
 ) {
     var searchedQuery by remember { mutableStateOf<String?>(null) }
     var results by remember { mutableStateOf<Map<SearchRow?, List<SearchDocument<*>>>>(emptyMap()) }
-    LaunchedEffect(query, SearchCorpus.revision) {
+    LaunchedEffect(query, SearchCorpus.revision, priorityModId) {
+        val scopes = setOfNotNull(SearchScope.Mods, SearchScope.Options, priorityModId?.let(SearchScope::Config))
         val found = withContext(Dispatchers.Default) {
-            SearchCorpus.searchGrouped(query, setOf(SearchScope.Mods, SearchScope.Options), GlobalSettingIndex::rowOf)
+            SearchCorpus.searchGrouped(query, scopes, GlobalSettingIndex::rowOf)
         }
         results = found
         searchedQuery = query
@@ -96,7 +100,16 @@ fun SearchResultsScreen(
     }
     // grouped by owning mod in order of first appearance so a mod is headed once while keeping its best
     // hit's rank and accordions collapse into one row each
-    val groupedOptions: Map<String, List<Pair<SettingNode, SearchRow>>> = remember(results) {
+    val displayRevision = rememberPropertyDisplayRevision(remember(results) {
+        results.keys.flatMap { row ->
+            when (val node = row?.node) {
+                is SettingNode.Leaf -> listOf(node.prop)
+                is SettingNode.Accordion -> node.body + listOfNotNull(node.head)
+                else -> emptyList()
+            }
+        }
+    })
+    val groupedOptions: Map<String, List<Pair<SettingNode, SearchRow>>> = remember(results, displayRevision) {
         val byGroup = LinkedHashMap<String, MutableList<Pair<SettingNode, SearchRow>>>()
         results.forEach { (row, documents) ->
             if (row == null || documents.isEmpty()) return@forEach
@@ -162,7 +175,14 @@ fun SearchResultsScreen(
                             is SettingNode.Accordion -> node.tree.isLockExempt()
                             is SettingNode.Submenu -> node.tree.isLockExempt()
                         }
-                        val lock = !enabled && toggle.locksOptions() && !isOwnSwitch && !exempt
+                        val (submenuToggles, pageExempt) = remember(row) {
+                            val root = (mod as? TreeConfigData)?.tree
+                            val trail = row.submenu?.let { root?.submenuTrail(it) }.orEmpty()
+                                .filter { it !== (node as? SettingNode.Submenu)?.tree }
+                            trail.mapNotNull { it.enableToggle } to ((trail.lastOrNull() ?: root)?.isLockExempt() == true)
+                        }
+                        val submenuOff = submenuToggles.map { rememberSwitchValue(it) }.any { it == false }
+                        val lock = (!enabled && toggle.locksOptions() && !isOwnSwitch && !exempt && !pageExempt) || submenuOff
                         val navigation = LocalShell.current.navigation
                         val openPage = remember(row) { { option: Property<*> -> navigation.openPageOf(row, option) } }
                         CompositionLocalProvider(
