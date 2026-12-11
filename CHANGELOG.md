@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - The HUD editor shows a sample vanilla hotbar, hearts, food, experience bar and crosshair when opened outside a world, such as from the main menu or a launcher lobby (1.21.11 and newer)
+- Outside a world the HUD editor also shows the chat, title, action bar, held item name, boss bar, status effects, scoreboard, tab list and subtitles, including mods' previews of them (1.21.11 and newer)
 - API: `@Text(secure = true)` (also `secure` in KtConfig's `text`, `Tree.text` and the config DSL) masks sensitive values like API keys, with an eye button to reveal them. Fully masked fields block copying, and share codes and profile exports leave secure values out
 - API: `secureShowLast` and `secureShowChars` pick which characters stay readable, e.g. `••••-••••-••••-abcd`. A value too short to hide as many characters as `secureShowLast` shows is masked entirely
 
