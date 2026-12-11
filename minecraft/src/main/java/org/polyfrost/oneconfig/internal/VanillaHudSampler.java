@@ -20,17 +20,16 @@ import org.polyfrost.oneconfig.internal.mixin.render.BossHealthOverlayAccessor;
 import org.polyfrost.oneconfig.internal.mixin.render.HudSampleAccessor;
 import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint;
 
-//? if >= 1.21.11 {
 import java.util.List;
-import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-//?}
+//? if >= 1.21.11
+import net.minecraft.client.gui.components.ChatComponent;
 //? if >= 26.2 {
 import net.minecraft.client.gui.Hud;
-//?} else if >= 1.21.11 {
+//?} else {
 /*import net.minecraft.client.gui.Gui;
 *///?}
 //? if >= 26.1 {
@@ -52,10 +51,8 @@ public final class VanillaHudSampler {
     private static int frame;
     private static Objective sampleObjective;
     private static boolean warned;
-    //? if >= 1.21.11 {
     public static boolean drawingOffWorld;
     private static List<MobEffectInstance> sampleEffects;
-    //?}
 
     private VanillaHudSampler() {
     }
@@ -166,7 +163,6 @@ public final class VanillaHudSampler {
             accessor.oneconfig$setAnimateOverlayMessage(animate);
         }
     }
-    //? if >= 1.21.11 {
     //? if >= 26.1 {
     public static void drawOffWorld(GuiGraphicsExtractor graphics) {
     //?} else
@@ -177,7 +173,10 @@ public final class VanillaHudSampler {
         //?} else
         //Gui hud = minecraft.gui;
         if (!(hud instanceof HudSampleAccessor accessor)) return;
+        //? if >= 1.21.4 {
         DeltaTracker deltaTracker = minecraft.getDeltaTracker();
+        //?} else
+        //DeltaTracker deltaTracker = minecraft.getTimer();
         drawingOffWorld = true;
         try {
             run(() -> sampleSelectedItemName(accessor, graphics));
@@ -188,12 +187,18 @@ public final class VanillaHudSampler {
             run(() -> accessor.oneconfig$drawScoreboard(graphics));
             run(() -> sampleActionBar(accessor, graphics, deltaTracker, true));
             run(() -> sampleTitle(accessor, graphics, deltaTracker));
+            //? if >= 1.21.11 {
             run(() -> sampleChat(minecraft, hud.getChat(), hud.getGuiTicks(), graphics));
+            //?} else
+            //run(() -> accessor.oneconfig$drawChat(graphics, deltaTracker));
             //? if >= 26.4 {
             run(() -> hud.getTabList().extractRenderState(graphics));
             //?} else
             //run(() -> accessor.oneconfig$drawTabList(graphics, deltaTracker));
+            //? if >= 1.21.11 {
             run(() -> accessor.oneconfig$drawSubtitles(graphics, false));
+            //?} else
+            //run(() -> accessor.oneconfig$subtitleOverlay().render(graphics));
         } finally {
             drawingOffWorld = false;
         }
@@ -205,6 +210,7 @@ public final class VanillaHudSampler {
 
     public static List<MobEffectInstance> sampleEffects() {
         if (sampleEffects == null) {
+            //~ if < 1.21.5 'SPEED' -> 'MOVEMENT_SPEED'
             sampleEffects = List.of(new MobEffectInstance(MobEffects.SPEED, 1200), new MobEffectInstance(MobEffects.POISON, 1200));
         }
         return sampleEffects;
@@ -255,6 +261,7 @@ public final class VanillaHudSampler {
         }
     }
 
+    //? if >= 1.21.11 {
     //? if >= 26.1 {
     private static void sampleChat(Minecraft minecraft, ChatComponent chat, int ticks, GuiGraphicsExtractor graphics) {
     //?} else

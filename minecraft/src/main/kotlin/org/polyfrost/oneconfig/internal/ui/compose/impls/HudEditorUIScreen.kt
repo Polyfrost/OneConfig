@@ -23,6 +23,8 @@ import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.oneconfig.internal.ui.compose.OneConfigComposeHooks
 //? if >= 1.21.8
 import org.polyfrost.compose.minecraft.render.blaze.BlazeHud
+//? if = 1.8.9
+//import org.polyfrost.oneconfig.internal.LegacyVanillaHudSampler
 //? if < 1.21.8
 //import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.internal.ui.guiCloseAnimationMillis
@@ -247,6 +249,13 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
         *///?} else
         //super.render(mouseX, mouseY, tickDelta)
+        //? if < 1.21.8 && > 1.8.9 {
+        /*if (client.level == null) {
+            VanillaHudPreview.extract(ctx, Platform.screen().guiWidth(), Platform.screen().guiHeight())
+            ctx.flush()
+        }
+        *///?} else if = 1.8.9
+        //if (client.level == null) LegacyVanillaHudSampler.drawOffWorld()
     }
 
     @Composable
