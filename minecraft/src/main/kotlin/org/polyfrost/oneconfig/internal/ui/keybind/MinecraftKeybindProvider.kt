@@ -203,11 +203,14 @@ object MinecraftKeybindProvider : KeybindGroupProvider {
 
     private fun categoryLabel(mapping: KeyMapping): String {
         //? if >= 1.21.10 {
-        return runCatching { mapping.category.label().string }.getOrNull()
+        val mappingCategory: KeyMapping.Category? = mapping.category
+        val category = mappingCategory ?: KeyMapping.Category.MISC
+        return runCatching { category.label().string }.getOrNull()
             ?.takeUnless { it.isBlank() }
-            ?: mapping.category.toString()
+            ?: category.toString()
         //?} else {
-        /*return translate(mapping.category)
+        /*val category: String? = mapping.category
+        return translate(category ?: "key.categories.misc")
         *///?}
     }
 
