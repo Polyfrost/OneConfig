@@ -147,8 +147,6 @@ private const val SNAP_HOLD = 0.01f
 /** Backstop for walking a chain of HUDs anchored to one another */
 private const val MAX_ANCHOR_DEPTH = 16
 
-private const val MIN_VISIBLE = 12f
-
 private val REDRAW_GETTERS = arrayOf("getAlwaysRedraw", "getBorderEnabled", "getBorderChroma")
 
 private val BORDER_OPTIONS = arrayOf("border", "borderEnabled", "borderColor", "borderChroma", "borderChromaSpeed", "borderSize")
@@ -494,7 +492,8 @@ public abstract class Hud(
     /**
      * Key which temporarily flips this HUD between shown and hidden without touching [hidden]
      *
-     * Whether it shows or hides the HUD depends on [hidden] so a shown HUD is hidden by it and a hidden HUD shown
+     * Whether it shows or hides the HUD depends on [hidden] so a shown HUD is hidden by it and a hidden HUD shown,
+     * unless [visibilityKeyShows] is set
      */
     public var visibilityKeybind: OneConfigKeybind
         get() = _visibilityKeybind.value
@@ -509,8 +508,7 @@ public abstract class Hud(
     public var visibilityKeyMode: KeyPressMode
         get() = _visibilityKeyMode.value
         set(v) {
-            if (_visibilityKeyMode.value != v) resetVisibilityKey()
-            _visibilityKeyMode.value = v
+            if (_visibilityKeyMode.value != v) resetKeepingToggled { _visibilityKeyMode.value = v }
         }
 
     private var _visibilityKeyHoldThreshold: MutableState<Int> = mutableStateOf(300)
@@ -543,8 +541,43 @@ public abstract class Hud(
     /** Whether the [visibilityKeyMode] and [visibilityKeyHoldThreshold] settings apply to this HUD */
     public open fun hasVisibilityKeyMode(): Boolean = hasVisibilityKeybind()
 
+    private var _visibilityKeyShows: MutableState<Boolean> = mutableStateOf(false)
+
+    public var visibilityKeyShows: Boolean
+        get() = _visibilityKeyShows.value
+        set(v) {
+            if (_visibilityKeyShows.value != v) resetKeepingToggled { _visibilityKeyShows.put(v) }
+        }
+
+    private var _visibilityKeyToggled: MutableState<Boolean> = mutableStateOf(false)
+
+    @set:ApiStatus.Internal
+    public var visibilityKeyToggled: Boolean
+        get() = _visibilityKeyToggled.value
+        set(v) {
+            _visibilityKeyToggled.value = v
+            if (visibilityKeyMode == KeyPressMode.Held || visibilityKeyState.isDown || !visibilityKeyInUse) return
+            visibilityKeyState.restore(v)
+            _visibilityKeyActive.put(v)
+        }
+
+    private inline fun resetKeepingToggled(change: () -> Unit) {
+        val toggled = _visibilityKeyToggled.value
+        resetVisibilityKey()
+        change()
+        if (toggled) visibilityKeyToggled = true
+    }
+
+    private val visibilityKeyInUse: Boolean
+        get() = hasVisibilityKeyMode() && (!hasVisibilityKeybind() || visibilityKeybind.isBound)
+
     /** Whether this HUD is hidden right now, taking [visibilityKeybind] into account */
-    public val effectivelyHidden: Boolean get() = hidden != visibilityKeyActive
+    public val effectivelyHidden: Boolean
+        get() = if (visibilityKeyShows && visibilityKeyInUse) {
+            hidden || (!HudManager.isPreviewing(this) && !visibilityKeyActive)
+        } else {
+            hidden != visibilityKeyActive
+        }
 
     /**
      * Feeds the held state of whatever key flips this HUD's visibility through [visibilityKeyMode]
@@ -556,8 +589,20 @@ public abstract class Hud(
      */
     public fun visibilityKeyInput(down: Boolean) {
         if (HudManager.isEditing && down) return
+        val wasDown = visibilityKeyState.isDown
         visibilityKeyState.input(down, visibilityKeyMode, visibilityKeyHoldThreshold.toLong())
-        _visibilityKeyActive.put(visibilityKeyState.active)
+        val active = visibilityKeyState.active
+        _visibilityKeyActive.put(active)
+        if (wasDown && !down && visibilityKeyMode != KeyPressMode.Held) _visibilityKeyToggled.value = active
+    }
+
+    @MustBeInvokedByOverriders
+    public open fun releaseVisibilityKey() {
+        if (visibilityKeyMode == KeyPressMode.Held || !hasVisibilityKeybind()) {
+            resetVisibilityKey()
+            return
+        }
+        visibilityKeyInput(false)
     }
 
     /**
@@ -573,25 +618,30 @@ public abstract class Hud(
     /**
      * Puts this HUD back to its configured visibility and forgets any key press in progress
      *
-     * Called when the editor's show/hide action is used on this HUD, the world unloads or the key or its mode
-     * changes, so a HUD driven by
-     * another input (see [hasVisibilityKeybind]) can override it to reset that input too
+     * Called when the editor's show/hide action is used on this HUD or the key or its mode changes, and on world
+     * unload for Held mode or a HUD driven by another input (see [hasVisibilityKeybind]), which can override it to
+     * reset that input too
      */
     @MustBeInvokedByOverriders
     public open fun resetVisibilityKey() {
         visibilityKeyState.reset()
         _visibilityKeyActive.put(false)
+        _visibilityKeyToggled.value = false
     }
 
     private fun refreshVisibilityKeybind() {
+        val toggled = _visibilityKeyToggled.value
         registeredVisibilityKeybind?.let(KeybindManager::unregister)
         registeredVisibilityKeybind = null
         resetVisibilityKey()
         val src = visibilityKeybind
-        if (!isReal || !hasVisibilityKeybind() || !src.isBound) return
-        registeredVisibilityKeybind = KeybindManager.register(
-            BindNotInScreen(src.keyCodes, src.mouseBtns, src.mods, 0L) { visibilityKeyInput(it); true }
-        )
+        if (isReal && hasVisibilityKeybind() && src.isBound) {
+            registeredVisibilityKeybind = KeybindManager.register(
+                BindNotInScreen(src.keyCodes, src.mouseBtns, src.mods, 0L) { visibilityKeyInput(it); true }
+            )
+        }
+        if (toggled && (visibilityKeyInUse || src.hasUnresolvedInputs)) visibilityKeyToggled = true
+        bumpRevision()
     }
 
     @Transient
@@ -789,9 +839,19 @@ public abstract class Hud(
         return sectionY(sh) - anchorFracY * scaledHeight
     }
 
-    internal val rawX: Float get() = rawX(resolvedAnchorX, scaledWidth)
+    private val shownX: Float
+        get() {
+            val a = resolvedAnchorX
+            val raw = rawX(a, scaledWidth)
+            return if (a != null) raw else keepVisibleX(raw, scaledWidth)
+        }
 
-    internal val rawY: Float get() = rawY(resolvedAnchorY, scaledHeight)
+    private val shownY: Float
+        get() {
+            val a = resolvedAnchorY
+            val raw = rawY(a, scaledHeight)
+            return if (a != null) raw else keepVisibleY(raw, scaledHeight)
+        }
 
     private fun rawX(a: ResolvedAnchor?, w: Float): Float {
         if (a != null) {
@@ -843,18 +903,14 @@ public abstract class Hud(
             updateRelativeY(v)
         }
 
-    private fun keepVisibleX(absX: Float, w: Float): Float {
-        val sw = HudManager.guiScreenWidth
-        if (sw <= 0f) return absX
-        val keep = minOf(w, MIN_VISIBLE)
-        return absX.coerceIn(minOf(keep - w, 0f), maxOf(sw - keep, 0f))
-    }
+    private fun keepVisibleX(absX: Float, w: Float): Float = keepOnScreen(absX, w, HudManager.guiScreenWidth)
 
-    private fun keepVisibleY(absY: Float, h: Float): Float {
-        val sh = HudManager.guiScreenHeight
-        if (sh <= 0f) return absY
-        val keep = minOf(h, MIN_VISIBLE)
-        return absY.coerceIn(minOf(keep - h, 0f), maxOf(sh - keep, 0f))
+    private fun keepVisibleY(absY: Float, h: Float): Float = keepOnScreen(absY, h, HudManager.guiScreenHeight)
+
+    private fun keepOnScreen(pos: Float, size: Float, screen: Float): Float {
+        if (screen <= 0f) return pos
+        val far = screen - size
+        return pos.coerceIn(minOf(0f, far), maxOf(0f, far))
     }
 
     protected open fun updateRelativeX(absX: Float) {
@@ -1016,8 +1072,8 @@ public abstract class Hud(
     @ApiStatus.Internal
     public open fun settlePin() {
         if (!unpinPending) return
-        val absX = rawX
-        val absY = rawY
+        val absX = shownX
+        val absY = shownY
         pinnedCorner = null
         unpinPending = false
         keepingPosition { Snapshot.withMutableSnapshot { setAbsolutePosition(absX, absY) } }
@@ -1040,8 +1096,8 @@ public abstract class Hud(
     }
 
     public fun setGrowthAnchorKeepingPosition(anchor: HudAnchor) {
-        val absX = rawX
-        val absY = rawY
+        val absX = shownX
+        val absY = shownY
         growthAnchor = anchor
         snapEdgeX = HudSnapEdge.None
         snapEdgeY = HudSnapEdge.None
@@ -1076,8 +1132,8 @@ public abstract class Hud(
         val newX = if (mergeLinkX != null) snapEdgeX else edgeX
         val newY = if (mergeLinkY != null) snapEdgeY else edgeY
         if (this is LegacyHudMarker || (newX == snapEdgeX && newY == snapEdgeY)) return
-        val absX = rawX
-        val absY = rawY
+        val absX = shownX
+        val absY = shownY
         snapEdgeX = newX
         snapEdgeY = newY
         keepingPosition {
@@ -1200,8 +1256,8 @@ public abstract class Hud(
 
     /** Moves this HUD's own anchor point to [point] without moving the HUD on screen */
     public fun setSelfAnchorPointKeepingPosition(point: HudAnchor) {
-        val absX = rawX
-        val absY = rawY
+        val absX = shownX
+        val absY = shownY
         selfAnchorPoint = point
         keepingPosition {
             updateRelativeX(absX)
@@ -1391,8 +1447,8 @@ public abstract class Hud(
         if (target === this) return
         val id = target.tree?.id ?: return
         if (target.anchorChainContains(this)) return
-        val absX = rawX
-        val absY = rawY
+        val absX = shownX
+        val absY = shownY
         // the user placed this HUD by hand so a merge no longer gets to move it around
         mergeLinkX = null
         mergeLinkY = null
@@ -1405,8 +1461,8 @@ public abstract class Hud(
     /** Drops the anchor leaving the HUD where it currently sits on screen */
     public fun clearAnchor() {
         if (anchorTargetId.isEmpty()) return
-        val absX = rawX
-        val absY = rawY
+        val absX = shownX
+        val absY = shownY
         anchorTargetId = ""
         anchorOffsetX = 0f
         anchorOffsetY = 0f
@@ -2085,6 +2141,11 @@ public abstract class Hud(
                     description = "How long the key must be held in Quick Press mode before releasing it switches back."
                     addDisplayCondition(hideFromConfigUi)
                 }
+                tree["visibilityKeyShows"] = ktProperty(out::visibilityKeyShows, "Key Action").apply {
+                    description = "Flip: the key hides a shown HUD and shows a hidden one. Show: the HUD only shows while the key is active."
+                    addDisplayCondition(hideFromConfigUi)
+                }
+                tree["visibilityKeyToggled"] = ktProperty(out::visibilityKeyToggled).apply { addDisplayCondition(hideFromConfigUi) }
             }
             tree["alignment"] = ktProperty(out::alignment).apply { addDisplayCondition(hideFromConfigUi) }
             tree["growthAnchor"] = ktProperty(out::growthAnchor).apply {
@@ -2366,6 +2427,8 @@ public abstract class Hud(
         visibilityKeyState = KeyPressState()
         registeredVisibilityKeybind = null
         _visibilityKeyActive = mutableStateOf(false)
+        _visibilityKeyShows = mutableStateOf(this@Hud.visibilityKeyShows)
+        _visibilityKeyToggled = mutableStateOf(false)
         _staticWidth = mutableStateOf(this@Hud.staticWidth)
         _section = mutableStateOf(this@Hud.section)
         _relativeX = mutableStateOf(this@Hud.relativeX)

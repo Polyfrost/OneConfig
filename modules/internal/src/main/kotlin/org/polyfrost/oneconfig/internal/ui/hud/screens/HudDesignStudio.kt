@@ -1908,13 +1908,9 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     }
 
     fun applyMove(from: Map<Hud, Pair<Float, Float>>, dx: Float, dy: Float) {
-        val (cdx, cdy) = clampMoveFrom(from, dx, dy)
         lastNudgeAt[0] = System.currentTimeMillis()
         Snapshot.withMutableSnapshot {
-            applyHudTargets(HudGroups.roots(from.keys).mapNotNull { member ->
-                val (x, y) = from[member] ?: return@mapNotNull null
-                Triple(member, x + cdx, y + cdy)
-            })
+            moveHudsFrom(from, dx, dy)
             moveTicks++
         }
     }
@@ -2247,6 +2243,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             threshold = SNAP_DISTANCE_PX * s,
             snapping = !altHeld,
             gridEnabled = HudEditorViewport.gridEnabled,
+            clamp = { x, y -> clampMoveFrom(starts, x, y) },
         )
         applyMove(starts, snappedX, snappedY)
     }
@@ -2959,13 +2956,11 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     threshold = SNAP_DISTANCE_PX * s,
                     snapping = !event.keyboardModifiers.isAltPressed,
                     gridEnabled = HudEditorViewport.gridEnabled,
+                    clamp = { x, y -> clampMoveFrom(starts, x, y) },
                 )
                 Snapshot.withMutableSnapshot {
                     dragTick++
-                    applyHudTargets(HudGroups.roots(draggedGroup).mapNotNull { member ->
-                        val ms = starts[member] ?: return@mapNotNull null
-                        Triple(member, ms.first + dx, ms.second + dy)
-                    })
+                    moveHudsFrom(starts, dx, dy)
                 }
             } else if (marqueeActive) {
                 if (event.changes.none { it.pressed }) {
@@ -4781,6 +4776,7 @@ fun HudDragLayer(modifier: Modifier = Modifier) {
                         threshold = SNAP_DISTANCE_PX * s,
                         snapping = !event.keyboardModifiers.isAltPressed,
                         gridEnabled = HudEditorViewport.gridEnabled,
+                        clamp = { x, y -> clampMoveFrom(dragStarts, x, y) },
                     )
                     Snapshot.withMutableSnapshot {
                         HudGroups.moveFrom(dragSet, dragStarts, dx, dy)

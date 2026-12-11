@@ -192,6 +192,8 @@ public object HudManager {
         private set
 
     private val allHudsKeyState = KeyPressState()
+    private var allHudsKeyMode = KeyPressMode.Held
+    private var allHudsKeyHoldThreshold = 0L
 
     /**
      * Feeds the global HUD visibility keybind
@@ -202,6 +204,8 @@ public object HudManager {
     @JvmStatic
     public fun allHudsKeyInput(down: Boolean, mode: KeyPressMode, holdThresholdMs: Long) {
         if (isEditing && down) return
+        allHudsKeyMode = mode
+        allHudsKeyHoldThreshold = holdThresholdMs
         allHudsKeyState.input(down, mode, holdThresholdMs)
         allHudsHiddenByKey = allHudsKeyState.active
     }
@@ -218,6 +222,12 @@ public object HudManager {
     public fun resetVisibilityKeys() {
         resetAllHudsKey()
         for (hud in activeInstances) hud.resetVisibilityKey()
+    }
+
+    @JvmStatic
+    public fun releaseVisibilityKeys() {
+        if (allHudsKeyState.isDown) allHudsKeyInput(false, allHudsKeyMode, allHudsKeyHoldThreshold)
+        for (hud in activeInstances) hud.releaseVisibilityKey()
     }
 
     /**

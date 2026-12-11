@@ -85,6 +85,12 @@ object KeybindDocumentSource : SearchDocumentSource {
     }
 }
 
+internal fun ConfigData.searchAliases(): List<String> = when (this) {
+    is TreeConfigData -> (tree.getMetadata<Any?>("aliases") as? Iterable<*>)?.filterIsInstance<String>().orEmpty()
+    is HudModCardData -> hud.searchTags.mapNotNull { localizedLabel(it)?.takeIf { l -> l.isNotBlank() } }
+    else -> emptyList()
+}
+
 private fun modDocument(config: ConfigData): SearchDocument<ConfigData> {
     val tree = (config as? TreeConfigData)?.tree
     return SearchDocument(
@@ -96,7 +102,7 @@ private fun modDocument(config: ConfigData): SearchDocument<ConfigData> {
             description = config.description?.asRenderText()?.takeIf { it.isNotBlank() },
             category = localizedLabel(config.category.name)?.takeIf { it.isNotBlank() },
             subcategory = tree?.subcategory?.asRenderText()?.takeIf { it.isNotBlank() },
-            tags = (tree?.getMetadata<Any?>("aliases") as? Iterable<*>)?.filterIsInstance<String>().orEmpty(),
+            tags = config.searchAliases(),
         ),
         payload = config,
     )

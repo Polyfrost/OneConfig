@@ -67,6 +67,12 @@ public class KeyPressState {
         return active != before
     }
 
+    public fun restore(active: Boolean) {
+        this.active = active
+        isDown = false
+        pressedAt = NOT_PRESSED
+    }
+
     /**
      * Turns the state off and forgets any press in progress
      *

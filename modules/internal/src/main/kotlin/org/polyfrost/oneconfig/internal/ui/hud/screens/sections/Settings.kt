@@ -97,7 +97,8 @@ private fun VisibilityKeyCard(hud: Hud, query: String) {
     val title = hudPanelText("visibility_keybind", "Visibility Keybind")
     val keyModeLabel = hudPanelText("key_mode", "Key Mode")
     val holdThresholdLabel = hudPanelText("hold_threshold", "Hold Threshold")
-    CardSection(title, query, title, keyModeLabel, holdThresholdLabel) {
+    val keyActionLabel = hudPanelText("key_action", "Key Action")
+    CardSection(title, query, title, keyModeLabel, keyActionLabel, holdThresholdLabel) {
         if (keyProp != null) {
             HudSettingTarget(hud, "visibilityKeybind") {
                 key(hud.visibilityKeybind) {
@@ -111,6 +112,15 @@ private fun VisibilityKeyCard(hud: Hud, query: String) {
                     Dropdown(keyModeLabels(), mode.ordinal, onSelect = {
                         Snapshot.withMutableSnapshot { hud.visibilityKeyMode = KeyPressMode.entries[it] }
                     }, width = 176.dp)
+                }
+            }
+            if (hudProperty(hud, "visibilityKeyShows") != null) {
+                HudSettingTarget(hud, "visibilityKeyShows") {
+                    ControlRow(keyActionLabel) {
+                        Dropdown(keyActionLabels(), if (hud.visibilityKeyShows) 1 else 0, onSelect = {
+                            Snapshot.withMutableSnapshot { hud.visibilityKeyShows = it == 1 }
+                        }, width = 176.dp)
+                    }
                 }
             }
             if (mode == KeyPressMode.QuickPress) {
@@ -130,6 +140,11 @@ private fun VisibilityKeyCard(hud: Hud, query: String) {
         }
     }
 }
+
+private fun keyActionLabels(): List<String> = listOf(
+    hudPanelText("key_action_flip", "Hide / Show"),
+    hudPanelText("key_action_show", "Show"),
+)
 
 private fun keyModeLabels(): List<String> = KeyPressMode.entries.map {
     when (it) {
