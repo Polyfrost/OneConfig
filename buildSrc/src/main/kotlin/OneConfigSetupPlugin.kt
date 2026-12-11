@@ -150,6 +150,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
 
         val adventurePlatform = when {
             isOrnithe -> null
+            stonecutter.eval(stonecutter.current.version, ">= 26.4") -> "7.3.0-20261203.155821-6"
             stonecutter.eval(stonecutter.current.version, ">= 26.3") -> "7.2.0"
             stonecutter.eval(stonecutter.current.version, ">= 26.2") -> "7.1.1"
             stonecutter.eval(stonecutter.current.version, ">= 26.1") -> "6.9.0"
@@ -231,6 +232,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
                 handleApiDep(versionedCatalog["fabric-loader"], isMod = true, transitive = true, bundle = false)
 
                 val fullFabricApiVersion = when {
+                    stonecutter.eval(stonecutter.current.version, ">= 26.4") -> "0.169.2+26.4"
                     stonecutter.eval(stonecutter.current.version, ">= 26.3") -> "0.160.3+26.3"
                     stonecutter.eval(stonecutter.current.version, ">= 26.2") -> "0.159.0+26.2"
                     stonecutter.eval(stonecutter.current.version, ">= 26.1") -> "0.155.2+26.1.2"

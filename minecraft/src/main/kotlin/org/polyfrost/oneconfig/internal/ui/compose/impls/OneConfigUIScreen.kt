@@ -474,10 +474,14 @@ class OneConfigUIScreen @JvmOverloads constructor(
         return false
     }
 
-    //? if > 1.8.9 {
-    //~ if >= 26.1 'render' -> 'extractRenderState'
+    //? if >= 26.4 {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
+        val mouseX = ctx.mouseX()
+        val mouseY = ctx.mouseY()
+    //?} elif > 1.8.9 {
+    /*//~ if >= 26.1 'render' -> 'extractRenderState'
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
-    //?} else {
+    *///?} else {
     /*override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
     *///?}
         // tcdcommons-based screens like Better Statistics Screen render their parent by hand each frame
@@ -500,10 +504,12 @@ class OneConfigUIScreen @JvmOverloads constructor(
             McItemIcons.renderPending()
         }
         HudEditorViewport.update(Platform.screen().windowWidth(), Platform.screen().windowHeight())
-        //? if > 1.8.9 {
-        //~ if >= 26.1 'render' -> 'extractRenderState'
+        //? if >= 26.4 {
+        super.extractRenderState(ctx)
+        //?} elif > 1.8.9 {
+        /*//~ if >= 26.1 'render' -> 'extractRenderState'
         super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
-        //?} else
+        *///?} else
         //super.render(mouseX, mouseY, tickDelta)
         ConfigPreviewContent.mouseX = mouseX
         ConfigPreviewContent.mouseY = mouseY

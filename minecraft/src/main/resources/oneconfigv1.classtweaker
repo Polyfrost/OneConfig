@@ -57,6 +57,11 @@ classTweaker v1 official
 #accessible field com/mojang/blaze3d/platform/GlStateManager TEXTURES [Lcom/mojang/blaze3d/platform/GlStateManager$TextureState;
 #?}
 
+#? if >= 26.4 {
+accessible field net/minecraft/client/MouseHandler xpos D
+accessible field net/minecraft/client/MouseHandler ypos D
+#?}
+
 #? if > 1.8.9 {
 accessible class net/minecraft/client/Options$FieldAccess
 accessible class net/minecraft/client/Options$OptionAccess

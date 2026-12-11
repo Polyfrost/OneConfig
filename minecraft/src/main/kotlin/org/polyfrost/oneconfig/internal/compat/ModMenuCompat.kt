@@ -105,7 +105,7 @@ object ModMenuCompat {
                     val foreignScreen = runCatching {
                         var screen: Screen? = null
                         CompatLoader.withForcedModId(ownId) {
-                            screen = ModMenu.getConfigScreen(mod.id, Platform.screen().current())
+                            screen = ModMenu.getConfigScreen(mod.id, currentParent())
                         }
                         screen
                     }.getOrNull()
@@ -144,12 +144,16 @@ object ModMenuCompat {
         scheduleWarmup(foundMods)
     }
 
+    // Mod Menu 22 marks the parent non-null, but config screens have always been handed null when no screen is open
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> currentParent(): T = Platform.screen().current<T>() as T
+
     private fun scheduleWarmup(mods: List<Mod>) {
         mods.forEach { mod ->
             CompatLoader.queueScreenWarmup {
                 CompatLoader.withForcedModId(mod.ownId) {
                     // the screen is thrown away because building it is what makes the compat mixins fire
-                    ModMenu.getConfigScreen(mod.id, Platform.screen().current())
+                    ModMenu.getConfigScreen(mod.id, currentParent())
                 }
             }
         }

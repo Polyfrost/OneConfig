@@ -84,6 +84,43 @@ public class TreeList<T> private constructor(
 
     public fun tree(index: Int): Tree? = trees().getOrNull(index)
 
+    internal fun entryType(): Class<*> = entryClass
+
+    internal fun anyLiveSchema(seen: MutableSet<Any>, predicate: (Tree) -> Boolean): Boolean {
+        for ((index, entry) in entries().withIndex()) {
+            val visit = entry?.let { LiveVisit(entryTree.javaClass, prop.id, it) }
+            if (visit != null && !seen.add(visit)) return true
+            try {
+                if (predicate(schemaFor(index, entry))) return true
+            } finally {
+                if (visit != null) seen.remove(visit)
+            }
+        }
+        return false
+    }
+
+    private class LiveVisit(private val builder: Class<*>, private val id: String?, private val entry: Any) {
+        override fun equals(other: Any?): Boolean =
+            other is LiveVisit && builder === other.builder && id == other.id && entry === other.entry
+
+        override fun hashCode(): Int =
+            31 * (31 * System.identityHashCode(builder) + (id?.hashCode() ?: 0)) + System.identityHashCode(entry)
+    }
+
+    internal fun sampleSchema(): Tree = build(newEntry.get(), 0)
+
+    internal fun schemas(): List<Tree> {
+        val entries = entries()
+        if (entries.isEmpty()) return listOf(sampleSchema())
+        return entries.mapIndexed(::schemaFor)
+    }
+
+    private fun schemaFor(index: Int, entry: T): Tree =
+        synchronized(this) {
+            trees.getOrNull(index)?.takeIf { keys.getOrNull(index) === entry }
+                ?: trees.getOrNull(keys.indexOfFirst { it === entry })
+        } ?: build(entry, index)
+
     public fun treeOf(entry: T): Tree? {
         val trees = trees()
         val index = keys.indexOfFirst { it === entry }

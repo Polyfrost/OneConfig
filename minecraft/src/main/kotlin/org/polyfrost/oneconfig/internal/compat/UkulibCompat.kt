@@ -15,7 +15,8 @@ import java.util.function.Predicate
 import java.util.function.UnaryOperator
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.Button
-import net.minecraft.client.gui.components.tabs.Tab
+//? if < 26.4
+//import net.minecraft.client.gui.components.tabs.Tab
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import org.apache.logging.log4j.LogManager
@@ -149,7 +150,11 @@ object UkulibCompat {
             if (tab == null) return@forEachIndexed
             val tabWidgets = findMethod(tab.javaClass, "getWidgets", 1) ?: return@forEachIndexed
             val tabManager = readField(tab, "manager") ?: manager
-            val titleComponent = (tab as? Tab)?.let { runCatching { it.tabTitle }.getOrNull() }
+            //? if >= 26.4 {
+            // shortcut: 26.4 moved tab titles off Tab, so tabs are numbered until ukulib's 26.4 port shows where they live
+            val titleComponent: Component? = null
+            //?} else
+            //val titleComponent = (tab as? Tab)?.let { runCatching { it.tabTitle }.getOrNull() }
             val title = titleComponent?.string?.takeIf { it.isNotBlank() } ?: "Tab ${index + 1}"
             sources.add(
                 CreatorSource(screen, title, CompatIds.componentKey(titleComponent), idPart(title, "tab_${index + 1}")) {
