@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.internal.ui.components.settings
 
 import androidx.compose.runtime.mutableIntStateOf
 import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
@@ -26,8 +27,8 @@ internal object KeybindConflicts {
     }
 
     fun conflictMap(): Map<Property<*>, List<Property<*>>> {
-        val key = (ConfigRegistry.revision * 31L + KeybindProviderRegistry.revision.intValue) * 31 +
-            revision.intValue
+        val key = (((ConfigRegistry.revision * 31L + KeybindProviderRegistry.revision.intValue) * 31 +
+            revision.intValue) * 31 + HudManager.revision) * 31 + HudManager.instancesRevision.intValue
         if (key != cachedKey) {
             cached = computeConflictMap()
             cachedKey = key

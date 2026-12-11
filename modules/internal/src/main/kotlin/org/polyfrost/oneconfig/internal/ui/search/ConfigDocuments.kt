@@ -60,6 +60,10 @@ object ConfigDocumentSource : SearchDocumentSource {
 
 /** Keybinds from outside OneConfig such as MC keybinds */
 object KeybindDocumentSource : SearchDocumentSource {
+    init {
+        HudManager.addInstancesListener { SearchCorpus.invalidate(KeybindDocumentSource) }
+    }
+
     override fun documents(): List<SearchDocument<Property<*>>> {
 
         return KeybindProviderRegistry.groups().flatMap { group ->

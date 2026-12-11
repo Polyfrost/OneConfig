@@ -54,11 +54,6 @@ object KeybindProviderRegistry {
     }
 
     fun groups(): List<KeybindGroup> = providers.flatMap { it.groups() }
-
-    fun invalidate() {
-        SearchCorpus.invalidate(KeybindDocumentSource)
-        revision.intValue++
-    }
 }
 
 fun collectAllKeybindGroups(): List<KeybindGroup> {
