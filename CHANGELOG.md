@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Fixed keybinds sometimes not firing when tapped very quickly, especially at low frame rates
 - Fixed modifier keybinds no longer firing after releasing one of two held Shift, Ctrl, Alt or Super keys
+- Fixed settings screens opened by a chat command, such as `/crashpatch`, closing straight away
 
 ## [1.11.1] - 2026-12-07
 

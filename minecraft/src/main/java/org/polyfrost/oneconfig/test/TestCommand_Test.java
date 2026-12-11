@@ -32,6 +32,7 @@ import org.polyfrost.oneconfig.api.commands.v1.factories.annotated.Handler;
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationAction;
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications;
 import org.polyfrost.oneconfig.api.platform.v1.Platform;
+import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigScreens;
 import org.polyfrost.oneconfig.utils.v1.dsl.ScreensKt;
 
 @Command(value = {"testmod", "tmod"})
@@ -53,6 +54,11 @@ public class TestCommand_Test {
     @Handler
     private void configDefault() {
         ScreensKt.openUI(TestConfig_Test.getInstance());
+    }
+
+    @Handler
+    private void configHelper() {
+        OneConfigScreens.display(ScreensKt.createScreen(TestConfig_Test.getInstance()));
     }
 
     @Handler
