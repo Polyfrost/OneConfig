@@ -1,11 +1,16 @@
 package org.polyfrost.oneconfig.internal;
 
 //? if = 1.8.9 {
-/*import java.nio.FloatBuffer;
+/*import com.mojang.blaze3d.platform.GlStateManager;
+import java.nio.FloatBuffer;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.BossBar;
+import net.minecraft.client.gui.GameGui;
+import net.minecraft.client.gui.GuiElement;
+import net.minecraft.client.render.TextRenderer;
 import net.minecraft.client.render.Window;
+import net.minecraft.resource.Identifier;
 import net.minecraft.scoreboard.criterion.ScoreboardCriterion;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.PlayerTeam;
@@ -13,6 +18,8 @@ import net.minecraft.world.scores.Scoreboard;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
+import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudElement;
+import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudHooks;
 import org.polyfrost.oneconfig.internal.mixin.render.LegacyHudSampleAccessor;
 import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint;
 import org.slf4j.Logger;
@@ -24,6 +31,7 @@ public final class LegacyVanillaHudSampler {
     private static final int SIDEBAR_LINES = 6;
     private static final int MAX_INLINE_RECTS = 256;
     private static final FloatBuffer MODELVIEW = BufferUtils.createFloatBuffer(16);
+    private static final Identifier WIDGETS = new Identifier("textures/gui/widgets.png");
 
     private static int frame;
     private static Objective sampleObjective;
@@ -187,6 +195,88 @@ public final class LegacyVanillaHudSampler {
             if (color >= 0 && scoreboard.getDisplayObjective(3 + color) != null) return;
         }
         accessor.oneconfig$renderScoreboardObjective(sampleObjective(), new Window(minecraft));
+    }
+
+    public static void drawOffWorld() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!(minecraft.gui instanceof LegacyHudSampleAccessor)) return;
+        final LegacyHudSampleAccessor accessor = (LegacyHudSampleAccessor) minecraft.gui;
+        final GameGui gui = minecraft.gui;
+        final Window window = new Window(minecraft);
+        final int width = window.getWidth();
+        final int height = window.getHeight();
+        VanillaHudFootprint.begin();
+        try {
+            GlStateManager.enableBlend();
+            GlStateManager.color4f(1f, 1f, 1f, 1f);
+            run(() -> drawStatusBars(minecraft, gui, width, height));
+            run(() -> {
+                minecraft.getTextureManager().bind(GuiElement.ICONS_LOCATION);
+                sampleBossBar(accessor);
+            });
+            run(() -> accessor.oneconfig$renderScoreboardObjective(sampleObjective(), window));
+            run(() -> drawTexts(minecraft.font, width, height));
+            run(() -> {
+                GlStateManager.pushMatrix();
+                GlStateManager.translatef(0f, height - 48f, 0f);
+                try {
+                    gui.getChat().render(gui.getTicks());
+                } finally {
+                    GlStateManager.popMatrix();
+                }
+            });
+        } finally {
+            GlStateManager.color4f(1f, 1f, 1f, 1f);
+            VanillaHudFootprint.end(width, height);
+        }
+    }
+
+    private static void drawStatusBars(Minecraft minecraft, GameGui gui, int width, int height) {
+        int left = width / 2 - 91;
+        minecraft.getTextureManager().bind(WIDGETS);
+        gui.drawTexture(left, height - 22, 0, 0, 182, 22);
+        gui.drawTexture(left - 1, height - 23, 0, 22, 24, 22);
+        minecraft.getTextureManager().bind(GuiElement.ICONS_LOCATION);
+        gui.drawTexture(left, height - 29, 0, 64, 182, 5);
+        int statsY = height - 39;
+        for (int i = 0; i < 10; i++) {
+            int heartX = left + i * 8;
+            gui.drawTexture(heartX, statsY, 16, 0, 9, 9);
+            gui.drawTexture(heartX, statsY, 52, 0, 9, 9);
+            int foodX = width / 2 + 91 - i * 8 - 9;
+            gui.drawTexture(foodX, statsY, 16, 27, 9, 9);
+            gui.drawTexture(foodX, statsY, 52, 27, 9, 9);
+        }
+        VanillaHudHooks.Claim crosshair = VanillaHudHooks.INSTANCE.top(VanillaHudElement.CROSSHAIR);
+        if (crosshair != null && crosshair.getIntercept() == null) return;
+        GlStateManager.blendFuncSeparate(775, 769, 1, 0);
+        gui.drawTexture(width / 2 - 7, height / 2 - 7, 0, 0, 16, 16);
+        GlStateManager.blendFuncSeparate(770, 771, 1, 0);
+    }
+
+    private static void drawTexts(TextRenderer font, int width, int height) {
+        String item = "Diamond Sword";
+        font.draw(item, (width - font.width(item)) / 2f, height - 59f, 0xFFFFFFFF, true);
+
+        String message = "Action bar message";
+        GlStateManager.pushMatrix();
+        GlStateManager.translatef(width / 2f, height - 68f, 0f);
+        font.draw(message, -font.width(message) / 2f, -4f, 0xFFFFFFFF, false);
+        GlStateManager.popMatrix();
+
+        String title = "Title";
+        String subtitle = "Subtitle";
+        GlStateManager.pushMatrix();
+        GlStateManager.translatef(width / 2f, height / 2f, 0f);
+        GlStateManager.pushMatrix();
+        GlStateManager.scalef(4f, 4f, 4f);
+        font.draw(title, -font.width(title) / 2f, -10f, 0xFFFFFFFF, true);
+        GlStateManager.popMatrix();
+        GlStateManager.pushMatrix();
+        GlStateManager.scalef(2f, 2f, 2f);
+        font.draw(subtitle, -font.width(subtitle) / 2f, 5f, 0xFFFFFFFF, true);
+        GlStateManager.popMatrix();
+        GlStateManager.popMatrix();
     }
 
     private static Objective sampleObjective() {

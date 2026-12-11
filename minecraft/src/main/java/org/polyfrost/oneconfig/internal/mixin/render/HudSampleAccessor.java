@@ -4,6 +4,8 @@ package org.polyfrost.oneconfig.internal.mixin.render;
 //? if < 26.4
 //import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.components.BossHealthOverlay;
+//? if < 1.21.11
+//import net.minecraft.client.gui.components.SubtitleOverlay;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.scores.Objective;
@@ -115,7 +117,6 @@ public interface HudSampleAccessor {
     void oneconfig$drawSidebar(GuiGraphics graphics, Objective objective);
     *///?}
 
-    //? if >= 1.21.11 {
     @Accessor("lastToolHighlight")
     ItemStack oneconfig$lastToolHighlight();
 
@@ -127,7 +128,6 @@ public interface HudSampleAccessor {
 
     @Accessor("toolHighlightTimer")
     void oneconfig$setToolHighlightTimer(int timer);
-    //?}
 
     //? if >= 26.1 {
     @Invoker("extractEffects")
@@ -143,7 +143,7 @@ public interface HudSampleAccessor {
 
     @Invoker("extractSubtitleOverlay")
     void oneconfig$drawSubtitles(GuiGraphicsExtractor graphics, boolean deferRendering);
-    //?} else if >= 1.21.11 {
+    //?} else {
     /*@Invoker("renderEffects")
     void oneconfig$drawEffects(GuiGraphics graphics, DeltaTracker deltaTracker);
 
@@ -153,14 +153,22 @@ public interface HudSampleAccessor {
     @Invoker("renderScoreboardSidebar")
     void oneconfig$drawScoreboard(GuiGraphics graphics, DeltaTracker deltaTracker);
 
+    //? if >= 1.21.11 {
     @Invoker("renderSubtitleOverlay")
     void oneconfig$drawSubtitles(GuiGraphics graphics, boolean deferRendering);
+    //?} else {
+    /^@Accessor("subtitleOverlay")
+    SubtitleOverlay oneconfig$subtitleOverlay();
+
+    @Invoker("renderChat")
+    void oneconfig$drawChat(GuiGraphics graphics, DeltaTracker deltaTracker);
+    ^///?}
     *///?}
 
     //? if >= 26.1 && < 26.4 {
     /*@Invoker("extractTabList")
     void oneconfig$drawTabList(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker);
-    *///?} else if >= 1.21.11 && < 26.1 {
+    *///?} else if < 26.1 {
     /*@Invoker("renderTabList")
     void oneconfig$drawTabList(GuiGraphics graphics, DeltaTracker deltaTracker);
     *///?}

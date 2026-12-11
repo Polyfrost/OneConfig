@@ -192,7 +192,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("render.HudSampleAccessor");
         mixins.add("render.BossHealthOverlayAccessor");
         //?}
-        //? if >= 1.21.11 {
+        //? if > 1.8.9 {
         mixins.add("render.Mixin_VanillaHudOffWorld");
         mixins.add("render.Mixin_PlayerTabOverlayOffWorld");
         //?}
