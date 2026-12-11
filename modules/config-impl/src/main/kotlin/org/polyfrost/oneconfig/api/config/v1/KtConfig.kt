@@ -245,9 +245,12 @@ public open class KtConfig(id: String, title: String, category: Category, icon: 
         subcategoryKey: String? = null,
         placeholder: String? = null,
         placeholderKey: String? = "oneconfig.textinput.placeholder",
-        regex: String? = null
+        regex: String? = null,
+        secure: Boolean = false,
+        secureShowLast: Int = 0,
+        secureShowChars: String = ""
     ): Provider<String> = Provider(def, name, description, category, subcategory, String::class.java, Visualizer.TextVisualizer(), { t, id ->
-        t.text(id, name, def, placeholder, multiline, regex, description.orEmpty(), category, subcategory)
+        t.text(id, name, def, placeholder, multiline, regex, description.orEmpty(), category, subcategory, secure, secureShowLast, secureShowChars)
     }) {
         addMetadata(
             name,
@@ -263,6 +266,25 @@ public open class KtConfig(id: String, title: String, category: Category, icon: 
         if (placeholderKey.isNullOrEmpty()) this.removeMetadata("placeholderKey")
         else this.addMetadata("placeholderKey", placeholderKey)
     }
+
+    @JvmSynthetic
+    @Deprecated(message = "Binary compatibility for mods compiled before secure was added", level = DeprecationLevel.HIDDEN)
+    protected fun text(
+        name: String,
+        def: String = "",
+        nameKey: String? = null,
+        description: String? = null,
+        descriptionKey: String? = null,
+        icon: String? = null,
+        multiline: Boolean = false,
+        category: String? = "General",
+        categoryKey: String? = null,
+        subcategory: String? = "General",
+        subcategoryKey: String? = null,
+        placeholder: String? = null,
+        placeholderKey: String? = "oneconfig.textinput.placeholder",
+        regex: String? = null
+    ): Provider<String> = text(name, def, nameKey, description, descriptionKey, icon, multiline, category, categoryKey, subcategory, subcategoryKey, placeholder, placeholderKey, regex, false)
 
     @JvmSynthetic
     @Deprecated(message = "Binary compatibility for mods compiled before regex was added", level = DeprecationLevel.HIDDEN)
