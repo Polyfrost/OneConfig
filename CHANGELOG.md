@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - The HUD editor shows a sample vanilla hotbar, hearts, food, experience bar and crosshair when opened outside a world, such as from the main menu or a launcher lobby (1.21.11 and newer)
+- API: `@Text(secure = true)` (also `secure` in KtConfig's `text`, `Tree.text` and the config DSL) masks sensitive values like API keys, with an eye button to reveal them. Fully masked fields block copying, and share codes and profile exports leave secure values out
+- API: `secureShowLast` and `secureShowChars` pick which characters stay readable, e.g. `••••-••••-••••-abcd`. A value too short to hide as many characters as `secureShowLast` shows is masked entirely
+
+## [1.11.2] - 2026-12-08
+
+### Added
+- Support for Minecraft 26.4
+
+### Fixed
+- Fixed keybinds sometimes not firing when tapped very quickly, especially at low frame rates
+- Fixed modifier keybinds no longer firing after releasing one of two held Shift, Ctrl, Alt or Super keys
 
 ## [1.11.1] - 2026-12-07
 

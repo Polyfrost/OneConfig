@@ -31,7 +31,7 @@ dependencies {
     implementation("org.ow2.asm:asm-commons:9.11.1")
     implementation("com.google.guava:guava:33.0.0-jre")
 
-    implementation("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.21")
+    implementation("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
     implementation(plugin(libs.plugins.kotlin))
     implementation(plugin(libs.plugins.kotlin.compose))
     implementation(plugin(libs.plugins.google.ksp))
@@ -43,7 +43,7 @@ dependencies {
 
     implementation(plugin(ornithe.plugins.ploceus))
 
-    implementation("dev.kikugie.stonecutter:dev.kikugie.stonecutter.gradle.plugin:0.10")
+    implementation("dev.kikugie.stonecutter:dev.kikugie.stonecutter.gradle.plugin:0.10.1")
     implementation("me.modmuss50.mod-publish-plugin:me.modmuss50.mod-publish-plugin.gradle.plugin:1.1.0")
 }
 

@@ -17,7 +17,8 @@ import net.minecraft.client.gui.Hud;
 //?}
 
 //? if > 1.8.9 {
-import net.minecraft.client.DeltaTracker;
+//? if < 26.4
+//import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?}
 
@@ -42,7 +43,8 @@ public class Mixin_HudRenderEvent {
     private void beginVanillaFootprint(
             //? if > 1.8.9 {
             GuiGraphicsExtractor ctx,
-            DeltaTracker deltaTracker,
+            //? if < 26.4
+            //DeltaTracker deltaTracker,
             //?} else
             //float partialTicks,
             CallbackInfo ci
@@ -56,7 +58,8 @@ public class Mixin_HudRenderEvent {
     private void renderHudCallback(
             //? if > 1.8.9 {
             GuiGraphicsExtractor ctx,
-            DeltaTracker deltaTracker,
+            //? if < 26.4
+            //DeltaTracker deltaTracker,
             //?} else
             //float partialTicks,
             CallbackInfo ci

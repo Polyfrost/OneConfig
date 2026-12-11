@@ -220,10 +220,12 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         return false
     }
 
-    //? if > 1.8.9 {
-    //~ if >= 26.1 'render' -> 'extractRenderState'
+    //? if >= 26.4 {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
+    //?} elif > 1.8.9 {
+    /*//~ if >= 26.1 'render' -> 'extractRenderState'
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
-    //?} else {
+    *///?} else {
     /*override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
     *///?}
         // a screen drawn over this one may render it as its parent so skip that pass or it closes the screen above us
@@ -238,10 +240,12 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         //? if < 1.21.8
         //if (client.level == null) prepareHudsOffWorld()
         HudEditorViewport.update(Platform.screen().windowWidth(), Platform.screen().windowHeight())
-        //? if > 1.8.9 {
-        //~ if >= 26.1 'render' -> 'extractRenderState'
+        //? if >= 26.4 {
+        super.extractRenderState(ctx)
+        //?} elif > 1.8.9 {
+        /*//~ if >= 26.1 'render' -> 'extractRenderState'
         super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
-        //?} else
+        *///?} else
         //super.render(mouseX, mouseY, tickDelta)
     }
 
