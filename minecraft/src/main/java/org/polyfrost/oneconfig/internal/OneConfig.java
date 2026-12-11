@@ -469,6 +469,8 @@ public class OneConfig implements ClientModInitializer {
 
         KeybindProviderRegistry.INSTANCE.register(MinecraftKeybindProvider.INSTANCE);
         registerKeybinds();
+        //? if >= 1.21.8
+        OneConfigConfig.blurHudCompat = FabricLoader.getInstance().isModLoaded("blur");
         new OneConfigConfig();
         new ThemeConfig();
         registerCommands();

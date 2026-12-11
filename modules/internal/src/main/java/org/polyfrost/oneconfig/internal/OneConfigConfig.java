@@ -240,6 +240,16 @@ public class OneConfigConfig extends Config {
     )
     public static float hudToggleAllHoldThreshold = 300f;
 
+    @Switch(
+        title = "oneconfig.preferences.keep_hud_sharp_behind_blur.title",
+        subcategory = "oneconfig.preferences.category.huds",
+        description = "oneconfig.preferences.keep_hud_sharp_behind_blur.description"
+    )
+    public static boolean keepHudSharpBehindBlur = false;
+
+    /** Set by the game side when Blur+ is installed on a version where the HUD can be kept out of its blur */
+    public static boolean blurHudCompat = false;
+
     @Slider(
         title = "oneconfig.preferences.hud_drag_ui_opacity.title",
         subcategory = "oneconfig.preferences.category.hud_editor",
@@ -520,6 +530,7 @@ public class OneConfigConfig extends Config {
         hideIf("enableUIMusicDucking", "enableUIAmbience");
         hideIf("uiAmbienceVolume", "enableUIAmbience");
         hideIf("marqueeSelectionAnimDuration", "marqueeSelectionAnim");
+        hideIf("keepHudSharpBehindBlur", () -> !blurHudCompat);
         for (String option : KEYBINDS_PAGE_ONLY) getProperty(option).addMetadata("keybindsPageOnly", true);
         addCallback(
             "enableUIAmbience", (Boolean v) -> {
