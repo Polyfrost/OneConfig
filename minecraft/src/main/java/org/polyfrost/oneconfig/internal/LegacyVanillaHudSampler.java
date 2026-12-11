@@ -3,7 +3,9 @@ package org.polyfrost.oneconfig.internal;
 //? if = 1.8.9 {
 /*import com.mojang.blaze3d.platform.GlStateManager;
 import java.nio.FloatBuffer;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.BossBar;
@@ -43,6 +45,8 @@ public final class LegacyVanillaHudSampler {
     private static int frame;
     private static Objective sampleObjective;
     private static boolean warned;
+    private static List<ChatMessage> sampleChatLines = Collections.emptyList();
+    private static int sampleChatTicks;
 
     private static boolean inlineArmed;
     private static boolean inlineRecording;
@@ -248,9 +252,15 @@ public final class LegacyVanillaHudSampler {
                 return;
             }
         }
-        for (String message : SAMPLE_CHAT) {
-            lines.add(0, new ChatMessage(ticks, new LiteralText(message), 0));
+        if (sampleChatLines.isEmpty() || sampleChatTicks != ticks) {
+            List<ChatMessage> sample = new ArrayList<>(SAMPLE_CHAT.length);
+            for (int i = SAMPLE_CHAT.length - 1; i >= 0; i--) {
+                sample.add(new ChatMessage(ticks, new LiteralText(SAMPLE_CHAT[i]), 0));
+            }
+            sampleChatLines = sample;
+            sampleChatTicks = ticks;
         }
+        lines.addAll(0, sampleChatLines);
         try {
             chat.render(ticks);
         } finally {
@@ -260,20 +270,32 @@ public final class LegacyVanillaHudSampler {
 
     private static void drawStatusBars(Minecraft minecraft, GameGui gui, int width, int height) {
         int left = width / 2 - 91;
-        minecraft.getTextureManager().bind(WIDGETS);
-        gui.drawTexture(left, height - 22, 0, 0, 182, 22);
-        gui.drawTexture(left - 1, height - 23, 0, 22, 24, 22);
-        minecraft.getTextureManager().bind(GuiElement.ICONS_LOCATION);
-        gui.drawTexture(left, height - 29, 0, 64, 182, 5);
-        int statsY = height - 39;
-        for (int i = 0; i < 10; i++) {
-            int heartX = left + i * 8;
-            gui.drawTexture(heartX, statsY, 16, 0, 9, 9);
-            gui.drawTexture(heartX, statsY, 52, 0, 9, 9);
-            int foodX = width / 2 + 91 - i * 8 - 9;
-            gui.drawTexture(foodX, statsY, 16, 27, 9, 9);
-            gui.drawTexture(foodX, statsY, 52, 27, 9, 9);
+        if (!VanillaHudHooks.intercept(VanillaHudElement.HOTBAR, null)) {
+            minecraft.getTextureManager().bind(WIDGETS);
+            gui.drawTexture(left, height - 22, 0, 0, 182, 22);
+            gui.drawTexture(left - 1, height - 23, 0, 22, 24, 22);
         }
+        if (!VanillaHudHooks.intercept(VanillaHudElement.EXPERIENCE, null)) {
+            minecraft.getTextureManager().bind(GuiElement.ICONS_LOCATION);
+            gui.drawTexture(left, height - 29, 0, 64, 182, 5);
+        }
+        int statsY = height - 39;
+        if (!VanillaHudHooks.intercept(VanillaHudElement.HEALTH, null)) {
+            minecraft.getTextureManager().bind(GuiElement.ICONS_LOCATION);
+            for (int i = 0; i < 10; i++) {
+                gui.drawTexture(left + i * 8, statsY, 16, 0, 9, 9);
+                gui.drawTexture(left + i * 8, statsY, 52, 0, 9, 9);
+            }
+        }
+        if (!VanillaHudHooks.intercept(VanillaHudElement.FOOD, null)) {
+            minecraft.getTextureManager().bind(GuiElement.ICONS_LOCATION);
+            for (int i = 0; i < 10; i++) {
+                int foodX = width / 2 + 91 - i * 8 - 9;
+                gui.drawTexture(foodX, statsY, 16, 27, 9, 9);
+                gui.drawTexture(foodX, statsY, 52, 27, 9, 9);
+            }
+        }
+        minecraft.getTextureManager().bind(GuiElement.ICONS_LOCATION);
         VanillaHudHooks.Claim crosshair = VanillaHudHooks.INSTANCE.top(VanillaHudElement.CROSSHAIR);
         if (crosshair != null && crosshair.getIntercept() == null) return;
         GlStateManager.blendFuncSeparate(775, 769, 1, 0);

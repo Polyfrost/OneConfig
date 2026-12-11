@@ -33,7 +33,7 @@ public abstract class Mixin_VanillaHudOffWorld {
     *///?}
             target = "Lnet/minecraft/client/multiplayer/ClientLevel;getScoreboard()Lnet/minecraft/world/scores/Scoreboard;"))
     private Scoreboard oneconfig$sampleScoreboard(ClientLevel level, Operation<Scoreboard> original) {
-        if (level == null && VanillaHudSampler.drawingOffWorld) return VanillaHudSampler.sampleScoreboard();
+        if (level == null && VanillaHudSampler.isDrawingOffWorld()) return VanillaHudSampler.sampleScoreboard();
         return original.call(level);
     }
 
@@ -41,7 +41,7 @@ public abstract class Mixin_VanillaHudOffWorld {
     @WrapOperation(method = "extractScoreboardSidebar", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;getScoreboardName()Ljava/lang/String;"))
     private String oneconfig$sampleScoreboardName(LocalPlayer player, Operation<String> original) {
-        if (player == null && VanillaHudSampler.drawingOffWorld) return "";
+        if (player == null && VanillaHudSampler.isDrawingOffWorld()) return "";
         return original.call(player);
     }
 
@@ -49,7 +49,7 @@ public abstract class Mixin_VanillaHudOffWorld {
     @WrapOperation(method = "extractEffects", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;getActiveEffects()Ljava/util/Collection;"))
     private Collection<MobEffectInstance> oneconfig$sampleEffects(LocalPlayer player, Operation<Collection<MobEffectInstance>> original) {
-        if (player == null && VanillaHudSampler.drawingOffWorld) return VanillaHudSampler.sampleEffects();
+        if (player == null && VanillaHudSampler.isDrawingOffWorld()) return VanillaHudSampler.sampleEffects();
         return original.call(player);
     }
 
@@ -57,7 +57,7 @@ public abstract class Mixin_VanillaHudOffWorld {
     @WrapOperation(method = "extractSelectedItemName", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;canHurtPlayer()Z"))
     private boolean oneconfig$sampleCanHurtPlayer(MultiPlayerGameMode gameMode, Operation<Boolean> original) {
-        if (gameMode == null && VanillaHudSampler.drawingOffWorld) return true;
+        if (gameMode == null && VanillaHudSampler.isDrawingOffWorld()) return true;
         return original.call(gameMode);
     }
 }

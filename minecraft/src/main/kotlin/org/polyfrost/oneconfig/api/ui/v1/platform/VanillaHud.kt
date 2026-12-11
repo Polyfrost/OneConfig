@@ -26,11 +26,19 @@ enum class VanillaHudElement {
 
     HELD_ITEM_NAME,
 
-    VIGNETTE;
+    VIGNETTE,
+
+    HOTBAR,
+
+    HEALTH,
+
+    FOOD,
+
+    EXPERIENCE;
 
     val isSupported: Boolean
         //? if > 1.8.9 {
-        get() = true
+        get() = this < HOTBAR
         //?} else {
         /*get() = this == CROSSHAIR
         *///?}

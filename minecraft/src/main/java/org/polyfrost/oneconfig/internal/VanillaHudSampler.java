@@ -20,6 +20,7 @@ import org.polyfrost.oneconfig.internal.mixin.render.BossHealthOverlayAccessor;
 import org.polyfrost.oneconfig.internal.mixin.render.HudSampleAccessor;
 import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint;
 
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -54,14 +55,19 @@ public final class VanillaHudSampler {
     private static final UUID SAMPLE_BOSS = UUID.fromString("6f6e6563-6f6e-6669-6773-616d706c6521");
     private static final int CHAT_FADE_TICKS = 200;
     private static final List<Component> SAMPLE_CHAT = List.of(
-        Component.literal("Chat message 1"), Component.literal("Chat message 2"), Component.literal("Chat message 3")
+        Component.literal("Chat message 3"), Component.literal("Chat message 2"), Component.literal("Chat message 1")
     );
+    private static final Component SAMPLE_TITLE = Component.literal("Title");
+    private static final Component SAMPLE_SUBTITLE = Component.literal("Subtitle");
 
     private static int frame;
     private static Objective sampleObjective;
     private static boolean warned;
-    public static boolean drawingOffWorld;
+    private static boolean drawingOffWorld;
     private static List<MobEffectInstance> sampleEffects;
+    private static ItemStack sampleItem;
+    private static List<GuiMessage.Line> sampleChatLines = List.of();
+    private static int sampleChatTicks;
 
     private VanillaHudSampler() {
     }
@@ -213,6 +219,10 @@ public final class VanillaHudSampler {
         }
     }
 
+    public static boolean isDrawingOffWorld() {
+        return drawingOffWorld;
+    }
+
     public static Scoreboard sampleScoreboard() {
         return sampleObjective().getScoreboard();
     }
@@ -225,13 +235,19 @@ public final class VanillaHudSampler {
         return sampleEffects;
     }
 
+    @SuppressWarnings("deprecation")
     //? if >= 26.1 {
     private static void sampleSelectedItemName(HudSampleAccessor accessor, GuiGraphicsExtractor graphics) {
     //?} else
     //private static void sampleSelectedItemName(HudSampleAccessor accessor, GuiGraphics graphics) {
+        if (sampleItem == null) {
+            //? if >= 26.1
+            if (!Items.DIAMOND_SWORD.builtInRegistryHolder().areComponentsBound()) return;
+            sampleItem = new ItemStack(Items.DIAMOND_SWORD);
+        }
         ItemStack item = accessor.oneconfig$lastToolHighlight();
         int timer = accessor.oneconfig$toolHighlightTimer();
-        accessor.oneconfig$setLastToolHighlight(new ItemStack(Items.DIAMOND_SWORD));
+        accessor.oneconfig$setLastToolHighlight(sampleItem);
         accessor.oneconfig$setToolHighlightTimer(40);
         try {
             accessor.oneconfig$drawSelectedItemName(graphics);
@@ -251,8 +267,8 @@ public final class VanillaHudSampler {
         int fadeIn = accessor.oneconfig$titleFadeIn();
         int stay = accessor.oneconfig$titleStay();
         int fadeOut = accessor.oneconfig$titleFadeOut();
-        accessor.oneconfig$setTitle(Component.literal("Title"));
-        accessor.oneconfig$setSubtitle(Component.literal("Subtitle"));
+        accessor.oneconfig$setTitle(SAMPLE_TITLE);
+        accessor.oneconfig$setSubtitle(SAMPLE_SUBTITLE);
         accessor.oneconfig$setTitleFadeIn(10);
         accessor.oneconfig$setTitleStay(70);
         accessor.oneconfig$setTitleFadeOut(20);
@@ -270,7 +286,6 @@ public final class VanillaHudSampler {
         }
     }
 
-    // Off-world the chat rarely has lines young enough to show, so sample lines are added for the draw only.
     private static void withSampleChat(ChatComponent chat, int ticks, Runnable draw) {
         List<GuiMessage.Line> lines = ((ChatSampleAccessor) chat).oneconfig$trimmedMessages();
         for (GuiMessage.Line line : lines) {
@@ -279,13 +294,19 @@ public final class VanillaHudSampler {
                 return;
             }
         }
-        for (Component message : SAMPLE_CHAT) {
-            //? if >= 26.1 {
-            GuiMessage parent = new GuiMessage(ticks, message, null, GuiMessageSource.SYSTEM_CLIENT, null);
-            lines.add(0, new GuiMessage.Line(parent, message.getVisualOrderText(), true));
-            //?} else
-            //lines.add(0, new GuiMessage.Line(ticks, message.getVisualOrderText(), null, true));
+        if (sampleChatLines.isEmpty() || sampleChatTicks != ticks) {
+            List<GuiMessage.Line> sample = new ArrayList<>(SAMPLE_CHAT.size());
+            for (Component message : SAMPLE_CHAT) {
+                //? if >= 26.1 {
+                GuiMessage parent = new GuiMessage(ticks, message, null, GuiMessageSource.SYSTEM_CLIENT, null);
+                sample.add(new GuiMessage.Line(parent, message.getVisualOrderText(), true));
+                //?} else
+                //sample.add(new GuiMessage.Line(ticks, message.getVisualOrderText(), null, true));
+            }
+            sampleChatLines = sample;
+            sampleChatTicks = ticks;
         }
+        lines.addAll(0, sampleChatLines);
         try {
             draw.run();
         } finally {

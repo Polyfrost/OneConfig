@@ -30,7 +30,7 @@ public abstract class Mixin_PlayerTabOverlayOffWorld {
     @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/multiplayer/ClientLevel;getScoreboard()Lnet/minecraft/world/scores/Scoreboard;"))
     private Scoreboard oneconfig$sampleScoreboard(ClientLevel level, Operation<Scoreboard> original) {
-        if (level == null && VanillaHudSampler.drawingOffWorld) return VanillaHudSampler.sampleScoreboard();
+        if (level == null && VanillaHudSampler.isDrawingOffWorld()) return VanillaHudSampler.sampleScoreboard();
         return original.call(level);
     }
     //?}
@@ -39,14 +39,14 @@ public abstract class Mixin_PlayerTabOverlayOffWorld {
             target = "Lnet/minecraft/client/player/LocalPlayer;connection:Lnet/minecraft/client/multiplayer/ClientPacketListener;",
             opcode = Opcodes.GETFIELD))
     private ClientPacketListener oneconfig$noConnection(LocalPlayer player, Operation<ClientPacketListener> original) {
-        if (player == null && VanillaHudSampler.drawingOffWorld) return null;
+        if (player == null && VanillaHudSampler.isDrawingOffWorld()) return null;
         return original.call(player);
     }
 
     @WrapOperation(method = "getPlayerInfos", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;getListedOnlinePlayers()Ljava/util/Collection;"))
     private Collection<PlayerInfo> oneconfig$noPlayers(ClientPacketListener connection, Operation<Collection<PlayerInfo>> original) {
-        if (connection == null && VanillaHudSampler.drawingOffWorld) return List.of();
+        if (connection == null && VanillaHudSampler.isDrawingOffWorld()) return List.of();
         return original.call(connection);
     }
 
@@ -55,7 +55,7 @@ public abstract class Mixin_PlayerTabOverlayOffWorld {
     @WrapOperation(method = "extractContents", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;onlineMode()Z"))
     private boolean oneconfig$showHeads(ClientPacketListener connection, Operation<Boolean> original) {
-        if (connection == null && VanillaHudSampler.drawingOffWorld) return true;
+        if (connection == null && VanillaHudSampler.isDrawingOffWorld()) return true;
         return original.call(connection);
     }
     //?} else {
@@ -65,7 +65,7 @@ public abstract class Mixin_PlayerTabOverlayOffWorld {
     //@WrapOperation(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/Minecraft;isLocalServer()Z"))
     private boolean oneconfig$showHeads(Minecraft minecraft, Operation<Boolean> original) {
-        if (minecraft.getConnection() == null && VanillaHudSampler.drawingOffWorld) return true;
+        if (minecraft.getConnection() == null && VanillaHudSampler.isDrawingOffWorld()) return true;
         return original.call(minecraft);
     }
     *///?}
@@ -79,7 +79,7 @@ public abstract class Mixin_PlayerTabOverlayOffWorld {
     *///?}
             target = "Lnet/minecraft/client/multiplayer/ClientLevel;getPlayerByUUID(Ljava/util/UUID;)Lnet/minecraft/world/entity/player/Player;"))
     private Player oneconfig$noPlayer(ClientLevel level, UUID id, Operation<Player> original) {
-        if (level == null && VanillaHudSampler.drawingOffWorld) return null;
+        if (level == null && VanillaHudSampler.isDrawingOffWorld()) return null;
         return original.call(level, id);
     }
 }
