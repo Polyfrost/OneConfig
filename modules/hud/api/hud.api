@@ -93,6 +93,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public fun getHidden ()Z
 	public fun getHudEnabled ()Z
 	public final fun getKeepBgWhenHidden ()Z
+	public fun getLinkedOptions ()Ljava/util/List;
 	public fun getLocked ()Z
 	public final fun getMergeAcrossColours ()Z
 	public final fun getMergeBackground ()Z

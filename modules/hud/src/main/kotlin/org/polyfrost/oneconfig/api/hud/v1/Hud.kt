@@ -237,6 +237,19 @@ public abstract class Hud(
     public open val searchTags: List<String> = emptyList()
 
     /**
+     * Options from other configs to show in this HUD's settings, such as a mod's options that change how this HUD
+     * looks.
+     *
+     * They are only shown here. They stay part of their own config, which saves, loads and resets them, and are never
+     * saved, copied or reset with this HUD. Read when the settings panel draws. Nothing watches this list, so a change
+     * may not show until the HUD is selected again. Look the properties up in a getter rather than storing them, as a
+     * config can rebuild its properties, for example when the profile changes.
+     *
+     * Unlike [OneConfigHudWrapper.linkedProperties], these are never added to this HUD's tree.
+     */
+    public open val linkedOptions: List<Property<*>> get() = emptyList()
+
+    /**
      * Override this when another mod moves or scales this HUD (for example a vanilla element repositioned by
      * another mod), so the HUD editor can tell the user why it is not where or how big they set it.
      *

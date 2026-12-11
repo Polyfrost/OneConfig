@@ -11,6 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.unit.dp
 import org.polyfrost.design.ui.components.NumberField
+import org.polyfrost.oneconfig.api.config.v1.Node
+import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyPressMode
@@ -39,7 +42,7 @@ fun Settings(hud: Hud?, query: String) {
         var showInChat by remember { mutableStateOf(hud.showInChat) }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            hud.tree?.let { HudConfigScreen(it, query) }
+            rememberHudSettingsTree(hud)?.let { HudConfigScreen(it, query) }
 
             if (hud.hasVisibilityKeyMode()) VisibilityKeyCard(hud, query)
 
@@ -85,6 +88,25 @@ fun Settings(hud: Hud?, query: String) {
             }
         }
     }
+}
+
+/** The HUD's own tree followed by its [Hud.linkedOptions], as the Settings tab shows them */
+@Composable
+internal fun rememberHudSettingsTree(hud: Hud?): Tree? {
+    val tree = hud?.tree
+    val linked = hud?.linkedOptions.orEmpty()
+    return remember(tree, linked.map(System::identityHashCode)) { withLinkedOptions(tree, linked) }
+}
+
+/**
+ * A tree for display only, so the linked options never become part of the HUD's own tree.
+ * Linked options get their own keys because their IDs can match the HUD's, and [Tree.put] would overwrite those.
+ */
+private fun withLinkedOptions(tree: Tree?, linked: List<Property<*>>): Tree? {
+    if (linked.isEmpty()) return tree
+    val items = LinkedHashMap<String, Node>(tree?.map.orEmpty())
+    linked.forEachIndexed { i, prop -> items["linked:$i:${prop.id}"] = prop }
+    return Tree(tree?.id, null, null, items)
 }
 
 @Composable

@@ -167,6 +167,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedSettings
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedStyle
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedTab
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.Style
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.rememberHudSettingsTree
 import org.polyfrost.oneconfig.internal.ui.hud.toggleHudVisibility
 import org.polyfrost.oneconfig.internal.ui.screens.rememberHasHudOptions
 import org.polyfrost.oneconfig.internal.ui.search.SearchCorpus
@@ -4943,7 +4944,7 @@ private fun DesignStudioPanel(
     onSearchChange: (String) -> Unit,
 ) {
     val theme = LocalTheme.current
-    val legacyHasOptions = rememberHasHudOptions(selectedHud?.takeIf { it is LegacyHud }?.tree)
+    val legacyHasOptions = rememberHasHudOptions(rememberHudSettingsTree(selectedHud?.takeIf { it is LegacyHud }))
     val shared = selectedGroup == null && sharedHuds.size > 1
     val sharing = selectedGroup?.huds ?: sharedHuds.takeIf { shared }
     val categories = remember(selectedHud, selectedGroup, sharedHuds, legacyHasOptions) {
