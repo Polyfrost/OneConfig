@@ -46,6 +46,7 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notifications;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileAlreadyExistsException;
@@ -991,6 +992,7 @@ public final class ConfigManager {
             ownedEntries = profile.isEmpty() ? ownedProfileEntries() : Collections.emptySet();
         }
         saveProfileState(profile);
+        Map<String, Tree> secureTrees = secureTrees();
         Path temporary = null;
         try {
             Path parent = target.getParent();
@@ -1012,15 +1014,15 @@ public final class ConfigManager {
                             for (Path entry : stream) {
                                 if (!ownedEntries.contains(entry.getFileName().toString())) continue;
                                 if (Files.isDirectory(entry)) {
-                                    zipDirectory(entry, source, zip);
+                                    zipDirectory(entry, source, zip, secureTrees);
                                 } else if (Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS)) {
-                                    zipFile(entry, source, zip);
+                                    zipFile(entry, source, zip, secureTrees);
                                 }
                             }
                         }
                     }
                 } else {
-                    zipDirectory(source, source, zip);
+                    zipDirectory(source, source, zip, secureTrees);
                 }
                 writeArchiveContributions(profile, source, zip);
             }
@@ -1059,26 +1061,78 @@ public final class ConfigManager {
         }
     }
 
-    private static void zipDirectory(Path directory, Path root, ZipOutputStream zip) throws IOException {
+    private static void zipDirectory(Path directory, Path root, ZipOutputStream zip, Map<String, Tree> secureTrees) throws IOException {
         if (!Files.exists(directory)) return;
         try (Stream<Path> stream = Files.walk(directory)) {
             Iterator<Path> iterator = stream.iterator();
             while (iterator.hasNext()) {
                 Path entry = iterator.next();
-                if (Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS)) zipFile(entry, root, zip);
+                if (Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS)) zipFile(entry, root, zip, secureTrees);
             }
         }
     }
 
-    private static void zipFile(Path file, Path root, ZipOutputStream zip) throws IOException {
+    private static void zipFile(Path file, Path root, ZipOutputStream zip, Map<String, Tree> secureTrees) throws IOException {
+        if (isCorruptedBackup(file)) return;
         String name = root.relativize(file).toString().replace('\\', '/');
         for (ProfileArchiveContributor contributor : archiveContributors) {
             if (name.equals(contributor.entryName())) return;
         }
+        Tree live = secureTrees.get(name);
+        byte[] stripped = live == null ? null : withoutSecureValues(file, live);
         ZipEntry entry = new ZipEntry(name);
         zip.putNextEntry(entry);
-        Files.copy(file, zip);
+        if (stripped != null) {
+            zip.write(stripped);
+        } else {
+            Files.copy(file, zip);
+        }
         zip.closeEntry();
+    }
+
+    private static boolean isCorruptedBackup(Path file) {
+        String name = file.getFileName().toString();
+        if (name.endsWith(".corrupted")) return true;
+        int marker = name.lastIndexOf(".corrupted.");
+        if (marker < 0) return false;
+        String suffix = name.substring(marker + ".corrupted.".length());
+        return !suffix.isEmpty() && suffix.chars().allMatch(Character::isDigit);
+    }
+
+    private static Map<String, Tree> secureTrees() {
+        Map<String, Tree> out = new HashMap<>();
+        for (Tree tree : active().trees()) {
+            String id = tree.getID();
+            if (id != null && SecureValues.hasSecure(tree)) {
+                out.put(Paths.get(id).normalize().toString().replace('\\', '/'), tree);
+            }
+        }
+        return out;
+    }
+
+    private static byte[] withoutSecureValues(Path file, Tree live) throws IOException {
+        FileSerializer<String> serializer = serializerFor(file);
+        if (serializer == null) throw new IOException("No serializer to remove the secure values from " + file);
+        String src = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        if (src.trim().isEmpty()) return new byte[0];
+        Tree saved;
+        try {
+            saved = serializer.deserialize(src);
+        } catch (Exception e) {
+            throw new IOException("Failed to read " + file + " to remove its secure values", e);
+        }
+        SecureValues.stripSecure(live, saved);
+        return serializer.serialize(saved).getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static @Nullable FileSerializer<String> serializerFor(Path file) {
+        String name = file.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        String extension = dot == -1 ? ".yml" : name.substring(dot);
+        for (FileSerializer<String> serializer : active().backend.getSerializers()) {
+            if (Arrays.asList(serializer.getExtensions()).contains(extension)) return serializer;
+        }
+        return null;
     }
 
     private static void saveProfileState(String profile) {

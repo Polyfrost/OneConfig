@@ -40,7 +40,7 @@ private fun isSimple(value: Any?): Boolean =
 
 internal fun optionDefaultLabel(prop: Property<*>): String? {
     val default = prop.getMetadata<Any?>("default") ?: return null
-    if (default is OneConfigKeybind) return null
+    if (default is OneConfigKeybind || prop.getMetadata<Any?>("secure") == true) return null
     choiceLabel(prop, default)?.let { return it }
     return when (default) {
         is Boolean -> if (default) translated("oneconfig.control.on", "On") else translated("oneconfig.control.off", "Off")
