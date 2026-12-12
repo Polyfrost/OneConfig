@@ -353,6 +353,7 @@ public object HudManager {
     private val renderable = ArrayList<Hud>()
     private var zOrderCache: List<Hud> = emptyList()
     private var zOrderFrame = Long.MIN_VALUE
+    private var zOrderEditing = false
     private var zOrderHuds = arrayOfNulls<Hud>(0)
     private var zOrderBounds = FloatArray(0)
     private var zOrderDrawn = BooleanArray(0)
@@ -911,7 +912,7 @@ public object HudManager {
                 if (encloses(bj, bi) && (!encloses(bi, bj) || j < i)) depth[i]++
             }
         }
-        return byDepth(list, depth, n)
+        return byDepth(list, depth, n, overlays = false)
     }
 
     private fun zOrderedByBounds(list: List<Hud>, drawnOnly: Boolean): List<Hud> {
@@ -934,15 +935,19 @@ public object HudManager {
                 if (encloses(b, oj, oi) && (!encloses(b, oi, oj) || j < i)) depth[i]++
             }
         }
-        return byDepth(list, depth, n)
+        return byDepth(list, depth, n, overlays = !isEditing)
     }
 
-    private fun byDepth(list: List<Hud>, depth: IntArray, n: Int): List<Hud> {
+    private fun byDepth(list: List<Hud>, depth: IntArray, n: Int, overlays: Boolean): List<Hud> {
         var max = 0
         for (i in 0 until n) if (depth[i] > max) max = depth[i]
         val out = ArrayList<Hud>(n)
         for (d in 0..max) {
-            for (i in 0 until n) if (depth[i] == d) out.add(list[i])
+            for (i in 0 until n) if (depth[i] == d && !(overlays && list[i].drawsOverOtherHuds)) out.add(list[i])
+        }
+        if (!overlays) return out
+        for (d in 0..max) {
+            for (i in 0 until n) if (depth[i] == d && list[i].drawsOverOtherHuds) out.add(list[i])
         }
         return out
     }
@@ -1651,7 +1656,8 @@ public object HudManager {
             zOrderDrawn = BooleanArray(n)
             zOrderStamps = IntArray(n)
         }
-        var same = zOrderCache.size == n
+        var same = zOrderCache.size == n && zOrderEditing == isEditing
+        zOrderEditing = isEditing
         val b = boundsScratch
         for (i in 0 until n) {
             val hud = list[i]
