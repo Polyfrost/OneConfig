@@ -574,7 +574,7 @@ public object HudGroups {
             HudManager.markProviderKnown(hud)
             if (hud in HudManager.activeInstances) continue
             HudManager.activeInstances.add(hud)
-            HudManager.instancesRevision.intValue++
+            HudManager.notifyInstancesChanged()
             try {
                 hud.captureStaticSizeDefaults()
                 hud.capturePositionDefaults()

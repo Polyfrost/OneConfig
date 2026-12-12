@@ -77,6 +77,7 @@ import org.polyfrost.compose.minecraft.mc.McItemIcons;
 import org.polyfrost.oneconfig.internal.ui.compose.impls.HudEditorUIScreen;
 import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen;
 import org.polyfrost.oneconfig.internal.ui.hud.BuiltinHudRegistrar;
+import org.polyfrost.oneconfig.internal.ui.hud.HudKeybindProvider;
 import org.polyfrost.oneconfig.internal.ui.hud.LegacyHudRenderer;
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindConflicts;
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindProviderRegistry;
@@ -468,6 +469,7 @@ public class OneConfig implements ClientModInitializer {
         ExternalSounds.INSTANCE.ensureDownloaded();
 
         KeybindProviderRegistry.INSTANCE.register(MinecraftKeybindProvider.INSTANCE);
+        KeybindProviderRegistry.INSTANCE.register(HudKeybindProvider.INSTANCE);
         registerKeybinds();
         new OneConfigConfig();
         new ThemeConfig();
