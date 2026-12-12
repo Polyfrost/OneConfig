@@ -26,7 +26,8 @@ fun RangeListOption(data: RangeListOptionData) {
         data.setRanges(ranges.map { (start, end) -> minOf(start, end) to maxOf(start, end) })
     }
 
-    val spinnerStep = remember(data.step, data.min, data.max) { spinnerStep(data.step, data.min, data.max) }
+    val integral = remember(data.prop) { isIntegralType(data.elementType) }
+    val spinnerStep = remember(data.step, data.min, data.max) { spinnerStep(data.step, data.min, data.max, integral) }
 
     ListOptionContainer(
         state = state,
@@ -41,6 +42,7 @@ fun RangeListOption(data: RangeListOptionData) {
             start = start,
             end = end,
             step = spinnerStep,
+            integral = integral,
             onValueChange = { newStart, newEnd -> state.update(entry.id, newStart to newEnd) },
         )
     }
@@ -52,11 +54,12 @@ private fun RowScope.RangeEntry(
     start: Float,
     end: Float,
     step: Float,
+    integral: Boolean,
     onValueChange: (start: Float, end: Float) -> Unit,
 ) {
     if (data.style == RangeOptionData.Style.Slider) {
-        RangeSlider(start, end, onValueChange, Modifier.weight(1f), data.min..data.max, data.step, size = ControlSize.Compact)
-        RangeSpinners(start, end, onValueChange, data.min, data.max, step, width = 56.dp, format = data.format)
+        RangeSlider(start, end, onValueChange, Modifier.weight(1f), data.min..data.max, integralStep(data.step, integral, data.min, data.max), size = ControlSize.Compact)
+        RangeSpinners(start, end, onValueChange, data.min, data.max, step, width = 56.dp, format = data.format, roundToDecimals = integral)
     } else {
         BoxWithConstraints(modifier = Modifier.weight(1f)) {
             val spinnerWidth = (maxWidth - RangeSeparatorWidth) / 2
@@ -65,6 +68,7 @@ private fun RowScope.RangeEntry(
                     start, end, onValueChange, data.min, data.max, step,
                     width = spinnerWidth,
                     format = data.format,
+                    roundToDecimals = integral,
                     separated = true,
                 )
             }

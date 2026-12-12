@@ -19,7 +19,8 @@ fun NumberListOption(data: NumberListOptionData) {
         data.setElements(values.map { it.toNumberType(elementType) })
     }
 
-    val spinnerStep = remember(data.step, data.min, data.max) { spinnerStep(data.step, data.min, data.max) }
+    val integral = isIntegralType(elementType)
+    val spinnerStep = remember(data.step, data.min, data.max) { spinnerStep(data.step, data.min, data.max, integral) }
 
     ListOptionContainer(
         state = state,
@@ -32,6 +33,7 @@ fun NumberListOption(data: NumberListOptionData) {
             data = data,
             value = entry.value,
             step = spinnerStep,
+            integral = integral,
             onValueChange = { state.update(entry.id, it.coerceIn(data.min, data.max)) },
         )
     }
@@ -42,6 +44,7 @@ private fun RowScope.NumberEntry(
     data: NumberListOptionData,
     value: Float,
     step: Float,
+    integral: Boolean,
     onValueChange: (Float) -> Unit,
 ) {
     if (data.style == NumberListOptionData.Style.Slider) {
@@ -50,7 +53,7 @@ private fun RowScope.NumberEntry(
                 value = value,
                 onValueChange = onValueChange,
                 range = data.min..data.max,
-                step = data.step,
+                step = integralStep(data.step, integral, data.min, data.max),
                 size = ControlSize.Compact,
             )
         }
@@ -59,7 +62,7 @@ private fun RowScope.NumberEntry(
             onValueChange = onValueChange,
             range = data.min..data.max,
             step = step,
-            roundToDecimals = false, fractionDigits = 2,
+            roundToDecimals = integral, fractionDigits = 2,
             format = data.format,
             width = 66.dp,
             fontSize = 13.sp,
@@ -71,7 +74,7 @@ private fun RowScope.NumberEntry(
                 onValueChange = onValueChange,
                 range = data.min..data.max,
                 step = step,
-                roundToDecimals = false, fractionDigits = 2,
+                roundToDecimals = integral, fractionDigits = 2,
                 format = data.format,
                 fontSize = 13.sp,
             )

@@ -14,12 +14,15 @@ import org.polyfrost.oneconfig.internal.ui.components.localizedString
 import org.polyfrost.oneconfig.internal.ui.components.localizedText
 import org.polyfrost.oneconfig.internal.ui.components.picker.normalizeIds
 import org.polyfrost.oneconfig.internal.ui.components.settings.formatSpinnerValue
+import org.polyfrost.oneconfig.internal.ui.components.settings.isIntegralType
 import org.polyfrost.oneconfig.internal.ui.components.settings.toNumberType
 import java.awt.Color
 import java.util.function.Function
 import java.util.function.Supplier
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 import java.lang.reflect.Array as ReflectArray
 
 sealed class OptionData(val prop: Property<*>) {
@@ -59,7 +62,8 @@ class RangeOptionData(prop: Property<*>, val style: Style) : OptionData(prop) {
     val min: Float get() = prop.boundedMin(prop[MetaKeys.MIN]?.toFloat() ?: 0f)
     val max: Float get() = prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f)
     val step: Float get() = prop[MetaKeys.STEP]?.toFloat() ?: 0f
-    val format: ((Float) -> String)? get() = prop.valueFormat(prop.type.componentType ?: Float::class.java)
+    val elementType: Class<*> get() = prop.numberElementType()
+    val format: ((Float) -> String)? get() = prop.valueFormat(elementType)
 
     /**
      * The current `start to end` held within [min] and [max] or null when the property does not hold a
@@ -108,11 +112,18 @@ class NumberChainOptionData(prop: Property<*>) : OptionData(prop) {
     fun write(values: List<Float>) = prop.writeNumbers(values)
 }
 
-private fun Property<*>.boundedMin(annotated: Float): Float =
-    getMetadata<Any>("bounds").let { if (it is SliderBounds) runCatching { it.min(annotated) }.getOrDefault(annotated) else annotated }
+private fun Property<*>.boundedMin(annotated: Float): Float {
+    val min = getMetadata<Any>("bounds").let { if (it is SliderBounds) runCatching { it.min(annotated) }.getOrDefault(annotated) else annotated }
+    return if (holdsWholeNumbers()) ceil(min) else min
+}
 
-private fun Property<*>.boundedMax(annotated: Float): Float =
-    getMetadata<Any>("bounds").let { if (it is SliderBounds) runCatching { it.max(annotated) }.getOrDefault(annotated) else annotated }
+private fun Property<*>.boundedMax(annotated: Float): Float {
+    val max = getMetadata<Any>("bounds").let { if (it is SliderBounds) runCatching { it.max(annotated) }.getOrDefault(annotated) else annotated }
+    return if (holdsWholeNumbers()) floor(max) else max
+}
+
+private fun Property<*>.holdsWholeNumbers(): Boolean =
+    isIntegralType(if (type.isArray || get() is List<*>) numberElementType() else type)
 
 private fun Property<*>.valueFormat(type: Class<*>): ((Float) -> String)? {
     val formatter = getMetadata<Any>("formatter") as? ValueFormatter ?: return null
@@ -136,16 +147,16 @@ private fun Property<*>.writeNumbers(values: List<Float>) {
         is FloatArray -> values.toFloatArray()
         is DoubleArray -> values.map { it.toDouble() }.toDoubleArray()
         is IntArray -> values.map { it.roundToInt() }.toIntArray()
-        is LongArray -> values.map { it.roundedTo(Long::class.java) as Long }.toLongArray()
+        is LongArray -> values.map { it.roundToLong() }.toLongArray()
         is Array<*> -> {
-            val component = current.javaClass.componentType
+            val component = numberElementType()
             ReflectArray.newInstance(component, values.size).also { array ->
-                values.forEachIndexed { index, value -> ReflectArray.set(array, index, value.roundedTo(component)) }
+                values.forEachIndexed { index, value -> ReflectArray.set(array, index, value.toNumberType(component)) }
             }
         }
         is List<*> -> {
-            val component = (current.firstOrNull() ?: 0f).javaClass
-            values.map { it.roundedTo(component) }
+            val component = numberElementType()
+            values.map { it.toNumberType(component) }
         }
         else -> return
     }
@@ -195,8 +206,8 @@ class InheritableSliderOptionData(prop: Property<*>) : OptionData(prop) {
 }
 
 class NumberOptionData(prop: Property<*>) : OptionData(prop) {
-    val min: Float get() = prop[MetaKeys.MIN]?.toFloat() ?: -10f
-    val max: Float get() = prop[MetaKeys.MAX]?.toFloat() ?: 100f
+    val min: Float get() = prop.boundedMin(prop[MetaKeys.MIN]?.toFloat() ?: -10f)
+    val max: Float get() = prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f)
     val step: Float get() = prop[MetaKeys.STEP]?.toFloat() ?: 0f
     val format: ((Float) -> String)? get() = prop.valueFormat(prop.type)
     val unit: String? get() = localizedString(prop.getMetadata("unitKey"), prop[MetaKeys.UNIT]).takeIf { it.isNotBlank() }
@@ -353,21 +364,16 @@ class RangeListOptionData(prop: Property<*>, val style: RangeOptionData.Style) :
 
     fun setRanges(ranges: List<Pair<Float, Float>>) {
         val type = elementType
-        setElements(ranges.flatMap { (start, end) -> listOf(start.roundedTo(type), end.roundedTo(type)) })
+        setElements(ranges.flatMap { (start, end) -> listOf(start.toNumberType(type), end.toNumberType(type)) })
     }
 }
 
 /** Clamps without throwing when a misconfigured option has [min] above [max] */
 private fun Float.withinBounds(min: Float, max: Float): Float = coerceAtLeast(min).coerceAtMost(max)
 
-/** Converts to [type] rounding half up for whole number types the same as [roundToInt] does */
-private fun Float.roundedTo(type: Class<*>): Number {
-    val whole = when (type) {
-        Int::class.java, Int::class.javaObjectType, Long::class.java, Long::class.javaObjectType,
-        Short::class.java, Short::class.javaObjectType, Byte::class.java, Byte::class.javaObjectType -> true
-        else -> false
-    }
-    return (if (whole) floor(this + 0.5f) else this).toNumberType(type)
+private fun Property<*>.numberElementType(): Class<*> = when (val current = get()) {
+    is List<*> -> (current.firstOrNull() ?: 0f).javaClass
+    else -> current?.javaClass?.componentType ?: Float::class.java
 }
 
 /** The element type of a numeric list falling back to a guess from the bounds while it is an empty list */
