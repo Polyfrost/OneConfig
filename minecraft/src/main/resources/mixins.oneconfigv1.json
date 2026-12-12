@@ -12,6 +12,7 @@
     "verbose": true,
     "client": [
         "Mixin_PackRepository",
+        "Mixin_ServerProfileLeave",
         "events.Mixin_AttackEntityEvent",
         "events.Mixin_BlockUpdateEvent",
         "events.Mixin_ChatReceiveEvent",

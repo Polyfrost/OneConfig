@@ -49,6 +49,7 @@ import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.InitializationEvent;
 import org.polyfrost.oneconfig.api.event.v1.events.ResourceFinishedLoading;
 import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent;
+import org.polyfrost.oneconfig.api.event.v1.events.ServerJoinEvent;
 import org.polyfrost.oneconfig.api.event.v1.events.ShutdownEvent;
 import org.polyfrost.oneconfig.api.event.v1.events.WorldEvent;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
@@ -65,6 +66,7 @@ import org.polyfrost.oneconfig.internal.compat.ConfigEntrypoints;
 import org.polyfrost.oneconfig.internal.compat.HotwireLifecycle;
 import org.polyfrost.oneconfig.internal.compat.KaleidoCompat;
 import org.polyfrost.oneconfig.internal.compat.toggle.ModGates;
+import org.polyfrost.oneconfig.internal.profiles.ServerProfiles;
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry;
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource;
 import org.polyfrost.oneconfig.internal.ui.api.ThirdPartyModCategories;
@@ -93,10 +95,15 @@ import org.polyfrost.oneconfig.test.TestMod_Test;
 
 //? if > 1.8.9 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.world.scores.DisplaySlot;
 import org.polyfrost.oneconfig.internal.compat.ArmorHudCompat;
 import org.polyfrost.oneconfig.internal.compat.PauseMenuButton;
 //?}
+
+//? if = 1.8.9 {
+/*import net.minecraft.client.options.ServerListEntry;
+*///?}
 
 //? if fabric {
 import org.polyfrost.oneconfig.internal.compat.ModMenuShimLoader;
@@ -328,6 +335,7 @@ public class OneConfig implements ClientModInitializer {
 
     private static void registerEventHandlers() {
         EventManager.register(ShutdownEvent.class, e -> MinecraftKeybindProfiles.shutdown());
+        EventManager.register(ShutdownEvent.class, e -> ServerProfiles.onShutdown());
         EventManager.register(InitializationEvent.class, e -> {
             HudManager.INSTANCE.setProfileReloadDispatcher(r -> {
                 Minecraft mc = Minecraft.getInstance();
@@ -379,6 +387,7 @@ public class OneConfig implements ClientModInitializer {
                     });
                     MinecraftKeybindProfiles.init();
                     ProfileKeybinds.init();
+                    ServerProfiles.init();
                     ConfigRegistry.INSTANCE.loadFrom(ConfigManager.active(), ConfigSource.OC);
                     BuiltinHudRegistrar.register();
                     ModGates.register();
@@ -393,6 +402,7 @@ public class OneConfig implements ClientModInitializer {
         EventManager.register(WorldEvent.Load.class, e -> {
             showFirstLaunchNotification();
         });
+        EventManager.register(ServerJoinEvent.class, e -> ServerProfiles.onJoin(currentServerAddress()));
         EventManager.register(WorldEvent.Unload.class, e -> HudManager.resetVisibilityKeys());
         // after loading finishes so translation keys are available
         EventManager.register(ResourceFinishedLoading.class, e -> SearchCorpus.INSTANCE.init());
@@ -400,6 +410,23 @@ public class OneConfig implements ClientModInitializer {
     }
 
     private static Notification firstLaunchToast;
+
+    //? if = 1.8.9
+    /*public static String directConnectAddress;*/
+
+    private static String currentServerAddress() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.isLocalServer()) return null;
+        //? if > 1.8.9 {
+        ServerData server = mc.getCurrentServer();
+        return server == null ? null : server.ip;
+        //?} else {
+        /*ServerListEntry server = mc.getCurrentServerEntry();
+        String direct = directConnectAddress;
+        directConnectAddress = null;
+        return server == null ? direct : server.ip;
+        *///?}
+    }
 
     private static void showFirstLaunchNotification() {
         if (!OneConfigConfig.showFirstLaunchMessage) {
