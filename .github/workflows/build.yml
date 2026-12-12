@@ -63,6 +63,11 @@ jobs:
           validate-wrappers: true
           cache-read-only: ${{ github.ref != 'refs/heads/v1' }}
 
+      - &setup-gradle-mirrors
+        name: Setup Gradle Mirrors
+        run: |
+          echo 'org.gradle.mirror.maven.settings=true' >> gradle.properties
+
       - &loom-cache
         uses: actions/cache@v6
         with:
@@ -121,6 +126,7 @@ jobs:
       - *checkout
       - *setup-java
       - *setup-gradle
+      - *setup-gradle-mirrors
       - *loom-cache
 
       # checks run after the uploads so that their failures don't withhold the built artifacts
