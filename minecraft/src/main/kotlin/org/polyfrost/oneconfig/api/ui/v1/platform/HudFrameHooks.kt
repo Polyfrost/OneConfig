@@ -11,10 +11,15 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudMouseButton
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.internal.ui.hud.ScreenWidgetHit
 
 internal object HudFrameHooks {
     private val LOGGER = LogManager.getLogger("OneConfig/HudFrame")
     private var pointerFailed = false
+
+    init {
+        HudClickInput.screenHit = { x, y -> ScreenWidgetHit.at(currentScreen(), x, y) }
+    }
 
     @JvmStatic
     fun beginFrame(partialTick: Float) {

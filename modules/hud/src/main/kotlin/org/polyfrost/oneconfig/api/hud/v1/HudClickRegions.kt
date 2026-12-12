@@ -132,6 +132,10 @@ public object HudClickInput {
     private val consumedPress = BooleanArray(BUTTONS.size)
     private val pressedRegion = arrayOfNulls<Region>(BUTTONS.size)
 
+    /** Asked on press, when an any-screen region is hit outside chat and HUD input screens: true if the open screen has something of its own at the pointer (GUI units), so it keeps the click. */
+    @ApiStatus.Internal
+    @Volatile public var screenHit: ((Float, Float) -> Boolean)? = null
+
     internal fun region(
         hud: Hud,
         id: String,
@@ -318,9 +322,21 @@ public object HudClickInput {
         consumedPress[button] = false
         if (!(active || anyScreen) || HudManager.isEditing) return false
         val target = topmostHit(kind) ?: return false
+        if (target.anyScreen && !active && screenTakesPointer()) return false
         consumedPress[button] = true
         pressedRegion[button] = target
         return true
+    }
+
+    private fun screenTakesPointer(): Boolean {
+        val test = screenHit ?: return false
+        return try {
+            test(pointerX, pointerY)
+        } catch (e: Throwable) {
+            if (e is VirtualMachineError) throw e
+            HudManager.LOGGER.error("Failed to check the open screen under the pointer", e)
+            false
+        }
     }
 
     private fun click(target: Region, button: HudMouseButton) {
