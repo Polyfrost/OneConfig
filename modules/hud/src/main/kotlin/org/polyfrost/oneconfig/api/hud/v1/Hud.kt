@@ -245,6 +245,8 @@ public abstract class Hud(
      * may not show until the HUD is selected again. Look the properties up in a getter rather than storing them, as a
      * config can rebuild its properties, for example when the profile changes.
      *
+     * HUD editor undo covers linked options, except keybinds and lists whose entries have their own settings.
+     *
      * Unlike [OneConfigHudWrapper.linkedProperties], these are never added to this HUD's tree.
      */
     public open val linkedOptions: List<Property<*>> get() = emptyList()

@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.internal.ui.hud.screens.sections
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -14,9 +15,13 @@ import org.polyfrost.design.ui.components.NumberField
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
+import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyPressMode
+import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
+import org.polyfrost.oneconfig.internal.ui.api.TreeConfigData
 import org.polyfrost.oneconfig.internal.ui.api.settings.KeybindOptionData
 import org.polyfrost.oneconfig.internal.ui.components.settings.Dropdown
 import org.polyfrost.oneconfig.internal.ui.components.settings.KeybindOption
@@ -26,7 +31,18 @@ import org.polyfrost.oneconfig.internal.ui.hud.HudSettingsContent
 import org.polyfrost.oneconfig.internal.ui.hud.hudOptionsCanReset
 import org.polyfrost.oneconfig.internal.ui.hud.hudProperty
 import org.polyfrost.oneconfig.internal.ui.hud.resetHudOptions
+import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
+import org.polyfrost.oneconfig.internal.ui.screens.ConfigListRow
 import org.polyfrost.oneconfig.internal.ui.screens.HudConfigScreen
+import org.polyfrost.oneconfig.internal.ui.screens.LocalConfigId
+import org.polyfrost.oneconfig.internal.ui.screens.LocalOpenConfigPage
+import org.polyfrost.oneconfig.internal.ui.screens.LocalSubmenuPath
+import org.polyfrost.oneconfig.internal.ui.screens.hasWideControl
+import org.polyfrost.oneconfig.internal.ui.search.ConfigListEntry
+import org.polyfrost.oneconfig.internal.ui.search.SettingNode
+import org.polyfrost.oneconfig.internal.ui.search.childPath
+import java.util.Collections
+import java.util.IdentityHashMap
 
 private val VISIBILITY_OPTIONS = listOf("showInF3", "showInTab", "showInScreens", "showInChat")
 
@@ -42,7 +58,10 @@ fun Settings(hud: Hud?, query: String) {
         var showInChat by remember { mutableStateOf(hud.showInChat) }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            rememberHudSettingsTree(hud)?.let { HudConfigScreen(it, query) }
+            rememberHudSettingsTree(hud)?.let { tree ->
+                val owners = remember(tree) { linkedListOwners(hud.linkedOptions) }
+                HudConfigScreen(tree, query) { entry -> LinkedOptionRow(entry, owners) }
+            }
 
             if (hud.hasVisibilityKeyMode()) VisibilityKeyCard(hud, query)
 
@@ -108,6 +127,47 @@ private fun withLinkedOptions(tree: Tree?, linked: List<Property<*>>): Tree? {
     linked.forEachIndexed { i, prop -> items["linked:$i:${prop.id}"] = prop }
     return Tree(tree?.id, null, null, items)
 }
+
+private class LinkedOwner(val configId: String, val path: String?)
+
+/** Where each linked list option sits in its own config, so its entries' Edit buttons can open them there */
+private fun linkedListOwners(linked: List<Property<*>>): Map<Property<*>, LinkedOwner> {
+    val lists = linked.filterTo(Collections.newSetFromMap(IdentityHashMap())) { TreeList.of(it) != null }
+    if (lists.isEmpty()) return emptyMap()
+    val out = IdentityHashMap<Property<*>, LinkedOwner>()
+    for (config in ConfigRegistry.configs.toList()) {
+        val tree = (config as? TreeConfigData)?.tree ?: continue
+        findOwners(tree, null, config.id, lists, out)
+    }
+    return out
+}
+
+private fun findOwners(tree: Tree, path: String?, configId: String, wanted: Set<Property<*>>, out: MutableMap<Property<*>, LinkedOwner>) {
+    for (node in tree.map.values) when (node) {
+        is Property<*> -> if (node in wanted) out.putIfAbsent(node, LinkedOwner(configId, path))
+        is Tree -> findOwners(node, childPath(path, node.id), configId, wanted, out)
+    }
+}
+
+@Composable
+private fun LinkedOptionRow(entry: ConfigListEntry, owners: Map<Property<*>, LinkedOwner>) {
+    val prop = ((entry as? ConfigListEntry.Item)?.node as? SettingNode.Leaf)?.prop
+    val owner = prop?.let(owners::get)
+    if (owner == null) {
+        ConfigListRow(entry, ::hasWideControl)
+        return
+    }
+    CompositionLocalProvider(
+        LocalConfigId provides owner.configId,
+        LocalSubmenuPath provides owner.path,
+        LocalOpenConfigPage provides ::openOutsideEditor,
+    ) {
+        ConfigListRow(entry, ::hasWideControl)
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun openOutsideEditor(route: ModConfigRoute) = OneConfigUI.open(route)
 
 @Composable
 private fun VisibilityKeyCard(hud: Hud, query: String) {

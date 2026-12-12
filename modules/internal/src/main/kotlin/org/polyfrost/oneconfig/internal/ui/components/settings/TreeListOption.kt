@@ -22,6 +22,7 @@ import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.screens.LocalConfigId
+import org.polyfrost.oneconfig.internal.ui.screens.LocalOpenConfigPage
 import org.polyfrost.oneconfig.internal.ui.screens.LocalSubmenuPath
 import org.polyfrost.oneconfig.internal.ui.screens.rememberDisplay
 import org.polyfrost.oneconfig.internal.ui.search.entryPath
@@ -34,6 +35,7 @@ fun TreeListOption(data: TreeListOptionData) {
     val configId = LocalConfigId.current
     val pagePath = LocalSubmenuPath.current
     val navigation = LocalShell.current.navigation
+    val openPage = LocalOpenConfigPage.current ?: { route -> navigation.navigate(route) }
     val enabled = LocalOptionEnabled.current
 
     // the entries the rows were last made from, so an edit made on rows the mod has replaced since is not written back
@@ -75,7 +77,7 @@ fun TreeListOption(data: TreeListOptionData) {
         val open: (() -> Unit)? = configId?.let { id ->
             {
                 val index = list.indexOf(entry.value)
-                if (index >= 0) navigation.navigate(ModConfigRoute(id, submenu = entryPath(pagePath, data.prop, index)))
+                if (index >= 0) openPage(ModConfigRoute(id, submenu = entryPath(pagePath, data.prop, index)))
             }
         }
         Text(

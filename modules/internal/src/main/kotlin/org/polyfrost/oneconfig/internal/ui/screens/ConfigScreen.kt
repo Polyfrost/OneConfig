@@ -224,6 +224,9 @@ internal val LocalSearchExpands = staticCompositionLocalOf { false }
 
 internal val LocalSubmenuPath = staticCompositionLocalOf<String?> { null }
 
+/** Opens a page of a config, or null to navigate the shell this is drawn in */
+internal val LocalOpenConfigPage = staticCompositionLocalOf<((ModConfigRoute) -> Unit)?> { null }
+
 /**
  * @param locked shows every option but [lockExempt] dimmed and out of reach, for a mod that is switched off
  * @param configId the config [tree] belongs to
@@ -1919,8 +1922,12 @@ internal fun rememberHasHudOptions(tree: Tree?): Boolean {
 }
 
 @Composable
-fun HudConfigScreen(tree: Tree, searchQuery: String) {
-    key(System.identityHashCode(tree)) { HudConfigScreenContent(tree, searchQuery) }
+internal fun HudConfigScreen(
+    tree: Tree,
+    searchQuery: String,
+    row: @Composable (ConfigListEntry) -> Unit = { ConfigListRow(it, ::hasWideControl) },
+) {
+    key(System.identityHashCode(tree)) { HudConfigScreenContent(tree, searchQuery, row) }
 }
 
 /** One option laid out the way [HudConfigScreen] lays out the options of a HUD */
@@ -1932,9 +1939,9 @@ fun HudOptionRow(prop: Property<*>) {
 }
 
 @Composable
-private fun HudConfigScreenContent(tree: Tree, searchQuery: String) {
+private fun HudConfigScreenContent(tree: Tree, searchQuery: String, row: @Composable (ConfigListEntry) -> Unit) {
     val categories = remember(tree) { buildCategories(tree) }
-    HudCategoryList(categories, searchQuery)
+    HudCategoryList(categories, searchQuery, row)
 }
 
 /**
@@ -1990,7 +1997,7 @@ internal fun HudCategoryList(
  * The HUD editor's column is narrow so any row holding a wide control stacks its label above it, and an accordion
  * holding one lists its options in a single column where only those rows stack
  */
-private fun hasWideControl(node: SettingNode): Boolean = when (node) {
+internal fun hasWideControl(node: SettingNode): Boolean = when (node) {
     is SettingNode.Leaf -> isWideControl(node.prop)
     is SettingNode.Accordion -> node.body.any(::isWideControl) || node.head?.let(::isWideControl) == true
     is SettingNode.Submenu -> node.head?.let(::isWideControl) == true

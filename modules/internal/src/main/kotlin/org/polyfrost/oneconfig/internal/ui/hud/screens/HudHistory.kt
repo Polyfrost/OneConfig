@@ -6,9 +6,11 @@ import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.ui.components.settings.bumpResetEpoch
 import org.polyfrost.oneconfig.internal.ui.hud.bumpHudUiEpoch
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils
@@ -21,6 +23,7 @@ private const val HISTORY_LIMIT = 100
 private const val FLOAT_TOLERANCE = 1e-3f
 private const val PATH_SEPARATOR = "\n"
 private const val OWN_STATE_PREFIX = "\u0000"
+private const val LINKED_PREFIX = "\u0001"
 
 // layoutRefW, layoutRefH and posSchema change with the window and the layout pass, so they are never a user edit
 private val IGNORED_OPTIONS = setOf("layoutRefW", "layoutRefH", "posSchema", "hudClass")
@@ -91,6 +94,25 @@ internal fun comparable(prop: Property<*>): Any? {
     }
 }
 
+private fun valueOf(prop: Property<*>, derived: Boolean): Value {
+    val value = prop.get()
+    return if (value == null || WrappingUtils.isSimpleClass(prop.type)) {
+        Value(value, value, derived)
+    } else {
+        Value(Config.copyDefault(prop.type, value), comparable(prop))
+    }
+}
+
+private fun linkedKey(index: Int, prop: Property<*>): String = "$LINKED_PREFIX$index:${prop.id}"
+
+private inline fun forEachLinked(hud: Hud, action: (String, Property<*>) -> Unit) {
+    hud.linkedOptions.forEachIndexed { i, prop ->
+        if (prop.type == Void::class.java || TreeList.of(prop) != null) return@forEachIndexed
+        if (OneConfigKeybind::class.java.isAssignableFrom(prop.type)) return@forEachIndexed
+        action(linkedKey(i, prop), prop)
+    }
+}
+
 private fun capture(): Layout {
     val huds = LinkedHashMap<String, Entry>()
     for (hud in HudManager.activeInstances) {
@@ -98,14 +120,8 @@ private fun capture(): Layout {
         val id = tree.id ?: continue
         val values = LinkedHashMap<String, Value>()
         val anchored = hud.isAnchored
-        forEachOption(tree) { path, prop ->
-            val value = prop.get()
-            values[path] = if (value == null || WrappingUtils.isSimpleClass(prop.type)) {
-                Value(value, value, anchored && path in DERIVED_WHEN_ANCHORED)
-            } else {
-                Value(Config.copyDefault(prop.type, value), comparable(prop))
-            }
-        }
+        forEachOption(tree) { path, prop -> values[path] = valueOf(prop, anchored && path in DERIVED_WHEN_ANCHORED) }
+        forEachLinked(hud) { key, prop -> values[key] = valueOf(prop, false) }
         for (state in OWN_STATE) {
             if (state.id in values) continue
             val value = state.get(hud)
@@ -120,6 +136,7 @@ private fun capture(): Layout {
 private fun write(hud: Hud, entry: Entry): Boolean {
     val options = HashMap<String, Property<*>>()
     forEachOption(hud.tree) { path, prop -> options[path] = prop }
+    forEachLinked(hud) { key, prop -> options[key] = prop }
     var changed = false
     var linksDropped = false
     val anchored = hud.isAnchored
