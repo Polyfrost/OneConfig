@@ -181,10 +181,10 @@ public class OneConfig implements ClientModInitializer {
             return true;
         }
         Object screen = Platform.screen().current();
-        if (screen != null && !(Platform.compatibility().isDevelopment() && screen instanceof TitleScreen)) {
+        if (screen != null && !(screen instanceof TitleScreen)) {
             return true;
         }
-        if (Minecraft.getInstance().level == null && !Platform.compatibility().isDevelopment()) {
+        if (Minecraft.getInstance().level == null && !(screen instanceof TitleScreen) && !Platform.compatibility().isDevelopment()) {
             return true;
         }
         try {
