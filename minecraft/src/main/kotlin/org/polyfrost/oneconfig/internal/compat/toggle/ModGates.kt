@@ -10,7 +10,11 @@ import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.backend.Backend
+import org.polyfrost.oneconfig.api.notifications.v1.Notification
+import org.polyfrost.oneconfig.api.notifications.v1.NotificationAction
+import org.polyfrost.oneconfig.api.notifications.v1.NotificationType
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
+import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.toggle.v1.ModToggle
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
@@ -445,6 +449,19 @@ internal object ModGates {
         } catch (t: Throwable) {
             LOGGER.warn("Could not finish the Flashback recording in progress", t)
         }
+    }
+
+    @Volatile
+    private var flashbackBlockedToast: Notification? = null
+
+    @JvmStatic
+    fun flashbackBlocked() {
+        if (flashbackBlockedToast?.let(NotificationsManager::contains) == true) return
+        flashbackBlockedToast = Notifications.builder("Flashback is off", "Its switch in the OneConfig mods menu is off, so it can't record or open replays.")
+            .type(NotificationType.WARNING)
+            .duration(10_000L)
+            .action(NotificationAction("Turn on", true) { ModToggles.setEnabled("flashback", true) })
+            .send()
     }
 
     private fun inWorld(): Boolean {
