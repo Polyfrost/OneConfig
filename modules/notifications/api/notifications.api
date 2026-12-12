@@ -25,6 +25,7 @@ public final class org/polyfrost/oneconfig/api/notifications/v1/Notification : o
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;Lorg/polyfrost/compose/render/PolyBitmap;Ljava/lang/String;JZLjava/util/concurrent/Callable;Ljava/util/List;Ljava/lang/Runnable;)V
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;Lorg/polyfrost/compose/render/PolyBitmap;Ljava/lang/String;JZLjava/util/concurrent/Callable;Ljava/util/List;Ljava/lang/Runnable;Ljava/lang/Runnable;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;Lorg/polyfrost/compose/render/PolyBitmap;Ljava/lang/String;JZLjava/util/concurrent/Callable;Ljava/util/List;Ljava/lang/Runnable;Ljava/lang/Runnable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;Lorg/polyfrost/compose/render/PolyBitmap;Ljava/lang/String;JZLjava/util/concurrent/Callable;Ljava/util/List;Ljava/lang/Runnable;Ljava/lang/Runnable;Ljava/lang/String;Lorg/polyfrost/compose/render/PolyBitmap;)V
 	public fun dismiss ()V
 	public final fun getActions ()Ljava/util/List;
 	public final fun getCreatedAt ()J
@@ -33,17 +34,22 @@ public final class org/polyfrost/oneconfig/api/notifications/v1/Notification : o
 	public final synthetic fun getIcon ()Lorg/jetbrains/skia/Image;
 	public final fun getIcon ()Lorg/polyfrost/compose/render/PolyBitmap;
 	public final fun getIconName ()Ljava/lang/String;
+	public final fun getIconTint ()Lorg/polyfrost/compose/render/PolyColor;
 	public final fun getId ()J
 	public final fun getMessage ()Ljava/lang/String;
 	public final fun getOnClick ()Ljava/lang/Runnable;
 	public final fun getOnDismiss ()Ljava/lang/Runnable;
 	public final fun getPersistent ()Z
+	public final fun getPosition ()Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationPosition;
 	public final fun getProgress ()Ljava/util/concurrent/Callable;
 	public final fun getRead ()Z
+	public final fun getSource ()Ljava/lang/String;
+	public final fun getSourceIcon ()Lorg/polyfrost/compose/render/PolyBitmap;
 	public final fun getTitle ()Ljava/lang/String;
 	public final fun getType ()Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;
 	public final fun progressOrNull ()Ljava/lang/Float;
 	public fun update (Ljava/lang/String;Ljava/lang/String;Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;Ljava/lang/Float;)V
+	public final fun updateIcon (Lorg/polyfrost/compose/render/PolyBitmap;)V
 }
 
 public final class org/polyfrost/oneconfig/api/notifications/v1/Notification$Companion {
@@ -74,6 +80,15 @@ public abstract interface class org/polyfrost/oneconfig/api/notifications/v1/Not
 
 public final class org/polyfrost/oneconfig/api/notifications/v1/NotificationHandle$DefaultImpls {
 	public static synthetic fun update$default (Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationHandle;Ljava/lang/String;Ljava/lang/String;Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;Ljava/lang/Float;ILjava/lang/Object;)V
+}
+
+public final class org/polyfrost/oneconfig/api/notifications/v1/NotificationPosition : java/lang/Enum {
+	public static final field BOTTOM_RIGHT Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationPosition;
+	public static final field TOP_CENTER Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationPosition;
+	public static final field TOP_RIGHT Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationPosition;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationPosition;
+	public static fun values ()[Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationPosition;
 }
 
 public final class org/polyfrost/oneconfig/api/notifications/v1/NotificationTheme {
@@ -185,6 +200,7 @@ public final class org/polyfrost/oneconfig/api/notifications/v1/Notifications {
 	public static synthetic fun sendOnce$default (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;Lorg/polyfrost/compose/render/PolyBitmap;Ljava/lang/String;JZLjava/util/concurrent/Callable;Ljava/util/List;Ljava/lang/Runnable;Ljava/lang/Runnable;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notification;
 	public static final fun sendWithFloatDuration (Ljava/lang/String;Ljava/lang/String;Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;Lorg/polyfrost/compose/render/PolyBitmap;FLjava/util/concurrent/Callable;Ljava/lang/Runnable;Ljava/util/List;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notification;
 	public static synthetic fun sendWithFloatDuration$default (Ljava/lang/String;Ljava/lang/String;Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;Lorg/polyfrost/compose/render/PolyBitmap;FLjava/util/concurrent/Callable;Ljava/lang/Runnable;Ljava/util/List;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notification;
+	public static final fun setScreenInsets (FF)V
 	public static final fun success (Ljava/lang/String;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notification;
 	public static final fun success (Ljava/lang/String;Ljava/lang/String;F)Lorg/polyfrost/oneconfig/api/notifications/v1/Notification;
 	public static final fun success (Ljava/lang/String;Ljava/lang/String;J)Lorg/polyfrost/oneconfig/api/notifications/v1/Notification;
@@ -204,12 +220,17 @@ public final class org/polyfrost/oneconfig/api/notifications/v1/Notifications$Bu
 	public final fun icon (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
 	public final synthetic fun icon (Lorg/jetbrains/skia/Image;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
 	public final fun icon (Lorg/polyfrost/compose/render/PolyBitmap;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
+	public final fun iconTint (Lorg/polyfrost/compose/render/PolyColor;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
 	public final fun onClick (Ljava/lang/Runnable;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
 	public final fun onDismiss (Ljava/lang/Runnable;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
 	public final fun persistent ()Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
 	public final fun persistent (Z)Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
+	public final fun position (Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationPosition;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
 	public final fun progress (Ljava/util/concurrent/Callable;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
 	public final fun send ()Lorg/polyfrost/oneconfig/api/notifications/v1/Notification;
+	public final fun source (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
+	public final fun source (Ljava/lang/String;Lorg/polyfrost/compose/render/PolyBitmap;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
+	public static synthetic fun source$default (Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;Ljava/lang/String;Lorg/polyfrost/compose/render/PolyBitmap;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
 	public final fun type (Lorg/polyfrost/oneconfig/api/notifications/v1/NotificationType;)Lorg/polyfrost/oneconfig/api/notifications/v1/Notifications$Builder;
 }
 

@@ -29,6 +29,7 @@ package org.polyfrost.oneconfig.api.notifications.v1
 import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.skia.Image
 import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.compose.render.PolyColor
 import java.util.concurrent.Callable
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -76,7 +77,7 @@ public class Notification @JvmOverloads constructor(
     title: String,
     message: String,
     type: NotificationType = NotificationType.INFO,
-    public val icon: PolyBitmap? = null,
+    icon: PolyBitmap? = null,
     @get:ApiStatus.Experimental
     public val iconName: String? = null,
     @get:ApiStatus.Experimental
@@ -88,6 +89,42 @@ public class Notification @JvmOverloads constructor(
     @get:ApiStatus.Experimental
     public val onDismiss: Runnable? = null,
 ) : NotificationHandle {
+    @ApiStatus.Experimental
+    public constructor(
+        title: String,
+        message: String,
+        type: NotificationType,
+        icon: PolyBitmap?,
+        iconName: String?,
+        durationMillis: Long,
+        persistent: Boolean,
+        progress: Callable<Float>?,
+        actions: List<NotificationAction>,
+        onClick: Runnable?,
+        onDismiss: Runnable?,
+        source: String?,
+        sourceIcon: PolyBitmap?,
+    ) : this(title, message, type, icon, iconName, durationMillis, persistent, progress, actions, onClick, onDismiss) {
+        this.source = source
+        this.sourceIcon = sourceIcon
+    }
+
+    @get:ApiStatus.Experimental
+    public var source: String? = null
+        private set
+
+    @get:ApiStatus.Experimental
+    public var sourceIcon: PolyBitmap? = null
+        private set
+
+    @get:ApiStatus.Experimental
+    public var position: NotificationPosition = NotificationPosition.BOTTOM_RIGHT
+        internal set
+
+    @get:ApiStatus.Experimental
+    public var iconTint: PolyColor? = null
+        internal set
+
     @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
     public constructor(
         title: String,
@@ -161,7 +198,7 @@ public class Notification @JvmOverloads constructor(
     public val skiaIcon: Image? get() = null
 
     @Volatile
-    private var fields = NotificationState(title, message, type)
+    private var fields = NotificationState(title, message, type, icon = icon)
 
     @get:ApiStatus.Internal
     public val state: NotificationState
@@ -175,6 +212,8 @@ public class Notification @JvmOverloads constructor(
     public val message: String get() = state.message
 
     public val type: NotificationType get() = state.type
+
+    public val icon: PolyBitmap? get() = state.icon
 
     @Deprecated("Use durationMillis and persistent")
     public val duration: Float get() = legacyDuration ?: if (persistent) -1f else durationMillis.toFloat()
@@ -246,6 +285,11 @@ public class Notification @JvmOverloads constructor(
     }
 
     @ApiStatus.Experimental
+    public fun updateIcon(icon: PolyBitmap?) {
+        NotificationsManager.mutate { fields = fields.copy(icon = icon) }
+    }
+
+    @ApiStatus.Experimental
     override fun dismiss() {
         NotificationsManager.mutate { dismissRequested = true }
     }
@@ -284,6 +328,7 @@ public data class NotificationState(
     public val revision: Int = 0,
     public val progressValue: Float? = null,
     public val progressEnded: Boolean = false,
+    public val icon: PolyBitmap? = null,
 )
 
 internal fun legacyNotification(

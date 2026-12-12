@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.api.ui.v1.page
 
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.snapshots.Snapshot
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
@@ -11,6 +12,8 @@ public object OneConfigPages {
     private val lock = Any()
 
     private val pages = mutableStateListOf<OneConfigPage>()
+
+    private val badges = mutableStateMapOf<String, Int>()
 
     @JvmStatic
     public fun register(page: OneConfigPage) {
@@ -36,6 +39,14 @@ public object OneConfigPages {
 
     @JvmStatic
     public fun byId(id: String): OneConfigPage? = pages.toList().firstOrNull { it.id == id }
+
+    @JvmStatic
+    public fun setBadge(id: String, count: Int) {
+        Snapshot.withMutableSnapshot { if (count > 0) badges[id] = count else badges.remove(id) }
+    }
+
+    @JvmStatic
+    public fun badge(id: String): Int = badges[id] ?: 0
 
     @JvmStatic
     public fun modConfig(modId: String): ModConfigTarget = ModConfigTarget(modId, null)

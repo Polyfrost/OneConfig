@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,12 +52,16 @@ import kotlinx.coroutines.launch
 import org.polyfrost.compose.host.controller.focusEntry
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.AnchoredPopupButton
+import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.BadgeStyle
+import org.polyfrost.design.ui.components.BadgeTone
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.DropdownMenu
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.MenuAction
 import org.polyfrost.design.ui.components.NavItem
 import org.polyfrost.design.ui.components.NavItemDefaults
+import org.polyfrost.design.ui.components.NavItemState
 import org.polyfrost.design.ui.components.Placement
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.SectionHeader
@@ -80,6 +85,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.oneconfig.api.ui.v1.components.NotificationsCenterPanel
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
+import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPages
 import org.polyfrost.oneconfig.internal.ui.navigation.inAboutMenu
 import org.polyfrost.oneconfig.internal.ui.navigation.isOn
 import org.polyfrost.oneconfig.internal.ui.navigation.pageRoute
@@ -246,7 +252,8 @@ private fun NavigationEntries() {
                         NavigationEntry(
                             def.icon,
                             def.label,
-                            selected
+                            selected,
+                            def.pageId?.let { pageId -> OneConfigPages.badge(pageId) } ?: 0,
                         ) {
                             val nav = shell.navigation
                             if (nav.currentRoute == def.route) shell.search.clear() else nav.navigate(def.route)
@@ -342,11 +349,18 @@ private fun CollapsibleSection(title: String, collapsed: Boolean, onToggle: () -
 }
 
 @Composable
-private fun NavigationEntry(icon: String, title: String, isSelected: Boolean = false, onSelect: () -> Unit) {
+private fun NavigationEntry(icon: String, title: String, isSelected: Boolean = false, badge: Int = 0, onSelect: () -> Unit) {
     val selection = LocalSidebarSelection.current
     val focus = if (isSelected && selection != null) Modifier.focusRequester(selection) else Modifier
-    NavItem(isSelected, title, onSelect, Modifier.width(SidebarEntryWidth).then(focus), icon = icon)
+    val trailing: (@Composable RowScope.(NavItemState) -> Unit)? = if (badge > 0) {
+        { Badge(if (badge > MAX_BADGE) "$MAX_BADGE+" else badge.toString(), tone = BadgeTone.Danger, style = BadgeStyle.Solid) }
+    } else {
+        null
+    }
+    NavItem(isSelected, title, onSelect, Modifier.width(SidebarEntryWidth).then(focus), icon = icon, trailing = trailing)
 }
+
+private const val MAX_BADGE = 99
 
 private val LocalSidebarSelection = staticCompositionLocalOf<FocusRequester?> { null }
 
