@@ -915,7 +915,12 @@ class HudGroupsTest {
         set("frameGroups", Collections.emptyList());
         set("mergeCheckHuds", new Hud[0]);
         set("mergeCheckStamps", new int[0]);
-        ((Map<?, ?>) get("frameDrawn")).clear();
+        set("drawnPass", (Long) get("drawnPass") + 1);
+    }
+
+    private static void markDrawn(Hud hud) throws Exception {
+        hud.setDrawnPass$hud((Long) get("drawnPass"));
+        hud.setDrawnVisible$hud(true);
     }
 
     @Test
@@ -1194,19 +1199,17 @@ class HudGroupsTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
     void inGameTheGroupBackgroundKeepsTheStyleOfAHiddenMember() throws Exception {
         HudGroup group = HudGroups.group(Arrays.asList(a, b));
         assertNotNull(group);
         HudGroups.setSingleBackground(group, true);
         a.setBgColor(0xFFFF0000);
         b.setBgColor(0xFF0000FF);
-        Map<Hud, Boolean> drawn = (Map<Hud, Boolean>) get("frameDrawn");
         Hud styleSource = null;
         try {
             forgetFrame();
-            drawn.put(a, true);
-            drawn.put(b, true);
+            markDrawn(a);
+            markDrawn(b);
             updateBackgroundGroups(a, b);
             Object shown = groupField(((List<?>) get("frameGroups")).get(0), "bgColor");
             styleSource = shown.equals(a.getBgColor()) ? a : b;
@@ -1214,7 +1217,7 @@ class HudGroupsTest {
 
             styleSource.setHidden(true);
             forgetFrame();
-            drawn.put(other, true);
+            markDrawn(other);
             updateBackgroundGroups(other);
             assertEquals(shown, groupField(((List<?>) get("frameGroups")).get(0), "bgColor"));
         } finally {
