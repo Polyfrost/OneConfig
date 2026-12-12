@@ -175,6 +175,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
     //?}
 
     private fun handleOneConfigKeybind(onRelease: Boolean = false): Boolean {
+        if (!onRelease && OneConfigComposeHooks.isKeybindBlockedByTyping) return false
         if (closeRequested) return cancelClose()
         if (OneConfigConfig.keybindClosesGui) {
             if (!onRelease) OneConfigConfig.notifyKeybindClosedGui()
