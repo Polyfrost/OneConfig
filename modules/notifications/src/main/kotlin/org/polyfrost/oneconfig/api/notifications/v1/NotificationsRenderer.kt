@@ -38,8 +38,6 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform
 public object NotificationsRenderer {
     private val LOGGER = LogManager.getLogger("OneConfig/Notifications")
 
-    private const val BASE_SCALE = 0.5f
-
     private val clock = PolyComposeHost.notifications
 
     private var runtime: PolyComposeRuntime? = null
@@ -59,15 +57,17 @@ public object NotificationsRenderer {
      * Renders the toast stack into [ctx]
      */
     @JvmStatic
-    public fun render(ctx: RenderContext, screenWidth: Float, screenHeight: Float) {
-        prepare(screenWidth, screenHeight)
+    @JvmOverloads
+    public fun render(ctx: RenderContext, screenWidth: Float, screenHeight: Float, density: Float = 1f) {
+        prepare(screenWidth, screenHeight, density)
         draw(ctx)
     }
 
     @JvmStatic
-    public fun prepare(screenWidth: Float, screenHeight: Float): Boolean {
+    @JvmOverloads
+    public fun prepare(screenWidth: Float, screenHeight: Float, density: Float = 1f): Boolean {
         val guiScale = Platform.compatibility().options().guiScale
-        val scale = guiScale * BASE_SCALE
+        val scale = Platform.screen().pixelRatio() * if (density > 0f && density.isFinite()) density else 1f
         val viewWidth = screenWidth * guiScale / scale
         val viewHeight = screenHeight * guiScale / scale
         ToastViewport.width = viewWidth

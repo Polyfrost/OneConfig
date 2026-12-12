@@ -52,6 +52,7 @@ import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.composables.tag
 import org.polyfrost.compose.composables.width
 import org.polyfrost.compose.layout.PolyAlign
+import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.compose.render.PolyFont
 
 private const val CARD_WIDTH = 340f
@@ -60,6 +61,8 @@ private const val CARD_PAD_V = 16f
 private const val CONTENT_WIDTH = CARD_WIDTH - CARD_PAD_H * 2f
 private const val ICON_SIZE = 24f
 private const val ICON_GAP = 12f
+private const val SCREEN_MARGIN = 16f
+private const val SOURCE_SIZE = 10f
 
 private const val TITLE_SIZE = 14f
 private const val MESSAGE_SIZE = 12f
@@ -81,6 +84,8 @@ internal object ToastViewport {
     var width by mutableStateOf(0f)
     var height by mutableStateOf(0f)
     var scale by mutableStateOf(1f)
+    var insetTop by mutableStateOf(0f)
+    var insetRight by mutableStateOf(0f)
 }
 
 @Composable
@@ -89,14 +94,25 @@ public fun NotificationToasts() {
     val h = ToastViewport.height
     if (w <= 0f || h <= 0f) return
 
+    val scale = ToastViewport.scale.takeIf { it > 0f } ?: 1f
+    val top = if (ToastViewport.insetTop > 0f) ToastViewport.insetTop / scale else SCREEN_MARGIN
+    val right = if (ToastViewport.insetRight > 0f) ToastViewport.insetRight / scale else SCREEN_MARGIN
+    val active = NotificationsManager.active
+
     NodeBox(modifier = PolyModifier.width(w).height(h)) {
-        NodeColumn(
-            gap = 12f,
-            modifier = PolyModifier.align(PolyAlign.BottomRight).margin(16f),
-        ) {
-            for (notification in NotificationsManager.active) {
-                key(notification.id) { Toast(notification) }
-            }
+        ToastStack(active, NotificationPosition.TOP_CENTER, PolyModifier.align(PolyAlign.Top).margin(top = top))
+        ToastStack(active, NotificationPosition.TOP_RIGHT, PolyModifier.align(PolyAlign.TopRight).margin(top = top, right = right))
+        ToastStack(active, NotificationPosition.BOTTOM_RIGHT, PolyModifier.align(PolyAlign.BottomRight).margin(SCREEN_MARGIN))
+    }
+}
+
+@Composable
+private fun ToastStack(active: List<Notification>, position: NotificationPosition, modifier: PolyModifier) {
+    if (active.none { it.position == position }) return
+    NodeColumn(gap = 12f, modifier = modifier) {
+        for (notification in active) {
+            if (notification.position != position) continue
+            key(notification.id) { Toast(notification) }
         }
     }
 }
@@ -179,6 +195,7 @@ private fun Toast(notification: Notification) {
         NodeRow(gap = ICON_GAP) {
             ToastIcon(notification, state.type)
             NodeColumn(gap = 4f) {
+                notification.source?.let { SourceLine(it, notification.sourceIcon) }
                 NodeText(state.title, color = NotificationTheme.accentFor(state.type), fontSize = TITLE_SIZE, font = NotificationTheme.fontTitle)
                 val bodyFont = messageFont()
                 val message = state.message
@@ -249,6 +266,19 @@ private fun ActionButton(notification: Notification, action: NotificationAction,
 }
 
 @Composable
+private fun SourceLine(source: String, icon: PolyBitmap?) {
+    NodeRow(gap = 4f) {
+        if (icon != null) {
+            NodeCanvas(modifier = PolyModifier.size(SOURCE_SIZE, SOURCE_SIZE).align(PolyAlign.Center)) { x, y, w, h ->
+                val s = minOf(w / icon.width, h / icon.height)
+                image(icon, x + (w - icon.width * s) / 2f, y + (h - icon.height * s) / 2f, icon.width * s, icon.height * s)
+            }
+        }
+        NodeText(source, color = NotificationTheme.textSecondary, fontSize = SOURCE_SIZE, font = NotificationTheme.fontBody)
+    }
+}
+
+@Composable
 private fun ToastIcon(notification: Notification, type: NotificationType) {
     val custom = notification.icon
     if (custom != null) {
@@ -257,7 +287,7 @@ private fun ToastIcon(notification: Notification, type: NotificationType) {
             image(custom, x + (w - custom.width * s) / 2f, y + (h - custom.height * s) / 2f, custom.width * s, custom.height * s)
         }
     } else {
-        val accent = NotificationTheme.accentFor(type)
+        val accent = notification.iconTint ?: NotificationTheme.accentFor(type)
         val iconFolder = NotificationTheme.iconFolder
         val name = notification.iconName ?: type.iconName
         NodeCanvas(modifier = PolyModifier.size(ICON_SIZE, ICON_SIZE).align(PolyAlign.Top)) { x, y, w, h ->

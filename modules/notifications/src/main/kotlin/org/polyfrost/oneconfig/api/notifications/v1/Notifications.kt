@@ -30,6 +30,7 @@ import org.apache.logging.log4j.LogManager
 import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.skia.Image
 import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.compose.render.PolyColor
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
 
@@ -277,6 +278,13 @@ public object Notifications {
     @JvmName("icon")
     public fun skiaIcon(resourcePath: String, size: Int = 64): Image? = null
 
+    @ApiStatus.Experimental
+    @JvmStatic
+    public fun setScreenInsets(top: Float, right: Float) {
+        ToastViewport.insetTop = top
+        ToastViewport.insetRight = right
+    }
+
     @JvmStatic
     public fun builder(title: String, message: String): Builder = Builder(title, message)
 
@@ -289,6 +297,10 @@ public object Notifications {
         private var progress: Callable<Float>? = null
         private var onClick: Runnable? = null
         private var onDismiss: Runnable? = null
+        private var source: String? = null
+        private var sourceIcon: PolyBitmap? = null
+        private var position: NotificationPosition = NotificationPosition.BOTTOM_RIGHT
+        private var iconTint: PolyColor? = null
         private val actions = ArrayList<NotificationAction>()
 
         public fun type(type: NotificationType): Builder = apply { this.type = type }
@@ -328,6 +340,19 @@ public object Notifications {
         @ApiStatus.Experimental
         public fun onDismiss(onDismiss: Runnable?): Builder = apply { this.onDismiss = onDismiss }
 
+        @ApiStatus.Experimental
+        @JvmOverloads
+        public fun source(name: String?, icon: PolyBitmap? = null): Builder = apply {
+            this.source = name
+            this.sourceIcon = icon
+        }
+
+        @ApiStatus.Experimental
+        public fun position(position: NotificationPosition): Builder = apply { this.position = position }
+
+        @ApiStatus.Experimental
+        public fun iconTint(color: PolyColor?): Builder = apply { this.iconTint = color }
+
         public fun action(action: NotificationAction): Builder = apply { this.actions.add(action) }
         public fun action(label: String, onClick: Runnable): Builder = apply { this.actions.add(NotificationAction(label, onClick = onClick)) }
 
@@ -335,6 +360,11 @@ public object Notifications {
          * Builds and pushes the notification
          */
         public fun send(): Notification =
-            push(Notification(title, message, type, icon, iconName, durationMillis, persistent, progress, actions.toList(), onClick, onDismiss))
+            push(
+                Notification(title, message, type, icon, iconName, durationMillis, persistent, progress, actions.toList(), onClick, onDismiss, source, sourceIcon).also {
+                    it.position = position
+                    it.iconTint = iconTint
+                },
+            )
     }
 }
