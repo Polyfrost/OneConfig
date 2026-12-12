@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +34,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.delay
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
@@ -179,8 +184,12 @@ public fun PlayerHead(
     shape: Shape = PolyTheme.shapes.small,
     contentDescription: String? = null,
 ) {
-    val id = remember { localId() }
-    val name = remember { PlayerHeads.localPlayerName() }
+    var id by remember { mutableStateOf(localId()) }
+    var name by remember { mutableStateOf(PlayerHeads.localPlayerName()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        id = localId()
+        name = PlayerHeads.localPlayerName()
+    }
     PlayerHead(id, size, modifier, name, shape, contentDescription, preferLoadedSkin = true)
 }
 
