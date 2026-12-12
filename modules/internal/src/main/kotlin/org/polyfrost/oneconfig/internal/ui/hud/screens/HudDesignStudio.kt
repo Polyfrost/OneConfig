@@ -144,12 +144,14 @@ import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
 import org.polyfrost.oneconfig.internal.ui.components.*
 import org.polyfrost.oneconfig.internal.ui.components.settings.asStyledLabel
+import org.polyfrost.oneconfig.internal.ui.hud.BUILTIN_HUD_CONFIG_ID
 import org.polyfrost.oneconfig.internal.ui.hud.HudCanvasResetMenu
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPresetPart
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPresetPreviewCanvas
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPreviewCanvas
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPreviewState
 import org.polyfrost.oneconfig.internal.ui.hud.components.rememberHudPreview
+import org.polyfrost.oneconfig.internal.ui.hud.configForHud
 import org.polyfrost.oneconfig.internal.ui.hud.hudCanvasControllerMenuEntries
 import org.polyfrost.oneconfig.internal.ui.hud.hudCanvasMenuEntries
 import org.polyfrost.oneconfig.internal.ui.hud.hudCanvasPasteMenuEntries
@@ -4970,6 +4972,9 @@ private fun DesignStudioPanel(
         }
     }
     val title = remember(titleText) { titleText?.asStyledLabel() }
+    val openModSettings = remember(selectedHud, selectedGroup, shared, instancesRevision, ConfigRegistry.revision) {
+        selectedHud?.configId?.takeIf { selectedGroup == null && !shared && it != BUILTIN_HUD_CONFIG_ID }?.let(::modSettingsOpener)
+    }
     val subtitle = remember(selectedHud, selectedGroup, sharedHuds, titleText, instancesRevision) {
         val text = when {
             selectedGroup != null -> {
@@ -5043,6 +5048,7 @@ private fun DesignStudioPanel(
                 },
                 actions = {
                     if (onStepOut != null) KitIconButton("left-arrow", translated("oneconfig.hud.step_out", "Back"), onStepOut)
+                    if (openModSettings != null) KitIconButton("settings", translated("oneconfig.hud.library.mod_settings", "Open mod settings"), openModSettings)
                 },
             )
             var searchOpen by remember { mutableStateOf(false) }
@@ -5686,16 +5692,15 @@ private const val PREVIEW_SCALE = 2f
 
 private fun libraryCardMenu(configId: String?, addLabel: String, onAdd: () -> Unit): List<MenuEntry> = buildList {
     add(MenuAction(addLabel, onAdd, icon = "plus"))
-    val config = ConfigRegistry.findById(configId ?: return@buildList) ?: return@buildList
-    val onOpen = config.onOpen
-    if (onOpen == null && config.source != ConfigSource.OC) return@buildList
-    add(
-        MenuAction(
-            translated("oneconfig.hud.library.mod_settings", "Open mod settings"),
-            { if (onOpen != null) onOpen() else OneConfigUI.open(OneConfigDestination.ModConfig(OneConfigPages.modConfig(configId))) },
-            icon = "settings",
-        ),
-    )
+    val open = modSettingsOpener(configId ?: return@buildList) ?: return@buildList
+    add(MenuAction(translated("oneconfig.hud.library.mod_settings", "Open mod settings"), open, icon = "settings"))
+}
+
+private fun modSettingsOpener(configId: String): (() -> Unit)? {
+    val config = configForHud(configId) ?: return null
+    config.onOpen?.let { return it }
+    if (config.source != ConfigSource.OC) return null
+    return { OneConfigUI.open(OneConfigDestination.ModConfig(OneConfigPages.modConfig(config.id))) }
 }
 
 @Composable

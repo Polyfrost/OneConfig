@@ -8,10 +8,12 @@ import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
 
 internal fun configForHud(configId: String): ConfigData? {
+    ConfigRegistry.findById(configId)?.let { return it }
+    ConfigRegistry.findById("$configId.json")?.let { return it }
     val modId = configId.removeSuffix(".json").substringBefore('/')
-    return ConfigRegistry.findById(configId)
-        ?: ConfigRegistry.findById("$configId.json")
-        ?: ConfigRegistry.configs.firstOrNull { it.id.removeSuffix(".json") == modId }
+    val configs = ConfigRegistry.configs.toList()
+    return configs.firstOrNull { it.id.removeSuffix(".json") == modId }
+        ?: configs.singleOrNull { it.id.substringBefore('/') == configId }
 }
 
 internal fun modNameFor(configId: String): String? {
