@@ -395,6 +395,15 @@ class OneConfigUIScreen @JvmOverloads constructor(
     override fun isPauseScreen(): Boolean = OneConfigConfig.pauseGame
 
     //? if > 1.8.9 {
+    override fun onClose() {
+        val current = Platform.screen().current<Any?>()
+        if (current != null && current !== this) {
+            Platform.screen().display(this)
+            return
+        }
+        super.onClose()
+    }
+
     override fun onFilesDrop(paths: List<Path>) {
         (Platform.screen() as ScreenPlatformImpl).dispatchFileDrop(paths)
     }
