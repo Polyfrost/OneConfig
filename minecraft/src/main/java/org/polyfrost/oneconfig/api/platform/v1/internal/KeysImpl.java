@@ -1,6 +1,11 @@
 package org.polyfrost.oneconfig.api.platform.v1.internal;
 
 import com.mojang.blaze3d.platform.InputConstants;
+//? if > 1.8.9 {
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import java.util.Locale;
+//?}
 import org.polyfrost.oneconfig.api.platform.v1.Keys;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec;
 //? if = 1.8.9
@@ -10,7 +15,18 @@ public class KeysImpl implements Keys {
     @Override
     public String keyName(int key) {
         InputConstants.Key input = MinecraftKeybindCodec.keysym(key);
-        return input == InputConstants.UNKNOWN ? "None" : input.getDisplayName().getString();
+        if (input == InputConstants.UNKNOWN) return "None";
+        //? if > 1.8.9 {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.getWindow() == null) {
+            String name = input.getName();
+            String translated = Component.translatable(name).getString();
+            if (!translated.equals(name)) return translated;
+            String suffix = name.substring(name.lastIndexOf('.') + 1);
+            return suffix.length() == 1 ? suffix.toUpperCase(Locale.ROOT) : translated;
+        }
+        //?}
+        return input.getDisplayName().getString();
     }
 
     @Override
