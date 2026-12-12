@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.internal.themes.MinecraftDark
 import org.polyfrost.design.ui.internal.themes.MinecraftLight
@@ -211,7 +212,7 @@ data class CustomThemeSpec(
         private const val MAX_CODE_LENGTH = 1024
         private const val MAX_JSON_BYTES = 4096
         private const val FAMILY_LIMIT = 64
-        private val HEX = Regex("^#[0-9A-Fa-f]{8}$")
+        private val HEX = Regex("^#?([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
 
         fun fromBase(id: String, name: String, base: CustomBase, light: Boolean): CustomThemeSpec {
             val theme = baseTheme(base, light)
@@ -244,35 +245,45 @@ data class CustomThemeSpec(
             return fromJson(root, id)
         }
 
-        internal fun fromJson(root: JsonObject, id: String): CustomThemeSpec? = runCatching {
-            if (root.int("v") != 1) return null
-            val base = root.string("base")?.let { b -> CustomBase.entries.firstOrNull { it.name.equals(b, true) } } ?: return null
-            val light = root.get("light")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean ?: return null
-            val c = root.get("c")?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
+        internal fun fromJson(root: JsonObject, id: String): CustomThemeSpec? = runCatching { parse(root, id) }.getOrNull()
+
+        internal fun parse(root: JsonObject, id: String): CustomThemeSpec {
+            if (root.has("v") && root.int("v") != 1) invalid("\"v\" must be 1")
+            val base = root.string("base")?.let { b -> CustomBase.entries.firstOrNull { it.name.equals(b, true) } }
+                ?: invalid("\"base\" must be one of ${CustomBase.entries.joinToString { it.name.lowercase() }}")
+            val light = root.get("light")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean
+                ?: invalid("\"light\" must be true or false")
+            val c = root.get("c")?.takeIf { it.isJsonObject }?.asJsonObject ?: invalid("\"c\" must be an object of colours")
             val accentRaw = c.get("accent")
-            val accent = if (accentRaw == null || accentRaw.isJsonNull) null else parseHex(accentRaw)?.copy(alpha = 1f) ?: return null
+            val accent = if (accentRaw == null || accentRaw.isJsonNull) null else color(c, "accent").copy(alpha = 1f)
             val font = root.string("font")?.let { f -> CustomFont.entries.firstOrNull { it.name.equals(f, true) } } ?: nativeFont(base)
             val corners = when (val raw = root.string("corners")) {
                 null -> CustomCorners.ROUNDED
-                else -> CustomCorners.entries.firstOrNull { it.name.equals(raw, true) } ?: return null
+                else -> CustomCorners.entries.firstOrNull { it.name.equals(raw, true) }
+                    ?: invalid("\"corners\" must be one of ${CustomCorners.entries.joinToString { it.name.lowercase() }}")
             }
-            CustomThemeSpec(
+            return CustomThemeSpec(
                 id = id,
                 name = sanitizeName(root.string("name") ?: ""),
                 base = base,
                 light = light,
-                background = parseHex(c.get("bg"))?.copy(alpha = 1f) ?: return null,
-                surface = parseHex(c.get("surface"))?.copy(alpha = 1f) ?: return null,
-                text = parseHex(c.get("text"))?.copy(alpha = 1f) ?: return null,
-                textSecondary = parseHex(c.get("text2")) ?: return null,
-                border = parseHex(c.get("border")) ?: return null,
+                background = color(c, "bg").copy(alpha = 1f),
+                surface = color(c, "surface").copy(alpha = 1f),
+                text = color(c, "text").copy(alpha = 1f),
+                textSecondary = color(c, "text2"),
+                border = color(c, "border"),
                 accent = accent,
                 corners = corners,
                 glass = (root.int("glass") ?: 0).coerceIn(0, 100),
                 font = font,
                 fonts = parseFonts(root),
             )
-        }.getOrNull()
+        }
+
+        private fun invalid(reason: String): Nothing = throw IllegalArgumentException(reason)
+
+        private fun color(c: JsonObject, key: String): Color =
+            parseHex(c.get(key)) ?: invalid("\"c.$key\" must be a colour like \"#RRGGBB\" or \"#AARRGGBB\"")
 
         private fun parseFonts(root: JsonObject): Map<FontSlot, CustomFontPick> {
             val fonts = root.get("fonts")?.takeIf { it.isJsonObject }?.asJsonObject ?: return emptyMap()
@@ -317,9 +328,10 @@ data class CustomThemeSpec(
 
         private fun parseHex(element: JsonElement?): Color? {
             if (element == null || !element.isJsonPrimitive || !element.asJsonPrimitive.isString) return null
-            val s = element.asString
+            val s = element.asString.trim()
             if (!HEX.matches(s)) return null
-            return Color(s.substring(1).toLong(16).toInt())
+            val digits = s.removePrefix("#")
+            return Color((if (digits.length == 6) "FF$digits" else digits).toLong(16).toInt())
         }
 
         private fun hex(color: Color): String = "#%08X".format(color.toArgb())
@@ -339,6 +351,8 @@ object CustomThemes {
     private const val SELECTED_KEY = "selected"
 
     private val _specs = mutableStateListOf<CustomThemeSpec>()
+
+    private var skipped: List<JsonElement> = emptyList()
     private var loaded = false
     private var pendingSave: ScheduledFuture<*>? = null
 
@@ -361,24 +375,65 @@ object CustomThemes {
         try {
             val path = file()
             if (!Files.exists(path)) return
-            val root = JsonUtils.parseOrNull(String(Files.readAllBytes(path), StandardCharsets.UTF_8))
-            val array = root?.takeIf { it.isJsonArray }?.asJsonArray
-            if (array == null) {
+            val contents = read(path)
+            if (contents == null) {
                 backUp(path)
                 return
             }
-            for (element in array) {
-                if (_specs.size >= CustomThemeSpec.MAX) break
-                val obj = element.takeIf { it.isJsonObject }?.asJsonObject ?: continue
-                val id = obj.get("id")?.takeIf { it.isJsonPrimitive }?.asString?.filter { it.isLetterOrDigit() }?.take(16) ?: continue
-                if (id.isEmpty() || _specs.any { it.id == id }) continue
-                CustomThemeSpec.fromJson(obj, id)?.let(_specs::add)
-            }
+            _specs += contents.specs
+            skipped = contents.skipped
         } catch (e: Exception) {
             logger.error("Failed to load {}", FILE_NAME, e)
             runCatching { backUp(file()) }
         }
     }
+
+    private class FileContents(val specs: List<CustomThemeSpec>, val skipped: List<JsonElement>)
+
+    private fun read(path: Path): FileContents? {
+        val root = try {
+            JsonUtils.parse(String(Files.readAllBytes(path), StandardCharsets.UTF_8))
+        } catch (e: JsonParseException) {
+            logger.error("{} is not valid JSON: {}", FILE_NAME, e.message)
+            return null
+        }
+        val array = root.takeIf { it.isJsonArray }?.asJsonArray
+        if (array == null) {
+            logger.error("{} must be a JSON array of themes", FILE_NAME)
+            return null
+        }
+        return classify(array)
+    }
+
+    private fun classify(array: JsonArray): FileContents {
+        val specs = ArrayList<CustomThemeSpec>()
+        val skipped = ArrayList<JsonElement>()
+        array.forEachIndexed { index, element ->
+            val reason = try {
+                val obj = element.takeIf { it.isJsonObject }?.asJsonObject ?: throw IllegalArgumentException("not a JSON object")
+                val id = idOf(obj)
+                when {
+                    id.isNullOrEmpty() -> "\"id\" must be a short string of letters and digits"
+                    specs.any { it.id == id } -> "another theme already uses the id $id"
+                    specs.size >= CustomThemeSpec.MAX -> "only ${CustomThemeSpec.MAX} custom themes can be loaded"
+                    else -> {
+                        specs += CustomThemeSpec.parse(obj, id)
+                        null
+                    }
+                }
+            } catch (e: Exception) {
+                e.message ?: e.toString()
+            }
+            if (reason != null) {
+                logger.warn("Skipped theme #{} in {}, it is kept in the file: {}", index + 1, FILE_NAME, reason)
+                skipped += element
+            }
+        }
+        return FileContents(specs, skipped)
+    }
+
+    private fun idOf(element: JsonElement): String? =
+        element.takeIf { it.isJsonObject }?.asJsonObject?.get("id")?.takeIf { it.isJsonPrimitive }?.asString?.filter { it.isLetterOrDigit() }?.take(16)
 
     private fun exportFor(profileDir: Path): ByteArray? {
         val out = JsonArray()
@@ -524,7 +579,7 @@ object CustomThemes {
         var id: String
         do {
             id = UUID.randomUUID().toString().replace("-", "").take(8)
-        } while (_specs.any { it.id == id })
+        } while (_specs.any { it.id == id } || skipped.any { idOf(it) == id })
         return id
     }
 
@@ -547,8 +602,13 @@ object CustomThemes {
 
     private fun file(): Path = ConfigManager.internal().folder.resolve(FILE_NAME)
 
+    private fun savedForm(): JsonArray = JsonArray().apply {
+        _specs.forEach { add(it.toJson(true)) }
+        skipped.forEach(::add)
+    }
+
     private fun scheduleSave() {
-        val bytes = JsonArray().apply { _specs.forEach { add(it.toJson(true)) } }.toString().toByteArray(StandardCharsets.UTF_8)
+        val bytes = savedForm().toString().toByteArray(StandardCharsets.UTF_8)
         val seq = writeSeq.incrementAndGet()
         synchronized(writeLock) { pendingBytes = bytes }
         pendingSave?.cancel(false)
