@@ -355,7 +355,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         if (KeyModifiers.INSTANCE.has(mods, KeyModifiers.ALT)) parts.add("Alt");
         if (KeyModifiers.INSTANCE.has(mods, KeyModifiers.META)) parts.add("Meta");
         if (keys != null) {
-            for (int k : keys) parts.add(MinecraftKeybindCodec.keysym(k).getDisplayName().getString());
+            for (int k : keys) parts.add(Platform.compatibility().keys().keyName(k));
         }
         if (mouse != null) {
             for (int b : mouse) parts.add(Platform.compatibility().keys().mouseName(b));
@@ -465,7 +465,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         List<String> extra = new ArrayList<>();
         if (keys != null) {
             for (int i = keysPrimary ? 1 : 0; i < keys.length; i++) {
-                extra.add(MinecraftKeybindCodec.keysym(keys[i]).getDisplayName().getString());
+                extra.add(Platform.compatibility().keys().keyName(keys[i]));
             }
         }
         if (mouse != null) {
