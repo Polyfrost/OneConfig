@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The HUD editor shows a sample vanilla hotbar, hearts, food, experience bar and crosshair when opened outside a world, such as from the main menu or a launcher lobby
 - Outside a world the HUD editor also shows the chat, title, action bar, held item name, boss bar, status effects, scoreboard and subtitles, plus mods' previews of them and of the tab list. 1.8.9 has no status effects, subtitles or tab list there
 - API: `VanillaHudElement.HOTBAR`, `HEALTH`, `FOOD` and `EXPERIENCE` let a mod draw those elements itself in the HUD editor outside a world, through `VanillaHud.replace` or `hide`. They do not change the in-world HUD
+- API: `VanillaHud.wrapPreview` runs a mod's code around an element's sample in the HUD editor outside a world, e.g. to draw it where the mod moved that element. It does not change the in-world HUD
 - API: `@Text(secure = true)` (also `secure` in KtConfig's `text`, `Tree.text` and the config DSL) masks sensitive values like API keys, with an eye button to reveal them. Fully masked fields block copying, and share codes and profile exports leave secure values out
 - API: `secureShowLast` and `secureShowChars` pick which characters stay readable, e.g. `••••-••••-••••-abcd`. A value too short to hide as many characters as `secureShowLast` shows is masked entirely
 

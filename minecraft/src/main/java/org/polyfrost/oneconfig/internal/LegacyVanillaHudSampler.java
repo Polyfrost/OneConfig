@@ -225,7 +225,7 @@ public final class LegacyVanillaHudSampler {
                 minecraft.getTextureManager().bind(GuiElement.ICONS_LOCATION);
                 sampleBossBar(accessor);
             });
-            run(() -> accessor.oneconfig$renderScoreboardObjective(sampleObjective(), window));
+            run(() -> VanillaHudHooks.preview(VanillaHudElement.SCOREBOARD, null, () -> accessor.oneconfig$renderScoreboardObjective(sampleObjective(), window)));
             run(() -> drawTexts(minecraft.font, width, height));
             run(() -> {
                 GlStateManager.pushMatrix();
@@ -270,31 +270,31 @@ public final class LegacyVanillaHudSampler {
 
     private static void drawStatusBars(Minecraft minecraft, GameGui gui, int width, int height) {
         int left = width / 2 - 91;
-        if (!VanillaHudHooks.intercept(VanillaHudElement.HOTBAR, null)) {
+        VanillaHudHooks.preview(VanillaHudElement.HOTBAR, null, () -> {
             minecraft.getTextureManager().bind(WIDGETS);
             gui.drawTexture(left, height - 22, 0, 0, 182, 22);
             gui.drawTexture(left - 1, height - 23, 0, 22, 24, 22);
-        }
-        if (!VanillaHudHooks.intercept(VanillaHudElement.EXPERIENCE, null)) {
+        });
+        VanillaHudHooks.preview(VanillaHudElement.EXPERIENCE, null, () -> {
             minecraft.getTextureManager().bind(GuiElement.ICONS_LOCATION);
             gui.drawTexture(left, height - 29, 0, 64, 182, 5);
-        }
+        });
         int statsY = height - 39;
-        if (!VanillaHudHooks.intercept(VanillaHudElement.HEALTH, null)) {
+        VanillaHudHooks.preview(VanillaHudElement.HEALTH, null, () -> {
             minecraft.getTextureManager().bind(GuiElement.ICONS_LOCATION);
             for (int i = 0; i < 10; i++) {
                 gui.drawTexture(left + i * 8, statsY, 16, 0, 9, 9);
                 gui.drawTexture(left + i * 8, statsY, 52, 0, 9, 9);
             }
-        }
-        if (!VanillaHudHooks.intercept(VanillaHudElement.FOOD, null)) {
+        });
+        VanillaHudHooks.preview(VanillaHudElement.FOOD, null, () -> {
             minecraft.getTextureManager().bind(GuiElement.ICONS_LOCATION);
             for (int i = 0; i < 10; i++) {
                 int foodX = width / 2 + 91 - i * 8 - 9;
                 gui.drawTexture(foodX, statsY, 16, 27, 9, 9);
                 gui.drawTexture(foodX, statsY, 52, 27, 9, 9);
             }
-        }
+        });
         minecraft.getTextureManager().bind(GuiElement.ICONS_LOCATION);
         VanillaHudHooks.Claim crosshair = VanillaHudHooks.INSTANCE.top(VanillaHudElement.CROSSHAIR);
         if (crosshair != null && crosshair.getIntercept() == null) return;
@@ -304,15 +304,21 @@ public final class LegacyVanillaHudSampler {
     }
 
     private static void drawTexts(TextRenderer font, int width, int height) {
-        String item = "Diamond Sword";
-        font.draw(item, (width - font.width(item)) / 2f, height - 59f, 0xFFFFFFFF, true);
+        VanillaHudHooks.preview(VanillaHudElement.HELD_ITEM_NAME, null, () -> {
+            String item = "Diamond Sword";
+            font.draw(item, (width - font.width(item)) / 2f, height - 59f, 0xFFFFFFFF, true);
+        });
+        VanillaHudHooks.preview(VanillaHudElement.ACTION_BAR, null, () -> {
+            String message = "Action bar message";
+            GlStateManager.pushMatrix();
+            GlStateManager.translatef(width / 2f, height - 68f, 0f);
+            font.draw(message, -font.width(message) / 2f, -4f, 0xFFFFFFFF, false);
+            GlStateManager.popMatrix();
+        });
+        VanillaHudHooks.preview(VanillaHudElement.TITLE, null, () -> drawTitle(font, width, height));
+    }
 
-        String message = "Action bar message";
-        GlStateManager.pushMatrix();
-        GlStateManager.translatef(width / 2f, height - 68f, 0f);
-        font.draw(message, -font.width(message) / 2f, -4f, 0xFFFFFFFF, false);
-        GlStateManager.popMatrix();
-
+    private static void drawTitle(TextRenderer font, int width, int height) {
         String title = "Title";
         String subtitle = "Subtitle";
         GlStateManager.pushMatrix();
