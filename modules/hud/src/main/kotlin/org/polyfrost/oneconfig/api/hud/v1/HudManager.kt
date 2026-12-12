@@ -345,7 +345,9 @@ public object HudManager {
 
     private val backgroundOrder = ArrayList<Hud>()
 
-    private val frameDrawn = IdentityHashMap<Hud, Boolean>()
+    private var drawnPass = 0L
+
+    private fun isFrameDrawn(hud: Hud): Boolean = hud.drawnPass == drawnPass
 
     private var frameGroups: List<HudBackgroundMerge.Group> = emptyList()
     private var lastMergeKey: Int? = null
@@ -723,7 +725,7 @@ public object HudManager {
             if (it.mergeLinkX?.parent === hud || it.mergeLinkY?.parent === hud) cleanup { it.clearMergeLink() }
         }
         lastMergeKey = null
-        notShowing.remove(hud)
+        hud.notShowingLive = false
         if (delete) cleanup { dropSuppressionsOf(hud) }
         cleanup { invalidate() }
         try { hud.remove() } catch (_: Throwable) {}
@@ -921,7 +923,7 @@ public object HudManager {
         val has = BooleanArray(n)
         for (i in 0 until n) {
             val hud = list[i]
-            if (drawnOnly && hud !in frameDrawn) continue
+            if (drawnOnly && !isFrameDrawn(hud)) continue
             has[i] = fillBounds(hud, b, i * 4)
         }
         val depth = IntArray(n)
@@ -992,9 +994,24 @@ public object HudManager {
     @ApiStatus.Internal
     @InternalOneConfigUiApi
     public fun updateIfDue(hud: Hud) {
+        updateIfDue(hud, frameClock = false)
+    }
+
+    private var frameNanosId = Long.MIN_VALUE
+    private var frameNanos = 0L
+
+    private fun frameNanoTime(): Long {
+        if (frameNanosId != frameId) {
+            frameNanosId = frameId
+            frameNanos = System.nanoTime()
+        }
+        return frameNanos
+    }
+
+    private fun updateIfDue(hud: Hud, frameClock: Boolean) {
         val frequency = hud.updateFrequency()
         if (frequency >= 0L) {
-            val now = System.nanoTime()
+            val now = if (frameClock) frameNanoTime() else System.nanoTime()
             val last = hud.lastUpdate
             if (last != Long.MIN_VALUE && now - last < frequency) return
             hud.lastUpdate = now
@@ -1060,9 +1077,7 @@ public object HudManager {
 
     private val frameClaims = ArrayList<Suppression>()
 
-    private val notShowing: MutableSet<Hud> = Collections.newSetFromMap(IdentityHashMap())
-
-    private fun isOwnerShown(hud: Hud): Boolean = !hud.frameHidden && isShown(hud) && hud !in notShowing
+    private fun isOwnerShown(hud: Hud): Boolean = !hud.frameHidden && isShown(hud) && !hud.notShowingLive
 
     private fun refreshSuppressed() {
         if (suppressions.isEmpty()) {
@@ -1202,7 +1217,7 @@ public object HudManager {
     private fun collectFrameOrder(): Boolean {
         frameOrder.clear()
         layoutOrder.clear()
-        frameDrawn.clear()
+        val pass = ++drawnPass
         var volatileContent = false
         val instances = activeInstances
         var drawnKey = instances.size.toLong()
@@ -1212,18 +1227,22 @@ public object HudManager {
             val visible = shouldDraw(hud)
             val backgroundOnly = !visible && keepsBackgroundOnly(hud)
             if (visible || backgroundOnly) {
-                updateIfDue(hud)
+                updateIfDue(hud, frameClock = true)
                 val show = isPreviewing(hud) || showsLive(hud)
                 if (!show) {
                     hud.setVisible(false)
                     continue
                 }
-                frameDrawn[hud] = visible
+                hud.drawnPass = pass
+                hud.drawnVisible = visible
                 drawnKey = drawnKey * 31L + System.identityHashCode(hud) * 2L + (if (visible) 1L else 0L)
             }
             hud.setVisible(visible)
         }
-        for (hud in activeInstances) hud.setCollapsed(!isEditing && hud !is LegacyHudMarker && hud !in frameDrawn && collapsesWhenNotShown(hud))
+        for (i in instances.indices) {
+            val hud = instances[i]
+            hud.setCollapsed(!isEditing && hud !is LegacyHudMarker && hud.drawnPass != pass && collapsesWhenNotShown(hud))
+        }
         val writes = hudStateWrites.get()
         val guiScale = prepareScale
         geometrySkip = geometryStable && !isEditing && writes == geometryWrites && drawnKey == geometryDrawn &&
@@ -1239,8 +1258,8 @@ public object HudManager {
         backgroundOnly.clear()
         for (i in ordered.indices) {
             val hud = ordered[i]
-            val visible = frameDrawn[hud] ?: continue
-            if (visible) {
+            if (hud.drawnPass != pass) continue
+            if (hud.drawnVisible) {
                 frameOrder.add(hud)
                 if (hud.frameAlwaysRedraw && !(liveChroma && !isEditing && liveRedraw(hud))) volatileContent = true
             } else {
@@ -1261,7 +1280,7 @@ public object HudManager {
             LOGGER.error("Failed to check whether HUD ${hud.title} should show", e)
             true
         }
-        if (show) notShowing.remove(hud) else notShowing.add(hud)
+        hud.notShowingLive = !show
         return show
     }
 
@@ -1491,7 +1510,7 @@ public object HudManager {
             val id = HudGroups.wholeGroupBackgroundOf(hud) ?: continue
             val (shown, styled) = members.getOrPut(id) { ArrayList<Hud>() to ArrayList() }
             styled.add(hud)
-            if (hud in drawn && !hud.isCollapsed && (!hud.effectivelyHidden || hud.keepBgWhenHidden) && (isEditing || hud in frameDrawn)) shown.add(hud)
+            if (hud in drawn && !hud.isCollapsed && (!hud.effectivelyHidden || hud.keepBgWhenHidden) && (isEditing || isFrameDrawn(hud))) shown.add(hud)
         }
         return members.entries.filter { it.value.first.isNotEmpty() }
             .sortedBy { (id, value) -> value.first.first().groupPath.split(HudGroups.SEPARATOR).indexOf(id) }
@@ -1655,7 +1674,7 @@ public object HudManager {
         val b = boundsScratch
         for (i in 0 until n) {
             val hud = list[i]
-            val drawn = hud in frameDrawn
+            val drawn = isFrameDrawn(hud)
             val stamp = if (drawn) hud.geometryStamp else 0
             if (same && zOrderHuds[i] === hud && zOrderDrawn[i] == drawn && stamp != -1 && zOrderStamps[i] == stamp) continue
             zOrderDrawn[i] = drawn
@@ -1720,7 +1739,7 @@ public object HudManager {
                 val visible = previewing || inWorld && shouldDraw(hud)
                 val backgroundOnly = !visible && inWorld && keepsBackgroundOnly(hud)
                 if (visible || backgroundOnly) {
-                    updateIfDue(hud)
+                    updateIfDue(hud, frameClock = true)
                     if (previewing || showsLive(hud)) {
                         hud.setVisible(visible)
                         prepareOrder.add(hud)
