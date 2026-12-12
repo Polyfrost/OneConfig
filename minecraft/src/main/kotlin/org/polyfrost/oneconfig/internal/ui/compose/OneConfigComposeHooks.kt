@@ -3,10 +3,13 @@ package org.polyfrost.oneconfig.internal.ui.compose
 import org.polyfrost.compose.host.ComposeHost
 import org.polyfrost.compose.host.GameInputLayer
 import org.polyfrost.compose.host.OverlayRenderer
+import org.polyfrost.compose.minecraft.screen.sceneDensity
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsRenderer
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.OneConfigPrefs
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.platform.HudFrameHooks
 import org.polyfrost.oneconfig.internal.OneConfigConfig
@@ -51,7 +54,8 @@ object OneConfigComposeHooks {
 
     private object Toasts : OverlayRenderer {
         override val visible: Boolean get() = NotificationsManager.count > 0
-        override fun prepare(guiWidth: Float, guiHeight: Float): Boolean = NotificationsRenderer.prepare(guiWidth, guiHeight)
+        @OptIn(ExperimentalOneConfigUiApi::class)
+        override fun prepare(guiWidth: Float, guiHeight: Float): Boolean = NotificationsRenderer.prepare(guiWidth, guiHeight, sceneDensity() * OneConfigPrefs.uiScale)
         override fun draw(ctx: RenderContext) = NotificationsRenderer.draw(ctx)
     }
 
