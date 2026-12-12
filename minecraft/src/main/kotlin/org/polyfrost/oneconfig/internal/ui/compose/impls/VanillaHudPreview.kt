@@ -50,19 +50,19 @@ internal object VanillaHudPreview {
         //? if < 1.21.8
         //RenderSystem.enableBlend()
         val left = width / 2 - 91
-        if (!VanillaHudHooks.intercept(VanillaHudElement.HOTBAR, ctx)) {
+        VanillaHudHooks.preview(VanillaHudElement.HOTBAR, ctx) {
             blit(ctx, HOTBAR, left, height - 22, 182, 22)
             blit(ctx, HOTBAR_SELECTION, left - 1, height - 23, 24, 23)
         }
-        if (!VanillaHudHooks.intercept(VanillaHudElement.EXPERIENCE, ctx)) blit(ctx, EXPERIENCE_BAR, left, height - 29, 182, 5)
+        VanillaHudHooks.preview(VanillaHudElement.EXPERIENCE, ctx) { blit(ctx, EXPERIENCE_BAR, left, height - 29, 182, 5) }
         val statsY = height - 39
-        if (!VanillaHudHooks.intercept(VanillaHudElement.HEALTH, ctx)) {
+        VanillaHudHooks.preview(VanillaHudElement.HEALTH, ctx) {
             for (i in 0 until 10) {
                 blit(ctx, HEART_CONTAINER, left + i * 8, statsY, 9, 9)
                 blit(ctx, HEART_FULL, left + i * 8, statsY, 9, 9)
             }
         }
-        if (!VanillaHudHooks.intercept(VanillaHudElement.FOOD, ctx)) {
+        VanillaHudHooks.preview(VanillaHudElement.FOOD, ctx) {
             for (i in 0 until 10) {
                 val foodX = width / 2 + 91 - i * 8 - 9
                 blit(ctx, FOOD_EMPTY, foodX, statsY, 9, 9)
