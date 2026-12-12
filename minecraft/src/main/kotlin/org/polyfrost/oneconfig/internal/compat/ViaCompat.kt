@@ -19,10 +19,6 @@ import org.polyfrost.oneconfig.internal.compat.CompatIds.componentKey
 import org.polyfrost.oneconfig.internal.compat.CompatIds.idPart
 import org.polyfrost.oneconfig.internal.compat.CompatIds.uniqueId
 
-/**
- * Builds OneConfig pages for ViaFabric and ViaFabricPlus, whose config screens are made of vanilla widgets that no
- * config library compat can read
- */
 object ViaCompat {
     private val LOGGER = LogManager.getLogger("OneConfig/Via-Compat")
 
@@ -43,7 +39,6 @@ object ViaCompat {
         }
     }
 
-    // runs from requireTranslations, which waits for the entrypoints to be decided, so nothing needs retrying
     private fun load(modId: String, build: () -> Tree?) {
         if (ConfigEntrypoints.provides(modId) || modId in CompatLoader.nativeLoadedConfigs) return
         runCatching {
@@ -65,7 +60,6 @@ object ViaCompat {
     }
 
     private fun viaFabricTree(): Tree? {
-        // the main class moves to a package per Minecraft version, while the config class it holds is shared
         val main = FabricLoader.getInstance().getEntrypointContainers("main", ModInitializer::class.java)
             .firstOrNull { it.provider.metadata.id.startsWith("$VIAFABRIC-") }
             ?.entrypoint?.javaClass ?: return null
@@ -169,7 +163,6 @@ object ViaCompat {
             if (group == null) continue
             val groupName = (groupClass.getMethod("name").invoke(group) as? Component) ?: continue
             val category = groupName.string
-            // keys look like "general_settings.viafabricplus" for a group and "<group key>.<setting>" for its settings
             val groupKey = componentKey(groupName)
             val groupPath = idPart(groupKey?.substringBefore('.') ?: category, "general")
             val entries = groupClass.getMethod("settings").invoke(group) as? List<*> ?: continue
@@ -269,7 +262,6 @@ object ViaCompat {
         Class.forName(PROTOCOL_VERSION, true, loader).getMethod("getReversedProtocols").invoke(null) as List<*>
     }.getOrNull()?.filterNotNull() ?: emptyList()
 
-    // auto detect and the other special versions have negative ids and lead the list, as in ViaFabricPlus
     private fun specialsFirst(versions: List<Any>): List<Any> = versions.sortedBy { if (protocolId(it) < 0) 0 else 1 }
 
     private fun protocolId(version: Any): Int = version.javaClass.getMethod("getVersion").invoke(version) as Int
