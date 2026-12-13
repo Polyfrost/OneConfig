@@ -2,22 +2,17 @@
 
 package org.polyfrost.oneconfig.api.ui.v1.components
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -31,9 +26,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.compose.render.outerBorder
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
@@ -42,6 +37,7 @@ import org.polyfrost.oneconfig.api.ui.v1.internal.playerHeadBridge
 import java.lang.ref.WeakReference
 import java.util.UUID
 import java.util.WeakHashMap
+import kotlin.math.ceil
 
 @ExperimentalOneConfigUiApi
 public object PlayerHeads {
@@ -119,6 +115,11 @@ public class PlayerSkinLayers @InternalOneConfigUiApi constructor(
     public val size: Int get() = face.width
 }
 
+/**
+ * Draws [playerId]'s head, or a placeholder with [name]'s initial when there is no skin to draw. [layered] heads draw
+ * the hat layer `size / 16` past the box and are only clipped to [shape] when the skin has no hat layer. [ring] goes
+ * [ringWidth] past the head
+ */
 @ExperimentalOneConfigUiApi
 @Composable
 public fun PlayerHead(
@@ -129,30 +130,17 @@ public fun PlayerHead(
     shape: Shape = PolyTheme.shapes.small,
     contentDescription: String? = name,
     preferLoadedSkin: Boolean = false,
+    layered: Boolean = true,
+    ring: Color? = null,
+    ringWidth: Dp = 1.dp,
 ) {
-    val described = modifier
-        .size(size)
-        .clip(shape)
-        .then(
-            if (contentDescription == null) Modifier
-            else Modifier.semantics {
-                this.contentDescription = contentDescription
-                role = Role.Image
-            },
-        )
-    val revision = runCatching { playerHeadBridge()?.revision }.getOrNull() ?: 0
-    val bitmap = remember(playerId, revision) { playerId?.let { head(it) } }
-    if (playerId != null) {
-        LaunchedEffect(playerId) {
-            while (true) {
-                delay(LOADED_SKIN_REFRESH_MILLIS)
-                head(playerId)
-            }
-        }
+    val described = if (contentDescription == null) modifier else modifier.semantics {
+        this.contentDescription = contentDescription
+        role = Role.Image
     }
-    if (bitmap != null) {
-        val image = remember(bitmap) { bitmap.image() }
-        Image(BitmapPainter(image, filterQuality = FilterQuality.None), null, described)
+    val bridge = playerHeadBridge()
+    if (playerId != null && bridge != null && runCatching { bridge.revision; bridge.head(playerId) != null }.getOrDefault(false)) {
+        bridge.Face(playerId, described, size, shape, layered, ring, ringWidth)
         return
     }
     val theme = PolyTheme.current
@@ -160,7 +148,8 @@ public fun PlayerHead(
         ?: playerId?.toString()?.take(1)?.uppercase()
         ?: "?"
     val fontSize = with(LocalDensity.current) { (size * 0.4f).toSp() }
-    Box(described.background(placeholderColor(playerId, name), shape), contentAlignment = Alignment.Center) {
+    val box = described.size(size).let { if (ring == null) it else it.outerBorder(ringWidth, ring, shape) }.clip(shape)
+    Box(box.background(placeholderColor(playerId, name), shape), contentAlignment = Alignment.Center) {
         Text(
             initial,
             color = theme.onMedia,
@@ -178,10 +167,13 @@ public fun PlayerHead(
     modifier: Modifier = Modifier,
     shape: Shape = PolyTheme.shapes.small,
     contentDescription: String? = null,
+    layered: Boolean = true,
+    ring: Color? = null,
+    ringWidth: Dp = 1.dp,
 ) {
     val id = remember { localId() }
     val name = remember { PlayerHeads.localPlayerName() }
-    PlayerHead(id, size, modifier, name, shape, contentDescription, preferLoadedSkin = true)
+    PlayerHead(id, size, modifier, name, shape, contentDescription, preferLoadedSkin = true, layered = layered, ring = ring, ringWidth = ringWidth)
 }
 
 @ExperimentalOneConfigUiApi
@@ -194,14 +186,14 @@ public fun PlayerHeadStack(ids: List<UUID>, size: Dp, modifier: Modifier = Modif
     val ring = theme.pageSurface
     Layout(
         content = {
-            for (id in shown) PlayerHead(id, size, Modifier.border(1.5.dp, ring, shape), name = null, shape = shape)
+            for (id in shown) PlayerHead(id, size, name = null, shape = shape, ring = ring, ringWidth = STACK_RING)
             if (extra > 0) {
                 Box(
                     Modifier
                         .size(size)
+                        .outerBorder(STACK_RING, ring, shape)
                         .clip(shape)
-                        .background(theme.componentBackground, shape)
-                        .border(1.5.dp, ring, shape),
+                        .background(theme.componentBackground, shape),
                     contentAlignment = Alignment.Center,
                 ) {
                     val fontSize = with(LocalDensity.current) { (size * 0.36f).toSp() }
@@ -213,12 +205,40 @@ public fun PlayerHeadStack(ids: List<UUID>, size: Dp, modifier: Modifier = Modif
     ) { measurables, constraints ->
         val side = size.roundToPx()
         val step = side - (size / 4).roundToPx()
+        val margin = ceil((size / 16 + STACK_RING).toPx()).toInt()
         val placeables = measurables.map { it.measure(Constraints.fixed(side, side)) }
-        val width = if (placeables.isEmpty()) 0 else step * (placeables.size - 1) + side
-        layout(constraints.constrainWidth(width), constraints.constrainHeight(side)) {
-            placeables.forEachIndexed { index, placeable -> placeable.place(step * index, 0) }
+        val width = if (placeables.isEmpty()) 0 else step * (placeables.size - 1) + side + margin * 2
+        layout(constraints.constrainWidth(width), constraints.constrainHeight(side + margin * 2)) {
+            placeables.forEachIndexed { index, placeable -> placeable.place(margin + step * index, margin) }
         }
     }
+}
+
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+@ExperimentalOneConfigUiApi
+@Composable
+public fun PlayerHead(
+    playerId: UUID?,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    name: String? = null,
+    shape: Shape = PolyTheme.shapes.small,
+    contentDescription: String? = name,
+    preferLoadedSkin: Boolean = false,
+) {
+    PlayerHead(playerId, size, modifier, name, shape, contentDescription, preferLoadedSkin)
+}
+
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+@ExperimentalOneConfigUiApi
+@Composable
+public fun PlayerHead(
+    size: Dp,
+    modifier: Modifier = Modifier,
+    shape: Shape = PolyTheme.shapes.small,
+    contentDescription: String? = null,
+) {
+    PlayerHead(size, modifier, shape, contentDescription)
 }
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
@@ -235,8 +255,6 @@ public fun PlayerHead(playerId: UUID, size: Dp, modifier: Modifier) {
     PlayerHead(playerId = playerId, size = size, modifier = modifier, name = null, shape = PolyTheme.shapes.small)
 }
 
-private const val LOADED_SKIN_REFRESH_MILLIS = 1000L
-
 private const val MOVED = "Moved to McPlayerFaces in PolyCompose"
 private const val FACES = "org.polyfrost.compose.minecraft.mc.McPlayerFaces"
 private const val IMAGE = "org.polyfrost.compose.backend.asComposeImageBitmap"
@@ -252,6 +270,8 @@ private fun head(id: UUID?): PolyBitmap? = runCatching { playerHeadBridge()?.hea
 private fun defaultHead(id: UUID): PolyBitmap? = runCatching { playerHeadBridge()?.defaultHead(id) }.getOrNull()
 
 private fun localId(): UUID? = runCatching { playerHeadBridge()?.localPlayerId() }.getOrNull()
+
+private val STACK_RING = 1.5.dp
 
 private fun placeholderColor(id: UUID?, name: String?): Color =
     Color.hsv(((id?.hashCode() ?: name?.hashCode()) ?: 0).mod(360).toFloat(), 0.45f, 0.55f)

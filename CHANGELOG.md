@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `PropertyOption`, which draws the control OneConfig uses for a property so custom layouts can reuse it. It is experimental
 - API: `TilePicker`, `PickerEntry` and `toggleEntry`, a searchable grid of icon tiles for picking entries such as items or effects. They are experimental
 - API: `EffectCatalog`, `ItemCatalog`, `EffectIcon`, `ItemIcon`, `ItemIconHandle` and the `rememberEffectCatalog`, `rememberItemCatalog` and `rememberItemIconHandle` helpers, for listing effects and items and drawing their icons. They are experimental
+- API: `PlayerHead` takes `layered`, `ring` and `ringWidth`
+
+### Changed
+- Player heads are drawn in 3D. Skins without a hat layer stay flat
+- API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 
 ### Fixed
 - Mods using other config libraries no longer re-save on every launch
