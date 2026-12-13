@@ -40,7 +40,7 @@ class BooleanOptionData(prop: Property<*>, val style: Style) : OptionData(prop) 
 
 class SliderOptionData(prop: Property<*>) : OptionData(prop) {
     val min: Float get() = prop.boundedMin(prop[MetaKeys.MIN]?.toFloat() ?: 0f)
-    val max: Float get() = prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f)
+    val max: Float get() = maxOf(min, prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f))
     val step: Float get() = prop[MetaKeys.STEP]?.toFloat() ?: 0f
     val format: ((Float) -> String)? get() = prop.valueFormat(prop.type)
 
@@ -60,7 +60,7 @@ class RangeOptionData(prop: Property<*>, val style: Style) : OptionData(prop) {
     enum class Style { Slider, Spinner }
 
     val min: Float get() = prop.boundedMin(prop[MetaKeys.MIN]?.toFloat() ?: 0f)
-    val max: Float get() = prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f)
+    val max: Float get() = maxOf(min, prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f))
     val step: Float get() = prop[MetaKeys.STEP]?.toFloat() ?: 0f
     val elementType: Class<*> get() = prop.numberElementType()
     val format: ((Float) -> String)? get() = prop.valueFormat(elementType)
@@ -172,7 +172,7 @@ private fun Property<*>.writeNumbers(values: List<Float>) {
  */
 class InheritableSliderOptionData(prop: Property<*>) : OptionData(prop) {
     val min: Float get() = prop.boundedMin(prop[MetaKeys.MIN]?.toFloat() ?: 0f)
-    val max: Float get() = prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f)
+    val max: Float get() = maxOf(min, prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f))
     val step: Float get() = prop[MetaKeys.STEP]?.toFloat() ?: 0f
     val format: ((Float) -> String)? get() = prop.valueFormat(prop.type)
     val inheritLabel: String
@@ -207,7 +207,7 @@ class InheritableSliderOptionData(prop: Property<*>) : OptionData(prop) {
 
 class NumberOptionData(prop: Property<*>) : OptionData(prop) {
     val min: Float get() = prop.boundedMin(prop[MetaKeys.MIN]?.toFloat() ?: -10f)
-    val max: Float get() = prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f)
+    val max: Float get() = maxOf(min, prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f))
     val step: Float get() = prop[MetaKeys.STEP]?.toFloat() ?: 0f
     val format: ((Float) -> String)? get() = prop.valueFormat(prop.type)
     val unit: String? get() = localizedString(prop.getMetadata("unitKey"), prop[MetaKeys.UNIT]).takeIf { it.isNotBlank() }
@@ -327,7 +327,7 @@ class NumberListOptionData(prop: Property<*>, val style: Style) : ListOptionData
     enum class Style { Slider, Spinner }
 
     val min: Float get() = prop.boundedMin(prop[MetaKeys.MIN]?.toFloat() ?: 0f)
-    val max: Float get() = prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f)
+    val max: Float get() = maxOf(min, prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f))
     val step: Float get() = prop[MetaKeys.STEP]?.toFloat() ?: 0f
 
     val elementType: Class<*> get() = numericElementType(min, max, step)
@@ -344,7 +344,7 @@ class NumberListOptionData(prop: Property<*>, val style: Style) : ListOptionData
  */
 class RangeListOptionData(prop: Property<*>, val style: RangeOptionData.Style) : ListOptionData(prop) {
     val min: Float get() = prop.boundedMin(prop[MetaKeys.MIN]?.toFloat() ?: 0f)
-    val max: Float get() = prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f)
+    val max: Float get() = maxOf(min, prop.boundedMax(prop[MetaKeys.MAX]?.toFloat() ?: 100f))
     val step: Float get() = prop[MetaKeys.STEP]?.toFloat() ?: 0f
 
     val elementType: Class<*> get() = numericElementType(min, max, step)
