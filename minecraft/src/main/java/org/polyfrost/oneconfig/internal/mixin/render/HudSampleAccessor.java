@@ -4,10 +4,7 @@ package org.polyfrost.oneconfig.internal.mixin.render;
 //? if < 26.4
 //import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.components.BossHealthOverlay;
-//? if < 1.21.11
-//import net.minecraft.client.gui.components.SubtitleOverlay;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.scores.Objective;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -115,62 +112,6 @@ public interface HudSampleAccessor {
 
     @Invoker("displayScoreboardSidebar")
     void oneconfig$drawSidebar(GuiGraphics graphics, Objective objective);
-    *///?}
-
-    @Accessor("lastToolHighlight")
-    ItemStack oneconfig$lastToolHighlight();
-
-    @Accessor("lastToolHighlight")
-    void oneconfig$setLastToolHighlight(ItemStack stack);
-
-    @Accessor("toolHighlightTimer")
-    int oneconfig$toolHighlightTimer();
-
-    @Accessor("toolHighlightTimer")
-    void oneconfig$setToolHighlightTimer(int timer);
-
-    //? if >= 26.1 {
-    @Invoker("extractEffects")
-    //~ if >= 26.4 'graphics, DeltaTracker deltaTracker)' -> 'graphics)'
-    void oneconfig$drawEffects(GuiGraphicsExtractor graphics);
-
-    @Invoker("extractSelectedItemName")
-    void oneconfig$drawSelectedItemName(GuiGraphicsExtractor graphics);
-
-    @Invoker("extractScoreboardSidebar")
-    //~ if >= 26.4 'graphics, DeltaTracker deltaTracker)' -> 'graphics)'
-    void oneconfig$drawScoreboard(GuiGraphicsExtractor graphics);
-
-    @Invoker("extractSubtitleOverlay")
-    void oneconfig$drawSubtitles(GuiGraphicsExtractor graphics, boolean deferRendering);
-    //?} else {
-    /*@Invoker("renderEffects")
-    void oneconfig$drawEffects(GuiGraphics graphics, DeltaTracker deltaTracker);
-
-    @Invoker("renderSelectedItemName")
-    void oneconfig$drawSelectedItemName(GuiGraphics graphics);
-
-    @Invoker("renderScoreboardSidebar")
-    void oneconfig$drawScoreboard(GuiGraphics graphics, DeltaTracker deltaTracker);
-
-    //? if >= 1.21.11 {
-    @Invoker("renderSubtitleOverlay")
-    void oneconfig$drawSubtitles(GuiGraphics graphics, boolean deferRendering);
-    //?} else {
-    /^@Accessor("subtitleOverlay")
-    SubtitleOverlay oneconfig$subtitleOverlay();
-    ^///?}
-
-    @Invoker("renderChat")
-    void oneconfig$drawChat(GuiGraphics graphics, DeltaTracker deltaTracker);
-    *///?}
-
-    //? if >= 26.1 && < 26.4 {
-    /*@Invoker("extractTabList")
-    void oneconfig$drawTabList(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker);
-    *///?} else if < 26.1 {
-    /*@Invoker("renderTabList")
-    void oneconfig$drawTabList(GuiGraphics graphics, DeltaTracker deltaTracker);
     *///?}
 }
 //?}

@@ -1,21 +1,17 @@
-//? if > 1.8.9 {
+//? if >= 1.21.8 {
 @file:OptIn(ExperimentalOneConfigUiApi::class)
 package org.polyfrost.oneconfig.internal.ui.compose.impls
 
 import net.minecraft.client.gui.GuiGraphicsExtractor
 //? if >= 26.4 {
 import net.minecraft.client.gui.GuiPipeline
-//?} else if >= 1.21.8 {
+//?} else {
 /*import net.minecraft.client.renderer.RenderPipelines
-*///?} else {
-/*import com.mojang.blaze3d.platform.GlStateManager
-import com.mojang.blaze3d.systems.RenderSystem
 *///?}
 import net.minecraft.resources.Identifier
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHud
 import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudElement
-import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudHooks
-import org.polyfrost.oneconfig.internal.VanillaHudSampler
 import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint
 
 internal object VanillaHudPreview {
@@ -31,7 +27,7 @@ internal object VanillaHudPreview {
     //? if >= 26.4 {
     private val TEXTURED = GuiPipeline.TEXTURED
     private val CROSSHAIR_PIPELINE = GuiPipeline.CROSSHAIR
-    //?} else if >= 1.21.8 {
+    //?} else {
     /*private val TEXTURED = RenderPipelines.GUI_TEXTURED
     private val CROSSHAIR_PIPELINE = RenderPipelines.CROSSHAIR
     *///?}
@@ -40,53 +36,26 @@ internal object VanillaHudPreview {
         VanillaHudFootprint.begin()
         try {
             draw(ctx, width, height)
-            VanillaHudSampler.drawOffWorld(ctx)
         } finally {
             VanillaHudFootprint.end(width.toFloat(), height.toFloat())
         }
     }
 
     private fun draw(ctx: GuiGraphicsExtractor, width: Int, height: Int) {
-        //? if < 1.21.8
-        //RenderSystem.enableBlend()
         val left = width / 2 - 91
-        VanillaHudHooks.preview(VanillaHudElement.HOTBAR, ctx) {
-            blit(ctx, HOTBAR, left, height - 22, 182, 22)
-            blit(ctx, HOTBAR_SELECTION, left - 1, height - 23, 24, 23)
-        }
-        VanillaHudHooks.preview(VanillaHudElement.EXPERIENCE, ctx) { blit(ctx, EXPERIENCE_BAR, left, height - 29, 182, 5) }
+        ctx.blitSprite(TEXTURED, HOTBAR, left, height - 22, 182, 22)
+        ctx.blitSprite(TEXTURED, HOTBAR_SELECTION, left - 1, height - 23, 24, 23)
+        ctx.blitSprite(TEXTURED, EXPERIENCE_BAR, left, height - 29, 182, 5)
         val statsY = height - 39
-        VanillaHudHooks.preview(VanillaHudElement.HEALTH, ctx) {
-            for (i in 0 until 10) {
-                blit(ctx, HEART_CONTAINER, left + i * 8, statsY, 9, 9)
-                blit(ctx, HEART_FULL, left + i * 8, statsY, 9, 9)
-            }
+        for (i in 0 until 10) {
+            val foodX = width / 2 + 91 - i * 8 - 9
+            ctx.blitSprite(TEXTURED, HEART_CONTAINER, left + i * 8, statsY, 9, 9)
+            ctx.blitSprite(TEXTURED, HEART_FULL, left + i * 8, statsY, 9, 9)
+            ctx.blitSprite(TEXTURED, FOOD_EMPTY, foodX, statsY, 9, 9)
+            ctx.blitSprite(TEXTURED, FOOD_FULL, foodX, statsY, 9, 9)
         }
-        VanillaHudHooks.preview(VanillaHudElement.FOOD, ctx) {
-            for (i in 0 until 10) {
-                val foodX = width / 2 + 91 - i * 8 - 9
-                blit(ctx, FOOD_EMPTY, foodX, statsY, 9, 9)
-                blit(ctx, FOOD_FULL, foodX, statsY, 9, 9)
-            }
-        }
-        if (VanillaHudHooks.top(VanillaHudElement.CROSSHAIR)?.let { it.intercept == null } == true) return
-        //? if >= 1.21.8 {
+        if (VanillaHud.isClaimed(VanillaHudElement.CROSSHAIR)) return
         ctx.blitSprite(CROSSHAIR_PIPELINE, CROSSHAIR, (width - 15) / 2, (height - 15) / 2, 15, 15)
-        //?} else {
-        /*RenderSystem.blendFuncSeparate(
-            GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
-            GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO,
-        )
-        ctx.blitSprite(CROSSHAIR, (width - 15) / 2, (height - 15) / 2, 15, 15)
-        RenderSystem.defaultBlendFunc()
-        *///?}
-    }
-
-    private fun blit(ctx: GuiGraphicsExtractor, sprite: Identifier, x: Int, y: Int, w: Int, h: Int) {
-        //? if >= 1.21.8 {
-        ctx.blitSprite(TEXTURED, sprite, x, y, w, h)
-        //?} else
-        //ctx.blitSprite(sprite, x, y, w, h)
     }
 }
 //?}
