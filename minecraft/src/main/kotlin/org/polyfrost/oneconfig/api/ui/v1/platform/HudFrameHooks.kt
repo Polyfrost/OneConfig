@@ -24,8 +24,25 @@ internal object HudFrameHooks {
     @JvmStatic
     fun beginFrame(partialTick: Float) {
         HudManager.partialTick = partialTick
+        feedPointer()
+    }
+
+    @JvmStatic
+    fun consumeButton(button: Int, pressed: Boolean): Boolean {
+        val kind = when (button) {
+            InputConstants.MOUSE_BUTTON_LEFT -> HudMouseButton.Left.ordinal
+            InputConstants.MOUSE_BUTTON_RIGHT -> HudMouseButton.Right.ordinal
+            InputConstants.MOUSE_BUTTON_MIDDLE -> HudMouseButton.Middle.ordinal
+            else -> return false
+        }
+        feedPointer()
+        return HudClickInput.consumeButton(kind, pressed)
+    }
+
+    private fun feedPointer() {
         try {
-            feedPointer()
+            val anyScreen = Minecraft.getInstance().isWindowActive && currentScreen() != null
+            HudClickInput.updatePointer(HudInput.pointerX, HudInput.pointerY, HudInput.pointerAllowed, anyScreen)
         } catch (e: Throwable) {
             if (e is VirtualMachineError) throw e
             if (!pointerFailed) {
@@ -33,23 +50,6 @@ internal object HudFrameHooks {
                 LOGGER.error("Failed to read the pointer for HUD click regions", e)
             }
         }
-    }
-
-    @JvmStatic
-    fun consumeButton(button: Int, pressed: Boolean): Boolean =
-        HudClickInput.consumeButton(
-            when (button) {
-                InputConstants.MOUSE_BUTTON_LEFT -> HudMouseButton.Left.ordinal
-                InputConstants.MOUSE_BUTTON_RIGHT -> HudMouseButton.Right.ordinal
-                InputConstants.MOUSE_BUTTON_MIDDLE -> HudMouseButton.Middle.ordinal
-                else -> -1
-            },
-            pressed,
-        )
-
-    private fun feedPointer() {
-        val anyScreen = Minecraft.getInstance().isWindowActive && currentScreen() != null
-        HudClickInput.updatePointer(HudInput.pointerX, HudInput.pointerY, HudInput.pointerAllowed, anyScreen)
     }
 
     private fun currentScreen(): Any? =
