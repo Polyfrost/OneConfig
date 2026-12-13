@@ -11,7 +11,6 @@ import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.ListWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
-import org.polyfrost.oneconfig.internal.mixin.render.LegacyButtonAccessor;
 import org.polyfrost.oneconfig.internal.mixin.render.LegacyListWidgetAccessor;
 import org.polyfrost.oneconfig.internal.mixin.render.LegacyMenuScreenAccessor;
 import org.polyfrost.oneconfig.internal.mixin.render.LegacyScreenWidgetsAccessor;
@@ -30,15 +29,17 @@ public final class ScreenWidgetHit {
         if (screen.getChildAt(x, y).isPresent()) return true;
         if (screen instanceof AbstractContainerScreen<?>) {
             ContainerScreenAccessor container = (ContainerScreenAccessor) screen;
-            //? if >= 1.21.9 {
-            return !container.oneconfig$hasClickedOutside(x, y, container.oneconfig$leftPos(), container.oneconfig$topPos());
-            //?} else
+            //? if >= 26.4 {
+            return !container.oneconfig$hasClickedOutside(x, y);
+            //?} else if >= 1.21.9 {
+            /*return !container.oneconfig$hasClickedOutside(x, y, container.oneconfig$leftPos(), container.oneconfig$topPos());
+            *///?} else
             //return !container.oneconfig$hasClickedOutside(x, y, container.oneconfig$leftPos(), container.oneconfig$topPos(), 0);
         }
         return false;
         //?} else {
         /*for (ButtonWidget button : ((LegacyScreenWidgetsAccessor) screen).oneconfig$buttons()) {
-            if (button.visible && x >= button.x && y >= button.y && x < button.x + button.getWidth() && y < button.y + ((LegacyButtonAccessor) button).oneconfig$height()) return true;
+            if (button.visible && button.isHovered()) return true;
         }
         if (screen instanceof InventoryMenuScreen) {
             LegacyMenuScreenAccessor menu = (LegacyMenuScreenAccessor) screen;
@@ -72,12 +73,14 @@ public final class ScreenWidgetHit {
 
     private static LegacyScreenWidgetList building;
 
-    public static void beginInit(LegacyScreenWidgetList screen) {
+    public static LegacyScreenWidgetList beginInit(LegacyScreenWidgetList screen) {
+        LegacyScreenWidgetList previous = building;
         building = screen;
+        return previous;
     }
 
-    public static void endInit() {
-        building = null;
+    public static void endInit(LegacyScreenWidgetList previous) {
+        building = previous;
     }
 
     public static void created(Object widget) {
