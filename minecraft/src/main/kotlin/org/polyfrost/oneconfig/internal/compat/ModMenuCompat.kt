@@ -128,10 +128,7 @@ object ModMenuCompat {
 
                     when {
                         showOc -> @Suppress("DEPRECATION") OneConfigUI.open(ModConfigRoute(ownId))
-                        foreignScreen != null -> {
-                            OneConfigUIScreen.resumeOnReturn()
-                            Platform.screen().display(foreignScreen)
-                        }
+                        foreignScreen != null -> Platform.screen().display(foreignScreen)
                     }
                 }
                 // listed and opened via Mod Menu only so never persisted by OneConfig

@@ -148,11 +148,6 @@ class OneConfigUIScreen @JvmOverloads constructor(
         fun resume(): OneConfigUIScreen =
             if (shell.layout.minimal) minimal() else forRoute(null).also { it.resumeNext = true }
 
-        @JvmStatic
-        fun resumeOnReturn() {
-            if (sharedScreen != null && Platform.screen().current<Any?>() === sharedScreen) resume()
-        }
-
         private const val OPEN_ANIMATION_MS = 250L
 
         /** Serialized so two closes in quick succession cannot write the same files at once */
@@ -392,6 +387,14 @@ class OneConfigUIScreen @JvmOverloads constructor(
         shell.layout.updateShellBounds(null)
         shell.session.stop()
         UiSounds.releaseAmbience()
+        if (!closeRequested) {
+            if (shell.layout.minimal) {
+                initialRoute = ModsGraph
+                minimalNext = true
+            } else {
+                resumeNext = true
+            }
+        }
         // writing every registered tree hitches and Minecraft only re-grabs the cursor once this returns
         scheduleSave()
         super.removed()
