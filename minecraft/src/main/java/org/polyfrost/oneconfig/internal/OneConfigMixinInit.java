@@ -198,7 +198,6 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         //? if = 1.8.9 {
         /*mixins.add("render.LegacyHudSampleAccessor");
         mixins.add("render.LegacyScreenWidgetsAccessor");
-        mixins.add("render.LegacyButtonAccessor");
         mixins.add("render.LegacyMenuScreenAccessor");
         mixins.add("render.LegacyListWidgetAccessor");
         mixins.add("render.LegacyTextFieldAccessor");
