@@ -23,6 +23,9 @@ class SpinnerFormatTest {
         assertEquals(1f, NumberOptionKt.integralStep(0.4f, true, 0f, 1000f));
         assertEquals(0f, NumberOptionKt.integralStep(0f, true, 0f, 3_000_000_000f));
         assertEquals(0f, NumberOptionKt.integralStep(0f, true, -2_000_000_000f, 2_000_000_000f));
+        assertEquals(0f, NumberOptionKt.integralStep(0f, true, 1_000_000_000f, 1_000_100_000f));
+        assertEquals(1f, NumberOptionKt.integralStep(0f, true, -1_000_000f, 1_000_000f));
+        assertEquals(0f, NumberOptionKt.integralStep(0f, true, -16_777_216f, 16_777_216f));
         assertEquals(0f, NumberOptionKt.integralStep(0f, false, 0f, 1000f));
     }
 }

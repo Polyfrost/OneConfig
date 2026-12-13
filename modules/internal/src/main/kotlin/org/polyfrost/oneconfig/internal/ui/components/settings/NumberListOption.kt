@@ -20,7 +20,7 @@ fun NumberListOption(data: NumberListOptionData) {
     }
 
     val integral = isIntegralType(elementType)
-    val spinnerStep = remember(data.step, data.min, data.max) { spinnerStep(data.step, data.min, data.max, integral) }
+    val spinnerStep = remember(data.step, data.min, data.max, integral) { spinnerStep(data.step, data.min, data.max, integral) }
 
     ListOptionContainer(
         state = state,

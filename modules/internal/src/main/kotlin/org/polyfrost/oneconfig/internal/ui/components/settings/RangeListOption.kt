@@ -26,8 +26,8 @@ fun RangeListOption(data: RangeListOptionData) {
         data.setRanges(ranges.map { (start, end) -> minOf(start, end) to maxOf(start, end) })
     }
 
-    val integral = remember(data.prop) { isIntegralType(data.elementType) }
-    val spinnerStep = remember(data.step, data.min, data.max) { spinnerStep(data.step, data.min, data.max, integral) }
+    val integral = isIntegralType(data.elementType)
+    val spinnerStep = remember(data.step, data.min, data.max, integral) { spinnerStep(data.step, data.min, data.max, integral) }
 
     ListOptionContainer(
         state = state,

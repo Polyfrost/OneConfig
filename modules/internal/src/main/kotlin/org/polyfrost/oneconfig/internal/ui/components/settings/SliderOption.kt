@@ -52,7 +52,7 @@ fun SliderOption(data: SliderOptionData, enabled: Boolean) {
             value = shown,
             onValueChange = ::update,
             range = data.min..data.max,
-            step = if (step > 0f) step else 1f,
+            step = if (integral) spinnerStep(data.step, data.min, data.max, true) else if (step > 0f) step else 1f,
             roundToDecimals = integral, fractionDigits = 2,
             format = data.format,
             enabled = enabled,

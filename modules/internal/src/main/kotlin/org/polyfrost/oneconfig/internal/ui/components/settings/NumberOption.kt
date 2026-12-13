@@ -19,6 +19,7 @@ import org.polyfrost.oneconfig.internal.ui.api.settings.NumberOptionData
 import org.polyfrost.oneconfig.internal.ui.api.shown
 import java.math.BigDecimal
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -39,14 +40,18 @@ fun isIntegralType(type: Class<*>): Boolean = when (type) {
 
 /** How far a spinner's arrows move when the option has no step of its own, whole bounds step by 1 and others by 0.1 */
 fun spinnerStep(step: Float, min: Float, max: Float, integral: Boolean = false): Float = when {
-    integral -> maxOf(1f, step.roundToInt().toFloat())
+    integral -> wholeStep(step)
     step > 0f -> step
     min == min.roundToInt().toFloat() && max == max.roundToInt().toFloat() -> 1f
     else -> 0.1f
 }
 
+private const val MAX_WHOLE_STEP_BOUND = 1_000_000f
+
+private fun wholeStep(step: Float): Float = maxOf(1f, step.coerceAtMost(MAX_WHOLE_STEP_BOUND).roundToInt().toFloat())
+
 fun integralStep(step: Float, integral: Boolean, min: Float, max: Float): Float =
-    if (integral && max - min <= 1e7f) maxOf(1f, step.roundToInt().toFloat()) else step
+    if (integral && maxOf(abs(min), abs(max)) <= MAX_WHOLE_STEP_BOUND) wholeStep(step) else step
 
 fun formatSpinnerValue(v: Float, step: Float = 0f): String {
     if (v == v.toLong().toFloat()) return v.toLong().toString()
