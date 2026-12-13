@@ -203,6 +203,8 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("render.LegacyTextFieldAccessor");
         mixins.add("render.Mixin_LegacyScreenWidgetCapture");
         mixins.add("render.Mixin_LegacyWidgetCapture");
+        mixins.add("render.Mixin_LegacyListWidgetReuse");
+        mixins.add("render.LegacyButtonAccessor");
         mixins.add("render.Mixin_VanillaHudFootprintLegacyGuiElement");
         mixins.add("render.Mixin_VanillaHudFootprintLegacyTextRenderer");
         mixins.add("render.Mixin_VanillaHudFootprintLegacyItemRenderer");

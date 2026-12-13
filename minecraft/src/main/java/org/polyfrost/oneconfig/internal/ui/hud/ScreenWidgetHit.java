@@ -3,6 +3,10 @@ package org.polyfrost.oneconfig.internal.ui.hud;
 import net.minecraft.client.gui.screens.Screen;
 import org.polyfrost.compose.minecraft.screen.ComposeScreen;
 //? if > 1.8.9 {
+//? if >= 26.4 {
+import net.minecraft.client.InputType;
+import net.minecraft.client.Minecraft;
+//?}
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import org.polyfrost.oneconfig.internal.mixin.render.ContainerScreenAccessor;
 //?} else {
@@ -11,6 +15,7 @@ import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.ListWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import org.polyfrost.oneconfig.internal.mixin.render.LegacyButtonAccessor;
 import org.polyfrost.oneconfig.internal.mixin.render.LegacyListWidgetAccessor;
 import org.polyfrost.oneconfig.internal.mixin.render.LegacyMenuScreenAccessor;
 import org.polyfrost.oneconfig.internal.mixin.render.LegacyScreenWidgetsAccessor;
@@ -26,6 +31,8 @@ public final class ScreenWidgetHit {
         if (current instanceof ComposeScreen) return ((ComposeScreen) current).isPointerOverContent();
         Screen screen = (Screen) current;
         //? if > 1.8.9 {
+        //? if >= 26.4
+        Minecraft.getInstance().setLastInputType(InputType.MOUSE);
         if (screen.getChildAt(x, y).isPresent()) return true;
         if (screen instanceof AbstractContainerScreen<?>) {
             ContainerScreenAccessor container = (ContainerScreenAccessor) screen;
@@ -39,7 +46,7 @@ public final class ScreenWidgetHit {
         return false;
         //?} else {
         /*for (ButtonWidget button : ((LegacyScreenWidgetsAccessor) screen).oneconfig$buttons()) {
-            if (button.visible && button.isHovered()) return true;
+            if (button.visible && x >= button.x && y >= button.y && x < button.x + button.getWidth() && y < button.y + ((LegacyButtonAccessor) button).oneconfig$height()) return true;
         }
         if (screen instanceof InventoryMenuScreen) {
             LegacyMenuScreenAccessor menu = (LegacyMenuScreenAccessor) screen;
