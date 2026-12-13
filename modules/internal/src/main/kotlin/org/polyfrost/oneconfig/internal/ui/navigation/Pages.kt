@@ -251,7 +251,7 @@ fun NavBackStackEntry?.currentPage(): OneConfigPage? {
 
 val OneConfigPage.inAboutMenu: Boolean get() = this is BuiltinPage && group == PageGroup.ONECONFIG
 
-class SidebarEntry(val icon: String, val label: String, val route: Any)
+class SidebarEntry(val icon: String, val label: String, val route: Any, val pageId: String?)
 
 class SidebarSection(val id: String, val title: String, val entries: List<SidebarEntry>)
 
@@ -265,7 +265,7 @@ fun sidebarSections(): List<SidebarSection> {
                 val page = pages.firstOrNull { pageRoute(it) == def.route }
                 val label = page?.title?.resolve()
                     ?: def.id.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
-                SidebarEntry(def.icon, label, def.route)
+                SidebarEntry(def.icon, label, def.route, page?.id)
             },
         )
     }
