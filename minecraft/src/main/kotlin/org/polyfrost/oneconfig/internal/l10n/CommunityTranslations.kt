@@ -4,6 +4,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.TranslationCredits
 import org.polyfrost.oneconfig.utils.v1.JsonUtils
 import org.polyfrost.oneconfig.utils.v1.Multithreading
@@ -36,6 +37,9 @@ object CommunityTranslations {
     @Volatile
     private var lastFailure = 0L
 
+    @Volatile
+    private var pending: Pair<List<String>, Set<String>>? = null
+
     private class Manifest(val timestamp: Long, val files: Map<String, Map<String, String>>)
 
     @JvmStatic
@@ -62,11 +66,25 @@ object CommunityTranslations {
             }
             TranslationCredits.namespaces = applied
             if (!isUpToDate(manifest, wanted, present) && System.currentTimeMillis() - lastFailure >= RETRY_DELAY) {
-                Multithreading.submit {
-                    if (synchronized(refreshLock) { refresh(wanted, present) }) reloadLanguages()
-                }
+                scheduleRefresh(wanted, present)
             }
         }.onFailure { LOGGER.warn("Failed to apply community translations", it) }
+    }
+
+    @JvmStatic
+    fun retryPending() {
+        pending?.let { (languages, namespaces) -> scheduleRefresh(languages, namespaces) }
+    }
+
+    private fun scheduleRefresh(languages: List<String>, namespaces: Set<String>) {
+        if (!OneConfigConfig.networkAllowed()) {
+            pending = languages to namespaces
+            return
+        }
+        pending = null
+        Multithreading.submit {
+            if (synchronized(refreshLock) { refresh(languages, namespaces) }) reloadLanguages()
+        }
     }
 
     private fun isUpToDate(manifest: Manifest?, languages: List<String>, namespaces: Set<String>): Boolean {
@@ -77,6 +95,10 @@ object CommunityTranslations {
     }
 
     private fun refresh(languages: List<String>, namespaces: Set<String>): Boolean {
+        if (!OneConfigConfig.networkAllowed()) {
+            pending = languages to namespaces
+            return false
+        }
         val previous = readManifest()
         if (isUpToDate(previous, languages, namespaces)) return false
         var manifest = previous

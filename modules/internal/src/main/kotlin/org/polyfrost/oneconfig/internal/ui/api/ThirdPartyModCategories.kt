@@ -8,6 +8,7 @@ import com.google.gson.JsonObject
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.utils.v1.JsonUtils
 
 object ThirdPartyModCategories {
@@ -33,7 +34,7 @@ object ThirdPartyModCategories {
     )
 
     fun init() {
-        if (initialized) return
+        if (initialized || !OneConfigConfig.allowNetworkRequests) return
         initialized = true
         JsonUtils.parseFromUrlAsync(URL) { element ->
             val loaded = parse(element.asJsonObject)

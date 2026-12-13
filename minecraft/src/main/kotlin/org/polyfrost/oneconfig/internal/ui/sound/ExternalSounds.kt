@@ -33,6 +33,7 @@ import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.utils.v1.JsonUtils
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import org.polyfrost.oneconfig.utils.v1.NetworkUtils
@@ -60,6 +61,7 @@ object ExternalSounds {
         } catch (t: Throwable) {
             LOGGER.warn("Failed to write sound pack metadata", t)
         }
+        if (!OneConfigConfig.allowNetworkRequests) return
         Multithreading.submit {
             try {
                 val changed = download()

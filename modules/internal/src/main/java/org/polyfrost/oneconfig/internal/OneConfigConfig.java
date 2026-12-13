@@ -419,6 +419,13 @@ public class OneConfigConfig extends Config {
     )
     public static boolean profileSwitchToast = true;
 
+    @Switch(
+        title = "oneconfig.preferences.allow_network_requests.title",
+        subcategory = "oneconfig.preferences.category.general",
+        description = "oneconfig.preferences.allow_network_requests.description"
+    )
+    public static boolean allowNetworkRequests = true;
+
     /**
      * The live instance used to persist programmatic changes such as {@link #markFirstLaunchShown()}
      */
@@ -430,6 +437,8 @@ public class OneConfigConfig extends Config {
      * Held here rather than on the keybind because deserialization rebuilds the keybind with a null action
      */
     private static Function1<Boolean, Boolean> openAction;
+
+    private static volatile boolean loaded;
 
     /**
      * The keybind currently registered with the {@link KeybindManager} rebuilt whenever the keys or action change
@@ -510,6 +519,7 @@ public class OneConfigConfig extends Config {
         if (tree == null) {
             return;
         }
+        loaded = true;
         migrateOpeningBehavior();
         addDependency(
             "restoreHudEditor",
@@ -803,6 +813,13 @@ public class OneConfigConfig extends Config {
     public static void setOpenAction(Function1<Boolean, Boolean> action) {
         openAction = action;
         refreshKeybind(oneConfigKeybind);
+    }
+
+    /**
+     * @return whether the stored preferences are loaded and allow network requests
+     */
+    public static boolean networkAllowed() {
+        return loaded && allowNetworkRequests;
     }
 
     /**

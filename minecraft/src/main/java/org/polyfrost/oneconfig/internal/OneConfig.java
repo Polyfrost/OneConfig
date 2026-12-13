@@ -67,6 +67,7 @@ import org.polyfrost.oneconfig.internal.compat.KaleidoCompat;
 import org.polyfrost.oneconfig.internal.compat.toggle.ModGates;
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry;
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource;
+import org.polyfrost.oneconfig.internal.l10n.CommunityTranslations;
 import org.polyfrost.oneconfig.internal.ui.api.ThirdPartyModCategories;
 import org.polyfrost.oneconfig.internal.ui.compose.McFontService;
 import org.polyfrost.oneconfig.internal.ui.compose.OneConfigComposeHooks;
@@ -326,6 +327,12 @@ public class OneConfig implements ClientModInitializer {
         *///?}
     }
 
+    private static void startNetworkTasks() {
+        ThirdPartyModCategories.INSTANCE.init();
+        ExternalSounds.INSTANCE.ensureDownloaded();
+        CommunityTranslations.retryPending();
+    }
+
     private static void registerEventHandlers() {
         EventManager.register(ShutdownEvent.class, e -> MinecraftKeybindProfiles.shutdown());
         EventManager.register(InitializationEvent.class, e -> {
@@ -371,6 +378,8 @@ public class OneConfig implements ClientModInitializer {
                         // compat stays queued until this runs
                         ConfigEntrypoints.finishRegistration();
                     }
+                    // after the configs load so these see the stored network preference
+                    startNetworkTasks();
                     KeybindConflicts.unbindMinecraftKeybinds();
                     CompatSnapshots.setDispatcher(r -> {
                         Minecraft mc = Minecraft.getInstance();
@@ -461,11 +470,9 @@ public class OneConfig implements ClientModInitializer {
         LOGGER.info("Loading OneConfig v{}", v);
         McFontService.INSTANCE.init();
         OneConfigComposeHooks.INSTANCE.install();
-        ThirdPartyModCategories.INSTANCE.init();
         BuiltinPages.register();
         // force class-load so the hello/disconnect handlers are armed before joining any server
         HypixelUtils.isHypixel();
-        ExternalSounds.INSTANCE.ensureDownloaded();
 
         KeybindProviderRegistry.INSTANCE.register(MinecraftKeybindProvider.INSTANCE);
         registerKeybinds();

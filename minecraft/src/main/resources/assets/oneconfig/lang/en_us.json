@@ -262,6 +262,9 @@
   "oneconfig.preferences.profile_switch_toast.title": "Show Profile Switch Notification",
   "oneconfig.preferences.profile_switch_toast.description": "Show a notification when a profile keybind switches your profile.",
 
+  "oneconfig.preferences.allow_network_requests.title": "Allow Network Requests",
+  "oneconfig.preferences.allow_network_requests.description": "Let OneConfig download player heads, mod categories, community translations, UI sounds and changelogs. When off, player heads show the default skin. Requires a restart.",
+
   "oneconfig.notification.first_launch.title": "Welcome to OneConfig!",
   "oneconfig.notification.first_launch.message": "Press '%s' to open OneConfig and access all your mod settings in one place.",
   "oneconfig.notification.first_launch.message_controller": "Open OneConfig from the pause menu to change all your mod settings in one place.",
