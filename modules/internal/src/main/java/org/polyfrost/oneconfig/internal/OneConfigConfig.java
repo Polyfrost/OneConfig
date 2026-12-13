@@ -545,10 +545,10 @@ public class OneConfigConfig extends Config {
         refreshKeybind(oneConfigKeybind);
         addCallback(
             "minimalMenuKeybind", (OneConfigKeybind kb) -> {
-                refreshMinimalKeybind();
+                refreshMinimalKeybind(kb);
                 return false;
             });
-        refreshMinimalKeybind();
+        refreshMinimalKeybind(minimalMenuKeybind);
         addCallback(
             "searchKeybind", (OneConfigKeybind kb) -> {
                 refreshSearchKeybind();
@@ -810,12 +810,12 @@ public class OneConfigConfig extends Config {
      */
     public static void setMinimalOpenAction(Function1<Boolean, Boolean> action) {
         minimalOpenAction = action;
-        refreshMinimalKeybind();
+        refreshMinimalKeybind(minimalMenuKeybind);
     }
 
-    private static void refreshMinimalKeybind() {
+    private static void refreshMinimalKeybind(OneConfigKeybind src) {
         if (minimalOpenAction == null) return;
-        refreshHudEditorKeybind(minimalMenuKeybind, registeredMinimalKeybind, minimalOpenAction);
+        refreshHudEditorKeybind(src, registeredMinimalKeybind, minimalOpenAction);
     }
 
     /**
