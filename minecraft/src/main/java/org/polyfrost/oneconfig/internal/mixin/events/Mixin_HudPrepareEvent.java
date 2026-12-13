@@ -4,7 +4,13 @@ package org.polyfrost.oneconfig.internal.mixin.events;
 import com.llamalad7.mixinextras.sugar.Local;
 import org.polyfrost.oneconfig.internal.OneConfig;
 import org.polyfrost.oneconfig.internal.VanillaHudSampler;
+//? if >= 1.21.8 {
+import org.polyfrost.oneconfig.internal.OneConfigConfig;
+import org.polyfrost.oneconfig.internal.compat.BlurHudStrata;
+import org.polyfrost.oneconfig.internal.mixin.compat.blur.GuiStateAccessor;
+//?}
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -33,6 +39,15 @@ import net.minecraft.client.renderer.GameRenderer;
 /*@Mixin(GameRenderer.class)
 *///? }
 public class Mixin_HudPrepareEvent {
+    @Unique
+    private static void oneconfig$keepHudSharp(Object graphics) {
+        //? if >= 1.21.8 {
+        if (OneConfigConfig.blurHudCompat && OneConfigConfig.keepHudSharpBehindBlur) {
+            ((BlurHudStrata) ((GuiStateAccessor) graphics).oneconfig$guiRenderState()).oneconfig$captureHud();
+        }
+        //?}
+    }
+
     //? if >= 26.2 {
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
             //~ if >= 26.4 'Lnet/minecraft/client/DeltaTracker;)V' -> ')V'
@@ -58,6 +73,7 @@ public class Mixin_HudPrepareEvent {
     private void afterHudCallback(CallbackInfo ci, @Local(name = "graphics") GuiGraphicsExtractor graphics) {
         VanillaHudSampler.sample(hud);
         OneConfig.submitHud(graphics);
+        oneconfig$keepHudSharp(graphics);
     }
     //? } elif >= 26.1 {
     /*@Inject(method = "extractGui", at = @At(value = "INVOKE",
@@ -66,6 +82,7 @@ public class Mixin_HudPrepareEvent {
     private void afterHudCallback(CallbackInfo ci, @Local(name = "graphics") GuiGraphicsExtractor graphics) {
         VanillaHudSampler.sample(Minecraft.getInstance().gui);
         OneConfig.submitHud(graphics);
+        oneconfig$keepHudSharp(graphics);
     }
     *///? } else {
     /*@Inject(method = "render", at = @At(value = "INVOKE",
@@ -74,6 +91,7 @@ public class Mixin_HudPrepareEvent {
     private void afterHudCallback(CallbackInfo ci, @Local GuiGraphics graphics) {
         VanillaHudSampler.sample(Minecraft.getInstance().gui);
         OneConfig.submitHud(graphics);
+        oneconfig$keepHudSharp(graphics);
     }
     *///? }
 }
