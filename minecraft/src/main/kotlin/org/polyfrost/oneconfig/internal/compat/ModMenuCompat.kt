@@ -12,12 +12,11 @@ import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.platform.v1.internal.CompatibilityPlatformImpl
+import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
 import org.polyfrost.oneconfig.internal.ui.api.TreeConfigData
-import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
-import org.polyfrost.oneconfig.internal.ui.shell.ShellController
 
 object ModMenuCompat {
     val mods: MutableList<Mod> = mutableListOf()
@@ -127,9 +126,7 @@ object ModMenuCompat {
                     }
 
                     when {
-                        showOc && ShellController.shared.navigation.isReady ->
-                            ShellController.shared.navigation.navigate(ModConfigRoute(ownId))
-                        showOc -> Platform.screen().display(OneConfigUIScreen(initialTreeId = ownId))
+                        showOc -> @Suppress("DEPRECATION") OneConfigUI.open(ModConfigRoute(ownId))
                         foreignScreen != null -> Platform.screen().display(foreignScreen)
                     }
                 }
