@@ -60,6 +60,7 @@ public final class ClassPreloader {
     private static final String[] SKIP = {"java.", "javax.", "jdk.", "sun.", "com.sun.", "net.minecraft."};
 
     private static boolean recorded = false;
+    private static Thread preloader;
 
     private ClassPreloader() {
     }
@@ -69,11 +70,19 @@ public final class ClassPreloader {
             OneConfigUIScreen.stopWarmUp();
             return;
         }
-        Thread preloader = new Thread(ClassPreloader::preload, "OneConfig Class Preloader");
-        preloader.setDaemon(true);
-        preloader.setPriority(Thread.MIN_PRIORITY);
-        preloader.start();
+        // decided on the first frame because the keybinds are only loaded from disk during InitializationEvent
         EventManager.register(InitializationEvent.class, init -> EventHandler.ofRemoving(FramebufferRenderEvent.End.class, e -> {
+            if (preloader == null) {
+                // preloading only speeds up the first open, so skip its startup cost when no key opens the menu
+                if (!OneConfigConfig.oneConfigKeybind.isBound() && !OneConfigConfig.minimalMenuKeybind.isBound()) {
+                    OneConfigUIScreen.stopWarmUp();
+                    return true;
+                }
+                preloader = new Thread(ClassPreloader::preload, "OneConfig Class Preloader");
+                preloader.setDaemon(true);
+                preloader.setPriority(Thread.MIN_PRIORITY);
+                preloader.start();
+            }
             if (preloader.isAlive() || !CompatLoader.INSTANCE.getQueuedCompatsRan()) return false;
             boolean allowed = Minecraft.getInstance().level == null ? MainMenuFpsSampler.isMainMenu(Platform.screen().current()) : IN_WORLD;
             return OneConfigUIScreen.warmStep(allowed);
