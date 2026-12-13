@@ -16,6 +16,7 @@ import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
 import org.polyfrost.oneconfig.internal.ui.api.TreeConfigData
+import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 
 object ModMenuCompat {
@@ -127,7 +128,10 @@ object ModMenuCompat {
 
                     when {
                         showOc -> @Suppress("DEPRECATION") OneConfigUI.open(ModConfigRoute(ownId))
-                        foreignScreen != null -> Platform.screen().display(foreignScreen)
+                        foreignScreen != null -> {
+                            OneConfigUIScreen.resumeOnReturn()
+                            Platform.screen().display(foreignScreen)
+                        }
                     }
                 }
                 // listed and opened via Mod Menu only so never persisted by OneConfig

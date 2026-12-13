@@ -148,6 +148,11 @@ class OneConfigUIScreen @JvmOverloads constructor(
         fun resume(): OneConfigUIScreen =
             if (shell.layout.minimal) minimal() else forRoute(null).also { it.resumeNext = true }
 
+        @JvmStatic
+        fun resumeOnReturn() {
+            if (sharedScreen != null && Platform.screen().current<Any?>() === sharedScreen) resume()
+        }
+
         private const val OPEN_ANIMATION_MS = 250L
 
         /** Serialized so two closes in quick succession cannot write the same files at once */
