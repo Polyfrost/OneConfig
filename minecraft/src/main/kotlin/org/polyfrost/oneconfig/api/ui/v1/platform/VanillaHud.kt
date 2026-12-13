@@ -4,7 +4,6 @@ package org.polyfrost.oneconfig.api.ui.v1.platform
 
 import java.util.EnumMap
 import org.apache.logging.log4j.LogManager
-import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
 //? if > 1.8.9 {
@@ -27,23 +26,11 @@ enum class VanillaHudElement {
 
     HELD_ITEM_NAME,
 
-    VIGNETTE,
-
-    /** Only drawn as a sample in the HUD editor outside a world, so [isSupported] is false for it */
-    HOTBAR,
-
-    /** Only drawn as a sample in the HUD editor outside a world, so [isSupported] is false for it */
-    HEALTH,
-
-    /** Only drawn as a sample in the HUD editor outside a world, so [isSupported] is false for it */
-    FOOD,
-
-    /** Only drawn as a sample in the HUD editor outside a world, so [isSupported] is false for it */
-    EXPERIENCE;
+    VIGNETTE;
 
     val isSupported: Boolean
         //? if > 1.8.9 {
-        get() = this < HOTBAR
+        get() = true
         //?} else {
         /*get() = this == CROSSHAIR
         *///?}
@@ -65,19 +52,12 @@ object VanillaHud {
 
     fun moveAttackIndicator(owner: Any, x: (x: Int, y: Int) -> Int, y: (x: Int, y: Int) -> Int): AutoCloseable =
         VanillaHudHooks.move(owner, x, y)
-
-    /** Runs [draw] around the sample of [element] in the HUD editor outside a world, which [drawSample] draws; the in-world element is left alone */
-    fun wrapPreview(element: VanillaHudElement, owner: Any, draw: (graphics: GuiGraphicsExtractor, drawSample: () -> Unit) -> Unit): AutoCloseable =
-        VanillaHudHooks.claimWrap(element, owner) { graphics, sample -> draw(graphics as GuiGraphicsExtractor, sample::run) }
     //?} else {
     /*fun replace(element: VanillaHudElement, owner: Any, draw: () -> Unit): AutoCloseable =
         VanillaHudHooks.claim(element, owner) { _ -> draw() }
 
     fun interceptCrosshair(owner: Any, draw: (vanillaVisible: Boolean) -> Boolean): AutoCloseable =
         VanillaHudHooks.claimIntercept(VanillaHudElement.CROSSHAIR, owner) { _, visible -> draw(visible) }
-
-    fun wrapPreview(element: VanillaHudElement, owner: Any, draw: (drawSample: () -> Unit) -> Unit): AutoCloseable =
-        VanillaHudHooks.claimWrap(element, owner) { _, sample -> draw(sample::run) }
     *///?}
 
     fun isClaimed(element: VanillaHudElement): Boolean = VanillaHudHooks.top(element) != null
@@ -94,7 +74,6 @@ internal object VanillaHudHooks {
         val owner: Any,
         val draw: ((Any?) -> Unit)?,
         val intercept: ((Any?, Boolean) -> Boolean)? = null,
-        val wrap: ((Any?, Runnable) -> Unit)? = null,
     ) : AutoCloseable {
         var failed = false
         var failures = 0
@@ -113,9 +92,7 @@ internal object VanillaHudHooks {
     }
 
     private val claims = EnumMap<VanillaHudElement, ArrayList<Claim>>(VanillaHudElement::class.java)
-    private val wraps = EnumMap<VanillaHudElement, ArrayList<Claim>>(VanillaHudElement::class.java)
     @Volatile private var tops = arrayOfNulls<Claim>(VanillaHudElement.entries.size)
-    @Volatile private var wrapTops = arrayOfNulls<Claim>(VanillaHudElement.entries.size)
 
     private val moves = ArrayList<Move>(1)
     @Volatile private var topMove: Move? = null
@@ -126,12 +103,9 @@ internal object VanillaHudHooks {
     fun claimIntercept(element: VanillaHudElement, owner: Any, draw: (Any?, Boolean) -> Boolean): AutoCloseable =
         add(Claim(element, owner, null, draw))
 
-    fun claimWrap(element: VanillaHudElement, owner: Any, draw: (Any?, Runnable) -> Unit): AutoCloseable =
-        add(Claim(element, owner, null, wrap = draw))
-
     private fun add(claim: Claim): AutoCloseable {
         synchronized(claims) {
-            val list = listsFor(claim).getOrPut(claim.element) { ArrayList(1) }
+            val list = claims.getOrPut(claim.element) { ArrayList(1) }
             list.removeAll { it.owner === claim.owner }
             list.add(claim)
             publish()
@@ -151,7 +125,7 @@ internal object VanillaHudHooks {
 
     private fun release(claim: Claim) {
         synchronized(claims) {
-            if (listsFor(claim)[claim.element]?.remove(claim) == true) publish()
+            if (claims[claim.element]?.remove(claim) == true) publish()
         }
     }
 
@@ -161,15 +135,10 @@ internal object VanillaHudHooks {
         }
     }
 
-    private fun listsFor(claim: Claim) = if (claim.wrap != null) wraps else claims
-
     private fun publish() {
         val next = arrayOfNulls<Claim>(VanillaHudElement.entries.size)
         for ((element, list) in claims) next[element.ordinal] = list.lastOrNull()
-        val nextWraps = arrayOfNulls<Claim>(VanillaHudElement.entries.size)
-        for ((element, list) in wraps) nextWraps[element.ordinal] = list.lastOrNull()
         tops = next
-        wrapTops = nextWraps
     }
 
     fun top(element: VanillaHudElement): Claim? = tops[element.ordinal]
@@ -184,14 +153,6 @@ internal object VanillaHudHooks {
             draw(graphics)
             true
         }
-    }
-
-    @JvmStatic
-    fun preview(element: VanillaHudElement, graphics: Any?, sample: Runnable) {
-        val claim = wrapTops[element.ordinal]
-        val wrap = claim?.wrap
-        if (wrap != null) guarded(claim, Unit) { wrap(graphics, sample) }
-        else if (!intercept(element, graphics)) sample.run()
     }
 
     @JvmStatic
@@ -222,7 +183,7 @@ internal object VanillaHudHooks {
                 claim.failed = true
                 LOGGER.error("Replacement for vanilla {} from {} failed", claim.element, claim.owner, e)
             }
-            if (HudManager.inWorld && ++claim.failures >= MAX_CONSECUTIVE_FAILURES) {
+            if (++claim.failures >= MAX_CONSECUTIVE_FAILURES) {
                 LOGGER.error("Releasing the replacement for vanilla {} from {} after repeated failures", claim.element, claim.owner)
                 release(claim)
             }
