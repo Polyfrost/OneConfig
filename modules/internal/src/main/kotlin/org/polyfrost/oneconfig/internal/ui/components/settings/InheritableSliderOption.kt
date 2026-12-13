@@ -55,7 +55,7 @@ fun InheritableSliderOption(data: InheritableSliderOptionData) {
             value = value,
             onValueChange = { value = it; data.set(it); revision++ },
             range = data.min..data.max,
-            step = if (step > 0f) step else 1f,
+            step = if (integral) spinnerStep(data.step, data.min, data.max, true) else if (step > 0f) step else 1f,
             roundToDecimals = integral, fractionDigits = 2,
             format = data.format,
             width = 80.dp,
