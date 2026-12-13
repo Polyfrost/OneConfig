@@ -727,6 +727,8 @@ public abstract class Hud(
      * The edge of the box that [HudAnchor.Auto] holds still in the middle row, [HudSnapEdge.Start] being the top
      *
      * A HUD that always grows from one edge, like a list that extends downwards, overrides this so a change in its height doesn't move that edge
+     *
+     * The value must stay constant. Adopting it moves saved middle-row HUDs with [HudAnchor.Auto] once, by half their height
      */
     protected open val autoMiddleGrowthEdgeY: HudSnapEdge get() = HudSnapEdge.Center
 
