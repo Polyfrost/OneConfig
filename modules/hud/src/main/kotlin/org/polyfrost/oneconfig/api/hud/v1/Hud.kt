@@ -715,13 +715,20 @@ public abstract class Hud(
     private fun fracY(anchor: HudAnchor): Float = when (anchor) {
         HudAnchor.Auto -> when (section) {
             Section.TopLeft, Section.TopCenter, Section.TopRight -> 0f
-            Section.CenterLeft, Section.Center, Section.CenterRight -> 0.5f
+            Section.CenterLeft, Section.Center, Section.CenterRight -> autoMiddleGrowthEdgeY.fraction ?: 0.5f
             Section.BottomLeft, Section.BottomCenter, Section.BottomRight -> 1f
         }
         HudAnchor.TopLeft, HudAnchor.Top, HudAnchor.TopRight -> 0f
         HudAnchor.Left, HudAnchor.Center, HudAnchor.Right -> 0.5f
         HudAnchor.BottomLeft, HudAnchor.Bottom, HudAnchor.BottomRight -> 1f
     }
+
+    /**
+     * The edge of the box that [HudAnchor.Auto] holds still in the middle row, [HudSnapEdge.Start] being the top
+     *
+     * A HUD that always grows from one edge, like a list that extends downwards, overrides this so a change in its height doesn't move that edge
+     */
+    protected open val autoMiddleGrowthEdgeY: HudSnapEdge get() = HudSnapEdge.Center
 
     private val growthFracX: Float get() = snapEdgeX.fraction ?: fracX(growthAnchor)
 

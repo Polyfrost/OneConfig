@@ -57,6 +57,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public final fun getAnchorParent ()Lorg/polyfrost/oneconfig/api/hud/v1/Hud;
 	public final fun getAnchorPoint ()Lorg/polyfrost/oneconfig/api/hud/v1/HudAnchor;
 	public final fun getAnchorTargetId ()Ljava/lang/String;
+	protected fun getAutoMiddleGrowthEdgeY ()Lorg/polyfrost/oneconfig/api/hud/v1/HudSnapEdge;
 	public final fun getBgChroma ()Z
 	public final fun getBgChromaSpeed ()F
 	public final fun getBgColor ()I
