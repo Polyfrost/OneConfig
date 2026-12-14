@@ -67,6 +67,7 @@ class ProfileManagerTest {
     private static final String DIRECT_TREE_CONFIG = "profile_direct_tree_test.json";
     private static final String GLOBAL_UI_TREE_CONFIG = "profile_global_ui_tree_test.json";
     private static final String SEEDED_CONFIG = "profile_seeded_test.json";
+    private static final String SECURE_CONFIG = "profile_secure_test.json";
 
     @TempDir
     Path tempDir;
@@ -465,6 +466,56 @@ class ProfileManagerTest {
         assertTrue(Files.isRegularFile(archive));
         try (ZipFile zip = new ZipFile(archive.toFile())) {
             assertNotNull(zip.getEntry("marker.txt"));
+        }
+    }
+
+    @Test
+    void leavesSecureValuesOutOfExports() throws IOException {
+        ConfigManager.createProfile(PROFILE_A);
+        Property<String> key = Properties.simple("key", "Key", "", "secret-api-key");
+        key.addMetadata("secure", true);
+        Property<String> nestedKey = Properties.simple("token", "Token", "", "nested-secret");
+        nestedKey.addMetadata("secure", true);
+        Tree nested = Tree.tree("auth").put(nestedKey, Properties.simple("host", "Host", "", "example.com"));
+        AtomicReference<List<String[]>> accounts = new AtomicReference<>(new ArrayList<>(List.<String[]>of(new String[]{"work", "list-secret"})));
+        Property<List<String[]>> list = TreeList.property(
+            "accounts", "Accounts", null,
+            accounts::get, accounts::set,
+            () -> new String[]{"", ""},
+            (entry, ignored) -> {
+                Property<String> entrySecret = Properties.functional(() -> entry[1], v -> entry[1] = v, "secret", null, null, String.class);
+                entrySecret.addMetadata("secure", true);
+                return Tree.tree("account").put(
+                    Properties.functional(() -> entry[0], v -> entry[0] = v, "label", null, null, String.class),
+                    entrySecret
+                );
+            }
+        );
+        Tree tree = Tree.tree(SECURE_CONFIG).put(key, Properties.simple("name", "Name", "", "shared-name"), nested, list);
+        try {
+            ConfigManager.active().register(tree);
+            ConfigManager.active().save(SECURE_CONFIG);
+            Path archive = tempDir.resolve("secure-profile.zip");
+
+            ConfigManager.exportProfile(PROFILE_A, archive);
+
+            String saved = Files.readString(ConfigManager.profileDir(PROFILE_A).resolve(SECURE_CONFIG));
+            assertTrue(saved.contains("secret-api-key"));
+            assertTrue(saved.contains("nested-secret"));
+            assertTrue(saved.contains("list-secret"));
+            try (ZipFile zip = new ZipFile(archive.toFile())) {
+                ZipEntry entry = zip.getEntry(SECURE_CONFIG);
+                assertNotNull(entry);
+                String exported = new String(zip.getInputStream(entry).readAllBytes(), StandardCharsets.UTF_8);
+                assertTrue(exported.contains("shared-name"));
+                assertTrue(exported.contains("example.com"));
+                assertTrue(exported.contains("work"));
+                assertFalse(exported.contains("secret-api-key"));
+                assertFalse(exported.contains("nested-secret"));
+                assertFalse(exported.contains("list-secret"));
+            }
+        } finally {
+            ConfigManager.active().unregister(SECURE_CONFIG);
         }
     }
 

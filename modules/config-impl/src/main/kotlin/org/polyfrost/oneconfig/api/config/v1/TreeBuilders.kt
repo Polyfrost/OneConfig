@@ -128,13 +128,21 @@ public fun Tree.text(
     description: String = "",
     category: String? = null,
     subcategory: String? = null,
-): Property<String> =
-    option(Properties.simple(id, title, description, default, String::class.java), Visualizer.TextVisualizer::class.java, category, subcategory) {
+    secure: Boolean = false,
+    secureShowLast: Int = 0,
+    secureShowChars: String = "",
+): Property<String> {
+    require(secureShowLast >= 0) { "text '$id' has a negative secureShowLast ($secureShowLast)" }
+    return option(Properties.simple(id, title, description, default, String::class.java), Visualizer.TextVisualizer::class.java, category, subcategory) {
         addMetadata("placeholder", placeholder)
         if (placeholder.isNullOrEmpty()) addMetadata("placeholderKey", TEXT_PLACEHOLDER_KEY)
         addMetadata("multiline", multiline)
         addMetadata("regex", regex)
+        addMetadata("secure", secure)
+        addMetadata("secureShowLast", secureShowLast)
+        if (secureShowChars.isNotEmpty()) addMetadata("secureShowChars", secureShowChars)
     }
+}
 
 @ApiStatus.Experimental
 @JvmOverloads

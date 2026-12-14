@@ -220,7 +220,9 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         return false
     }
 
-    //? if > 1.8.9 {
+    //? if >= 26.4 {
+    /*override fun extractRenderState(ctx: GuiGraphicsExtractor) {
+    *///?} elif > 1.8.9 {
     //~ if >= 26.1 'render' -> 'extractRenderState'
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
     //?} else {
@@ -238,7 +240,9 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         //? if < 1.21.8
         //if (client.level == null) prepareHudsOffWorld()
         HudEditorViewport.update(Platform.screen().windowWidth(), Platform.screen().windowHeight())
-        //? if > 1.8.9 {
+        //? if >= 26.4 {
+        /*super.extractRenderState(ctx)
+        *///?} elif > 1.8.9 {
         //~ if >= 26.1 'render' -> 'extractRenderState'
         super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
         //?} else

@@ -28,6 +28,7 @@ import org.polyfrost.oneconfig.internal.ui.search.SubmenuStep
 import org.polyfrost.oneconfig.internal.ui.search.followEntries
 import org.polyfrost.oneconfig.internal.ui.search.submenuSteps
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
+import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
 import java.util.function.Predicate
 
 private val LOGGER = LogManager.getLogger("OneConfig/UI")
@@ -99,7 +100,9 @@ fun ModConfig(id: String, initialCategory: String? = null, submenu: String? = nu
                     }
                     val path = submenu.takeIf { trail != null }
                     if (path != null && trail != null && trail.any { it.list != null }) FollowEntries(ModConfigRoute(id, initialCategory, path), trail)
-                    ConfigScreen(
+                    val query = pageSearchQuery().trim()
+                    if (query.isNotEmpty() && ConfigRegistry.shouldShowInSearch(config)) SearchResultsScreen(query, priorityModId = id)
+                    else ConfigScreen(
                         trail?.last()?.tree ?: tree,
                         initialCategory,
                         pageKey = ModConfigRoute(id, submenu = path).pageKey,
