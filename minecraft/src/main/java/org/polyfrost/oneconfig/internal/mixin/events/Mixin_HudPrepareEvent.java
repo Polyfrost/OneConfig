@@ -44,9 +44,16 @@ public class Mixin_HudPrepareEvent {
     /*@Inject(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Gui;render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V"))
     *///? }
+    //? if >= 1.21.8 {
     private void prepareHudCallback(CallbackInfo ci) {
         OneConfig.prepareHud();
     }
+    //?} else {
+    /*private void prepareHudCallback(CallbackInfo ci, @Local GuiGraphics graphics) {
+        OneConfig.prepareHud();
+        OneConfig.submitHudBeforeHudCache(graphics);
+    }
+    *///?}
 
     //? if >= 26.2 {
     @Shadow @Final private Hud hud;

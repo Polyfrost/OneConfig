@@ -365,15 +365,22 @@ public class OneConfig implements ClientModInitializer {
         //submitHudLayer(HudManager.LAYER_UNDER_CHAT);
     }
 
+    //? if > 1.8.9 && < 1.21.8 {
+    /*public static void submitHudBeforeHudCache(GuiGraphicsExtractor graphics) {
+        if (!HUD_CACHE_LOADED || !hudLayersSplit || HudManager.INSTANCE.isEditorOpen()) return;
+        hudSubmitted = true;
+        hudSubmittedDeferred = false;
+        submitHudLayer(graphics, HudManager.LAYER_UNDER_CHAT);
+    }
+    *///?}
+
     private static Field findHudCacheRendering() {
-        //? if >= 1.21.10 {
         try {
             Field field = Class.forName("me.decce.gnetum.Gnetum").getField("rendering");
             if (field.getType() == boolean.class && Modifier.isStatic(field.getModifiers())) return field;
         } catch (ReflectiveOperationException | LinkageError e) {
             LOGGER.warn("Gnetum is loaded but its render state is unavailable, HUDs stay above chat", e);
         }
-        //?}
         return null;
     }
 
