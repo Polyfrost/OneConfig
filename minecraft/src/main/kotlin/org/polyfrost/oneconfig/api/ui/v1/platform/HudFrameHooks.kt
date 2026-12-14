@@ -3,6 +3,8 @@
 package org.polyfrost.oneconfig.api.ui.v1.platform
 
 import com.mojang.blaze3d.platform.InputConstants
+//? if >= 26.4
+import net.minecraft.client.InputType
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.minecraft.hud.HudInput
@@ -36,6 +38,8 @@ internal object HudFrameHooks {
             else -> return false
         }
         feedPointer()
+        //? if >= 26.4
+        if (currentScreen() != null) Minecraft.getInstance().setLastInputType(InputType.MOUSE)
         return HudClickInput.consumeButton(kind, pressed)
     }
 

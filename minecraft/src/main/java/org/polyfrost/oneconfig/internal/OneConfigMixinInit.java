@@ -192,7 +192,10 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("render.HudSampleAccessor");
         mixins.add("render.BossHealthOverlayAccessor");
         mixins.add("render.ContainerScreenAccessor");
+        mixins.add("render.AdvancementsScreenAccessor");
         //?}
+        //? if > 1.8.9 && < 26.4
+        //mixins.add("render.CreativeScreenAccessor");
         //? if > 1.8.9 && < 1.21.8
         //mixins.add("render.Mixin_VanillaHudFootprintImmediate");
         //? if = 1.8.9 {
@@ -205,6 +208,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("render.Mixin_LegacyWidgetCapture");
         mixins.add("render.Mixin_LegacyListWidgetReuse");
         mixins.add("render.LegacyButtonAccessor");
+        mixins.add("render.LegacyStatsScreenAccessor");
         mixins.add("render.Mixin_VanillaHudFootprintLegacyGuiElement");
         mixins.add("render.Mixin_VanillaHudFootprintLegacyTextRenderer");
         mixins.add("render.Mixin_VanillaHudFootprintLegacyItemRenderer");
