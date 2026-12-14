@@ -7,12 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- HUD click areas that work on any screen no longer take clicks the open screen handles, like buttons, text fields, lists, inventory slots, command suggestions and clickable chat or book text
+
+## [1.11.3] - 2026-12-14
+
 ### Added
 - API: `@Text(secure = true)` (also `secure` in KtConfig's `text`, `Tree.text` and the config DSL) masks sensitive values like API keys, with an eye button to reveal them. Fully masked fields block copying, and share codes and profile exports leave secure values out
 - API: `secureShowLast` and `secureShowChars` pick which characters stay readable, e.g. `••••-••••-••••-abcd`. A value too short to hide as many characters as `secureShowLast` shows is masked entirely
+- API: experimental `Hud.drawsUnderChat` draws a HUD under chat, where vanilla draws its own HUD elements, while other HUDs stay over chat
+
+### Changed
+- Searching on the mods page or a mod's config page now searches every mod's settings, with the current mod's results first
+- Mods without an icon show a package icon
 
 ### Fixed
-- HUD click areas that work on any screen no longer take clicks the open screen handles, like buttons, text fields, lists, inventory slots, command suggestions and clickable chat or book text
+- Page search respects locked submenus, display changes and config scope
+- Keybinds changed by a config overwrite now update the matching Minecraft control
 
 ## [1.11.2] - 2026-12-08
 
