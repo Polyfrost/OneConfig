@@ -27,6 +27,11 @@
 //~ gui_graphics
 package org.polyfrost.oneconfig.internal;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.function.BooleanSupplier;
 import com.mojang.brigadier.Command;
 import net.fabricmc.api.ClientModInitializer;
@@ -72,6 +77,8 @@ import org.polyfrost.oneconfig.internal.ui.compose.McFontService;
 import org.polyfrost.oneconfig.internal.ui.compose.OneConfigComposeHooks;
 //? if >= 1.21.8
 import org.polyfrost.compose.minecraft.render.blaze.BlazeHud;
+//? if >= 1.21.8
+import org.polyfrost.compose.minecraft.render.blaze.BlazeHudLayer;
 import org.polyfrost.compose.minecraft.render.gl.GlHost;
 import org.polyfrost.compose.minecraft.mc.McItemIcons;
 import org.polyfrost.oneconfig.internal.ui.compose.impls.HudEditorUIScreen;
@@ -116,6 +123,16 @@ public class OneConfig implements ClientModInitializer {
     private static final Logger LOGGER = LogManager.getLogger("OneConfig");
     private static final String CONTROLLER_CATEGORY = "oneconfig.controller.category";
     private static boolean initialized = false;
+    private static final boolean HUD_CACHE_LOADED = FabricLoader.getInstance().isModLoaded("gnetum");
+    private static final Field HUD_CACHE_RENDERING = HUD_CACHE_LOADED ? findHudCacheRendering() : null;
+    private static final MethodHandle HUD_CACHE_DEFERS = HUD_CACHE_RENDERING != null ? findHudCacheDefers() : null;
+    private static boolean hudSubmitted = false;
+    private static boolean hudSubmittedDeferred = false;
+    private static boolean hudLayersSplit = false;
+    //? if >= 1.21.8 {
+    private static BlazeHudLayer underChatHud;
+    //?} else
+    //private static GlHost.HudLayer underChatHud;
 
     public static boolean isInitialized() {
         return initialized;
@@ -248,6 +265,7 @@ public class OneConfig implements ClientModInitializer {
      * Runs the offscreen passes before vanilla extracts the HUD to maintain compatibility with Gnetum
      */
     public static void prepareHud() {
+        hudSubmitted = false;
         if (GlHost.INSTANCE.unavailableReason() != null) return;
 
         ScreenPlatform screen = Platform.screen();
@@ -279,24 +297,167 @@ public class OneConfig implements ClientModInitializer {
             return;
         }
         //? if >= 1.21.8 {
-        if (HudManager.INSTANCE.beginFrame(sw, sh, McItemIcons::renderPending, true, true)) BlazeHud.markDirty();
+        boolean dirty = HudManager.INSTANCE.beginFrame(sw, sh, McItemIcons::renderPending, true, true);
         //?} else {
         /*//~ if = 1.8.9 'GlHost.vanillaPipeline' -> 'true'
-        if (HudManager.INSTANCE.beginFrame(sw, sh, McItemIcons::renderPending, false, GlHost.vanillaPipeline)) {
-            GlHost.INSTANCE.drawHudGl((ctx, volatileCtx) -> {
-                HudManager.INSTANCE.render(ctx, sw, sh, volatileCtx);
+        boolean dirty = HudManager.INSTANCE.beginFrame(sw, sh, McItemIcons::renderPending, false, GlHost.vanillaPipeline);
+        *///?}
+        boolean split = HudManager.getHasUnderChatHuds() && !(HUD_CACHE_LOADED && HUD_CACHE_DEFERS == null);
+        if (split != hudLayersSplit) {
+            hudLayersSplit = split;
+            HudManager.setChatLayersSplit(split);
+            dirty = true;
+        }
+        if (!dirty) return;
+        //? if >= 1.21.8 {
+        BlazeHud.markDirty();
+        if (underChatHud != null) underChatHud.markDirty();
+        //?} else {
+        /*if (split) {
+            underChatHud().draw((ctx, volatileCtx) -> {
+                HudManager.INSTANCE.render(ctx, sw, sh, volatileCtx, HudManager.LAYER_UNDER_CHAT);
                 return Unit.INSTANCE;
             });
         }
+        int layer = split ? HudManager.LAYER_OVER_CHAT : HudManager.LAYER_ALL;
+        GlHost.INSTANCE.drawHudGl((ctx, volatileCtx) -> {
+            HudManager.INSTANCE.render(ctx, sw, sh, volatileCtx, layer);
+            return Unit.INSTANCE;
+        });
         *///?}
     }
+
+    //? if >= 1.21.8 {
+    private static int defaultHudLayer = HudManager.LAYER_ALL;
+
+    public static void renderDefaultHud(GuiGraphicsExtractor graphics, int layer) {
+        if (layer != defaultHudLayer) {
+            defaultHudLayer = layer;
+            BlazeHud.markDirty();
+        }
+        BlazeHud.render(graphics, layer == HudManager.LAYER_OVER_CHAT ? OneConfigComposeHooks.drawHudsOverChat : OneConfigComposeHooks.drawHuds);
+    }
+
+    private static BlazeHudLayer underChatHud() {
+        if (underChatHud == null) underChatHud = new BlazeHudLayer();
+        return underChatHud;
+    }
+    //?} else {
+    /*private static GlHost.HudLayer underChatHud() {
+        if (underChatHud == null) underChatHud = GlHost.INSTANCE.newHudLayer();
+        return underChatHud;
+    }
+    *///?}
+
+    public static void submitHudBelowChat(
+            //? if > 1.8.9
+            GuiGraphicsExtractor graphics
+    ) {
+        if (!hudLayersSplit || HudManager.INSTANCE.isEditorOpen()) return;
+        boolean deferred = isHudCacheRendering();
+        if (deferred && !isHudCacheDeferring()) return;
+        if (hudSubmitted && (deferred || !hudSubmittedDeferred)) return;
+        hudSubmitted = true;
+        hudSubmittedDeferred = deferred;
+        //? if > 1.8.9 {
+        submitHudLayer(graphics, HudManager.LAYER_UNDER_CHAT);
+        //?} else
+        //submitHudLayer(HudManager.LAYER_UNDER_CHAT);
+    }
+
+    private static Field findHudCacheRendering() {
+        //? if >= 1.21.10 {
+        try {
+            Field field = Class.forName("me.decce.gnetum.Gnetum").getField("rendering");
+            if (field.getType() == boolean.class && Modifier.isStatic(field.getModifiers())) return field;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            LOGGER.warn("Gnetum is loaded but its render state is unavailable, HUDs stay above chat", e);
+        }
+        //?}
+        return null;
+    }
+
+    private static MethodHandle findHudCacheDefers() {
+        try {
+            return MethodHandles.publicLookup().findStatic(Class.forName("me.decce.gnetum.Gnetum"),
+                    "isCurrentElementUncached", MethodType.methodType(boolean.class));
+        } catch (ReflectiveOperationException | LinkageError e) {
+            LOGGER.warn("Gnetum is loaded but its element state is unavailable, HUDs stay above chat", e);
+            return null;
+        }
+    }
+
+    private static boolean isHudCacheDeferring() {
+        try {
+            return (boolean) HUD_CACHE_DEFERS.invokeExact();
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    private static boolean isHudCacheRendering() {
+        if (HUD_CACHE_RENDERING == null) return false;
+        try {
+            return HUD_CACHE_RENDERING.getBoolean(null);
+        } catch (IllegalAccessException e) {
+            return false;
+        }
+    }
+
+    public static void submitHudAfterVanilla(
+            //? if > 1.8.9
+            GuiGraphicsExtractor graphics
+    ) {
+        if (hudSubmitted) {
+            hudSubmitted = false;
+            //? if > 1.8.9 {
+            if (hudLayersSplit) submitHudLayer(graphics, HudManager.LAYER_OVER_CHAT);
+            //?} else
+            //if (hudLayersSplit) submitHudLayer(HudManager.LAYER_OVER_CHAT);
+            return;
+        }
+        //~ if = 1.8.9 '(graphics)' -> '()'
+        submitHud(graphics);
+    }
+
+    //? if = 1.8.9 {
+    /*private static boolean hudPrepared = false;
+
+    public static void renderBelowChat() {
+        if (!HudManager.getHasUnderChatHuds()) return;
+        prepareHud();
+        hudPrepared = true;
+        submitHudBelowChat();
+    }
+
+    public static void renderAfterVanilla() {
+        if (!hudPrepared) prepareHud();
+        hudPrepared = false;
+        submitHudAfterVanilla();
+    }
+    *///?}
 
     /** Submits the legacy HUDs (unless the OneConfig menu draws them) and the GlHost HUD blit into the vanilla HUD */
     public static void submitHud(
             //? if > 1.8.9
             GuiGraphicsExtractor graphics
     ) {
-        if (!HudManager.isConfigUiOpen || !GlHost.INSTANCE.getDrawsGuiOverScreen()) {
+        //? if > 1.8.9 {
+        if (hudLayersSplit) submitHudLayer(graphics, HudManager.LAYER_UNDER_CHAT);
+        submitHudLayer(graphics, hudLayersSplit ? HudManager.LAYER_OVER_CHAT : HudManager.LAYER_ALL);
+        //?} else {
+        /*if (hudLayersSplit) submitHudLayer(HudManager.LAYER_UNDER_CHAT);
+        submitHudLayer(hudLayersSplit ? HudManager.LAYER_OVER_CHAT : HudManager.LAYER_ALL);
+        *///?}
+    }
+
+    private static void submitHudLayer(
+            //? if > 1.8.9
+            GuiGraphicsExtractor graphics,
+            int layer
+    ) {
+        boolean under = layer == HudManager.LAYER_UNDER_CHAT;
+        if (!under && (!HudManager.isConfigUiOpen || !GlHost.INSTANCE.getDrawsGuiOverScreen())) {
             //~ if = 1.8.9 '(graphics)' -> '()'
             LegacyHudRenderer.INSTANCE.renderLive(graphics);
         }
@@ -306,7 +467,8 @@ public class OneConfig implements ClientModInitializer {
         boolean absolute = HudManager.viewport != null;
         if (absolute) graphics.pose().pushMatrix().identity();
         try {
-            BlazeHud.render(graphics, OneConfigComposeHooks.drawHuds);
+            if (under) underChatHud().render(graphics, OneConfigComposeHooks.drawHudsUnderChat);
+            else renderDefaultHud(graphics, layer);
         } finally {
             if (absolute) graphics.pose().popMatrix();
         }
@@ -317,12 +479,14 @@ public class OneConfig implements ClientModInitializer {
             graphics.pose().setIdentity();
         }
         try {
-            GlHost.INSTANCE.blitHud(graphics);
+            if (under) underChatHud().blit(graphics);
+            else GlHost.INSTANCE.blitHud(graphics);
         } finally {
             if (absolute) graphics.pose().popPose();
         }
         *///?} else {
-        /*GlHost.INSTANCE.blitHud();
+        /*if (under) underChatHud().blit();
+        else GlHost.INSTANCE.blitHud();
         *///?}
     }
 
