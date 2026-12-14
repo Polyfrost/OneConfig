@@ -109,6 +109,7 @@ public data class HudStyle(
 public object HudStyles {
     private val defaults = ConcurrentHashMap<String, HudStyle>()
     private val builtInStyles = ConcurrentHashMap<Class<out Hud>, HudStyle>()
+    private val stock = HudStyle()
 
     @JvmStatic
     public val builtIn: HudStyle get() = HudStyle()
@@ -116,6 +117,10 @@ public object HudStyles {
     @JvmStatic
     public fun getDefault(modId: String): HudStyle = defaults[modId]?.deepCopy() ?: HudStyle()
 
+    /**
+     * Sets the style new and untouched HUDs of [modId] use. A field left equal to a stock [HudStyle] keeps each HUD
+     * class's own built-in value, and HUD values the player changed are never overwritten.
+     */
     @JvmStatic
     public fun setDefault(modId: String, style: HudStyle) {
         val next = style.deepCopy()
@@ -175,42 +180,55 @@ public object HudStyles {
     }
 
     private fun applyStyle(hud: Hud, previous: HudStyle?, to: HudStyle) {
-        val from = previous ?: builtInStyles[hud.javaClass] ?: HudStyle()
-        fun <T> kept(current: T, pick: (HudStyle) -> T): Boolean = current == pick(from)
-        fun keptColor(current: PolyColor, pick: (HudStyle) -> PolyColor): Boolean = current.sameAs(pick(from))
+        val builtIn = builtInStyles[hud.javaClass] ?: stock
+        fun <T> resolve(style: HudStyle?, pick: (HudStyle) -> T): T {
+            if (style == null) return pick(builtIn)
+            val value = pick(style)
+            return if (value == pick(stock)) pick(builtIn) else value
+        }
+        fun resolveColor(style: HudStyle?, pick: (HudStyle) -> PolyColor): PolyColor {
+            if (style == null) return pick(builtIn)
+            val value = pick(style)
+            return if (value.sameAs(pick(stock))) pick(builtIn) else value
+        }
+        fun <T> kept(current: T, pick: (HudStyle) -> T): Boolean = current == resolve(previous, pick)
+        fun keptColor(current: PolyColor, pick: (HudStyle) -> PolyColor): Boolean = current.sameAs(resolveColor(previous, pick))
+        fun <T> target(pick: (HudStyle) -> T): T = resolve(to, pick)
+        fun targetColor(pick: (HudStyle) -> PolyColor): PolyColor = resolveColor(to, pick).copy()
         if (kept(hud.font) { it.font } && kept(hud.fontFamily) { it.fontFamily }) {
-            hud.font = to.font
-            hud.fontFamily = to.fontFamily
+            hud.font = target { it.font }
+            hud.fontFamily = target { it.fontFamily }
         }
-        if (keptColor(hud.textPolyColor) { it.textColor }) hud.textPolyColor = to.textColor
-        if (kept(hud.showShadow) { it.shadow }) hud.showShadow = to.shadow
-        if (keptColor(hud.shadowPolyColor) { it.shadowColor }) hud.shadowPolyColor = to.shadowColor
+        if (keptColor(hud.textPolyColor) { it.textColor }) hud.textPolyColor = targetColor { it.textColor }
+        if (kept(hud.showShadow) { it.shadow }) hud.showShadow = target { it.shadow }
+        if (keptColor(hud.shadowPolyColor) { it.shadowColor }) hud.shadowPolyColor = targetColor { it.shadowColor }
         if (hud.hasBackground()) {
-            if (kept(hud.showBackground) { it.background }) hud.showBackground = to.background
-            if (keptColor(hud.bgPolyColor) { it.backgroundColor }) hud.bgPolyColor = to.backgroundColor
+            if (kept(hud.showBackground) { it.background }) hud.showBackground = target { it.background }
+            if (keptColor(hud.bgPolyColor) { it.backgroundColor }) hud.bgPolyColor = targetColor { it.backgroundColor }
             if (hud.hasBorder()) {
-                if (kept(hud.borderEnabled) { it.border }) hud.borderEnabled = to.border
-                if (keptColor(hud.borderPolyColor) { it.borderColor }) hud.borderPolyColor = to.borderColor
-                if (kept(hud.borderSize) { it.borderSize }) hud.borderSize = to.borderSize
+                if (kept(hud.borderEnabled) { it.border }) hud.borderEnabled = target { it.border }
+                if (keptColor(hud.borderPolyColor) { it.borderColor }) hud.borderPolyColor = targetColor { it.borderColor }
+                if (kept(hud.borderSize) { it.borderSize }) hud.borderSize = target { it.borderSize }
             }
-            if (kept(hud.bgRadius) { it.radius }) hud.bgRadius = to.radius
+            if (kept(hud.bgRadius) { it.radius }) hud.bgRadius = target { it.radius }
         }
-        if (kept(hud.padTop) { it.top }) hud.padTop = to.top
-        if (kept(hud.padBottom) { it.bottom }) hud.padBottom = to.bottom
-        if (kept(hud.padLeft) { it.left }) hud.padLeft = to.left
-        if (kept(hud.padRight) { it.right }) hud.padRight = to.right
-        if (kept(hud.customScale) { it.scale }) hud.customScale = to.scale
-        if (kept(hud.textScale) { it.textScale }) hud.textScale = to.textScale
-        if (kept(hud.textWeight) { it.textWeight }) hud.textWeight = to.textWeight
-        if (kept(hud.caseType) { it.caseType }) hud.caseType = to.caseType
-        if (kept(hud.textBold) { it.textBold }) hud.textBold = to.textBold
-        if (kept(hud.textItalic) { it.textItalic }) hud.textItalic = to.textItalic
-        if (kept(hud.textUnderline) { it.textUnderline }) hud.textUnderline = to.textUnderline
-        if (kept(hud.shadowOffsetX) { it.shadowOffsetX }) hud.shadowOffsetX = to.shadowOffsetX
-        if (kept(hud.shadowOffsetY) { it.shadowOffsetY }) hud.shadowOffsetY = to.shadowOffsetY
-        if (kept(hud.useGuiScale) { it.useGuiScale } && hud.useGuiScale != to.useGuiScale) {
-            if (!to.useGuiScale) hud.fixedGuiScale = Platform.compatibility().options().guiScale.takeIf { it > 0f } ?: 1f
-            hud.useGuiScale = to.useGuiScale
+        if (kept(hud.padTop) { it.top }) hud.padTop = target { it.top }
+        if (kept(hud.padBottom) { it.bottom }) hud.padBottom = target { it.bottom }
+        if (kept(hud.padLeft) { it.left }) hud.padLeft = target { it.left }
+        if (kept(hud.padRight) { it.right }) hud.padRight = target { it.right }
+        if (kept(hud.customScale) { it.scale }) hud.customScale = target { it.scale }
+        if (kept(hud.textScale) { it.textScale }) hud.textScale = target { it.textScale }
+        if (kept(hud.textWeight) { it.textWeight }) hud.textWeight = target { it.textWeight }
+        if (kept(hud.caseType) { it.caseType }) hud.caseType = target { it.caseType }
+        if (kept(hud.textBold) { it.textBold }) hud.textBold = target { it.textBold }
+        if (kept(hud.textItalic) { it.textItalic }) hud.textItalic = target { it.textItalic }
+        if (kept(hud.textUnderline) { it.textUnderline }) hud.textUnderline = target { it.textUnderline }
+        if (kept(hud.shadowOffsetX) { it.shadowOffsetX }) hud.shadowOffsetX = target { it.shadowOffsetX }
+        if (kept(hud.shadowOffsetY) { it.shadowOffsetY }) hud.shadowOffsetY = target { it.shadowOffsetY }
+        val useGuiScale = target { it.useGuiScale }
+        if (kept(hud.useGuiScale) { it.useGuiScale } && hud.useGuiScale != useGuiScale) {
+            if (!useGuiScale) hud.fixedGuiScale = Platform.compatibility().options().guiScale.takeIf { it > 0f } ?: 1f
+            hud.useGuiScale = useGuiScale
         }
     }
 
