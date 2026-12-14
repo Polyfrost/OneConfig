@@ -26,11 +26,23 @@ enum class VanillaHudElement {
 
     HELD_ITEM_NAME,
 
-    VIGNETTE;
+    VIGNETTE,
+
+    /**
+     * Claim-only: OneConfig does not hide or redraw this in a world. A claim tells OneConfig the claimant draws it,
+     * so the HUD editor's off-world sample leaves it out. The same goes for [HEALTH], [FOOD] and [EXPERIENCE].
+     */
+    HOTBAR,
+
+    HEALTH,
+
+    FOOD,
+
+    EXPERIENCE;
 
     val isSupported: Boolean
         //? if > 1.8.9 {
-        get() = true
+        get() = ordinal < HOTBAR.ordinal
         //?} else {
         /*get() = this == CROSSHAIR
         *///?}
