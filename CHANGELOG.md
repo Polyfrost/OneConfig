@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Mods using other config libraries no longer re-save on every launch
+- Your own player head no longer shows the previous account after switching accounts
 
 ## [1.12.1] - 2026-12-16
 

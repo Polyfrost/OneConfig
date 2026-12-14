@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -134,13 +133,32 @@ public fun PlayerHead(
     ring: Color? = null,
     ringWidth: Dp = 1.dp,
 ) {
+    HeadOrPlaceholder(playerId, false, size, modifier, name, shape, contentDescription, layered, ring, ringWidth)
+}
+
+/** [playerId] is who the placeholder stands for. A [local] head draws whoever is signed in, following account switches */
+@ExperimentalOneConfigUiApi
+@Composable
+private fun HeadOrPlaceholder(
+    playerId: UUID?,
+    local: Boolean,
+    size: Dp,
+    modifier: Modifier,
+    name: String?,
+    shape: Shape,
+    contentDescription: String?,
+    layered: Boolean,
+    ring: Color?,
+    ringWidth: Dp,
+) {
     val described = if (contentDescription == null) modifier else modifier.semantics {
         this.contentDescription = contentDescription
         role = Role.Image
     }
     val bridge = playerHeadBridge()
-    if (playerId != null && bridge != null && runCatching { bridge.revision; bridge.head(playerId) != null }.getOrDefault(false)) {
-        bridge.Face(playerId, described, size, shape, layered, ring, ringWidth)
+    val face = if (local) null else playerId
+    if ((local || playerId != null) && bridge != null && runCatching { bridge.revision; bridge.head(face) != null }.getOrDefault(false)) {
+        bridge.Face(face, described, size, shape, layered, ring, ringWidth)
         return
     }
     val theme = PolyTheme.current
@@ -171,9 +189,9 @@ public fun PlayerHead(
     ring: Color? = null,
     ringWidth: Dp = 1.dp,
 ) {
-    val id = remember { localId() }
-    val name = remember { PlayerHeads.localPlayerName() }
-    PlayerHead(id, size, modifier, name, shape, contentDescription, preferLoadedSkin = true, layered = layered, ring = ring, ringWidth = ringWidth)
+    // recomposes on PolyCompose's revision bump, so the ID and name follow account switches
+    runCatching { playerHeadBridge()?.revision }
+    HeadOrPlaceholder(localId(), true, size, modifier, PlayerHeads.localPlayerName(), shape, contentDescription, layered, ring, ringWidth)
 }
 
 @ExperimentalOneConfigUiApi

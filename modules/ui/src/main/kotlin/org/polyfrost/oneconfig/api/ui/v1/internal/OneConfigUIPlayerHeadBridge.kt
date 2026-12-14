@@ -33,7 +33,7 @@ public interface OneConfigUIPlayerHeadBridge {
     public fun skinLayers(texture: String): PlayerSkinLayersResult
 
     @Composable
-    public fun Face(id: UUID, modifier: Modifier, size: Dp, shape: Shape, layered: Boolean, ring: Color?, ringWidth: Dp)
+    public fun Face(id: UUID?, modifier: Modifier, size: Dp, shape: Shape, layered: Boolean, ring: Color?, ringWidth: Dp)
 }
 
 @ExperimentalOneConfigUiApi
