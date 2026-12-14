@@ -25,7 +25,7 @@ public class ComponentHelper {
 
         StringBuilder textBuilder = new StringBuilder();
         //~ if >= 26.4 '.visit(' -> '.visitUnbounded('
-        component.getContents().visitUnbounded((content) -> {
+        component.getContents().visit((content) -> {
             textBuilder.append(content);
             return Optional.empty();
         });

@@ -204,7 +204,7 @@ internal object ConfigPreviewContent {
                 preview.render(graphics, guiWidth, guiHeight, mx, my, tickDelta)
                 //? if >= 26.1 {
                 //~ if >= 26.4 '(mx, my, tickDelta)' -> '()'
-                graphics.extractDeferredElements()
+                graphics.extractDeferredElements(mx, my, tickDelta)
                 //?} else {
                 /*graphics.renderDeferredElements()
                 *///?}
