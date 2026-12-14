@@ -64,7 +64,7 @@ class McUiSoundService : UiSoundService {
         //?} else
         //val event = Identifier("oneconfig", id)
         //~ if >= 26.4 'forUI(event,' -> 'forUI(Holder.direct(event),'
-        mc.soundManager.play(SimpleSoundInstance.forUI(event, pitch, volume.coerceIn(0f, 1f)))
+        mc.soundManager.play(SimpleSoundInstance.forUI(Holder.direct(event), pitch, volume.coerceIn(0f, 1f)))
     }
 
     private fun playMinecraft(event: UiSoundEvent, volume: Float) {
@@ -87,7 +87,7 @@ class McUiSoundService : UiSoundService {
     //~ if = 1.8.9 'SoundEvent' -> 'Identifier'
     private fun playVanilla(event: SoundEvent, pitch: Float, volume: Float) {
         //~ if >= 26.4 'forUI(event,' -> 'forUI(Holder.direct(event),'
-        mc.soundManager.play(SimpleSoundInstance.forUI(event, pitch, volume.coerceIn(0f, 1f)))
+        mc.soundManager.play(SimpleSoundInstance.forUI(Holder.direct(event), pitch, volume.coerceIn(0f, 1f)))
     }
 
     //? if > 1.8.9 {
