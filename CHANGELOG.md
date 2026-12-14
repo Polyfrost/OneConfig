@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `secureShowLast` and `secureShowChars` pick which characters stay readable, e.g. `••••-••••-••••-abcd`. A value too short to hide as many characters as `secureShowLast` shows is masked entirely
 
 ### Fixed
-- HUD click areas that work on any screen no longer take clicks meant for a button, text field, list or inventory under the pointer
+- HUD click areas that work on any screen no longer take clicks the open screen handles, like buttons, text fields, lists, inventory slots, command suggestions and clickable chat or book text
 
 ## [1.11.2] - 2026-12-08
 
