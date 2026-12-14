@@ -131,10 +131,21 @@ public object HudClickInput {
     @Volatile private var pointerAt = 0L
     private val consumedPress = BooleanArray(BUTTONS.size)
     private val pressedRegion = arrayOfNulls<Region>(BUTTONS.size)
+    private val askedRegion = arrayOfNulls<Region>(BUTTONS.size)
 
-    /** Asked on press, when an any-screen region is hit: true if the open screen has something of its own at the pointer (GUI units), so it keeps the click. */
+    /** Who gets a press on an any-screen region while a screen is open. */
     @ApiStatus.Internal
-    @Volatile public var screenHit: ((Float, Float) -> Boolean)? = null
+    public enum class ScreenClick {
+        Hud,
+        Screen,
+
+        /** The screen sees the press first; the region gets it through [screenIgnoredPress] if the screen does not handle it. */
+        Ask,
+    }
+
+    /** Asked on press, when an any-screen region is hit, with the pointer in GUI units. */
+    @ApiStatus.Internal
+    @Volatile public var screenHit: ((Float, Float) -> ScreenClick)? = null
 
     internal fun region(
         hud: Hud,
@@ -319,23 +330,40 @@ public object HudClickInput {
             return true
         }
         pressedRegion[button] = null
+        askedRegion[button] = null
         consumedPress[button] = false
         if (!(active || anyScreen) || HudManager.isEditing) return false
         val target = topmostHit(kind) ?: return false
-        if (target.anyScreen && screenTakesPointer()) return false
+        if (target.anyScreen) when (screenClick()) {
+            ScreenClick.Hud -> {}
+            ScreenClick.Screen -> return false
+            ScreenClick.Ask -> {
+                askedRegion[button] = target
+                return false
+            }
+        }
         consumedPress[button] = true
         pressedRegion[button] = target
         return true
     }
 
-    private fun screenTakesPointer(): Boolean {
-        val test = screenHit ?: return false
+    /** Called when the open screen did not handle a press that [ScreenClick.Ask] passed to it. */
+    @ApiStatus.Internal
+    public fun screenIgnoredPress(button: Int) {
+        val target = askedRegion.getOrNull(button) ?: return
+        askedRegion[button] = null
+        consumedPress[button] = true
+        pressedRegion[button] = target
+    }
+
+    private fun screenClick(): ScreenClick {
+        val test = screenHit ?: return ScreenClick.Hud
         return try {
             test(pointerX, pointerY)
         } catch (e: Throwable) {
             if (e is VirtualMachineError) throw e
             HudManager.LOGGER.error("Failed to check the open screen under the pointer", e)
-            false
+            ScreenClick.Hud
         }
     }
 

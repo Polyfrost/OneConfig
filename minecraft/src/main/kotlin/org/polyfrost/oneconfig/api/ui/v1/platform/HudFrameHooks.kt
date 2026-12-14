@@ -31,17 +31,27 @@ internal object HudFrameHooks {
 
     @JvmStatic
     fun consumeButton(button: Int, pressed: Boolean): Boolean {
-        val kind = when (button) {
-            InputConstants.MOUSE_BUTTON_LEFT -> HudMouseButton.Left.ordinal
-            InputConstants.MOUSE_BUTTON_RIGHT -> HudMouseButton.Right.ordinal
-            InputConstants.MOUSE_BUTTON_MIDDLE -> HudMouseButton.Middle.ordinal
-            else -> return false
-        }
+        val kind = kind(button)
+        if (kind < 0) return false
         feedPointer()
         //? if >= 26.4
         if (currentScreen() != null) Minecraft.getInstance().setLastInputType(InputType.MOUSE)
         return HudClickInput.consumeButton(kind, pressed)
     }
+
+    @JvmStatic
+    fun screenIgnoredPress(button: Int) {
+        val kind = kind(button)
+        if (kind >= 0) HudClickInput.screenIgnoredPress(kind)
+    }
+
+    private fun kind(button: Int): Int =
+        when (button) {
+            InputConstants.MOUSE_BUTTON_LEFT -> HudMouseButton.Left.ordinal
+            InputConstants.MOUSE_BUTTON_RIGHT -> HudMouseButton.Right.ordinal
+            InputConstants.MOUSE_BUTTON_MIDDLE -> HudMouseButton.Middle.ordinal
+            else -> -1
+        }
 
     private fun feedPointer() {
         try {
