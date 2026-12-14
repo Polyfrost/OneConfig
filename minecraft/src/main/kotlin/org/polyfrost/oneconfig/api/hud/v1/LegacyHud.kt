@@ -20,6 +20,8 @@ abstract class LegacyHud(id: String, title: String, category: Category) : Hud(id
     // exposing the size here keeps modules/internal from reaching into this minecraft-module type
     override fun minimumSize(): Pair<Float, Float> = width to height
 
+    final override val drawsUnderChat: Boolean get() = false
+
     @Composable
     override fun Content() {}
 }
