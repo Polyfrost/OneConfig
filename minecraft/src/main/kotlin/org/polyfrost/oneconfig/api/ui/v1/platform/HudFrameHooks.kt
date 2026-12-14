@@ -40,9 +40,9 @@ internal object HudFrameHooks {
     }
 
     @JvmStatic
-    fun screenIgnoredPress(button: Int) {
+    fun screenIgnoredPress(button: Int): Boolean {
         val kind = kind(button)
-        if (kind >= 0) HudClickInput.screenIgnoredPress(kind)
+        return kind >= 0 && HudClickInput.screenIgnoredPress(kind)
     }
 
     private fun kind(button: Int): Int =

@@ -344,11 +344,12 @@ public object HudClickInput {
     }
 
     @ApiStatus.Internal
-    public fun screenIgnoredPress(button: Int) {
-        val target = askedRegion.getOrNull(button) ?: return
+    public fun screenIgnoredPress(button: Int): Boolean {
+        val target = askedRegion.getOrNull(button) ?: return false
         askedRegion[button] = null
         consumedPress[button] = true
         pressedRegion[button] = target
+        return true
     }
 
     private fun screenClick(): ScreenClick {
