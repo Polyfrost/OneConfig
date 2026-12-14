@@ -382,7 +382,7 @@ abstract class HotwireBridge {
             if (!Files.exists(file)) {
                 val uri = URI(url)
                 require(uri.scheme == "https") { "Icons only load over https." }
-                check(OneConfigConfig.allowNetworkRequests) { "Network requests are disabled." }
+                check(OneConfigConfig.networkAllowed()) { "Network requests are disabled." }
                 val connection = uri.toURL().openConnection().apply {
                     connectTimeout = ICON_TIMEOUT_MS
                     readTimeout = ICON_TIMEOUT_MS

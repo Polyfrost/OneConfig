@@ -16,6 +16,7 @@ import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import java.util.function.BiConsumer
 import java.util.function.Function
 
@@ -37,8 +38,7 @@ object CommunityTranslations {
     @Volatile
     private var lastFailure = 0L
 
-    @Volatile
-    private var pending: Pair<List<String>, Set<String>>? = null
+    private val pending = AtomicReference<Pair<List<String>, Set<String>>?>()
 
     private class Manifest(val timestamp: Long, val files: Map<String, Map<String, String>>)
 
@@ -73,18 +73,16 @@ object CommunityTranslations {
 
     @JvmStatic
     fun retryPending() {
-        pending?.let { (languages, namespaces) -> scheduleRefresh(languages, namespaces) }
-    }
-
-    private fun scheduleRefresh(languages: List<String>, namespaces: Set<String>) {
-        if (!OneConfigConfig.networkAllowed()) {
-            pending = languages to namespaces
-            return
-        }
-        pending = null
+        if (!OneConfigConfig.networkAllowed()) return
+        val (languages, namespaces) = pending.getAndSet(null) ?: return
         Multithreading.submit {
             if (synchronized(refreshLock) { refresh(languages, namespaces) }) reloadLanguages()
         }
+    }
+
+    private fun scheduleRefresh(languages: List<String>, namespaces: Set<String>) {
+        pending.set(languages to namespaces)
+        retryPending()
     }
 
     private fun isUpToDate(manifest: Manifest?, languages: List<String>, namespaces: Set<String>): Boolean {
@@ -96,7 +94,7 @@ object CommunityTranslations {
 
     private fun refresh(languages: List<String>, namespaces: Set<String>): Boolean {
         if (!OneConfigConfig.networkAllowed()) {
-            pending = languages to namespaces
+            pending.set(languages to namespaces)
             return false
         }
         val previous = readManifest()

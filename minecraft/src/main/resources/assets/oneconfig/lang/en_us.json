@@ -457,6 +457,7 @@
   "oneconfig.changelog.modrinth.failed": "Couldn't load this changelog",
   "oneconfig.changelog.modrinth.retry": "Try again",
   "oneconfig.changelog.modrinth.empty": "This version has no changelog",
+  "oneconfig.changelog.modrinth.network_disabled": "Network requests are off for this session. Turn on Allow Network Requests in Preferences and restart.",
   "oneconfig.changelog.modrinth.open": "Open on Modrinth",
   "oneconfig.changelog.kind.added": "Added",
   "oneconfig.changelog.kind.changed": "Changed",

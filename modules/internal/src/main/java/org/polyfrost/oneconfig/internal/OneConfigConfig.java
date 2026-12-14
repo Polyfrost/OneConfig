@@ -438,7 +438,7 @@ public class OneConfigConfig extends Config {
      */
     private static Function1<Boolean, Boolean> openAction;
 
-    private static volatile boolean loaded;
+    private static volatile Boolean startupNetworkAllowed;
 
     /**
      * The keybind currently registered with the {@link KeybindManager} rebuilt whenever the keys or action change
@@ -519,7 +519,7 @@ public class OneConfigConfig extends Config {
         if (tree == null) {
             return;
         }
-        loaded = true;
+        if (startupNetworkAllowed == null) startupNetworkAllowed = allowNetworkRequests;
         migrateOpeningBehavior();
         addDependency(
             "restoreHudEditor",
@@ -816,10 +816,10 @@ public class OneConfigConfig extends Config {
     }
 
     /**
-     * @return whether the stored preferences are loaded and allow network requests
+     * @return whether the preferences loaded at startup allow network requests, fixed until restart so profile switches do not change it
      */
     public static boolean networkAllowed() {
-        return loaded && allowNetworkRequests;
+        return Boolean.TRUE.equals(startupNetworkAllowed);
     }
 
     /**

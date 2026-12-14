@@ -34,7 +34,7 @@ object ThirdPartyModCategories {
     )
 
     fun init() {
-        if (initialized || !OneConfigConfig.allowNetworkRequests) return
+        if (initialized || !OneConfigConfig.networkAllowed()) return
         initialized = true
         JsonUtils.parseFromUrlAsync(URL) { element ->
             val loaded = parse(element.asJsonObject)

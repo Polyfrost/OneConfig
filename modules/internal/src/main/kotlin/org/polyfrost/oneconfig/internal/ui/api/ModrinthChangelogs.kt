@@ -45,7 +45,7 @@ object ModrinthChangelogs {
 
     suspend fun load(link: ModrinthVersionLink): ModrinthChangelog? {
         cache[link]?.let { return it }
-        if (!OneConfigConfig.allowNetworkRequests) return null
+        if (!OneConfigConfig.networkAllowed()) return null
         return try {
             withContext(Dispatchers.IO) {
                 val text = NetworkUtils.getString(link.apiUrl, USER_AGENT, TIMEOUT_MS, false) ?: return@withContext null
