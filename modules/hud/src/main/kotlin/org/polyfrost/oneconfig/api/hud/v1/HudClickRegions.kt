@@ -132,7 +132,7 @@ public object HudClickInput {
     private val consumedPress = BooleanArray(BUTTONS.size)
     private val pressedRegion = arrayOfNulls<Region>(BUTTONS.size)
 
-    /** Asked on press, when an any-screen region is hit outside chat and HUD input screens: true if the open screen has something of its own at the pointer (GUI units), so it keeps the click. */
+    /** Asked on press, when an any-screen region is hit: true if the open screen has something of its own at the pointer (GUI units), so it keeps the click. */
     @ApiStatus.Internal
     @Volatile public var screenHit: ((Float, Float) -> Boolean)? = null
 
@@ -322,7 +322,7 @@ public object HudClickInput {
         consumedPress[button] = false
         if (!(active || anyScreen) || HudManager.isEditing) return false
         val target = topmostHit(kind) ?: return false
-        if (target.anyScreen && !active && screenTakesPointer()) return false
+        if (target.anyScreen && screenTakesPointer()) return false
         consumedPress[button] = true
         pressedRegion[button] = target
         return true
