@@ -366,11 +366,35 @@ public class OneConfig implements ClientModInitializer {
     }
 
     //? if > 1.8.9 && < 1.21.8 {
-    /*public static void submitHudBeforeHudCache(GuiGraphicsExtractor graphics) {
-        if (!HUD_CACHE_LOADED || !hudLayersSplit || HudManager.INSTANCE.isEditorOpen()) return;
+    /*private static final MethodHandle HUD_CACHE_ENABLED = HUD_CACHE_LOADED ? findHudCacheEnabled() : null;
+
+    public static void submitHudBeforeHudCache(GuiGraphicsExtractor graphics) {
+        if (!HUD_CACHE_LOADED || !hudLayersSplit || HudManager.INSTANCE.isEditorOpen() || !isHudCacheEnabled()) return;
         hudSubmitted = true;
         hudSubmittedDeferred = false;
         submitHudLayer(graphics, HudManager.LAYER_UNDER_CHAT);
+    }
+
+    private static MethodHandle findHudCacheEnabled() {
+        try {
+            Class<?> configClass = Class.forName("me.decce.gnetum.GnetumConfig");
+            MethodHandles.Lookup lookup = MethodHandles.publicLookup();
+            return MethodHandles.filterReturnValue(
+                    lookup.findStaticGetter(Class.forName("me.decce.gnetum.Gnetum"), "config", configClass),
+                    lookup.findVirtual(configClass, "isEnabled", MethodType.methodType(boolean.class)));
+        } catch (ReflectiveOperationException | LinkageError e) {
+            LOGGER.warn("Gnetum is loaded but its config is unavailable, assuming it is enabled", e);
+            return null;
+        }
+    }
+
+    private static boolean isHudCacheEnabled() {
+        if (HUD_CACHE_ENABLED == null) return true;
+        try {
+            return (boolean) HUD_CACHE_ENABLED.invoke();
+        } catch (Throwable e) {
+            return true;
+        }
     }
     *///?}
 
