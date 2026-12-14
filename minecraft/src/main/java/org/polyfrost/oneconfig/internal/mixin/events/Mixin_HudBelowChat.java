@@ -6,9 +6,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-//? if > 1.8.9 {
-import net.minecraft.client.DeltaTracker;
-//?} else {
+//? if > 1.8.9 && < 26.4 {
+/*import net.minecraft.client.DeltaTracker;
+*///?} elif = 1.8.9 {
 /*import org.spongepowered.asm.mixin.injection.Slice;
 *///?}
 
@@ -33,13 +33,19 @@ import net.minecraft.client.gui.Hud;
 *///?} else
 //@Mixin(GameGui.class)
 public class Mixin_HudBelowChat {
-    //? if >= 26.2 {
+    //? if >= 26.4 {
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/Hud;extractChat(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+    private void submitHudBelowChat(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        OneConfig.submitHudBelowChat(graphics);
+    }
+    //?} elif >= 26.2 {
+    /*@Inject(method = "extractRenderState", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Hud;extractChat(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
     private void submitHudBelowChat(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         OneConfig.submitHudBelowChat(graphics);
     }
-    //?} elif >= 26.1 {
+    *///?} elif >= 26.1 {
     /*@Inject(method = "extractRenderState", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Gui;extractChat(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
     private void submitHudBelowChat(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
