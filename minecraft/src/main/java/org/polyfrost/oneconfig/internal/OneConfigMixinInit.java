@@ -194,7 +194,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("render.ContainerScreenAccessor");
         mixins.add("render.Mixin_ScreenIgnoredClick");
         //?}
-        //? if > 1.8.9 && < 26.4
+        //? if < 26.4
         //mixins.add("render.CreativeScreenAccessor");
         //? if > 1.8.9 && < 1.21.8
         //mixins.add("render.Mixin_VanillaHudFootprintImmediate");

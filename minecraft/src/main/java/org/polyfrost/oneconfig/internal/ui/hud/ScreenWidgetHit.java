@@ -22,9 +22,11 @@ import net.minecraft.client.gui.screen.menu.StatsScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.ListWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.item.CreativeModeTab;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import org.lwjgl.input.Mouse;
+import org.polyfrost.oneconfig.internal.mixin.render.CreativeScreenAccessor;
 import org.polyfrost.oneconfig.internal.mixin.render.LegacyBookScreenAccessor;
 import org.polyfrost.oneconfig.internal.mixin.render.LegacyButtonAccessor;
 import org.polyfrost.oneconfig.internal.mixin.render.LegacyListWidgetAccessor;
@@ -80,14 +82,12 @@ public final class ScreenWidgetHit {
             LegacyMenuScreenAccessor menu = (LegacyMenuScreenAccessor) screen;
             int left = menu.oneconfig$x();
             int top = menu.oneconfig$y();
-            int width = menu.oneconfig$backgroundWidth();
-            int height = menu.oneconfig$backgroundHeight();
+            if (x >= left && y >= top && x < left + menu.oneconfig$backgroundWidth() && y < top + menu.oneconfig$backgroundHeight()) return true;
             if (screen instanceof CreativeInventoryScreen) {
-                top -= CREATIVE_TAB_HEIGHT;
-                width += 3;
-                height += 2 * CREATIVE_TAB_HEIGHT + 1;
+                for (CreativeModeTab tab : CreativeModeTab.ALL) {
+                    if (((CreativeScreenAccessor) screen).oneconfig$checkTabClicked(tab, (int) x - left, (int) y - top)) return true;
+                }
             }
-            if (x >= left && y >= top && x < left + width && y < top + height) return true;
         }
         if (screen instanceof StatsScreen) {
             ListWidget list = ((LegacyStatsScreenAccessor) screen).oneconfig$selectedStatsList();
@@ -107,9 +107,7 @@ public final class ScreenWidgetHit {
     *///?}
 
     //? if = 1.8.9 {
-    /*private static final int CREATIVE_TAB_HEIGHT = 32;
-
-    private static boolean clickable(Text text) {
+    /*private static boolean clickable(Text text) {
         if (text == null) return false;
         Style style = text.getStyle();
         return style.getClickEvent() != null || (Screen.isShiftDown() && style.getInsertion() != null);
