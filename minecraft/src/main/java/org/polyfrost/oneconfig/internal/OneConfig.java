@@ -302,8 +302,7 @@ public class OneConfig implements ClientModInitializer {
         /*//~ if = 1.8.9 'GlHost.vanillaPipeline' -> 'true'
         boolean dirty = HudManager.INSTANCE.beginFrame(sw, sh, McItemIcons::renderPending, false, GlHost.vanillaPipeline);
         *///?}
-        boolean split = HudManager.getHasUnderChatHuds() && !(OneConfigConfig.hudsUnderChat && !HudManager.isTabListVisible)
-                && !(HUD_CACHE_LOADED && HUD_CACHE_DEFERS == null);
+        boolean split = HudManager.getHasUnderChatHuds() && !(HUD_CACHE_LOADED && HUD_CACHE_DEFERS == null);
         if (split != hudLayersSplit) {
             hudLayersSplit = split;
             HudManager.setChatLayersSplit(split);
@@ -354,18 +353,16 @@ public class OneConfig implements ClientModInitializer {
             //? if > 1.8.9
             GuiGraphicsExtractor graphics
     ) {
-        boolean all = OneConfigConfig.hudsUnderChat && !HudManager.isTabListVisible;
-        if (!all && !hudLayersSplit || HudManager.INSTANCE.isEditorOpen()) return;
-        if (HUD_CACHE_LOADED && HUD_CACHE_DEFERS == null) return;
+        if (!hudLayersSplit || HudManager.INSTANCE.isEditorOpen()) return;
         boolean deferred = isHudCacheRendering();
         if (deferred && !isHudCacheDeferring()) return;
         if (hudSubmitted && (deferred || !hudSubmittedDeferred)) return;
         hudSubmitted = true;
         hudSubmittedDeferred = deferred;
         //? if > 1.8.9 {
-        submitHudLayer(graphics, hudLayersSplit ? HudManager.LAYER_UNDER_CHAT : HudManager.LAYER_ALL);
+        submitHudLayer(graphics, HudManager.LAYER_UNDER_CHAT);
         //?} else
-        //submitHudLayer(hudLayersSplit ? HudManager.LAYER_UNDER_CHAT : HudManager.LAYER_ALL);
+        //submitHudLayer(HudManager.LAYER_UNDER_CHAT);
     }
 
     private static Field findHudCacheRendering() {
@@ -427,7 +424,7 @@ public class OneConfig implements ClientModInitializer {
     /*private static boolean hudPrepared = false;
 
     public static void renderBelowChat() {
-        if (!OneConfigConfig.hudsUnderChat && !HudManager.getHasUnderChatHuds()) return;
+        if (!HudManager.getHasUnderChatHuds()) return;
         prepareHud();
         hudPrepared = true;
         submitHudBelowChat();
