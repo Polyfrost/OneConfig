@@ -180,6 +180,8 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("events.Mixin_ScreenOpenEvent_Fabric");
 
         mixins.add("events.Mixin_ModernWindowFocusEvent");
+        //? if = 1.8.9
+        //mixins.add("events.LegacyStyleAccessor");
 
         //? if sdl
         mixins.add("events.Mixin_FileDrop");
