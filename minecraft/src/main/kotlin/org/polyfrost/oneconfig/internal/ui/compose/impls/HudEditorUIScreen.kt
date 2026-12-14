@@ -23,8 +23,10 @@ import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.oneconfig.internal.ui.compose.OneConfigComposeHooks
 //? if >= 1.21.8
 import org.polyfrost.compose.minecraft.render.blaze.BlazeHud
-//? if < 1.21.8
-//import org.polyfrost.compose.render.RenderContext
+//? if < 1.21.8 {
+/*import org.polyfrost.compose.minecraft.render.gl.GuiDraw
+import org.polyfrost.compose.render.RenderContext
+*///?}
 import org.polyfrost.oneconfig.internal.ui.guiCloseAnimationMillis
 import org.polyfrost.oneconfig.internal.ui.hud.screens.HudDesignStudio
 import org.polyfrost.oneconfig.internal.ui.hud.screens.HudEditorViewport
@@ -103,6 +105,19 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
 
     override val beneathBlur: ((RenderContext) -> Unit)?
         get() = if (client.level != null) null else drawHuds
+
+    override val beneathBlurGui: GuiDraw?
+        get() = if (client.level != null || !HudEditorViewport.vanillaGhostsEnabled) null else drawVanillaPreview
+    *///?}
+
+    //? if > 1.8.9 && < 1.21.8 {
+    /*private val drawVanillaPreview: GuiDraw = { ctx ->
+        VanillaHudPreview.extract(ctx, Platform.screen().guiWidth(), Platform.screen().guiHeight())
+    }
+    *///?} elif = 1.8.9 {
+    /*private val drawVanillaPreview: GuiDraw = {
+        VanillaHudPreview.extract(Platform.screen().guiWidth(), Platform.screen().guiHeight())
+    }
     *///?}
 
     @Volatile private var closeRequested = false
