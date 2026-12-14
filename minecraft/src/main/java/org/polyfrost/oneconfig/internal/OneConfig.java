@@ -75,6 +75,7 @@ import org.polyfrost.oneconfig.internal.ui.compose.OneConfigComposeHooks;
 import org.polyfrost.compose.minecraft.render.blaze.BlazeHud;
 import org.polyfrost.compose.minecraft.render.gl.GlHost;
 import org.polyfrost.compose.minecraft.mc.McItemIcons;
+import org.polyfrost.compose.minecraft.mc.McPlayerFaces;
 import org.polyfrost.oneconfig.internal.ui.compose.impls.HudEditorUIScreen;
 import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen;
 import org.polyfrost.oneconfig.internal.ui.hud.BuiltinHudRegistrar;
@@ -331,6 +332,7 @@ public class OneConfig implements ClientModInitializer {
         ThirdPartyModCategories.INSTANCE.init();
         ExternalSounds.INSTANCE.ensureDownloaded();
         CommunityTranslations.retryPending();
+        McPlayerFaces.setRemoteFetchAllowed(OneConfigConfig.allowNetworkRequests);
     }
 
     private static void registerEventHandlers() {
