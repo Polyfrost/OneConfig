@@ -67,16 +67,24 @@ internal object VanillaHudPreview {
         //? if < 1.21.8
         //RenderSystem.enableBlend()
         val left = width / 2 - 91
-        sprite(ctx, HOTBAR, left, height - 22, 182, 22)
-        sprite(ctx, HOTBAR_SELECTION, left - 1, height - 23, 24, 23)
-        sprite(ctx, EXPERIENCE_BAR, left, height - 29, 182, 5)
+        if (!VanillaHud.isClaimed(VanillaHudElement.HOTBAR)) {
+            sprite(ctx, HOTBAR, left, height - 22, 182, 22)
+            sprite(ctx, HOTBAR_SELECTION, left - 1, height - 23, 24, 23)
+        }
+        if (!VanillaHud.isClaimed(VanillaHudElement.EXPERIENCE)) sprite(ctx, EXPERIENCE_BAR, left, height - 29, 182, 5)
         val statsY = height - 39
+        val health = !VanillaHud.isClaimed(VanillaHudElement.HEALTH)
+        val food = !VanillaHud.isClaimed(VanillaHudElement.FOOD)
         for (i in 0 until 10) {
-            val foodX = width / 2 + 91 - i * 8 - 9
-            sprite(ctx, HEART_CONTAINER, left + i * 8, statsY, 9, 9)
-            sprite(ctx, HEART_FULL, left + i * 8, statsY, 9, 9)
-            sprite(ctx, FOOD_EMPTY, foodX, statsY, 9, 9)
-            sprite(ctx, FOOD_FULL, foodX, statsY, 9, 9)
+            if (health) {
+                sprite(ctx, HEART_CONTAINER, left + i * 8, statsY, 9, 9)
+                sprite(ctx, HEART_FULL, left + i * 8, statsY, 9, 9)
+            }
+            if (food) {
+                val foodX = width / 2 + 91 - i * 8 - 9
+                sprite(ctx, FOOD_EMPTY, foodX, statsY, 9, 9)
+                sprite(ctx, FOOD_FULL, foodX, statsY, 9, 9)
+            }
         }
         if (VanillaHud.isClaimed(VanillaHudElement.CROSSHAIR)) return
         //? if >= 1.21.8 {
@@ -104,18 +112,26 @@ internal object VanillaHudPreview {
         val left = width / 2 - 91
         GlStateManager.enableBlend()
         GlStateManager.color4f(1f, 1f, 1f, 1f)
-        minecraft.textureManager.bind(WIDGETS)
-        gui.drawTexture(left, height - 22, 0, 0, 182, 22)
-        gui.drawTexture(left - 1, height - 23, 0, 22, 24, 22)
+        if (!VanillaHud.isClaimed(VanillaHudElement.HOTBAR)) {
+            minecraft.textureManager.bind(WIDGETS)
+            gui.drawTexture(left, height - 22, 0, 0, 182, 22)
+            gui.drawTexture(left - 1, height - 23, 0, 22, 24, 22)
+        }
         minecraft.textureManager.bind(GuiElement.ICONS_LOCATION)
-        gui.drawTexture(left, height - 29, 0, 64, 182, 5)
+        if (!VanillaHud.isClaimed(VanillaHudElement.EXPERIENCE)) gui.drawTexture(left, height - 29, 0, 64, 182, 5)
         val statsY = height - 39
+        val health = !VanillaHud.isClaimed(VanillaHudElement.HEALTH)
+        val food = !VanillaHud.isClaimed(VanillaHudElement.FOOD)
         for (i in 0 until 10) {
-            val foodX = width / 2 + 91 - i * 8 - 9
-            gui.drawTexture(left + i * 8, statsY, 16, 0, 9, 9)
-            gui.drawTexture(left + i * 8, statsY, 52, 0, 9, 9)
-            gui.drawTexture(foodX, statsY, 16, 27, 9, 9)
-            gui.drawTexture(foodX, statsY, 52, 27, 9, 9)
+            if (health) {
+                gui.drawTexture(left + i * 8, statsY, 16, 0, 9, 9)
+                gui.drawTexture(left + i * 8, statsY, 52, 0, 9, 9)
+            }
+            if (food) {
+                val foodX = width / 2 + 91 - i * 8 - 9
+                gui.drawTexture(foodX, statsY, 16, 27, 9, 9)
+                gui.drawTexture(foodX, statsY, 52, 27, 9, 9)
+            }
         }
         if (VanillaHud.isClaimed(VanillaHudElement.CROSSHAIR)) return
         GlStateManager.blendFuncSeparate(775, 769, 1, 0)
