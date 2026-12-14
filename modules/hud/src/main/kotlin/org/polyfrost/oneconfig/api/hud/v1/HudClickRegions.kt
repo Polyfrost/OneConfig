@@ -130,6 +130,7 @@ public object HudClickInput {
     @Volatile private var anyScreen = false
     @Volatile private var pointerAt = 0L
     private val consumedPress = BooleanArray(BUTTONS.size)
+    private val claimedLate = BooleanArray(BUTTONS.size)
     private val pressedRegion = arrayOfNulls<Region>(BUTTONS.size)
     private val askedRegion = arrayOfNulls<Region>(BUTTONS.size)
 
@@ -323,11 +324,12 @@ public object HudClickInput {
             if (!consumedPress[button]) return false
             consumedPress[button] = false
             if (target != null && topmostHit(kind) === target) click(target, kind)
-            return true
+            return !claimedLate[button]
         }
         pressedRegion[button] = null
         askedRegion[button] = null
         consumedPress[button] = false
+        claimedLate[button] = false
         if (!(active || anyScreen) || HudManager.isEditing) return false
         val target = topmostHit(kind) ?: return false
         if (target.anyScreen) when (screenClick()) {
@@ -348,6 +350,7 @@ public object HudClickInput {
         val target = askedRegion.getOrNull(button) ?: return false
         askedRegion[button] = null
         consumedPress[button] = true
+        claimedLate[button] = true
         pressedRegion[button] = target
         return true
     }
