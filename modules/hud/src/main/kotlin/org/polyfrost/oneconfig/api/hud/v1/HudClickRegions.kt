@@ -133,17 +133,13 @@ public object HudClickInput {
     private val pressedRegion = arrayOfNulls<Region>(BUTTONS.size)
     private val askedRegion = arrayOfNulls<Region>(BUTTONS.size)
 
-    /** Who gets a press on an any-screen region while a screen is open. */
     @ApiStatus.Internal
     public enum class ScreenClick {
         Hud,
         Screen,
-
-        /** The screen sees the press first; the region gets it through [screenIgnoredPress] if the screen does not handle it. */
         Ask,
     }
 
-    /** Asked on press, when an any-screen region is hit, with the pointer in GUI units. */
     @ApiStatus.Internal
     @Volatile public var screenHit: ((Float, Float) -> ScreenClick)? = null
 
@@ -347,7 +343,6 @@ public object HudClickInput {
         return true
     }
 
-    /** Called when the open screen did not handle a press that [ScreenClick.Ask] passed to it. */
     @ApiStatus.Internal
     public fun screenIgnoredPress(button: Int) {
         val target = askedRegion.getOrNull(button) ?: return
