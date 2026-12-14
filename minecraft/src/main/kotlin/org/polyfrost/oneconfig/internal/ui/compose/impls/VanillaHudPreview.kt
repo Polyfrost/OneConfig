@@ -54,6 +54,10 @@ internal object VanillaHudPreview {
             //?} else
             //draw(width, height)
         } finally {
+            //? if > 1.8.9 && < 1.21.8 {
+            /*RenderSystem.disableBlend()
+            *///?} elif = 1.8.9
+            //GlStateManager.disableBlend()
             VanillaHudFootprint.end(width.toFloat(), height.toFloat())
         }
     }
