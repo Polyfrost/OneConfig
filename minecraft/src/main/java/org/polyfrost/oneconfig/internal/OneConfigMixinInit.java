@@ -120,6 +120,8 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         mixins.add("Mixin_CommunityTranslations");
         //? if = 1.8.9
         //mixins.add("Mixin_LegacyCommunityTranslations");
+        //? if = 1.8.9
+        //mixins.add("Mixin_ServerProfileDirectConnect");
         //? if yacl_compat
         mixins.add("compat.yacl.Mixin_YetAnotherConfigLib_Builder");
 
