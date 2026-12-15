@@ -227,6 +227,7 @@ private fun resetTreeDefaults(tree: Tree, root: Boolean, seen: MutableSet<Proper
  * control also sets
  */
 @Composable
+@Suppress("ContentSlotReused")
 fun HudSettingTarget(
     hud: Hud,
     optionId: String,
@@ -304,7 +305,7 @@ fun HudCanvasResetMenu(
     onDismiss: () -> Unit,
     targets: List<Hud> = emptyList(),
     preview: Boolean = false,
-    onMeasured: (IntSize) -> Unit = {},
+    onMeasure: (IntSize) -> Unit = {},
     /** [targets] split into what moves as one block, so a selected group aligns as a whole */
     units: List<Collection<Hud>> = emptyList(),
     onGroup: (() -> Unit)? = null,
@@ -345,10 +346,11 @@ fun HudCanvasResetMenu(
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = !preview, dismissOnClickOutside = !preview),
     ) {
-        MenuList(entries, onDismiss, Modifier.onSizeChanged(onMeasured).blockInteraction(preview, keyboard = true))
+        MenuList(entries, onDismiss, Modifier.onSizeChanged(onMeasure).blockInteraction(preview, keyboard = true))
     }
 }
 
+@Suppress("LongParameterList")
 internal fun hudCanvasMenuEntries(
     hud: Hud,
     targets: List<Hud>,
@@ -398,6 +400,7 @@ internal fun hudCanvasMenuEntries(
     addToGroups = addToGroups,
 )
 
+@Suppress("LongParameterList")
 private fun buildHudCanvasMenuEntries(
     hud: Hud,
     targets: List<Hud>,

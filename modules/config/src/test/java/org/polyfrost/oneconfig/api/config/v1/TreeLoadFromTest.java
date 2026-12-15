@@ -28,7 +28,7 @@ package org.polyfrost.oneconfig.api.config.v1;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** Migrating with Config.loadFrom must load every option once, even when IDs repeat in different accordions */
 public class TreeLoadFromTest {

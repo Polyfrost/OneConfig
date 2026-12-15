@@ -31,6 +31,7 @@ import com.teamresourceful.resourcefulconfig.api.types.ResourcefulConfigCategory
 import com.teamresourceful.resourcefulconfig.api.types.ResourcefulConfigElement
 import com.teamresourceful.resourcefulconfig.api.types.elements.ResourcefulConfigEntryElement
 import com.teamresourceful.resourcefulconfig.api.types.elements.ResourcefulConfigSeparatorElement
+import net.minecraft.network.chat.Component
 //?}
 
 //? if < 1.21.8 {
@@ -497,11 +498,11 @@ internal object RConfigCompat : Logger by LogManager.getLogger("OneConfig/Rconfi
         val nodeId: String,
     ) {
         //? if >= 1.21.8 {
-        val name = option.options().title.toComponent()
-        val description = option.options().comment.toComponent()
+        val name: Component = option.options().title.toComponent()
+        val description: Component = option.options().comment.toComponent()
         //? } else {
-        /*val name = option.options().title.toLocalizedString()
-        val description = option.options().comment.toLocalizedString()
+        /*val name: String = option.options().title.toLocalizedString()
+        val description: String = option.options().comment.toLocalizedString()
         *///? }
 
         var setter: (Any) -> Unit = { value ->

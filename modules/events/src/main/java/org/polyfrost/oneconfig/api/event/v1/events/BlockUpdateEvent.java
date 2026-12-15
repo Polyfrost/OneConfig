@@ -12,12 +12,12 @@ public class BlockUpdateEvent implements Event {
         this.state = state;
     }
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getPos() {
         return (T) pos;
     }
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getState() {
         return (T) state;
     }

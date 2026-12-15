@@ -165,7 +165,7 @@ class HudProfileIsolationTest {
 
         assertEquals(1, instances());
         assertTrue(hud().getHidden(), "a cloned profile must copy the source HUD settings");
-        assertEquals(Boolean.FALSE, hud().getTree().getProp("hidden").getMetadata("default"),
+        assertEquals(false, hud().getTree().getProp("hidden").getMetadata("default"),
                 "Reset must still use the HUD's code default after cloning a changed profile");
     }
 
@@ -184,6 +184,7 @@ class HudProfileIsolationTest {
     }
 
     @Test
+    @SuppressWarnings("ReferenceEquality")
     void hudTreeOfTheOldProfileIsNotCarriedOntoTheNewOne() throws Exception {
         HudManager.register(new ProfileTestHud());
         launch();
@@ -207,7 +208,7 @@ class HudProfileIsolationTest {
             assertTrue(HudManager.INSTANCE.getHudsOfType(FailingSetupHud.class).isEmpty());
             assertFalse(failing.isReal(), "a failed single-instance provider must be usable again");
             assertFalse(ConfigManager.active().trees().stream()
-                            .anyMatch(tree -> "huds/test-failing-setup".equals(tree.getID())),
+                    .anyMatch(tree -> "huds/test-failing-setup".equals(tree.getID())),
                     "a failed candidate must not remain tracked by the backend");
             assertEquals(1, HudManager.INSTANCE.getHudsOfType(HealthySetupHud.class).size(),
                     "one broken provider must not abort the rest of the HUD load");
@@ -345,6 +346,7 @@ class HudProfileIsolationTest {
     }
 
     @Test
+    @SuppressWarnings("ReferenceEquality")
     void providerPutBackAfterAProfileSwitchGetsThatProfilesHud() throws Exception {
         SwitchedHud provider = new SwitchedHud();
         HudManager.register(provider);
@@ -477,7 +479,7 @@ class HudProfileIsolationTest {
         try {
             launch();
             PolyComposeRuntime drawing = new PolyComposeRuntime();
-            switched().set_runtime$hud(drawing);
+            switched().setRuntimeInstance$hud(drawing);
 
             HudManager.INSTANCE.beforeModsOff();
             putBack = takeOut(provider);

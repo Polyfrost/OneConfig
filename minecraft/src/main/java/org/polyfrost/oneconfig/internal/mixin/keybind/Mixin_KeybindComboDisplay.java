@@ -8,8 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 //? if > 1.8.9 {
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 //?}
 
 //? if = 1.8.9 {
@@ -20,21 +19,20 @@ import org.spongepowered.asm.mixin.Shadow;
 //? if > 1.8.9 {
 @Mixin(KeyMapping.class)
 public class Mixin_KeybindComboDisplay {
-    @Inject(method = "getTranslatedKeyMessage", at = @At("RETURN"), cancellable = true)
-    private void oneconfig$showCombo(CallbackInfoReturnable<Component> cir) {
+    @ModifyReturnValue(method = "getTranslatedKeyMessage", at = @At("RETURN"))
+    private Component oneconfig$showCombo(Component original) {
         MinecraftKeybindBridgeImpl bridge = MinecraftKeybindBridgeImpl.instance();
-        if (bridge == null) return;
+        if (bridge == null) return original;
         KeyMapping self = (KeyMapping) (Object) this;
         OneConfigKeybind bind = bridge.bindFor(self);
-        if (bind == null) return;
+        if (bind == null) return original;
         // while recording show the live combo as keys are added
         Component preview = bridge.previewFor(self);
         if (preview != null) {
-            cir.setReturnValue(preview);
-            return;
+            return preview;
         }
-        Component decorated = MinecraftKeybindBridgeImpl.comboLabel(bind, cir.getReturnValue());
-        if (decorated != null) cir.setReturnValue(decorated);
+        Component decorated = MinecraftKeybindBridgeImpl.comboLabel(bind, original);
+        return decorated != null ? decorated : original;
     }
 }
 //?} else {

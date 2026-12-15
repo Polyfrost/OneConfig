@@ -43,12 +43,14 @@ import org.polyfrost.oneconfig.utils.v1.Multithreading;
 //import net.minecraft.Util;
 
 public class DesktopPlatformImpl implements DesktopPlatform {
+    @SuppressWarnings("UnusedVariable")
     private static final Logger LOGGER = LogManager.getLogger("OneConfig/UI");
 
     /**
      * Opens {@code uri} on a background thread.
      */
     @Override
+    @SuppressWarnings("FutureReturnValueIgnored")
     public boolean browse(@NotNull URI uri) {
         //? if sdl {
         Multithreading.submit(() -> {

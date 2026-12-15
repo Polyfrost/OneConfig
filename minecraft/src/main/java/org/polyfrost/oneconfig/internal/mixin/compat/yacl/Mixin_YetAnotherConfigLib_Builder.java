@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "dev.isxander.yacl3.impl.YetAnotherConfigLibImpl", remap = false)
 public class Mixin_YetAnotherConfigLib_Builder {
 
+    @SuppressWarnings("EmptyCatch")
     @Inject(method = "generateScreen", at = @At("HEAD"))
     private void oneconfig$onGenerateScreen(Screen parent, CallbackInfoReturnable<Screen> cir) {
         try {
@@ -22,4 +23,3 @@ public class Mixin_YetAnotherConfigLib_Builder {
     }
 }
 //? }
-

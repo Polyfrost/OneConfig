@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "io.github.axolotlclient.AxolotlClientConfig.impl.AxolotlClientConfigImpl", remap = false)
 public class Mixin_AxolotlClientConfigImpl {
 
+    @SuppressWarnings("EmptyCatch")
     @Inject(method = "register", at = @At("HEAD"), remap = false, require = 0)
     private void oneconfig$register(@Coerce Object manager, CallbackInfo ci) {
         try {

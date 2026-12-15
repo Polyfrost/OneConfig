@@ -1,7 +1,7 @@
 package org.polyfrost.oneconfig.relocator
 
 import org.polyfrost.oneconfig.relocator.SourceFileHelper.replacePatterns
-import java.util.*
+import java.util.UUID
 import javax.annotation.processing.AbstractProcessor
 import javax.annotation.processing.RoundEnvironment
 import javax.annotation.processing.SupportedAnnotationTypes
@@ -24,11 +24,11 @@ internal class JApRelocator : AbstractProcessor() {
             .also { it.deleteIfExists() }.parent.parent.parent.parent.parent.parent.parent.also { println(it) }
         annotations.forEach {
             val (_, relocation) = Locations.relocations.entries
-                .find { (key) ->
-                    println(key.qualifiedName!!)
+                .first { (key) ->
+                    println(checkNotNull(key.qualifiedName))
                     println(it.qualifiedName.toString())
-                    key.qualifiedName!! == it.qualifiedName.toString()
-                }!!
+                    checkNotNull(key.qualifiedName) == it.qualifiedName.toString()
+                }
             val elementsAnnotatedWith = roundEnv.getElementsAnnotatedWith(it)
             val (sourcePackage, targets) = relocation
             val create = mutableMapOf<String, MutableList<Relocation>>()

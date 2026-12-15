@@ -21,7 +21,7 @@ import org.polyfrost.oneconfig.api.ui.v1.theme.OneConfigTheme
 @ExperimentalOneConfigUiApi
 @Composable
 public fun IconButton(iconName: String, modifier: Modifier, onClick: () -> Unit) {
-    BareIconButton(iconName, modifier, OneConfigTheme.current.textColor.copy(alpha = 0.7f), OneConfigTheme.current.textColor, true, false, onClick)
+    BareIconButton(iconName, OneConfigTheme.current.textColor.copy(alpha = 0.7f), OneConfigTheme.current.textColor, true, false, onClick, modifier = modifier)
 }
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
@@ -29,7 +29,7 @@ public fun IconButton(iconName: String, modifier: Modifier, onClick: () -> Unit)
 @Composable
 public fun IconButton(iconName: String, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
     val textColor = OneConfigTheme.current.textColor
-    BareIconButton(iconName, modifier, textColor.copy(alpha = 0.7f), textColor, enabled, false, onClick)
+    BareIconButton(iconName, textColor.copy(alpha = 0.7f), textColor, enabled, false, onClick, modifier = modifier)
 }
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
@@ -44,7 +44,7 @@ public fun IconButton(
     hoverBorder: Boolean,
     onClick: () -> Unit,
 ) {
-    BareIconButton(iconName, modifier, foreground, hoveredForeground, enabled, hoverBorder, onClick)
+    BareIconButton(iconName, foreground, hoveredForeground, enabled, hoverBorder, onClick, modifier = modifier)
 }
 
 private const val BARE_DISABLED_ALPHA = 0.35f
@@ -52,12 +52,12 @@ private const val BARE_DISABLED_ALPHA = 0.35f
 @Composable
 private fun BareIconButton(
     iconName: String,
-    modifier: Modifier,
     foreground: Color,
     hoveredForeground: Color,
     enabled: Boolean,
     hoverBorder: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val theme = OneConfigTheme.current
     val source = remember { MutableInteractionSource() }

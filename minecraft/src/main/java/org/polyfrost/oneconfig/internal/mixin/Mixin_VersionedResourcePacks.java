@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 import net.minecraft.client.Options;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,9 +18,9 @@ public class Mixin_VersionedResourcePacks {
     private final Map<String, Object> oneconfig$legacyPacks = new HashMap<>();
 
     @WrapOperation(
-        method = "processOptions",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Options$FieldAccess;process(Ljava/lang/String;Ljava/lang/Object;Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/lang/Object;")
-    )
+            method = "processOptions",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Options$FieldAccess;process(Ljava/lang/String;Ljava/lang/Object;Ljava/util/function/Function;Ljava/util/function/Function;)Ljava/lang/Object;"))
+    @AllowInjector(reason = "The second call processes a separate legacy pack key through the same field access, so it is a distinct call rather than a repeat.")
     private Object oneconfig$carryLegacyPackLists(Options.FieldAccess access, String name, Object value, Function<String, Object> reader, Function<Object, String> writer, Operation<Object> original) {
         Object result = original.call(access, name, value, reader, writer);
         if (name.equals("resourcePacks") || name.equals("incompatibleResourcePacks")) {

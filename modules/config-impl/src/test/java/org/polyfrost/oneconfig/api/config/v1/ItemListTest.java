@@ -46,8 +46,8 @@ class ItemListTest {
     @Test
     void rejectsAListWithTheWrongElementType() {
         RuntimeException exception = assertThrows(
-            RuntimeException.class,
-            () -> new OneConfigCollector().collect(new InvalidElementConfig())
+                RuntimeException.class,
+                () -> new OneConfigCollector().collect(new InvalidElementConfig())
         );
         assertTrue(hasMessage(exception, "String[] or List<String>"));
     }
@@ -55,8 +55,8 @@ class ItemListTest {
     @Test
     void rejectsARawListWithoutAnElementType() {
         RuntimeException exception = assertThrows(
-            RuntimeException.class,
-            () -> new OneConfigCollector().collect(new RawListConfig())
+                RuntimeException.class,
+                () -> new OneConfigCollector().collect(new RawListConfig())
         );
         assertTrue(hasMessage(exception, "String[] or List<String>"));
     }
@@ -64,8 +64,8 @@ class ItemListTest {
     @Test
     void rejectsNegativeLimits() {
         RuntimeException exception = assertThrows(
-            RuntimeException.class,
-            () -> new OneConfigCollector().collect(new InvalidLimitConfig())
+                RuntimeException.class,
+                () -> new OneConfigCollector().collect(new InvalidLimitConfig())
         );
         assertTrue(hasMessage(exception, "negative maxEntries"));
     }
@@ -77,6 +77,7 @@ class ItemListTest {
         return false;
     }
 
+    @SuppressWarnings("UnusedVariable")
     private static final class ValidItemListConfig extends Config {
         @ItemList(title = "Items")
         private String[] multiple = {"minecraft:diamond"};
@@ -89,6 +90,7 @@ class ItemListTest {
         }
     }
 
+    @SuppressWarnings("UnusedVariable")
     private static final class InvalidElementConfig extends Config {
         @ItemList(title = "Invalid")
         private List<Integer> invalid = List.of(1);
@@ -98,7 +100,7 @@ class ItemListTest {
         }
     }
 
-    @SuppressWarnings("rawtypes")
+    @SuppressWarnings({"rawtypes", "UnusedVariable"})
     private static final class RawListConfig extends Config {
         @ItemList(title = "Invalid")
         private List invalid = new ArrayList();
@@ -108,6 +110,7 @@ class ItemListTest {
         }
     }
 
+    @SuppressWarnings("UnusedVariable")
     private static final class InvalidLimitConfig extends Config {
         @ItemList(title = "Invalid", maxEntries = -1)
         private String[] invalid = {};

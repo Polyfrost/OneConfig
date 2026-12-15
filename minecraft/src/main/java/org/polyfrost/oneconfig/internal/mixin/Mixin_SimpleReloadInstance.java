@@ -14,6 +14,7 @@ import net.minecraft.server.packs.resources.ReloadableResourceManager;
 @Mixin(ReloadableResourceManager.class)
 public class Mixin_SimpleReloadInstance {
 
+    @SuppressWarnings("FutureReturnValueIgnored")
     @Inject(method = "createReload", at = @At("RETURN"))
     private void oneconfig$onResourceFinishedLoading(CallbackInfoReturnable<ReloadInstance> cir) {
         cir.getReturnValue().done().whenComplete((result, throwable) -> {
@@ -33,6 +34,7 @@ public class Mixin_SimpleReloadInstance {
             method = "startReload(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Ljava/util/List;)Lnet/ornithemc/osl/resource/loader/api/resource/reload/ResourceReload;",
             at = @At("RETURN")
     )
+    @SuppressWarnings({"FutureReturnValueIgnored", "ReferenceEquality"})
     private void oneconfig$onResourceFinishedLoading(CallbackInfoReturnable<ResourceReload> cir) {
         if ((Object) this != SimpleReloadableResourceManager.client()) return;
         cir.getReturnValue().result().whenComplete((result, throwable) -> {

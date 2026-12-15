@@ -41,13 +41,16 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 public class MHUtilsTest {
     private static final MethodHandle STATIC_MH = MHUtils.getStaticMethodHandle(String.class, "valueOf", String.class, char[].class, int.class, int.class).getOrThrow();
     private static final MethodHandle INSTANCE_MH = MHUtils.getMethodHandle(String.class, "substring", String.class, int.class, int.class).getOrThrow();
     private static final MethodHandle CTOR = MHUtils.getConstructorHandle(String.class, char[].class).getOrThrow();
-
 
     @Test
     void works() {
@@ -111,7 +114,7 @@ public class MHUtilsTest {
     }
 
     static void consumes(Integer a) {
-        if(a != 231) fail();
+        if (a != 231) fail();
     }
 
     static boolean isEmpty(String s) {

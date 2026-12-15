@@ -18,6 +18,7 @@ public final class MacExclusiveFullscreenReset {
         return MAC && optionsFile != null && !Files.exists(marker(optionsFile));
     }
 
+    @SuppressWarnings("EmptyCatch")
     public static void reset(File optionsFile) {
         try {
             if (Files.exists(optionsFile.toPath())) {

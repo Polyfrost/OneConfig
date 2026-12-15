@@ -54,8 +54,8 @@ internal object Locations {
 
         fun test(version: String?): Boolean {
             if (version == null) return true
-            val version = convertStringToIntVersion(version)
-            return conditions.any { it.test(version) }
+            val intVersion = convertStringToIntVersion(version)
+            return conditions.any { it.test(intVersion) }
         }
     }
 }

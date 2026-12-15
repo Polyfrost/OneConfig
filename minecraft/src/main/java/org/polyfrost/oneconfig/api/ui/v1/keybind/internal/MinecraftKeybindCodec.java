@@ -66,6 +66,7 @@ public final class MinecraftKeybindCodec implements KeybindCodec {
     }
 
     @Override
+    @SuppressWarnings({"ComparisonOutOfRange", "ReferenceEquality"})
     public @Nullable String keyName(int code) {
         //? if sdl {
         if (code < 0 || code > MAX_KEY) return null;
@@ -83,6 +84,7 @@ public final class MinecraftKeybindCodec implements KeybindCodec {
     }
 
     @Override
+    @SuppressWarnings("ReferenceEquality")
     public @Nullable Integer keyCode(String name) {
         //? if sdl {
         InputConstants.Key key = lookup(name);
@@ -97,6 +99,7 @@ public final class MinecraftKeybindCodec implements KeybindCodec {
     }
 
     @Override
+    @SuppressWarnings("ReferenceEquality")
     public @Nullable String mouseName(int button) {
         //? if sdl {
         InputConstants.Key key = mouse(button);
@@ -120,6 +123,7 @@ public final class MinecraftKeybindCodec implements KeybindCodec {
     }
 
     //? if sdl {
+    @SuppressWarnings({"ComparisonOutOfRange", "EmptyCatch"})
     private static @Nullable InputConstants.Key lookup(String name) {
         int dot = name.lastIndexOf('.');
         if (dot >= 0) {

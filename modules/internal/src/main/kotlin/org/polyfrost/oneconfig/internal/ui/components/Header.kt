@@ -313,6 +313,7 @@ private fun TitleInfoTooltip(title: HeaderTitle) {
 }
 
 @Composable
+@Suppress("ComposableParamOrder")
 fun GlobalSearchBar(
     /** Replaces the page's own placeholder and stays shown while the empty field is focused */
     placeholderText: String? = null,

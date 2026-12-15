@@ -128,7 +128,7 @@ public fun PlayerHead(
     name: String? = null,
     shape: Shape = PolyTheme.shapes.small,
     contentDescription: String? = name,
-    preferLoadedSkin: Boolean = false,
+    @Suppress("UnusedParameter") preferLoadedSkin: Boolean = false,
     layered: Boolean = true,
     ring: Color? = null,
     ringWidth: Dp = 1.dp,

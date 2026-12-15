@@ -42,6 +42,7 @@ public class TestCommand_Test {
         Platform.compatibility().displayChatMessage("Main command");
     }
 
+    @SuppressWarnings("UnusedMethod")
     private static void joinAndChat(String... stuff) {
         StringBuilder builder = new StringBuilder();
         for (Object thing : stuff) {
@@ -95,7 +96,9 @@ public class TestCommand_Test {
     }
 
     @Command(value = {"subcommand", "s"})
+    @SuppressWarnings("UnusedNestedClass")
     private static class TestSubCommand {
+        @SuppressWarnings("UnusedMethod")
         private static void main(int a, float b, String c) { // /test subcommand <a> <b> <c>
             Platform.compatibility().displayChatMessage("Integer main: " + (a + b) + " " + c);
         }
@@ -106,7 +109,9 @@ public class TestCommand_Test {
         }
 
         @Command(value = {"subSub", "ss"})
+        @SuppressWarnings("UnusedNestedClass")
         private static class TestSubSubCommand {
+            @SuppressWarnings("UnusedMethod")
             private void wow(int a, float b, String c) { // /test subSub <a> <b> <c>
                 Platform.compatibility().displayChatMessage("Integer subSub: " + (a + b) + " " + c);
             }

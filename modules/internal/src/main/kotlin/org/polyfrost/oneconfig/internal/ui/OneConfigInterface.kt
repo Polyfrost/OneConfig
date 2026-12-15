@@ -134,6 +134,7 @@ fun OneConfigInterface(
 
     var visible by remember { mutableStateOf(false) }
     var opened by remember { mutableStateOf(false) }
+    val currentOnCloseRequest by rememberUpdatedState(onCloseRequest)
     LaunchedEffect(Unit) {
         withFrameNanos { }
         visible = true
@@ -141,7 +142,7 @@ fun OneConfigInterface(
 
     LaunchedEffect(visible) {
         if (visible) opened = true
-        else if (opened) onCloseRequest()
+        else if (opened) currentOnCloseRequest()
     }
 
     val searchFocused = remember { mutableStateOf(false) }

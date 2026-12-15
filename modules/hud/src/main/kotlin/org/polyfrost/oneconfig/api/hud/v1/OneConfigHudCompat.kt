@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.api.hud.v1
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.Properties
@@ -16,7 +17,7 @@ private class OneConfigHudCompat(val wrapper: OneConfigHudWrapper) :
     override fun Content() {
     }
 
-    private val hiddenRevision = mutableStateOf(0)
+    private val hiddenRevision = mutableIntStateOf(0)
 
     @Volatile
     private var faulted = false
@@ -83,10 +84,16 @@ private class OneConfigHudCompat(val wrapper: OneConfigHudWrapper) :
 
     override var x: Float
         get() = guard<Float?>("x", null) { wrapper.x }?.also { lastX = it } ?: lastX
-        set(value) { if (value == x) return; guard("x", Unit) { wrapper.x = value; lastX = value } }
+        set(value) {
+            if (value == x) return
+            guard("x", Unit) { wrapper.x = value; lastX = value }
+        }
     override var y: Float
         get() = guard<Float?>("y", null) { wrapper.y }?.also { lastY = it } ?: lastY
-        set(value) { if (value == y) return; guard("y", Unit) { wrapper.y = value; lastY = value } }
+        set(value) {
+            if (value == y) return
+            guard("y", Unit) { wrapper.y = value; lastY = value }
+        }
     override var relativeX: Float
         get() = x
         set(value) { x = value }

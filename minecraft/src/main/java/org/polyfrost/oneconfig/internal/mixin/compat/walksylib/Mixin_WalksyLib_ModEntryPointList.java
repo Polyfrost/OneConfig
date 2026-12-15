@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "main.walksy.lib.core.mods.ModEntryPointList", remap = false)
 public class Mixin_WalksyLib_ModEntryPointList {
 
+    @SuppressWarnings("EmptyCatch")
     @Inject(method = {"loadModConfigs", "retrieve"}, at = @At("TAIL"), remap = false, require = 0)
     private void oneconfig$onLoadModConfigs(CallbackInfo ci) {
         try {

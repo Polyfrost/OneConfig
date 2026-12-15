@@ -39,6 +39,7 @@ class ValueFormatterTest {
         }
     }
 
+    @SuppressWarnings("UnusedVariable")
     private static final class FormatterConfig extends Config {
         @Slider(title = "Formatted", formatter = Percent.class)
         private int formatted = 5;

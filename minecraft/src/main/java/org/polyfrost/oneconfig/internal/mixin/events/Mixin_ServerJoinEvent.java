@@ -20,7 +20,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 public class Mixin_ServerJoinEvent {
 
     @Inject(method = "handleLogin", at = @At("RETURN"))
-    private void onLoginSuccess(CallbackInfo ci) {
+    private void oneconfig$onLoginSuccess(CallbackInfo ci) {
         EventManager.INSTANCE.post(ServerJoinEvent.INSTANCE);
     }
 

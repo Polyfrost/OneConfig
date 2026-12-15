@@ -56,7 +56,21 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Enumeration;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -145,9 +159,11 @@ public final class ConfigManager {
 
     @ApiStatus.Internal
     public interface ProfileArchiveContributor {
-        @NotNull String entryName();
+        @NotNull
+        String entryName();
 
-        @Nullable byte[] contribute(@NotNull String profile, @NotNull Path profileDir);
+        @Nullable
+        byte[] contribute(@NotNull String profile, @NotNull Path profileDir);
     }
 
     public static void addProfileChangeListener(ProfileChangeListener listener) {
@@ -568,6 +584,7 @@ public final class ConfigManager {
         }
     }
 
+    @SuppressWarnings("ReferenceEquality")
     private boolean tracks(@Nullable Tree tree) {
         return tree != null && tree.getID() != null && backend.exists(tree.getID()) && backend.get(tree.getID()) == tree;
     }
@@ -809,10 +826,10 @@ public final class ConfigManager {
     }
 
     private static void addOwnedProfileEntries(Set<String> out, @Nullable Object value) {
-        if (value instanceof Object[]) {
-            for (Object entry : (Object[]) value) addOwnedProfileEntry(out, entry);
-        } else if (value instanceof Iterable<?>) {
-            for (Object entry : (Iterable<?>) value) addOwnedProfileEntry(out, entry);
+        if (value instanceof Object[] array) {
+            for (Object entry : array) addOwnedProfileEntry(out, entry);
+        } else if (value instanceof Iterable<?> iterable) {
+            for (Object entry : iterable) addOwnedProfileEntry(out, entry);
         } else {
             addOwnedProfileEntry(out, value);
         }
@@ -1193,12 +1210,12 @@ public final class ConfigManager {
         Object favorites = internal().get("profiles.json").getProp("favoriteProfiles").get();
         if (favorites == null) return Collections.emptyList();
         ArrayList<String> out = new ArrayList<>();
-        if (favorites instanceof Object[]) {
-            for (Object favorite : (Object[]) favorites) {
+        if (favorites instanceof Object[] array) {
+            for (Object favorite : array) {
                 addFavoriteProfile(out, favorite);
             }
-        } else if (favorites instanceof Iterable<?>) {
-            for (Object favorite : (Iterable<?>) favorites) {
+        } else if (favorites instanceof Iterable<?> iterable) {
+            for (Object favorite : iterable) {
                 addFavoriteProfile(out, favorite);
             }
         } else {
@@ -1214,7 +1231,8 @@ public final class ConfigManager {
                 if ((normalized.isEmpty() || Files.isDirectory(profilePath(normalized))) && !out.contains(normalized)) {
                     out.add(normalized);
                 }
-            } catch (IllegalArgumentException ignored) {
+            } catch (IllegalArgumentException e) {
+                LOGGER.debug("Skipping invalid favorite profile {}", favorite, e);
             }
         }
     }
@@ -1244,12 +1262,12 @@ public final class ConfigManager {
         activeLocked();
         Object icons = internal().get("profiles.json").getProp("profileIcons").get();
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
-        if (icons instanceof Object[]) {
-            for (Object icon : (Object[]) icons) {
+        if (icons instanceof Object[] array) {
+            for (Object icon : array) {
                 addProfileIcon(out, icon);
             }
-        } else if (icons instanceof Iterable<?>) {
-            for (Object icon : (Iterable<?>) icons) {
+        } else if (icons instanceof Iterable<?> iterable) {
+            for (Object icon : iterable) {
                 addProfileIcon(out, icon);
             }
         } else {
@@ -1269,7 +1287,8 @@ public final class ConfigManager {
             if (Files.isDirectory(profilePath(profile))) {
                 out.put(profile, icon);
             }
-        } catch (IllegalArgumentException ignored) {
+        } catch (IllegalArgumentException e) {
+            LOGGER.debug("Skipping invalid profile icon entry {}", value, e);
         }
     }
 
@@ -1303,7 +1322,7 @@ public final class ConfigManager {
     public static synchronized boolean profileSpecificControls() {
         activeLocked();
         Object value = internal().get("profiles.json").getProp("profileSpecificControls").get();
-        return !(value instanceof Boolean) || (Boolean) value;
+        return !(value instanceof Boolean enabled) || enabled;
     }
 
     public static void setProfileSpecificControls(boolean enabled) {
@@ -1409,8 +1428,8 @@ public final class ConfigManager {
         } catch (ExecutionException e) {
             Throwable cause = e.getCause();
             if (cause == null) throw new IllegalStateException(what + " failed", e);
-            if (cause instanceof RuntimeException) throw (RuntimeException) cause;
-            if (cause instanceof Error) throw (Error) cause;
+            if (cause instanceof RuntimeException runtime) throw runtime;
+            if (cause instanceof Error error) throw error;
             throw new IllegalStateException(cause);
         }
     }
@@ -1534,7 +1553,7 @@ public final class ConfigManager {
 
     @ApiStatus.Internal
     public static Tree collect(@NotNull Object o, @NotNull String id) {
-        if (o instanceof Tree) return (Tree) o;
+        if (o instanceof Tree tree) return tree;
         for (PropertyCollector collector : collectors) {
             Tree t = collector.collect(o);
             if (t != null) {

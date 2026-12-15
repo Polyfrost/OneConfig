@@ -1,5 +1,7 @@
 package org.polyfrost.oneconfig.internal.mixin.events;
 
+import org.polyfrost.lint.annotations.AllowInjector;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.HitResult;
@@ -13,27 +15,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Minecraft.class)
 public class Mixin_PlayerInteractEvent_RightAction {
-    @Shadow public HitResult hitResult;
-    @Shadow public LocalPlayer player;
+    @Shadow
+    public HitResult hitResult;
+    @Shadow
+    public LocalPlayer player;
 
+    @AllowInjector(reason = "This event hook must keep its place in the injector order on startUseItem so other mods' handlers there still see cancelled events the way they did.")
     @Inject(
             method = "startUseItem",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void onPlayerInteractCallback(CallbackInfo ci) {
+    private void oneconfig$onPlayerInteractCallback(CallbackInfo ci) {
         HitResult rayCastedObject = this.hitResult;
         PlayerInteractEvent.Type type = PlayerInteractEvent.Type.AIR;
         if (rayCastedObject != null) {
             switch (rayCastedObject.getType()) {
-                case BLOCK:
-                    type = PlayerInteractEvent.Type.BLOCK;
-                    break;
-                case ENTITY:
-                    type = PlayerInteractEvent.Type.ENTITY;
-                    break;
-                default:
-                    break;
+                case BLOCK -> type = PlayerInteractEvent.Type.BLOCK;
+                case ENTITY -> type = PlayerInteractEvent.Type.ENTITY;
+                default -> {
+                }
             }
         }
 

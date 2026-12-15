@@ -11,8 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
 @Mixin(
-    targets = "snownee.jade.impl.config.WailaConfig$ConfigGeneral",
-    remap = false
+        targets = "snownee.jade.impl.config.WailaConfig$ConfigGeneral",
+        remap = false
 )
 public class Mixin_Toggle_JadeConfigGeneral {
     @Unique

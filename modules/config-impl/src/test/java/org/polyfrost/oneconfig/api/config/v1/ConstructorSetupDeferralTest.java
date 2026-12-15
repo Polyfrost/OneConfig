@@ -43,8 +43,8 @@ public class ConstructorSetupDeferralTest {
             config.preload();
 
             Property<?> cleaner = config.getProperty("cleaner");
-            assertEquals(Boolean.TRUE, cleaner.getMetadata("default"), "code default must survive the constructor");
-            assertEquals(Boolean.FALSE, config.getProperty("disable").getMetadata("default"));
+            assertEquals(true, cleaner.getMetadata("default"), "code default must survive the constructor");
+            assertEquals(false, config.getProperty("disable").getMetadata("default"));
 
             assertTrue(EagerInstanceConfig.disable);
             assertFalse(EagerInstanceConfig.cleaner);

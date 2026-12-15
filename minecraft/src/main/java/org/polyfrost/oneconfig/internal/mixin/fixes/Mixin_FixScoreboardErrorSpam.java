@@ -1,27 +1,27 @@
 package org.polyfrost.oneconfig.internal.mixin.fixes;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Scoreboard.class)
 public class Mixin_FixScoreboardErrorSpam {
 
-    @Inject(method = "removePlayerTeam", at = @At("HEAD"), cancellable = true)
-    private void checkNPETeam(PlayerTeam team, CallbackInfo ci) {
-        if (team == null) {
-            ci.cancel();
+    @WrapMethod(method = "removePlayerTeam")
+    private void oneconfig$checkNPETeam(PlayerTeam team, Operation<Void> original) {
+        if (team != null) {
+            original.call(team);
         }
     }
 
-    @Inject(method = "removeObjective", at = @At("HEAD"), cancellable = true)
-    private void checkNPEObj(Objective objective, CallbackInfo ci) {
-        if (objective == null) {
-            ci.cancel();
+    @WrapMethod(method = "removeObjective")
+    private void oneconfig$checkNPEObj(Objective objective, Operation<Void> original) {
+        if (objective != null) {
+            original.call(objective);
         }
     }
 

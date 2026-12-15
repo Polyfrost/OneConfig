@@ -3,13 +3,20 @@ package org.polyfrost.oneconfig.internal.ui.compose.impls
 import androidx.compose.animation.core.EaseIn
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.mojang.blaze3d.platform.InputConstants
-import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
@@ -47,8 +54,6 @@ import org.polyfrost.oneconfig.api.platform.v1.internal.ScreenPlatformImpl
 //? if < 1.21.11 && > 1.8.9 {
 /*import org.lwjgl.glfw.GLFW
 *///?}
-
-private val LOGGER = LogManager.getLogger("OneConfig/HudEditor")
 
 class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfigComposeOptions) {
     companion object {

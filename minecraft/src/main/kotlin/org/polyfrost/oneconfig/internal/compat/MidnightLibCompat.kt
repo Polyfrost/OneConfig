@@ -2,6 +2,7 @@
 package org.polyfrost.oneconfig.internal.compat
 
 import java.lang.reflect.Field
+import java.util.Locale
 import java.util.function.Supplier
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.AbstractSelectionList
@@ -180,7 +181,8 @@ object MidnightLibCompat {
                 val property = Properties.functional(
                     getter = { (accessor.`oneconfig$getValue`() * 100.0).toFloat() },
                     setter = { v: Float -> runCatching { accessor.`oneconfig$setValue`(v / 100.0) } },
-                    id = id, name = title,
+                    id = id,
+                    name = title,
                     type = Float::class.javaObjectType,
                 )
                 property.addMetadata("visualizer", Visualizer.SliderVisualizer::class.java)
@@ -194,7 +196,10 @@ object MidnightLibCompat {
                 val property = Properties.functional(
                     getter = { widget.value },
                     setter = { v: String -> runCatching { widget.value = v } },
-                    id = id, name = title, description = null, type = String::class.java,
+                    id = id,
+                    name = title,
+                    description = null,
+                    type = String::class.java,
                 )
                 property.addMetadata("visualizer", Visualizer.TextVisualizer::class.java)
                 property
@@ -211,6 +216,7 @@ object MidnightLibCompat {
 
     private fun rawCategoryOf(raw: String?): String = raw?.takeIf { it.isNotBlank() } ?: "default"
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod")
     private fun parseEntry(
         entry: Any,
         modid: String,
@@ -248,7 +254,10 @@ object MidnightLibCompat {
                 property = Properties.functional(
                     getter = { parseColorHex(field.get(null) as? String) },
                     setter = { v: Int -> runCatching { field.set(null, formatColorHex(v)) } },
-                    id = id, name = name, description = description, type = Int::class.javaObjectType,
+                    id = id,
+                    name = name,
+                    description = description,
+                    type = Int::class.javaObjectType,
                 )
                 defaultValue = (defaultValue as? String)?.let(::parseColorHex)
             }
@@ -306,7 +315,9 @@ object MidnightLibCompat {
                 visualizer = Visualizer.ItemListVisualizer::class.java
                 extraMetadata["maxEntries"] = 1
                 property = singleItemProperty(
-                    id, name, description,
+                    id,
+                    name,
+                    description,
                     read = { field.get(null)?.toString() },
                     write = { s -> Identifier.tryParse(s)?.takeIf { s.isNotBlank() }?.let { field.set(null, it) } },
                 )
@@ -318,10 +329,14 @@ object MidnightLibCompat {
                 property = Properties.functional(
                     getter = { runCatching { field.get(null)?.toString() }.getOrNull() ?: "" },
                     setter = { v: String -> Identifier.tryParse(v)?.let { runCatching { field.set(null, it) } } },
-                    id = id, name = name, description = description, type = String::class.java,
+                    id = id,
+                    name = name,
+                    description = description,
+                    type = String::class.java,
                 )
                 defaultValue = defaultValue?.toString()
             }
+
             //?}
 
             currentValue is List<*> -> {
@@ -331,7 +346,10 @@ object MidnightLibCompat {
                         visualizer = Visualizer.ColorListVisualizer::class.java
                         extraMetadata["noAlpha"] = true
                         property = listProperty(
-                            field, id, name, description,
+                            field,
+                            id,
+                            name,
+                            description,
                             read = { parseColorHex(it as? String) },
                             write = { formatColorHex((it as? Number)?.toInt() ?: 0) },
                         )
@@ -341,7 +359,10 @@ object MidnightLibCompat {
                     isColor && isNumeric(element) -> {
                         visualizer = Visualizer.ColorListVisualizer::class.java
                         property = listProperty(
-                            field, id, name, description,
+                            field,
+                            id,
+                            name,
+                            description,
                             read = { (it as? Number)?.toInt() ?: 0 },
                             write = { coerceNumber(it, element) },
                         )
@@ -353,7 +374,10 @@ object MidnightLibCompat {
                         extraMetadata["min"] = readAnnotationDouble(entryAnnotation, "min")?.toFloat() ?: 0f
                         extraMetadata["max"] = readAnnotationDouble(entryAnnotation, "max")?.toFloat() ?: 100f
                         property = listProperty(
-                            field, id, name, description,
+                            field,
+                            id,
+                            name,
+                            description,
                             read = { it as? Number ?: 0 },
                             write = { coerceNumber(it, element) },
                         )
@@ -363,7 +387,10 @@ object MidnightLibCompat {
                     element == String::class.java -> {
                         visualizer = if (idMode == 0) Visualizer.ItemListVisualizer::class.java else Visualizer.TextListVisualizer::class.java
                         property = listProperty(
-                            field, id, name, description,
+                            field,
+                            id,
+                            name,
+                            description,
                             read = { it?.toString() ?: "" },
                             write = { it?.toString() ?: "" },
                         )
@@ -374,12 +401,16 @@ object MidnightLibCompat {
                     element == Identifier::class.java -> {
                         visualizer = if (idMode == 0) Visualizer.ItemListVisualizer::class.java else Visualizer.TextListVisualizer::class.java
                         property = listProperty(
-                            field, id, name, description,
+                            field,
+                            id,
+                            name,
+                            description,
                             read = { it?.toString() ?: "" },
                             write = { it?.toString()?.takeIf(String::isNotBlank)?.let(Identifier::tryParse) },
                         )
                         defaultValue = (defaultValue as? Collection<*>)?.mapTo(ArrayList()) { it.toString() }
                     }
+
                     //?}
 
                     else -> return null
@@ -445,7 +476,9 @@ object MidnightLibCompat {
                 .getOrDefault(ArrayList())
         },
         setter = { v: List<Any?> -> runCatching { field.set(null, v.mapNotNullTo(ArrayList(), write)) } },
-        id = id, name = name, description = description,
+        id = id,
+        name = name,
+        description = description,
         type = List::class.java,
     )
 
@@ -458,7 +491,9 @@ object MidnightLibCompat {
     ): Property<*> = Properties.functional(
         getter = { ArrayList(listOfNotNull(runCatching(read).getOrNull()?.takeIf { it.isNotBlank() })) },
         setter = { v: List<Any?> -> runCatching { write(v.firstOrNull()?.toString() ?: "") } },
-        id = id, name = name, description = description,
+        id = id,
+        name = name,
+        description = description,
         type = List::class.java,
     )
 
@@ -466,7 +501,9 @@ object MidnightLibCompat {
         Properties.functional(
             getter = { runCatching { field.get(null) }.getOrNull() },
             setter = { v: Any? -> runCatching { field.set(null, v) } },
-            id = id, name = name, description = description,
+            id = id,
+            name = name,
+            description = description,
         )
 
     private fun wireConditions(pending: List<Pending>, propertyByField: Map<String, Property<*>>) {
@@ -490,7 +527,10 @@ object MidnightLibCompat {
                 }
                 p.property.addDisplayCondition(evaluate)
                 @Suppress("UNCHECKED_CAST")
-                (source as Property<Any?>).addCallback { p.property.revaluateDisplay(); false }
+                (source as Property<Any?>).addCallback {
+                    p.property.revaluateDisplay()
+                    false
+                }
             }
         }
     }
@@ -537,7 +577,7 @@ object MidnightLibCompat {
         }.getOrDefault(0xFF000000.toInt())
     }
 
-    private fun formatColorHex(argb: Int): String = "#%06X".format(argb and 0xFFFFFF)
+    private fun formatColorHex(argb: Int): String = "#%06X".format(Locale.ROOT, argb and 0xFFFFFF)
 
     private fun prettify(name: String): String =
         name.replace('_', ' ').trim().replaceFirstChar { it.uppercase() }

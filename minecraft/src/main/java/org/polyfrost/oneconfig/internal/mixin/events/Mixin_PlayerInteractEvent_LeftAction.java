@@ -1,5 +1,7 @@
 package org.polyfrost.oneconfig.internal.mixin.events;
 
+import org.polyfrost.lint.annotations.AllowInjector;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.HitResult;
@@ -17,11 +19,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Minecraft.class)
 public abstract class Mixin_PlayerInteractEvent_LeftAction {
 
-    @Shadow public HitResult hitResult;
-    @Shadow public LocalPlayer player;
+    @Shadow
+    public HitResult hitResult;
+    @Shadow
+    public LocalPlayer player;
 
-    @Unique private PlayerInteractEvent ocfg$lastAttackEvent;
+    @Unique
+    private PlayerInteractEvent oneconfig$lastAttackEvent;
 
+    @AllowInjector(reason = "This event hook must keep its place in the injector order on startAttack so other mods' handlers there still see cancelled events the way they did.")
     @Inject(
             //~ if = 1.8.9 'startAttack' -> 'doAttack'
             method = "startAttack",
@@ -29,38 +35,35 @@ public abstract class Mixin_PlayerInteractEvent_LeftAction {
             cancellable = true
     )
     //~ if = 1.8.9 'CallbackInfoReturnable<Boolean> cir' -> 'CallbackInfo ci'
-    private void onPlayerAttackCallback(CallbackInfoReturnable<Boolean> cir) {
+    private void oneconfig$onPlayerAttackCallback(CallbackInfoReturnable<Boolean> cir) {
         HitResult rayCastedObject = this.hitResult;
         PlayerInteractEvent.Type type = PlayerInteractEvent.Type.AIR;
         if (rayCastedObject != null) {
             switch (rayCastedObject.getType()) {
-                case BLOCK:
-                    type = PlayerInteractEvent.Type.BLOCK;
-                    break;
-                case ENTITY:
-                    type = PlayerInteractEvent.Type.ENTITY;
-                    break;
-                default:
-                    break;
+                case BLOCK -> type = PlayerInteractEvent.Type.BLOCK;
+                case ENTITY -> type = PlayerInteractEvent.Type.ENTITY;
+                default -> {
+                }
             }
         }
 
-        ocfg$lastAttackEvent = new PlayerInteractEvent(this.player, PlayerInteractEvent.Action.LEFT, type);
-        EventManager.INSTANCE.post(ocfg$lastAttackEvent);
-        if (ocfg$lastAttackEvent.cancelled) {
+        oneconfig$lastAttackEvent = new PlayerInteractEvent(this.player, PlayerInteractEvent.Action.LEFT, type);
+        EventManager.INSTANCE.post(oneconfig$lastAttackEvent);
+        if (oneconfig$lastAttackEvent.cancelled) {
             //$ if > 1.8.9 'cir.cancel();' else 'ci.cancel();'
             cir.cancel();
         }
     }
 
+    @AllowInjector(reason = "This event hook must keep its place in the injector order on continueAttack so other mods' handlers there still see cancelled events the way they did.")
     @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
-    private void onBlockClickPacketCallback(boolean leftClick, CallbackInfo ci) {
-        if (ocfg$lastAttackEvent != null && ocfg$lastAttackEvent.getAction() == PlayerInteractEvent.Action.LEFT && ocfg$lastAttackEvent.cancelled) {
+    private void oneconfig$onBlockClickPacketCallback(boolean leftClick, CallbackInfo ci) {
+        if (oneconfig$lastAttackEvent != null && oneconfig$lastAttackEvent.getAction() == PlayerInteractEvent.Action.LEFT && oneconfig$lastAttackEvent.cancelled) {
             ci.cancel();
         }
 
         if (!leftClick) {
-            ocfg$lastAttackEvent = null;
+            oneconfig$lastAttackEvent = null;
         }
     }
 

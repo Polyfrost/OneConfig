@@ -28,7 +28,7 @@ package org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl;
 
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter;
 
-import java.awt.*;
+import java.awt.Color;
 
 /**
  * The only bundled adapter in the config system which makes colors a lot more readable when serialized

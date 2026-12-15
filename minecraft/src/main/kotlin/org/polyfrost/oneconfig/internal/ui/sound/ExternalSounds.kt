@@ -30,6 +30,7 @@ import com.google.gson.JsonObject
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
+import java.util.Locale
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import org.apache.logging.log4j.LogManager
@@ -128,8 +129,8 @@ object ExternalSounds {
     private const val PACK_META =
         //? if > 1.8.9 {
         """{"pack":{"description":"OneConfig downloaded sounds","pack_format":64,"supported_formats":{"min_inclusive":0,"max_inclusive":2147483647},"min_format":0,"max_format":2147483647}}"""
-        //?} else
-        //"""{"pack":{"description":"OneConfig downloaded sounds","pack_format":1}}"""
+    //?} else
+    //"""{"pack":{"description":"OneConfig downloaded sounds","pack_format":1}}"""
 
     private fun sha1Of(path: Path): String {
         val digest = MessageDigest.getInstance("SHA-1")
@@ -141,6 +142,6 @@ object ExternalSounds {
                 digest.update(buf, 0, n)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return digest.digest().joinToString("") { "%02x".format(Locale.ROOT, it) }
     }
 }

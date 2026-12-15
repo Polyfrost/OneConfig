@@ -61,8 +61,8 @@ class RangeOptionsTest {
     @Test
     void rejectsAnOddNumberOfRangeValues() {
         RuntimeException exception = assertThrows(
-            RuntimeException.class,
-            () -> new OneConfigCollector().collect(new OddRangeListConfig())
+                RuntimeException.class,
+                () -> new OneConfigCollector().collect(new OddRangeListConfig())
         );
         assertTrue(hasMessage(exception, "even count"));
     }
@@ -70,14 +70,14 @@ class RangeOptionsTest {
     @Test
     void rejectsASingleRangeWithoutExactlyTwoValues() {
         RuntimeException number = assertThrows(
-            RuntimeException.class,
-            () -> new OneConfigCollector().collect(new ShortRangeNumberConfig())
+                RuntimeException.class,
+                () -> new OneConfigCollector().collect(new ShortRangeNumberConfig())
         );
         assertTrue(hasMessage(number, "exactly a start and an end"));
 
         RuntimeException slider = assertThrows(
-            RuntimeException.class,
-            () -> new OneConfigCollector().collect(new LongRangeSliderConfig())
+                RuntimeException.class,
+                () -> new OneConfigCollector().collect(new LongRangeSliderConfig())
         );
         assertTrue(hasMessage(slider, "exactly a start and an end"));
     }
@@ -85,8 +85,8 @@ class RangeOptionsTest {
     @Test
     void rejectsASliderListStepLargerThanItsRange() {
         RuntimeException exception = assertThrows(
-            RuntimeException.class,
-            () -> new OneConfigCollector().collect(new BadStepConfig())
+                RuntimeException.class,
+                () -> new OneConfigCollector().collect(new BadStepConfig())
         );
         assertTrue(hasMessage(exception, "larger than its range"));
     }
@@ -98,6 +98,7 @@ class RangeOptionsTest {
         return false;
     }
 
+    @SuppressWarnings("UnusedVariable")
     private static final class ValidRangeConfig extends Config {
         @RangeNumber(title = "Number", max = 1000000f)
         private int[] number = {10, 20};
@@ -113,6 +114,7 @@ class RangeOptionsTest {
         }
     }
 
+    @SuppressWarnings("UnusedVariable")
     private static final class OddRangeListConfig extends Config {
         @RangeNumberList(title = "Odd")
         private int[] odd = {1, 2, 3};
@@ -122,6 +124,7 @@ class RangeOptionsTest {
         }
     }
 
+    @SuppressWarnings("UnusedVariable")
     private static final class ShortRangeNumberConfig extends Config {
         @RangeNumber(title = "Short")
         private int[] shortRange = {1};
@@ -131,6 +134,7 @@ class RangeOptionsTest {
         }
     }
 
+    @SuppressWarnings("UnusedVariable")
     private static final class LongRangeSliderConfig extends Config {
         @RangeSlider(title = "Long")
         private float[] longRange = {1f, 2f, 3f};
@@ -140,6 +144,7 @@ class RangeOptionsTest {
         }
     }
 
+    @SuppressWarnings("UnusedVariable")
     private static final class BadStepConfig extends Config {
         @RangeSliderList(title = "Bad", min = 0f, max = 1f, step = 5f)
         private float[] bad = {};

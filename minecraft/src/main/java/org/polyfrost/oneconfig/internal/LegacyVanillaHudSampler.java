@@ -43,7 +43,7 @@ public final class LegacyVanillaHudSampler {
     }
 
     public static boolean isMeasuring() {
-        return inlineRecording || VanillaHudFootprint.isCapturing() && HudManager.INSTANCE.isEditorOpen();
+        return inlineRecording || (VanillaHudFootprint.isCapturing() && HudManager.INSTANCE.isEditorOpen());
     }
 
     public static boolean record(float x1, float y1, float x2, float y2) {
@@ -128,8 +128,7 @@ public final class LegacyVanillaHudSampler {
         }
         if (frame++ % SAMPLE_INTERVAL != 0) return;
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null || minecraft.player == null || !(gameGui instanceof LegacyHudSampleAccessor)) return;
-        final LegacyHudSampleAccessor accessor = (LegacyHudSampleAccessor) gameGui;
+        if (minecraft.level == null || minecraft.player == null || !(gameGui instanceof LegacyHudSampleAccessor accessor)) return;
         restoreInline(accessor);
         VanillaHudFootprint.begin(true);
         HudManager.isSamplingVanilla = true;

@@ -11,6 +11,7 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.Tree
 
 @ExperimentalOneConfigUiApi
+@Suppress("AbstractClassCanBeInterface")
 public abstract class TreeHeaderDecorator {
     @Composable
     public abstract fun Decorate(tree: Tree, content: @Composable () -> Unit)

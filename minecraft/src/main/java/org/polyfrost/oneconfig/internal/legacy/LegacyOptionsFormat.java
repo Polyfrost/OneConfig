@@ -200,6 +200,7 @@ public final class LegacyOptionsFormat {
         return line;
     }
 
+    @SuppressWarnings("EmptyCatch")
     public static String toModernLine(String line, int dataVersion) {
         try {
             if (line.startsWith(KEY_PREFIX) && dataVersion >= NAMED_KEYS_VERSION) {

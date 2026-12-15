@@ -23,7 +23,7 @@ public class PlayerInteractEvent extends Event.Cancellable {
         this.type = type;
     }
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getPlayer() {
         return (T) player;
     }

@@ -22,7 +22,7 @@ private object HeldPreviews {
             values[key] = try {
                 live()
             } catch (e: Throwable) {
-                if (e is VirtualMachineError) throw e
+                if (e.isFatalHudFailure()) throw e
                 null
             }
         }

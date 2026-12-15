@@ -56,6 +56,7 @@ public final class MutableComponent implements Component {
         return this.style;
     }
 
+    @Override
     public MutableComponent append(final String text) {
         return text.isEmpty() ? this : this.append(Component.literal(text));
     }
@@ -85,6 +86,7 @@ public final class MutableComponent implements Component {
     }
 
     @Override
+    @SuppressWarnings("ReferenceEquality")
     public FormattedCharSequence getVisualOrderText() {
         Locale currentLocale = Locale.find();
         if (this.decomposedWith != currentLocale) {
@@ -128,12 +130,14 @@ public final class MutableComponent implements Component {
         return parts.iterator();
     }
 
+    @Override
     public boolean equals(final Object o) {
         return this == o
                 ? true
                 : o instanceof MutableComponent that && this.contents.equals(that.contents) && this.style.equals(that.style) && this.siblings.equals(that.siblings);
     }
 
+    @Override
     public int hashCode() {
         int result = 1;
         result = 31 * result + this.contents.hashCode();
@@ -141,6 +145,7 @@ public final class MutableComponent implements Component {
         return 31 * result + this.siblings.hashCode();
     }
 
+    @Override
     public String toString() {
         StringBuilder result = new StringBuilder(this.contents.toString());
         boolean hasStyle = !this.style.isEmpty();

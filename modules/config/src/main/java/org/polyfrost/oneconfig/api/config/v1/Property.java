@@ -39,7 +39,11 @@ import org.polyfrost.oneconfig.utils.v1.WrappingUtils;
 
 import java.io.Serializable;
 import java.lang.ref.WeakReference;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -50,7 +54,7 @@ import java.util.function.Supplier;
  * <br>
  * <b>to actually create a property see the {@link Properties} class</b>
  */
-@SuppressWarnings("unused")
+@SuppressWarnings({"unused", "serial"})
 public abstract class Property<T> extends Node implements Serializable {
     /**
      * This is the type of the property and is used for casting
@@ -144,7 +148,6 @@ public abstract class Property<T> extends Node implements Serializable {
         return this;
     }
 
-
     @SafeVarargs
     public final Property<T> addDisplayCondition(@NotNull Supplier<Display>... conditions) {
         return addDisplayCondition(Arrays.asList(conditions));
@@ -193,6 +196,7 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     @ApiStatus.Experimental
+    @SuppressWarnings("ReferenceEquality")
     public final void addDependent(@NotNull Property<?> dependent) {
         if (dependents == null) dependents = new ArrayList<>(2);
         for (WeakReference<Property<?>> ref : dependents) {
@@ -202,6 +206,7 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     @ApiStatus.Experimental
+    @SuppressWarnings("ReferenceEquality")
     public final boolean removeDependent(@NotNull Property<?> dependent) {
         return dependents != null && dependents.removeIf(ref -> {
             Property<?> p = ref.get();
@@ -274,7 +279,7 @@ public abstract class Property<T> extends Node implements Serializable {
     @Override
     @SuppressWarnings({"unchecked", "rawtypes"})
     public void overwrite(Node with, boolean preserveMissingOptions, boolean skipOverwritten, @Nullable Tree root) {
-        if (!(with instanceof Property)) throw new IllegalArgumentException("Cannot overwrite a property with a non-property");
+        if (!(with instanceof Property<?> that)) throw new IllegalArgumentException("Cannot overwrite a property with a non-property");
         if (!Objects.equals(this.getID(), with.getID())) throw new IllegalArgumentException("ID should be the same for overwrite");
         if (skipOverwritten && root == null) {
             throw new IllegalArgumentException("Cannot mark overwritten without a root tree!");
@@ -286,14 +291,13 @@ public abstract class Property<T> extends Node implements Serializable {
         if (skipOverwritten && overwritten instanceof Tree && !Objects.equals(((Tree) overwritten).get(with.getID()), null)) {
             return;
         }
-        Property<?> that = (Property<?>) with;
         this.addMetadata(that.getMetadata());
         Object in = that.get();
         if (in != null) {
             in = coerceLegacy(in);
             Object current = this.get();
-            if (current instanceof OverwriteMergeable) {
-                in = ((OverwriteMergeable) current).mergeOverwrite(in);
+            if (current instanceof OverwriteMergeable mergeable) {
+                in = mergeable.mergeOverwrite(in);
             }
             this.setAsReferential(in);
         }
@@ -317,8 +321,8 @@ public abstract class Property<T> extends Node implements Serializable {
         if ((in instanceof String || in instanceof Number) && Enum.class.isAssignableFrom(type)) {
             Object[] constants = (type.isEnum() ? type : type.getSuperclass()).getEnumConstants();
             if (constants == null) return in;
-            if (in instanceof Number) {
-                double ordinal = ((Number) in).doubleValue();
+            if (in instanceof Number number) {
+                double ordinal = number.doubleValue();
                 return ordinal >= 0 && ordinal < constants.length && ordinal == Math.rint(ordinal) ? constants[(int) ordinal] : in;
             }
             Object loose = null;
@@ -335,7 +339,8 @@ public abstract class Property<T> extends Node implements Serializable {
                 try {
                     Object out = adapter.deserialize(WrappingUtils.richCast(in, adapter.getOutputClass()));
                     if (out != null) return out;
-                } catch (RuntimeException ignored) {
+                } catch (RuntimeException e) {
+                    LOGGER.debug("failed to coerce legacy value {} for property {}", in, this.getID(), e);
                 }
             }
         }
@@ -402,8 +407,8 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     final boolean keepUnappliedStoredValue(@NotNull Node stored) {
-        if (!(stored instanceof Property<?>) || !isImmutableScalar(type)) return false;
-        Object raw = ((Property<?>) stored).get();
+        if (!(stored instanceof Property<?> storedProperty) || !isImmutableScalar(type)) return false;
+        Object raw = storedProperty.get();
         if (raw == null || !isImmutableScalar(raw.getClass())) return false;
         unappliedStored = raw;
         unappliedFallback = get();
@@ -428,7 +433,7 @@ public abstract class Property<T> extends Node implements Serializable {
      * <br>
      * This method is unsafe and will throw a {@link ClassCastException} if the value is not of the correct type
      */
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public final <V> V getAs() {
         return (V) get();
     }
@@ -481,8 +486,7 @@ public abstract class Property<T> extends Node implements Serializable {
     public final boolean equals(Object obj) {
         if (obj == null) return false;
         if (obj == this) return true;
-        if (!(obj instanceof Property)) return false;
-        Property<?> that = (Property<?>) obj;
+        if (!(obj instanceof Property<?> that)) return false;
         if (this.type != WrappingUtils.getUnwrapped(that.type)) return false;
         return Objects.equals(this.getID(), that.getID()) && Objects.equals(this.get(), that.get());
     }
@@ -490,6 +494,7 @@ public abstract class Property<T> extends Node implements Serializable {
     /**
      * @return true if the value is a primitive array
      */
+    @SuppressWarnings("MissingSummary")
     public final boolean isPrimitive() {
         return type.isPrimitive() || (type.isArray() && type.getComponentType().isPrimitive());
     }
@@ -503,7 +508,6 @@ public abstract class Property<T> extends Node implements Serializable {
         DISABLED,
         HIDDEN
     }
-
 
     // classes are package-private so that NO internal implementation details are leaked to the user
     // they can only see the Property<T> type
@@ -623,12 +627,14 @@ public abstract class Property<T> extends Node implements Serializable {
 
         @Override
         @Deprecated
+        @SuppressWarnings("InlineMeSuggester")
         public @Nullable Void get() {
             return null;
         }
 
         @Override
         @Deprecated
+        @SuppressWarnings("InlineMeSuggester")
         public boolean setReferential(@Nullable Void value) {
             return false;
         }

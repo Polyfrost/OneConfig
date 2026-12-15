@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -78,11 +79,12 @@ private const val EXIT_NANOS = 220_000_000L
 private const val PROGRESS_LINGER_NANOS = 600_000_000L
 
 internal object ToastViewport {
-    var width by mutableStateOf(0f)
-    var height by mutableStateOf(0f)
-    var scale by mutableStateOf(1f)
+    var width by mutableFloatStateOf(0f)
+    var height by mutableFloatStateOf(0f)
+    var scale by mutableFloatStateOf(1f)
 }
 
+@Suppress("ModifierMissing")
 @Composable
 public fun NotificationToasts() {
     val w = ToastViewport.width
@@ -103,9 +105,9 @@ public fun NotificationToasts() {
 
 @Composable
 private fun Toast(notification: Notification) {
-    var appear by remember { mutableStateOf(0f) }
+    var appear by remember { mutableFloatStateOf(0f) }
     val opaque by remember { derivedStateOf { appear >= 1f } }
-    val timeFraction = remember { mutableStateOf(1f) }
+    val timeFraction = remember { mutableFloatStateOf(1f) }
     val progressValue = remember { mutableStateOf(quantize(notification.progressOrNull() ?: 0f)) }
 
     LaunchedEffect(notification.id) {

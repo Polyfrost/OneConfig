@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,9 +58,9 @@ private fun Hud.updateForPreview() {
 }
 
 internal class HudPreviewState(val runtime: PolyComposeRuntime) {
-    var naturalWidth by mutableStateOf(0f)
+    var naturalWidth by mutableFloatStateOf(0f)
         internal set
-    var naturalHeight by mutableStateOf(0f)
+    var naturalHeight by mutableFloatStateOf(0f)
         internal set
     var measured by mutableStateOf(false)
         internal set
