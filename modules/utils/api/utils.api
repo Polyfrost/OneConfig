@@ -225,7 +225,22 @@ public final class org/polyfrost/oneconfig/api/platform/v1/Platform {
 	public static fun desktop ()Lorg/polyfrost/oneconfig/api/platform/v1/DesktopPlatform;
 	public static fun i18n ()Lorg/polyfrost/oneconfig/api/platform/v1/I18nPlatform;
 	public static fun loader ()Lorg/polyfrost/oneconfig/api/platform/v1/LoaderPlatform;
+	public static fun player ()Lorg/polyfrost/oneconfig/api/platform/v1/PlayerPlatform;
 	public static fun screen ()Lorg/polyfrost/oneconfig/api/platform/v1/ScreenPlatform;
+}
+
+public abstract interface class org/polyfrost/oneconfig/api/platform/v1/PlayerPlatform {
+	public abstract fun capeTexture (Ljava/util/UUID;)Ljava/lang/String;
+	public fun displayCapeTexture (Ljava/util/UUID;)Ljava/lang/String;
+	public fun displayName ()Ljava/lang/String;
+	public fun displaySkinTexture (Ljava/util/UUID;)Ljava/lang/String;
+	public fun displaySlimSkin (Ljava/util/UUID;)Z
+	public abstract fun name ()Ljava/lang/String;
+	public fun overridesSkin (Ljava/util/UUID;)Z
+	public fun revision ()I
+	public abstract fun skinTexture (Ljava/util/UUID;)Ljava/lang/String;
+	public abstract fun slimSkin (Ljava/util/UUID;)Z
+	public abstract fun uuid ()Ljava/util/UUID;
 }
 
 public abstract interface class org/polyfrost/oneconfig/api/platform/v1/ScreenPlatform {
