@@ -52,7 +52,6 @@ import org.polyfrost.design.ui.components.MenuEntry
 import org.polyfrost.design.ui.components.MenuHeading
 import org.polyfrost.design.ui.components.MenuSeparator
 import org.polyfrost.design.ui.components.SegmentedChips
-import org.polyfrost.design.ui.components.Slider
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.components.TooltipBox
@@ -69,6 +68,7 @@ import org.polyfrost.design.ui.internal.themes.UITheme
 import org.polyfrost.design.ui.internal.themes.contrastRatio
 import org.polyfrost.design.ui.internal.themes.isCustom
 import org.polyfrost.design.ui.theme.FontSlot
+import org.polyfrost.oneconfig.internal.ui.components.Slider
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.layout.FlexibleLayout
 import org.polyfrost.oneconfig.internal.ui.components.translated

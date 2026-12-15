@@ -21,7 +21,6 @@ import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.IconButtonStyle
 import org.polyfrost.design.ui.components.Select
-import org.polyfrost.design.ui.components.Slider
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.internal.themes.LocalTheme
@@ -29,6 +28,7 @@ import org.polyfrost.design.ui.theme.FontProblem
 import org.polyfrost.design.ui.theme.FontProblemReason
 import org.polyfrost.design.ui.theme.FontSlot
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
+import org.polyfrost.oneconfig.internal.ui.components.Slider
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.layout.FlexibleLayout
 import org.polyfrost.oneconfig.internal.ui.components.translated

@@ -15,9 +15,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.design.ui.components.NumberField
-import org.polyfrost.design.ui.components.RangeSlider
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.internal.ui.api.settings.RangeOptionData
+import org.polyfrost.oneconfig.internal.ui.components.RangeSlider
 import org.polyfrost.oneconfig.internal.ui.components.Text
 
 /**
