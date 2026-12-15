@@ -34,6 +34,8 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.polyfrost.oneconfig.internal.compat.toggle.ToggleHooks;
@@ -46,9 +48,11 @@ import org.polyfrost.oneconfig.internal.generated.RelocatedMixins;
 //?}
 
 public class OneConfigMixinInit implements IMixinConfigPlugin {
+    private String mixinPackage;
 
     @Override
     public void onLoad(String mixinPackage) {
+        this.mixinPackage = mixinPackage + ".";
     }
 
     @Override
@@ -59,7 +63,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (ToggleHooks.isToggleMixin(mixinClassName)) return ToggleHooks.fits(targetClassName, mixinClassName);
-        return true;
+        return pseudoTargets(mixinClassName) == null || exists(targetClassName);
     }
 
     @Override
@@ -220,6 +224,17 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         //? if = 1.8.9
         //mixins.add("keybind.Mixin_KeyBindsListRows");
 
+        // Mixin never asks shouldApplyMixin about the mixins listed here, and resolving a target that is not
+        // installed logs a warning even for @Pseudo, so the ones for mods that are not installed are left out here
+        mixins.removeIf(mixin -> {
+            List<String> targets = pseudoTargets(mixinPackage + mixin);
+            if (targets == null) return false;
+            for (String target : targets) {
+                if (exists(target)) return false;
+            }
+            return true;
+        });
+
         {
             Logger logger = LogManager.getLogger(OneConfigMixinInit.class);
             logger.info("Loaded {} non-common Mixins", mixins.size());
@@ -232,6 +247,39 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         }
 
         return mixins;
+    }
+
+    private static boolean exists(String className) {
+        return OneConfigMixinInit.class.getClassLoader().getResource(className.replace('.', '/') + ".class") != null;
+    }
+
+    /** @return the targets of {@code mixinClassName} if it is {@code @Pseudo}, null otherwise */
+    @SuppressWarnings("unchecked")
+    private static List<String> pseudoTargets(String mixinClassName) {
+        try (InputStream in = OneConfigMixinInit.class.getClassLoader()
+                .getResourceAsStream(mixinClassName.replace('.', '/') + ".class")) {
+            if (in == null) return null;
+            ClassNode node = new ClassNode();
+            new ClassReader(in).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            if (node.invisibleAnnotations == null) return null;
+            boolean pseudo = false;
+            List<String> targets = new ArrayList<>();
+            for (AnnotationNode annotation : node.invisibleAnnotations) {
+                if (annotation.desc.equals("Lorg/spongepowered/asm/mixin/Pseudo;")) pseudo = true;
+                if (!annotation.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;") || annotation.values == null) continue;
+                for (int i = 0; i < annotation.values.size(); i += 2) {
+                    String key = (String) annotation.values.get(i);
+                    if (key.equals("value")) {
+                        for (Type target : (List<Type>) annotation.values.get(i + 1)) targets.add(target.getClassName());
+                    } else if (key.equals("targets")) {
+                        for (String target : (List<String>) annotation.values.get(i + 1)) targets.add(target.replace('/', '.'));
+                    }
+                }
+            }
+            return pseudo ? targets : null;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     private static Boolean declaresStaticMethod(String className, String methodName) {
