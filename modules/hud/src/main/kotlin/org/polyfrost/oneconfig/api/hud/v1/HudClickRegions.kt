@@ -130,7 +130,22 @@ public object HudClickInput {
     @Volatile private var anyScreen = false
     @Volatile private var pointerAt = 0L
     private val consumedPress = BooleanArray(BUTTONS.size)
+    private val claimedLate = BooleanArray(BUTTONS.size)
     private val pressedRegion = arrayOfNulls<Region>(BUTTONS.size)
+    private val askedRegion = arrayOfNulls<Region>(BUTTONS.size)
+
+    @ApiStatus.Internal
+    public enum class ScreenClick {
+        Hud,
+        Screen,
+        Ask,
+    }
+
+    @ApiStatus.Internal
+    @Volatile public var screenHit: ((Float, Float) -> ScreenClick)? = null
+
+    @ApiStatus.Internal
+    @Volatile public var screenTakesPointer: ((Float, Float) -> Boolean)? = null
 
     internal fun region(
         hud: Hud,
@@ -242,7 +257,10 @@ public object HudClickInput {
             if (regions.isEmpty()) return
             changed = sweep()
         }
-        val targets = hoverTargets()
+        var targets = hoverTargets()
+        if (targets != null && targets.any { it.anyScreen } && screenTakesHover()) {
+            targets = targets.filterTo(Collections.newSetFromMap(IdentityHashMap())) { !it.anyScreen }
+        }
         synchronized(regions) {
             for (byId in regions.values) for (region in byId.values) if (region.hovered.value != (targets?.contains(region) == true)) changed = changed.with(region)
         }
@@ -312,15 +330,58 @@ public object HudClickInput {
             if (!consumedPress[button]) return false
             consumedPress[button] = false
             if (target != null && topmostHit(kind) === target) click(target, kind)
-            return true
+            return !claimedLate[button]
         }
         pressedRegion[button] = null
+        askedRegion[button] = null
         consumedPress[button] = false
+        claimedLate[button] = false
         if (!(active || anyScreen) || HudManager.isEditing) return false
         val target = topmostHit(kind) ?: return false
+        if (target.anyScreen) when (screenClick()) {
+            ScreenClick.Hud -> {}
+            ScreenClick.Screen -> return false
+            ScreenClick.Ask -> {
+                askedRegion[button] = target
+                return false
+            }
+        }
         consumedPress[button] = true
         pressedRegion[button] = target
         return true
+    }
+
+    @ApiStatus.Internal
+    public fun screenIgnoredPress(button: Int): Boolean {
+        val target = askedRegion.getOrNull(button) ?: return false
+        askedRegion[button] = null
+        consumedPress[button] = true
+        claimedLate[button] = true
+        pressedRegion[button] = target
+        return true
+    }
+
+    private fun screenTakesHover(): Boolean = when (screenClick()) {
+        ScreenClick.Hud -> false
+        ScreenClick.Screen -> true
+        ScreenClick.Ask -> try {
+            screenTakesPointer?.invoke(pointerX, pointerY) == true
+        } catch (e: Throwable) {
+            if (e is VirtualMachineError) throw e
+            HudManager.LOGGER.error("Failed to check the open screen under the pointer", e)
+            false
+        }
+    }
+
+    private fun screenClick(): ScreenClick {
+        val test = screenHit ?: return ScreenClick.Hud
+        return try {
+            test(pointerX, pointerY)
+        } catch (e: Throwable) {
+            if (e is VirtualMachineError) throw e
+            HudManager.LOGGER.error("Failed to check the open screen under the pointer", e)
+            ScreenClick.Hud
+        }
     }
 
     private fun click(target: Region, button: HudMouseButton) {
