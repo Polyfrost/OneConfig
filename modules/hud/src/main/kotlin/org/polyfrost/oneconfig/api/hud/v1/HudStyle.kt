@@ -141,7 +141,7 @@ public object HudStyles {
     }
 
     internal fun captureBuiltIn(hud: Hud) {
-        if (builtInStyles.containsKey(hud.javaClass)) return
+        if (hud is OneConfigHudCompat || builtInStyles.containsKey(hud.javaClass)) return
         builtInStyles.putIfAbsent(hud.javaClass, styleOf(hud))
     }
 
@@ -195,9 +195,18 @@ public object HudStyles {
         fun keptColor(current: PolyColor, pick: (HudStyle) -> PolyColor): Boolean = current.sameAs(resolveColor(previous, pick))
         fun <T> target(pick: (HudStyle) -> T): T = resolve(to, pick)
         fun targetColor(pick: (HudStyle) -> PolyColor): PolyColor = resolveColor(to, pick).copy()
-        if (kept(hud.font) { it.font } && kept(hud.fontFamily) { it.fontFamily }) {
-            hud.font = target { it.font }
-            hud.fontFamily = target { it.fontFamily }
+        fun fontSource(style: HudStyle?): HudStyle =
+            if (style == null || (style.font == stock.font && style.fontFamily == stock.fontFamily)) builtIn else style
+        fun side(style: HudStyle?, pick: (HudStyle) -> Float?): Float {
+            if (style != null) pick(style)?.let { return it }
+            if (style != null && style.padding != stock.padding) return style.padding
+            return pick(builtIn) ?: builtIn.padding
+        }
+        val fromFont = fontSource(previous)
+        if (hud.font == fromFont.font && hud.fontFamily == fromFont.fontFamily) {
+            val toFont = fontSource(to)
+            hud.font = toFont.font
+            hud.fontFamily = toFont.fontFamily
         }
         if (keptColor(hud.textPolyColor) { it.textColor }) hud.textPolyColor = targetColor { it.textColor }
         if (kept(hud.showShadow) { it.shadow }) hud.showShadow = target { it.shadow }
@@ -212,10 +221,10 @@ public object HudStyles {
             }
             if (kept(hud.bgRadius) { it.radius }) hud.bgRadius = target { it.radius }
         }
-        if (kept(hud.padTop) { it.top }) hud.padTop = target { it.top }
-        if (kept(hud.padBottom) { it.bottom }) hud.padBottom = target { it.bottom }
-        if (kept(hud.padLeft) { it.left }) hud.padLeft = target { it.left }
-        if (kept(hud.padRight) { it.right }) hud.padRight = target { it.right }
+        if (hud.padTop == side(previous) { it.paddingTop }) hud.padTop = side(to) { it.paddingTop }
+        if (hud.padBottom == side(previous) { it.paddingBottom }) hud.padBottom = side(to) { it.paddingBottom }
+        if (hud.padLeft == side(previous) { it.paddingLeft }) hud.padLeft = side(to) { it.paddingLeft }
+        if (hud.padRight == side(previous) { it.paddingRight }) hud.padRight = side(to) { it.paddingRight }
         if (kept(hud.customScale) { it.scale }) hud.customScale = target { it.scale }
         if (kept(hud.textScale) { it.textScale }) hud.textScale = target { it.textScale }
         if (kept(hud.textWeight) { it.textWeight }) hud.textWeight = target { it.textWeight }
@@ -231,11 +240,6 @@ public object HudStyles {
             hud.useGuiScale = useGuiScale
         }
     }
-
-    private val HudStyle.top: Float get() = paddingTop ?: padding
-    private val HudStyle.bottom: Float get() = paddingBottom ?: padding
-    private val HudStyle.left: Float get() = paddingLeft ?: padding
-    private val HudStyle.right: Float get() = paddingRight ?: padding
 
     private fun PolyColor.sameAs(other: PolyColor): Boolean =
         rawArgb == other.rawArgb && chroma == other.chroma && chromaSpeed == other.chromaSpeed
