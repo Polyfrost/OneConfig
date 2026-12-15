@@ -95,6 +95,19 @@ jobs:
       - name: Lint
         run: ./gradlew :buildSrc:detekt
 
+  source:
+    name: Source checks
+
+    runs-on: ubuntu-26.04
+
+    steps:
+      - *checkout
+      - *setup-java
+      - *setup-gradle
+
+      - name: Check
+        run: ./gradlew --continue polyCheck
+
   minecraft:
     name: Build ${{ matrix.node || 'minecraft' }}
 

@@ -11,11 +11,26 @@ plugins {
 }
 
 repositories {
+    exclusiveContent {
+        forRepositories(
+            mavenLocal(),
+            maven("https://repo.polyfrost.org/releases"),
+            maven("https://repo.polyfrost.org/snapshots"),
+        )
+        filter { includeGroupAndSubgroups("org.polyfrost") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.kikugie.dev/releases") }
+        filter { includeGroup("dev.kikugie") }
+    }
+    exclusiveContent {
+        forRepositories(maven("https://maven.deftu.dev/releases"), maven("https://maven.deftu.dev/snapshots"))
+        filter { includeGroup("dev.deftu") }
+    }
     mavenCentral()
     gradlePluginPortal()
     maven("https://maven.fabricmc.net/")
     maven("https://maven.ornithemc.net/releases")
-    maven("https://repo.polyfrost.org/releases")
     maven("https://maven.modmuss50.me/releases")
 }
 fun plugin(provider: Provider<PluginDependency>): Provider<String> = provider.map {
@@ -36,7 +51,8 @@ dependencies {
     implementation(plugin(libs.plugins.kotlin.compose))
     implementation(plugin(libs.plugins.google.ksp))
     implementation(plugin(libs.plugins.detekt))
-    implementation(plugin(libs.plugins.errorprone))
+    implementation(plugin(libs.plugins.polyfrost.quality))
+    implementation(plugin(libs.plugins.polyfrost.release))
 
     implementation(plugin(fabric.plugins.loom))
     implementation(plugin(fabric.plugins.loom.remap))
@@ -44,7 +60,7 @@ dependencies {
     implementation(plugin(ornithe.plugins.ploceus))
 
     implementation("dev.kikugie.stonecutter:dev.kikugie.stonecutter.gradle.plugin:0.10")
-    implementation("me.modmuss50.mod-publish-plugin:me.modmuss50.mod-publish-plugin.gradle.plugin:1.1.0")
+    implementation("me.modmuss50.mod-publish-plugin:me.modmuss50.mod-publish-plugin.gradle.plugin:2.2.0")
 }
 
 detekt {

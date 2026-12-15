@@ -1,19 +1,9 @@
 plugins {
     id("dev.kikugie.stonecutter")
+    id("org.polyfrost.quality")
 }
 
 stonecutter active "26.3-fabric"
-stonecutter tasks {
-    order("publishModrinth")
-    order("publishCurseforge")
-}
-
-tasks.register("publishMods") {
-    group = "publishing"
-    description = "Publishes all nodes to Modrinth and CurseForge."
-    dependsOn(stonecutter.tasks.names("publishMods"))
-}
-
 stonecutter handlers {
     inherit("aw", "classtweaker")
 }
