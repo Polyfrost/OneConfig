@@ -9,30 +9,30 @@ import org.polyfrost.compose.minecraft.mc.McPlayerFaces
 import org.polyfrost.compose.minecraft.mc.McSkinLayers
 import org.polyfrost.compose.minecraft.mc.McSkinLayersResult
 import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerSkinLayers
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerSkinLayersResult
-import net.minecraft.client.Minecraft
-import net.minecraft.resources.Identifier
 
 class OneConfigUIPlayerHeadBridgeImpl : OneConfigUIPlayerHeadBridge {
     private val wrapped = WeakHashMap<McSkinLayers, PlayerSkinLayers>()
 
     override val revision: Int
-        get() = McPlayerFaces.revision
+        get() = McPlayerFaces.revision + Platform.player().revision()
 
-    override fun head(id: UUID?): PolyBitmap? = McPlayerFaces.face(id)
+    override fun head(id: UUID?): PolyBitmap? = overriddenLayers(id)?.flattened ?: McPlayerFaces.face(id)
 
     override fun defaultHead(id: UUID): PolyBitmap? = McPlayerFaces.defaultLayers(id)?.flattened
 
-    override fun localPlayerId(): UUID? = McPlayerFaces.localPlayerId()
+    override fun localPlayerId(): UUID? = runCatching { Platform.player().uuid() }.getOrNull()
 
-    override fun localPlayerName(): String? = runCatching { Minecraft.getInstance().user.name }.getOrNull()
+    override fun localPlayerName(): String? = runCatching { Platform.player().displayName() }.getOrNull()
 
-    override fun skinTexture(id: UUID): String? = runCatching { clientSkinLocation(id) }.getOrNull()?.toString()
+    override fun skinTexture(id: UUID): String? = runCatching { Platform.player().displaySkinTexture(id) }.getOrNull()
 
     override fun skinLayers(id: UUID): PlayerSkinLayers? {
-        val texture = skinTexture(id) ?: return null
+        overriddenLayers(id)?.let { return wrap(it) }
+        val texture = runCatching { Platform.player().skinTexture(id) }.getOrNull() ?: return null
         return McPlayerFaces.layers(id)?.takeIf { it.texture == texture }?.let(::wrap)
     }
 
@@ -42,20 +42,14 @@ class OneConfigUIPlayerHeadBridgeImpl : OneConfigUIPlayerHeadBridge {
         McSkinLayersResult.Unreadable -> PlayerSkinLayersResult.Unreadable
     }
 
+    private fun overriddenLayers(id: UUID?): McSkinLayers? {
+        if (id == null) return null
+        val player = Platform.player()
+        if (!player.overridesSkin(id)) return null
+        val texture = player.displaySkinTexture(id) ?: return McPlayerFaces.defaultLayers(id)
+        return (McPlayerFaces.layers(texture) as? McSkinLayersResult.Loaded)?.layers ?: McPlayerFaces.defaultLayers(id)
+    }
+
     private fun wrap(layers: McSkinLayers): PlayerSkinLayers =
         synchronized(wrapped) { wrapped.getOrPut(layers) { PlayerSkinLayers(layers.texture, layers.face, layers.hat) } }
-
-    private fun clientSkinLocation(id: UUID): Identifier? {
-        val mc = Minecraft.getInstance()
-        //? if > 1.8.9 {
-        val skin = mc.player?.takeIf { it.uuid == id }?.skin ?: mc.connection?.getPlayerInfo(id)?.skin ?: return null
-        //? if >= 1.21.10 {
-        return skin.body().texturePath()
-        //?} else
-        //return skin.texture()
-        //?} else {
-        /*mc.player?.takeIf { it.uuid == id }?.let { return it.skin.texturePath() }
-        return mc.networkHandler?.getOnlinePlayer(id)?.skinTexture
-        *///?}
-    }
 }
