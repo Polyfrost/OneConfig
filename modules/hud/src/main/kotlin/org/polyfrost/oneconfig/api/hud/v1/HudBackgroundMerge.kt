@@ -58,7 +58,7 @@ internal enum class MergeAxis { X, Y }
  */
 internal object HudBackgroundMerge {
     /** Distance in gui units between two edges still counted as "touching" */
-    private const val TOUCH_TOLERANCE = 2f
+    internal const val TOUCH_TOLERANCE = 2f
 
     /** How much two HUDs must overlap along a shared edge before they are fused */
     private const val MIN_OVERLAP = 2f

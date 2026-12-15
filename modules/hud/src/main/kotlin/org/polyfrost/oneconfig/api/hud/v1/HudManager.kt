@@ -2260,9 +2260,7 @@ public object HudManager {
                 hud.relativeX *= gridW
                 hud.relativeY *= gridH
             }
-            val toFixed = hud.positionScale
-            hud.relativeX /= toFixed
-            hud.relativeY /= toFixed
+            hud.scalePosition(1f / hud.positionScale)
             hud.posSchema = POS_SCHEMA
             migrated = true
         }
