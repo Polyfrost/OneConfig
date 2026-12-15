@@ -144,6 +144,9 @@ public object HudClickInput {
     @ApiStatus.Internal
     @Volatile public var screenHit: ((Float, Float) -> ScreenClick)? = null
 
+    @ApiStatus.Internal
+    @Volatile public var screenTakesPointer: ((Float, Float) -> Boolean)? = null
+
     internal fun region(
         hud: Hud,
         id: String,
@@ -255,7 +258,7 @@ public object HudClickInput {
             changed = sweep()
         }
         var targets = hoverTargets()
-        if (targets != null && targets.any { it.anyScreen } && screenClick() == ScreenClick.Screen) {
+        if (targets != null && targets.any { it.anyScreen } && screenTakesHover()) {
             targets = targets.filterTo(Collections.newSetFromMap(IdentityHashMap())) { !it.anyScreen }
         }
         synchronized(regions) {
@@ -356,6 +359,18 @@ public object HudClickInput {
         claimedLate[button] = true
         pressedRegion[button] = target
         return true
+    }
+
+    private fun screenTakesHover(): Boolean = when (screenClick()) {
+        ScreenClick.Hud -> false
+        ScreenClick.Screen -> true
+        ScreenClick.Ask -> try {
+            screenTakesPointer?.invoke(pointerX, pointerY) == true
+        } catch (e: Throwable) {
+            if (e is VirtualMachineError) throw e
+            HudManager.LOGGER.error("Failed to check the open screen under the pointer", e)
+            false
+        }
     }
 
     private fun screenClick(): ScreenClick {

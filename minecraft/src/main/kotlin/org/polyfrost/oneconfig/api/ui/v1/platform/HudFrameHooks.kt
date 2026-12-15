@@ -21,6 +21,7 @@ internal object HudFrameHooks {
 
     init {
         HudClickInput.screenHit = { x, y -> ScreenWidgetHit.at(currentScreen(), x, y) }
+        HudClickInput.screenTakesPointer = { x, y -> ScreenWidgetHit.screenTakesPointer(currentScreen(), x, y) }
     }
 
     @JvmStatic
