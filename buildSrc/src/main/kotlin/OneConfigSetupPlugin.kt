@@ -18,7 +18,6 @@ import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.bundling.Jar
 import org.gradle.api.tasks.compile.JavaCompile
-import org.gradle.authentication.http.BasicAuthentication
 import org.gradle.kotlin.dsl.apply
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.create
@@ -37,6 +36,7 @@ import org.gradle.plugins.signing.SigningExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import org.polyfrost.gradle.Standalone
 
 class OneConfigSetupPlugin : Plugin<Project> {
     override fun apply(target: Project): Unit = with(target) {
@@ -45,7 +45,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
         pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
         pluginManager.apply("com.google.devtools.ksp")
         pluginManager.apply("maven-publish")
-        pluginManager.apply(OneConfigLintPlugin::class.java)
 
         repositories {
             fun scopedMaven(url: String, vararg groups: String) = maven(url) {
@@ -71,6 +70,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
             google()
             mavenLocal()
         }
+        pluginManager.apply(OneConfigLintPlugin::class.java)
 
         evaluationDependsOn(":modules")
         val polyComposeVersion = versionedCatalog.versions["polycompose"].requiredVersion
@@ -299,22 +299,12 @@ class OneConfigSetupPlugin : Plugin<Project> {
         group = rootProject.group
         version = rootProject.version
 
+        Standalone.extension(this).publishing {
+            mavenRepositories("releases", "snapshots")
+        }
+
         afterEvaluate {
             configure<PublishingExtension> {
-                repositories {
-                    listOf("releases", "snapshots").forEach { type ->
-                        maven {
-                            name = type
-                            url = uri("https://repo.polyfrost.org/$type")
-                            credentials {
-                                username = providers.gradleProperty("polyfrostRepoUsername").orNull
-                                password = providers.gradleProperty("polyfrostRepoToken").orNull
-                            }
-                            authentication { create<BasicAuthentication>("basic") }
-                        }
-                    }
-                }
-
                 publications {
                     create<MavenPublication>("mavenJava") {
                         from(components["java"])
@@ -405,15 +395,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
 
         configure<KotlinJvmExtension> {
             jvmToolchain(javaVersion)
-        }
-
-        val inCI = providers.environmentVariable("CI").map { it.toBoolean() }.orElse(false).get()
-
-        tasks.withType<JavaCompile>().configureEach {
-            if (inCI) return@configureEach
-            // standalone compile tasks like compileModMenuApiShimJava have no checkstyle task
-            val sourceSet = sourceSets.find { it.compileJavaTaskName == name } ?: return@configureEach
-            finalizedBy("checkstyle${sourceSet.name.replaceFirstChar(Char::uppercaseChar)}")
         }
 
         tasks.withType<KotlinCompile>().configureEach {

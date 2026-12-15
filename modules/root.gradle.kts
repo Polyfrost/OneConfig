@@ -1,15 +1,14 @@
 @file:Suppress("UnstableApiUsage")
 
-import com.diffplug.gradle.spotless.SpotlessExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import org.polyfrost.gradle.Standalone
 
 plugins {
     id("maven-publish")
     id("signing")
-    id("com.diffplug.spotless") version "8.11.0"
 }
 
 val rootModuleProject = project
@@ -20,8 +19,6 @@ subprojects {
     apply(plugin = "jvm-test-suite")
     apply(plugin = "maven-publish")
     apply(plugin = "signing")
-    apply(plugin = "oneconfig-lint")
-    apply(plugin = "com.diffplug.spotless")
 
     group = rootProject.group
     version = rootProject.version
@@ -34,6 +31,7 @@ subprojects {
             content { includeGroup("org.polyfrost.design") }
         }
     }
+    apply(plugin = "oneconfig-lint")
 
     configure<JavaPluginExtension> {
         sourceCompatibility = JavaVersion.VERSION_21
@@ -122,9 +120,6 @@ subprojects {
 
     val inCI = providers.environmentVariable("CI").map { it.toBoolean() }.orElse(false).get()
 
-    tasks.withType<JavaCompile>().configureEach { if (!inCI) finalizedBy("spotlessJavaCheck") }
-    tasks.withType<KotlinCompile>().configureEach { if (!inCI) finalizedBy("spotlessKotlinCheck") }
-
     if (name !in listOf("internal", "relocator")) {
         configure<KotlinJvmProjectExtension> {
             explicitApi()
@@ -170,21 +165,11 @@ subprojects {
         }
     }
 
-    configure<PublishingExtension> {
-        repositories {
-            listOf("releases", "snapshots").forEach { type ->
-                maven {
-                    name = type
-                    url = uri("https://repo.polyfrost.org/$type")
-                    credentials {
-                        username = providers.gradleProperty("polyfrostRepoUsername").orNull
-                        password = providers.gradleProperty("polyfrostRepoToken").orNull
-                    }
-                    authentication { create<BasicAuthentication>("basic") }
-                }
-            }
-        }
+    Standalone.extension(this).publishing {
+        mavenRepositories("releases", "snapshots")
+    }
 
+    configure<PublishingExtension> {
         publications {
             create<MavenPublication>("mavenJava") {
                 from(components["java"])
@@ -210,19 +195,6 @@ subprojects {
                 ))
             }
             archiveBaseName.set(project.name)
-        }
-    }
-
-    configure<SpotlessExtension> {
-        java {
-            target("**/*.java")
-            importOrder("", "javax|java", "\\#")
-            removeUnusedImports()
-        }
-
-        kotlin {
-            target("**/*.kt", "**/*.kts")
-            ktlint()
         }
     }
 }

@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Player heads are drawn in 3D. Skins without a hat layer stay flat
 - The welcome message only shows when PolyPlus is installed
 - Menu ambience is downloaded the first time it plays instead of at startup, and no longer reloads your resource packs
+- Moved the code checks and release tasks to the shared Polyfrost Gradle plugin and fixed the problems those checks found
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 
 ### Fixed
