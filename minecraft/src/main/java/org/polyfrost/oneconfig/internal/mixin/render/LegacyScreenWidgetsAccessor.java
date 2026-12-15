@@ -11,8 +11,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface LegacyScreenWidgetsAccessor {
     @Accessor("buttons")
     List<ButtonWidget> oneconfig$buttons();
-
-    @Accessor("lastClickedButton")
-    ButtonWidget oneconfig$lastClickedButton();
 }
 *///?}

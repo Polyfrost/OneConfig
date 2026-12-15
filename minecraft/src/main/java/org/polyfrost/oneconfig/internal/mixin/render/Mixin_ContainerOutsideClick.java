@@ -35,6 +35,7 @@ public abstract class Mixin_ContainerOutsideClick {
 /*import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen;
 import org.polyfrost.oneconfig.api.ui.v1.platform.HudFrameHooks;
+import org.polyfrost.oneconfig.internal.ui.hud.ScreenWidgetHit;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -44,7 +45,7 @@ public abstract class Mixin_ContainerOutsideClick {
     // ordinal 1 = vanilla's clicked-outside flag (ordinal 0 is the pick-block flag); Screen.mouseClicked has already run the buttons
     @ModifyVariable(method = "mouseClicked", at = @At("STORE"), ordinal = 1)
     private boolean oneconfig$hudTakesOutsideClick(boolean outside, int mouseX, int mouseY, int button) {
-        if (!outside || ((LegacyScreenWidgetsAccessor) this).oneconfig$lastClickedButton() != null) return outside;
+        if (!outside || ScreenWidgetHit.legacyButtonPressed) return outside;
         return !(Minecraft.getInstance().player.inventory.getCursorItem() == null && HudFrameHooks.screenIgnoredPress(button));
     }
 }
