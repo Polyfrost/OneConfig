@@ -137,7 +137,7 @@ class HudPositionMigrationTest {
         System.out.println("AFTER MIGRATE posSchema=" + hud.getPosSchema()
                 + " relativeX=" + hud.getRelativeX() + " relativeY=" + hud.getRelativeY());
 
-        assertEquals(1, hud.getPosSchema(), "migration must stamp the current schema");
+        assertEquals(2, hud.getPosSchema(), "migration must stamp the current schema");
         assertEquals(200f, hud.getRelativeX(), 0.001f, "0.5 of a 400px grid cell is 200px");
         assertEquals(50f, hud.getRelativeY(), 0.001f, "0.25 of a 200px grid cell is 50px");
         assertTrue(HudManager.layoutRefWidth > 0f, "migration must record the window it converted at");
@@ -256,6 +256,18 @@ class HudPositionMigrationTest {
             assertEquals(hud.getX(), framed, 0.001f, "a target's minimum size change must refresh the cached x");
         } finally {
             AnchorHud.extraMinW = 0f;
+        }
+    }
+
+    @Test
+    void fixedSizeOffsetKeepsPixelsAtEveryGuiScale() {
+        float fixed = 3f;
+        for (int i = 0; i <= 400; i++) {
+            float relative = i * 0.25f;
+            float pixels = Math.round(relative) * fixed;
+            for (int gui = 1; gui <= 4; gui++) {
+                assertEquals(pixels, HudKt.sectionOffset(relative, fixed / gui) * gui, 0.001f, "relative " + relative + " at gui " + gui);
+            }
         }
     }
 }
