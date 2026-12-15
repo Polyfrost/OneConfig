@@ -124,10 +124,22 @@ internal object OslConfigCompat {
             }
 
             is Number -> {
-                visualizer = Visualizer.NumberVisualizer::class.java
                 val numberType = default.javaClass
+                val range = rangeOf(opt)
+                visualizer = if (range?.first != null && range.second != null) {
+                    Visualizer.SliderVisualizer::class.java
+                } else {
+                    Visualizer.NumberVisualizer::class.java
+                }
                 property = wrap(opt, id, name, description, numberType, { it }, { coerceNumber(it, numberType) })
-                addBounds(property, numberType)
+                addBounds(property, numberType, range)
+            }
+
+            is Enum<*> -> {
+                visualizer = Visualizer.DropdownVisualizer::class.java
+                val enumType = default.declaringJavaClass
+                property = wrap(opt, id, name, description, enumType, { it }, { value -> value?.takeIf(enumType::isInstance) })
+                property.addMetadata("options", enumType.enumConstants.map { enumLabel(it) })
             }
 
             is String -> {
@@ -236,15 +248,45 @@ internal object OslConfigCompat {
         }
     }
 
-    private fun addBounds(property: Property<*>, type: Class<*>) {
-        val (min, max) = when (boxed(type)) {
+    private fun addBounds(property: Property<*>, type: Class<*>, range: Triple<Number?, Number?, Number?>? = null) {
+        val boxedType = boxed(type)
+        val (typeMin, typeMax) = when (boxedType) {
             Byte::class.javaObjectType -> Byte.MIN_VALUE.toFloat() to Byte.MAX_VALUE.toFloat()
             Short::class.javaObjectType -> Short.MIN_VALUE.toFloat() to Short.MAX_VALUE.toFloat()
             Int::class.javaObjectType -> Int.MIN_VALUE.toFloat() to Int.MAX_VALUE.toFloat()
             else -> -Float.MAX_VALUE to Float.MAX_VALUE
         }
-        property.addMetadata("min", min)
-        property.addMetadata("max", max)
+        val min = range?.first?.toFloat()
+        val max = range?.second?.toFloat()
+        property.addMetadata("min", min ?: typeMin)
+        property.addMetadata("max", max ?: typeMax)
+        val integral = boxedType == Byte::class.javaObjectType || boxedType == Short::class.javaObjectType ||
+            boxedType == Int::class.javaObjectType || boxedType == Long::class.javaObjectType
+        val step = range?.third?.toFloat()?.takeIf { it > 0f } ?: if (integral) 1f else 0.01f
+        if (min != null && max != null) property.addMetadata("step", step)
+    }
+
+    private val validatorField by lazy {
+        runCatching { BaseOption::class.java.getDeclaredField("validator").apply { isAccessible = true } }
+            .onFailure { LOGGER.debug("OSL options have no readable validator field", it) }
+            .getOrNull()
+    }
+
+    private fun rangeOf(option: BaseOption<*>): Triple<Number?, Number?, Number?>? {
+        val validator = runCatching { validatorField?.get(option) }.getOrNull() ?: return null
+        val min = bound(validator, "getMin")
+        val max = bound(validator, "getMax")
+        return if (min == null && max == null) null else Triple(min, max, bound(validator, "getStep"))
+    }
+
+    private fun bound(target: Any, getter: String): Number? = runCatching {
+        target.javaClass.getMethod(getter).apply { isAccessible = true }.invoke(target) as? Number
+    }.getOrNull()?.takeUnless { it.toDouble().isNaN() }
+
+    private fun enumLabel(value: Enum<*>): String {
+        val text = value.toString()
+        if (text != value.name) return label(text) ?: text
+        return value.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
     }
 
     private fun coerceNumber(value: Any?, type: Class<*>): Any {
