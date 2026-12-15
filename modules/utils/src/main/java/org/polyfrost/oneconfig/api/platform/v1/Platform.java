@@ -42,6 +42,7 @@ public final class Platform {
     private static I18nPlatform i18nPlatform;
     private static CompatibilityPlatform compatibilityPlatform;
     private static DesktopPlatform desktopPlatform;
+    private static PlayerPlatform playerPlatform;
 
     public static LoaderPlatform loader() {
         return loaderPlatform == null ? loaderPlatform = load(LoaderPlatform.class) : loaderPlatform;
@@ -61,6 +62,10 @@ public final class Platform {
 
     public static DesktopPlatform desktop() {
         return desktopPlatform == null ? desktopPlatform = load(DesktopPlatform.class) : desktopPlatform;
+    }
+
+    public static PlayerPlatform player() {
+        return playerPlatform == null ? playerPlatform = load(PlayerPlatform.class) : playerPlatform;
     }
 
     private static <T> T load(Class<T> cls) {
