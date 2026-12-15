@@ -210,9 +210,7 @@ public object HudStyles {
         if (kept(hud.shadowOffsetY) { it.shadowOffsetY }) hud.shadowOffsetY = to.shadowOffsetY
         if (kept(hud.useGuiScale) { it.useGuiScale } && hud.useGuiScale != to.useGuiScale) {
             if (!to.useGuiScale) hud.fixedGuiScale = Platform.compatibility().options().guiScale.takeIf { it > 0f } ?: 1f
-            val toGui = hud.positionScale
-            hud.relativeX *= toGui
-            hud.relativeY *= toGui
+            hud.scalePosition(hud.positionScale)
             hud.useGuiScale = to.useGuiScale
         }
     }

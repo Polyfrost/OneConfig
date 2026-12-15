@@ -868,7 +868,7 @@ public abstract class Hud(
             val pin = absX + pinnedFracX(a.selfPoint) * scaledWidth
             resolvingAnchor = true
             try {
-                val offset = pin - a.parent.anchorPointX(a.targetPoint)
+                val offset = (pin - a.parent.anchorPointX(a.targetPoint)) / positionScale
                 val link = mergeLinkX
                 if (a.fromMerge && link != null) mergeLinkX = link.withOffset(offset)
                 else anchorOffsetX = offset
@@ -890,7 +890,7 @@ public abstract class Hud(
             val pin = absY + pinnedFracY(a.selfPoint) * scaledHeight
             resolvingAnchor = true
             try {
-                val offset = pin - a.parent.anchorPointY(a.targetPoint)
+                val offset = (pin - a.parent.anchorPointY(a.targetPoint)) / positionScale
                 val link = mergeLinkY
                 if (a.fromMerge && link != null) mergeLinkY = link.withOffset(offset)
                 else anchorOffsetY = offset
@@ -1279,12 +1279,12 @@ public abstract class Hud(
         if (resolvingAnchor) return null
         anchorParent?.let { parent ->
             val self = selfAnchorPoint.takeUnless { it == HudAnchor.Auto } ?: effectiveGrowthAnchor
-            val offset = if (axis == MergeAxis.X) anchorOffsetX else anchorOffsetY
+            val offset = (if (axis == MergeAxis.X) anchorOffsetX else anchorOffsetY) * positionScale
             return ResolvedAnchor(parent, anchorPoint, self, offsetPastCollapsed(parent, anchorPoint, self, offset, axis), false)
         }
         val link = mergeLink(axis) ?: return null
         if (link.parent === this) return null
-        return ResolvedAnchor(link.parent, link.targetPoint, link.selfPoint, offsetPastCollapsed(link.parent, link.targetPoint, link.selfPoint, link.offset, axis), true)
+        return ResolvedAnchor(link.parent, link.targetPoint, link.selfPoint, offsetPastCollapsed(link.parent, link.targetPoint, link.selfPoint, link.offset * positionScale, axis), true)
     }
 
     private fun offsetPastCollapsed(parent: Hud, target: HudAnchor, self: HudAnchor, offset: Float, axis: MergeAxis): Float {
@@ -1316,7 +1316,7 @@ public abstract class Hud(
      *
      * [selfPoint] on its own box sits on [targetPoint] of the parent's box
      *
-     * Keeps the HUD exactly where it is now
+     * Keeps the HUD where it is now, except that a gap or overlap within the touch tolerance is closed
      */
     internal fun applyMergeLink(parent: Hud, selfPoint: HudAnchor, targetPoint: HudAnchor, axis: MergeAxis) {
         if (parent === this) return
@@ -1331,16 +1331,29 @@ public abstract class Hud(
             val refW = HudManager.layoutRefWidth.takeIf { it > 0f } ?: HudManager.guiScreenWidth
             val offset = layoutX(refW) + pinnedFracX(selfPoint) * scaledWidth -
                 (parent.layoutX(refW) + parent.fracX(targetPoint) * parent.scaledWidth)
-            mergeLinkX = MergeLink(parent, selfPoint, targetPoint, offset)
+            mergeLinkX = MergeLink(parent, selfPoint, targetPoint, flushMergeOffset(offset) / positionScale)
         } else {
             val refH = HudManager.layoutRefHeight.takeIf { it > 0f } ?: HudManager.guiScreenHeight
             val offset = layoutY(refH) + pinnedFracY(selfPoint) * scaledHeight -
                 (parent.layoutY(refH) + parent.fracY(targetPoint) * parent.scaledHeight)
-            mergeLinkY = MergeLink(parent, selfPoint, targetPoint, offset)
+            mergeLinkY = MergeLink(parent, selfPoint, targetPoint, flushMergeOffset(offset) / positionScale)
         }
     }
 
     internal fun clearMergeLink() = clearMergeLinks(clearX = true, clearY = true)
+
+    private fun flushMergeOffset(offset: Float): Float = if (abs(offset) <= HudBackgroundMerge.TOUCH_TOLERANCE) 0f else offset
+
+    /** Multiplies every stored position offset by [ratio], for when the units they are kept in change */
+    @ApiStatus.Internal
+    public fun scalePosition(ratio: Float) {
+        relativeX *= ratio
+        relativeY *= ratio
+        anchorOffsetX *= ratio
+        anchorOffsetY *= ratio
+        mergeLinkX?.let { mergeLinkX = it.withOffset(it.offset * ratio) }
+        mergeLinkY?.let { mergeLinkY = it.withOffset(it.offset * ratio) }
+    }
 
     internal fun keepMergedPosition() {
         if (anchorParent != null) return

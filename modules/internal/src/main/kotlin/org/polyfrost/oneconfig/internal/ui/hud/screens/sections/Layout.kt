@@ -349,8 +349,7 @@ private fun setFollowGuiScale(hud: Hud, follow: Boolean) {
     if (follow) {
         val ratio = hud.fixedGuiScale / gui
         hud.customScale *= ratio
-        hud.relativeX *= ratio
-        hud.relativeY *= ratio
+        hud.scalePosition(ratio)
     } else {
         hud.fixedGuiScale = gui
     }

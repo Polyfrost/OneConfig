@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - HUDs with Follow GUI Scale off keep the same distance from the screen edges and from each other when the GUI scale changes
 - Attached HUDs stay attached when a screen that hides them changes the screen size
+- Attached HUDs with Follow GUI Scale off stay the same distance from the HUD they are attached to when the GUI scale changes
+- HUDs that fuse together line up exactly instead of leaving a 1-2 pixel step
 
 ## [1.12.0] - 2026-12-15
 
