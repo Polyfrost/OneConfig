@@ -74,6 +74,9 @@ class TreeConfigData(
             ?: tree.getMetadata<String>(CompatSnapshots.OWNER_METADATA)?.let(ModToggles::toggleFor)
             ?: tree.findMasterSwitch()?.let(::PropertyModToggle)
 
+    /** The id of the mod this card belongs to, found by its id or else by its title */
+    val modId: String? get() = modInfo?.id
+
     // with the list it was found in, which the loader replaces when a mod is added or updated while the game runs
     private var resolved: Pair<Set<ModInfo>, ModInfo?>? = null
 

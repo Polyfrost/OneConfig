@@ -35,7 +35,8 @@ import net.minecraft.client.renderer.GameRenderer;
 public class Mixin_HudPrepareEvent {
     //? if >= 26.2 {
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
+            //~ if >= 26.4 'Lnet/minecraft/client/DeltaTracker;)V' -> ')V'
+            target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
     //? } elif >= 26.1 {
     /*@Inject(method = "extractGui", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Gui;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
@@ -53,11 +54,12 @@ public class Mixin_HudPrepareEvent {
     private Hud hud;
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
+            //~ if >= 26.4 'Lnet/minecraft/client/DeltaTracker;)V' -> ')V'
+            target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
             shift = At.Shift.AFTER))
     private void oneconfig$afterHudCallback(CallbackInfo ci, @Local(name = "graphics") GuiGraphicsExtractor graphics) {
         VanillaHudSampler.sample(hud);
-        OneConfig.submitHud(graphics);
+        OneConfig.submitHudAfterVanilla(graphics);
     }
     //? } elif >= 26.1 {
     /*@Inject(method = "extractGui", at = @At(value = "INVOKE",
@@ -65,7 +67,7 @@ public class Mixin_HudPrepareEvent {
             shift = At.Shift.AFTER))
     private void oneconfig$afterHudCallback(CallbackInfo ci, @Local(name = "graphics") GuiGraphicsExtractor graphics) {
         VanillaHudSampler.sample(Minecraft.getInstance().gui);
-        OneConfig.submitHud(graphics);
+        OneConfig.submitHudAfterVanilla(graphics);
     }
     *///? } else {
     /*@Inject(method = "render", at = @At(value = "INVOKE",
@@ -73,7 +75,7 @@ public class Mixin_HudPrepareEvent {
             shift = At.Shift.AFTER))
     private void oneconfig$afterHudCallback(CallbackInfo ci, @Local GuiGraphics graphics) {
         VanillaHudSampler.sample(Minecraft.getInstance().gui);
-        OneConfig.submitHud(graphics);
+        OneConfig.submitHudAfterVanilla(graphics);
     }
     *///? }
 }

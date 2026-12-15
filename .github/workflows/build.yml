@@ -63,6 +63,11 @@ jobs:
           validate-wrappers: true
           cache-read-only: ${{ github.ref != 'refs/heads/v1' }}
 
+      - &setup-gradle-mirrors
+        name: Setup Gradle Mirrors
+        run: |
+          echo 'org.gradle.mirror.maven.settings=true' >> gradle.properties
+
       - &loom-cache
         uses: actions/cache@v6
         with:
@@ -104,6 +109,7 @@ jobs:
       - *checkout
       - *setup-java
       - *setup-gradle
+      - *setup-gradle-mirrors
 
       - name: Check
         run: ./gradlew --continue polyCheck
@@ -121,14 +127,11 @@ jobs:
         node:
           - 1.8.9-ornithe
           - 1.21.1-fabric
-          - 1.21.4-fabric
-          - 1.21.5-fabric
-          - 1.21.8-fabric
-          - 1.21.10-fabric
           - 1.21.11-fabric
           - 26.1-fabric
           - 26.2-fabric
           - 26.3-fabric
+          - 26.4-fabric
 
     env:
       NODE: ${{ matrix.node }}
@@ -137,6 +140,7 @@ jobs:
       - *checkout
       - *setup-java
       - *setup-gradle
+      - *setup-gradle-mirrors
       - *loom-cache
 
       # checks run after the uploads so that their failures don't withhold the built artifacts

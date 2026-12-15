@@ -15,7 +15,8 @@ import java.util.function.Predicate
 import java.util.function.UnaryOperator
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.Button
-import net.minecraft.client.gui.components.tabs.Tab
+//? if < 26.4
+//import net.minecraft.client.gui.components.tabs.Tab
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import org.apache.logging.log4j.LogManager
@@ -62,12 +63,15 @@ object UkulibCompat {
     private val pressingHost = AtomicReference<Any?>()
 
     init {
-        EventManager.register(ScreenOpenEvent::class.java, Consumer<ScreenOpenEvent> { event ->
-            val host = pressingHost.get() ?: return@Consumer
-            if (Platform.screen().current<Any?>() !== host && event.getScreen<Any?>() === readField(host, "parent")) {
-                event.cancelled = true
+        EventManager.register(
+            ScreenOpenEvent::class.java,
+            Consumer<ScreenOpenEvent> { event ->
+                val host = pressingHost.get() ?: return@Consumer
+                if (Platform.screen().current<Any?>() !== host && event.getScreen<Any?>() === readField(host, "parent")) {
+                    event.cancelled = true
+                }
             }
-        })
+        )
     }
 
     /**
@@ -149,7 +153,11 @@ object UkulibCompat {
             if (tab == null) return@forEachIndexed
             val tabWidgets = findMethod(tab.javaClass, "getWidgets", 1) ?: return@forEachIndexed
             val tabManager = readField(tab, "manager") ?: manager
-            val titleComponent = (tab as? Tab)?.let { runCatching { it.tabTitle }.getOrNull() }
+            //? if >= 26.4 {
+            // shortcut: 26.4 moved tab titles off Tab, so tabs are numbered until ukulib's 26.4 port shows where they live
+            val titleComponent: Component? = null
+            //?} else
+            //val titleComponent = (tab as? Tab)?.let { runCatching { it.tabTitle }.getOrNull() }
             val title = titleComponent?.string?.takeIf { it.isNotBlank() } ?: "Tab ${index + 1}"
             sources.add(
                 CreatorSource(screen, title, CompatIds.componentKey(titleComponent), idPart(title, "tab_${index + 1}")) {
@@ -219,13 +227,21 @@ object UkulibCompat {
     private fun property(kind: String, creator: Any, ref: CreatorRef, id: String): Property<*>? = when (kind) {
         "CyclingOption" -> cyclingProperty(creator, ref, id)
             ?.addDisplayCondition { if (ref.read("active") == false) Display.DISABLED else Display.SHOWN }
+
         "SliderOption" -> sliderProperty(creator, ref, id, int = false)
+
         "IntSliderOption" -> sliderProperty(creator, ref, id, int = true)
+
         "InputOption" -> inputProperty(creator, ref, id, typed = false)
+
         "TypedInputOption" -> inputProperty(creator, ref, id, typed = true)
+
         "ColorOption" -> colorProperty(creator, ref, id)
+
         "SimpleButton", "ScreenOpenButton" -> buttonProperty(creator, ref, id, kind)
+
         "TextOption" -> infoProperty(creator, id)
+
         else -> null
     }
 
@@ -368,12 +384,15 @@ object UkulibCompat {
         property.addMetadata("visualizer", Visualizer.ButtonVisualizer::class.java)
         val textKey = creatorKey(creator)
         if (textKey != null) property.addMetadata("textKey", textKey) else property.addMetadata("text", text)
-        property.addMetadata("runnable", Runnable {
-            runCatching {
-                val current = ref.get() ?: return@runCatching
-                if (kind == "ScreenOpenButton") openScreen(current) else press(current, ref.host)
-            }.onFailure { LOGGER.warn("Failed to run ukulib button action", it) }
-        })
+        property.addMetadata(
+            "runnable",
+            Runnable {
+                runCatching {
+                    val current = ref.get() ?: return@runCatching
+                    if (kind == "ScreenOpenButton") openScreen(current) else press(current, ref.host)
+                }.onFailure { LOGGER.warn("Failed to run ukulib button action", it) }
+            }
+        )
         return property
     }
 
@@ -547,7 +566,9 @@ object UkulibCompat {
             runCatching {
                 when (target) {
                     is IntConsumer -> target.accept((value as? Number)?.toInt() ?: return)
+
                     is DoubleConsumer -> target.accept((value as? Number)?.toDouble() ?: return)
+
                     else -> {
                         @Suppress("UNCHECKED_CAST")
                         (target as? Consumer<Any?>)?.accept(value)

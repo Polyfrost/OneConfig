@@ -67,7 +67,7 @@ import org.polyfrost.oneconfig.internal.ui.navigation.searchPlaceholder
 import org.polyfrost.oneconfig.internal.ui.screens.ModSortControl
 import org.polyfrost.oneconfig.internal.ui.screens.hotwireInfo
 import org.polyfrost.oneconfig.internal.ui.screens.openHotwireScreen
-import org.polyfrost.oneconfig.internal.ui.search.submenuTrail
+import org.polyfrost.oneconfig.internal.ui.search.submenuSteps
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShellNavController
 import org.polyfrost.oneconfig.internal.ui.shell.SearchFocus
@@ -181,12 +181,11 @@ private fun NavBackStackEntry?.headerTitle(): HeaderTitle? {
         val route = runCatching { entry.toRoute<ModConfigRoute>() }.getOrNull() ?: return null
         val config = ConfigRegistry.findById(route.id) ?: return null
         val tree = ConfigRegistry.findTree(route.id)
-        val ids = route.submenu?.split('/').orEmpty()
-        val trail = route.submenu?.let { tree?.submenuTrail(it) }.orEmpty()
+        val trail = route.submenu?.let { tree?.submenuSteps(it) }.orEmpty()
         return HeaderTitle(
             segments = listOf(TitleSegment(config.title.asRenderText(), ModConfigRoute(route.id))) +
-                trail.mapIndexed { index, tree ->
-                    TitleSegment(tree.localizedTitle().asRenderText(), ModConfigRoute(route.id, submenu = ids.take(index + 1).joinToString("/")))
+                trail.map { step ->
+                    TitleSegment(step.tree.localizedTitle().asRenderText(), ModConfigRoute(route.id, submenu = step.path))
                 },
             authors = config.authors,
             credits = config.credits,

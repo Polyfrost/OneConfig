@@ -11,6 +11,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Moved the code checks and release tasks to the shared Polyfrost Gradle plugin and fixed the problems those checks found
 
+## [1.12.0] - 2026-12-15
+
+### Added
+- OSL configs: number options whose validator has `getMin()`/`getMax()` show as sliders, with an optional `getStep()`
+- API: `Platform.player()` gives the local account's name and UUID, plus the name, skin and cape that UIs should show. Mods like stream hiders can change what's shown in one place
+
+### Changed
+- The OneConfig menu gets smaller at low GUI scales instead of always filling the window
+
+### Fixed
+- OSL configs: enum options were missing and now show as dropdowns
+
+## [1.11.3] - 2026-12-14
+
+### Added
+- API: `@Text(secure = true)` (also `secure` in KtConfig's `text`, `Tree.text` and the config DSL) masks sensitive values like API keys, with an eye button to reveal them. Fully masked fields block copying, and share codes and profile exports leave secure values out
+- API: `secureShowLast` and `secureShowChars` pick which characters stay readable, e.g. `••••-••••-••••-abcd`. A value too short to hide as many characters as `secureShowLast` shows is masked entirely
+- API: experimental `Hud.drawsUnderChat` draws a HUD under chat, where vanilla draws its own HUD elements, while other HUDs stay over chat
+
+### Changed
+- Searching on the mods page or a mod's config page now searches every mod's settings, with the current mod's results first
+- Mods without an icon show a package icon
+
+### Fixed
+- Page search respects locked submenus, display changes and config scope
+- Keybinds changed by a config overwrite now update the matching Minecraft control
+
+## [1.11.2] - 2026-12-08
+
+### Added
+- Support for Minecraft 26.4
+
+### Fixed
+- Fixed keybinds sometimes not firing when tapped very quickly, especially at low frame rates
+- Fixed modifier keybinds no longer firing after releasing one of two held Shift, Ctrl, Alt or Super keys
+
+## [1.11.1] - 2026-12-07
+
+### Added
+- API: `TreeList.property` makes a list whose entries each have their own settings. Entries can be added, removed and dragged into a new order, and each one opens its settings on a page of its own. Search finds settings inside every entry
+- API: `subcategoryArgs` and `categoryArgs` metadata fill the `%s` placeholders in translated subcategory and category names
+- API: experimental `ConfigPreview` shows a live preview on a mod's config page. Set it as the tree's `preview` metadata. Users can drag, resize and hide the panel
+
+### Removed
+- Dropped support for Minecraft 1.21.4–1.21.10
+
+### Fixed
+- Category tabs are hidden when every setting in them is hidden
+- Tree lists keep their entries when the config loads again
+
 ## [1.11.0] - 2026-12-05
 
 ### Added

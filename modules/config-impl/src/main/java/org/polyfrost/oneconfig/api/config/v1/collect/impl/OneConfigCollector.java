@@ -55,6 +55,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.RangeSliderList;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider;
 import org.polyfrost.oneconfig.api.config.v1.annotations.SliderList;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Submenu;
+import org.polyfrost.oneconfig.api.config.v1.annotations.Text;
 import org.polyfrost.oneconfig.api.config.v1.annotations.TranslatedDefault;
 import org.polyfrost.oneconfig.utils.v1.MHUtils;
 
@@ -302,6 +303,14 @@ public class OneConfigCollector extends ReflectiveCollector {
             }
             case ColorList color -> {
                 if (!color.alpha()) property.addMetadata("noAlpha", Unit.INSTANCE);
+            }
+            case Text text -> {
+                if (text.secureShowLast() < 0) {
+                    throw new IllegalArgumentException(String.format(
+                            "@Text field '%s' has a negative secureShowLast value (%s).",
+                            field.getName(), text.secureShowLast()
+                    ));
+                }
             }
             case ItemList itemList -> validateIdListField(field, "@ItemList", itemList.maxEntries());
             case EffectList effectList -> validateIdListField(field, "@EffectList", effectList.maxEntries());

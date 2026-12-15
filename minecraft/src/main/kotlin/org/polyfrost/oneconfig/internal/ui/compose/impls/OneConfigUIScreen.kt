@@ -29,7 +29,6 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.math.pow
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
-import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.PolyCanvas
 import org.polyfrost.compose.backend.PolyCompose
@@ -63,6 +62,7 @@ import org.polyfrost.design.ui.internal.components.AnimationsMotionScale
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.compose.minecraft.screen.ComposeSupport
 import org.polyfrost.compose.minecraft.screen.sceneDensity
+import org.polyfrost.oneconfig.internal.ui.compose.ConfigPreviewContent
 import org.polyfrost.oneconfig.internal.ui.compose.OneConfigComposeHooks
 import org.polyfrost.oneconfig.internal.ui.guiCloseAnimationMillis
 import org.polyfrost.oneconfig.internal.ui.hud.LegacyHudRenderer
@@ -70,6 +70,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.screens.HudEditorViewport
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindRecordingBus
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
+import org.polyfrost.oneconfig.internal.ui.screens.ConfigPreviewHost
 import org.polyfrost.oneconfig.internal.ui.shell.HudEditorRoute
 import org.polyfrost.oneconfig.internal.ui.shell.SearchFocus
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
@@ -118,10 +119,18 @@ class OneConfigUIScreen @JvmOverloads constructor(
 
         private val shell: ShellController = ShellController.shared
 
+        init {
+            ConfigPreviewHost.content = ConfigPreviewContent.content
+        }
+
         private var sharedScreen: OneConfigUIScreen? = null
 
         private fun shared(): OneConfigUIScreen =
-            sharedScreen ?: run { ClassPreloader.recordFirstOpen(); dropPrerasteredLater(); OneConfigUIScreen() }.also { sharedScreen = it }
+            sharedScreen ?: run {
+                ClassPreloader.recordFirstOpen()
+                dropPrerasteredLater()
+                OneConfigUIScreen()
+            }.also { sharedScreen = it }
 
         @JvmStatic
         fun forRoute(route: Any?): OneConfigUIScreen = shared().also {
@@ -170,7 +179,8 @@ class OneConfigUIScreen @JvmOverloads constructor(
             val route = shell.navigation.lastRoute
             // "Reopen HUD editor" is off by default so the editor is never restored as a page
             if (route == null || !OneConfigConfig.remembersPageClosedAt(shell.session.lastClosedAt) ||
-                (route === HudEditorRoute && !OneConfigConfig.restoreHudEditor)) return OpeningRoute(ModsGraph)
+                (route === HudEditorRoute && !OneConfigConfig.restoreHudEditor)
+            ) return OpeningRoute(ModsGraph)
             return OpeningRoute(route, restored = true)
         }
 
@@ -203,7 +213,10 @@ class OneConfigUIScreen @JvmOverloads constructor(
             if (!warmStopped) {
                 val start = System.nanoTime()
                 val more = try {
-                    warm?.let { it.frame(); it.frames < WARM_FRAMES } ?: (createWarmScene()?.also { warm = it } != null)
+                    warm?.let {
+                        it.frame()
+                        it.frames < WARM_FRAMES
+                    } ?: (createWarmScene()?.also { warm = it } != null)
                 } catch (t: Throwable) {
                     LOGGER.warn("Failed to warm the OneConfig UI after {} frames; it will start cold", warm?.frames ?: 0, t)
                     false
@@ -247,8 +260,11 @@ class OneConfigUIScreen @JvmOverloads constructor(
     }
 
     @Volatile private var closeRequested = false
+
     @Volatile private var closeRequestedAt = 0L
+
     @Volatile private var closeAnimationMs = 0L
+
     @Volatile private var openedAt = 0L
 
     private fun beginClose() {
@@ -266,7 +282,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         // Resume the opening blur animation from current blur intensity
         val now = System.currentTimeMillis()
         val blurProgress = if (closeAnimationMs <= 0L) 0f
-            else 1f - easeOutExpo((now - closeRequestedAt).toFloat() / closeAnimationMs)
+        else 1f - easeOutExpo((now - closeRequestedAt).toFloat() / closeAnimationMs)
         openedAt = now - (blurProgress.coerceIn(0f, 1f) * OPEN_ANIMATION_MS).toLong()
 
         closeRequested = false
@@ -309,8 +325,11 @@ class OneConfigUIScreen @JvmOverloads constructor(
         minimalNext = false
         val (target, targetRestoring) = when {
             isResume -> (shell.navigation.lastRoute?.takeIf { it !== HudEditorRoute } ?: ModsGraph) to true
+
             initialRoute != null -> initialRoute to false
+
             initialTreeId != null -> ModConfigRoute(initialTreeId, initialCategory) to false
+
             else -> {
                 val opening = resolveOpeningRoute()
                 val resolved = opening.route.takeIf { it !== HudEditorRoute } ?: ModsGraph
@@ -323,19 +342,21 @@ class OneConfigUIScreen @JvmOverloads constructor(
         if (!shell.layout.minimal) shell.navigation.recordLastRoute(target)
 
         try {
-            shell.session.updatePlayerName(Minecraft.getInstance().user.name)
+            shell.session.updatePlayerName(Platform.player().displayName())
         } catch (t: Throwable) {
             UiErrors.warn("Failed to read the player name for the OneConfig UI", t)
             shell.session.updatePlayerName("Player")
         }
         val keepFocus = if (shell.search.fieldFocused) SearchFocus.Focus else SearchFocus.Unfocus
-        shell.search.requestFocus(when {
-            shell.layout.minimal -> SearchFocus.SelectAll
-            isResume -> keepFocus
-            OneConfigConfig.instantSearch -> SearchFocus.SelectAll
-            targetRestoring -> keepFocus
-            else -> SearchFocus.Unfocus
-        })
+        shell.search.requestFocus(
+            when {
+                shell.layout.minimal -> SearchFocus.SelectAll
+                isResume -> keepFocus
+                OneConfigConfig.instantSearch -> SearchFocus.SelectAll
+                targetRestoring -> keepFocus
+                else -> SearchFocus.Unfocus
+            }
+        )
         try {
             val loaderStr = Platform.loader().loaderString
             val parts = loaderStr.split("-", limit = 2)
@@ -456,6 +477,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
                     shell.navigation.back()
                     return true
                 }
+
                 //~ if < 1.21.11 && > 1.8.9 'InputConstants.MOUSE_BUTTON_5' -> 'GLFW.GLFW_MOUSE_BUTTON_5'
                 InputConstants.MOUSE_BUTTON_5 -> {
                     if (KeybindManager.hasTriggeredMouseBind(button)) return true
@@ -468,10 +490,14 @@ class OneConfigUIScreen @JvmOverloads constructor(
         return false
     }
 
-    //? if > 1.8.9 {
-    //~ if >= 26.1 'render' -> 'extractRenderState'
+    //? if >= 26.4 {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
+        val mouseX = ctx.mouseX()
+        val mouseY = ctx.mouseY()
+        //?} elif > 1.8.9 {
+    /*//~ if >= 26.1 'render' -> 'extractRenderState'
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
-    //?} else {
+    *///?} else {
     /*override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
     *///?}
         // tcdcommons-based screens like Better Statistics Screen render their parent by hand each frame
@@ -494,11 +520,17 @@ class OneConfigUIScreen @JvmOverloads constructor(
             McItemIcons.renderPending()
         }
         HudEditorViewport.update(Platform.screen().windowWidth(), Platform.screen().windowHeight())
-        //? if > 1.8.9 {
-        //~ if >= 26.1 'render' -> 'extractRenderState'
+        //? if >= 26.4 {
+        super.extractRenderState(ctx)
+        //?} elif > 1.8.9 {
+        /*//~ if >= 26.1 'render' -> 'extractRenderState'
         super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
-        //?} else
+        *///?} else
         //super.render(mouseX, mouseY, tickDelta)
+        ConfigPreviewContent.mouseX = mouseX
+        ConfigPreviewContent.mouseY = mouseY
+        //? if <= 1.8.9
+        //ConfigPreviewContent.screenPartialTick = tickDelta
     }
 
     private fun easeOutExpo(progress: Float): Float {

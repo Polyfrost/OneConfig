@@ -55,8 +55,6 @@ public final class VanillaHudSampler {
         GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(minecraft, new GuiRenderState(), -1, -1);
         //?} else if >= 1.21.11 {
         /*GuiGraphics graphics = new GuiGraphics(minecraft, new GuiRenderState(), -1, -1);
-        *///?} else if >= 1.21.8 {
-        /*GuiGraphics graphics = new GuiGraphics(minecraft, new GuiRenderState());
         *///?} else {
         /*GuiGraphics graphics = new GuiGraphics(minecraft, minecraft.renderBuffers().bufferSource());
         *///?}
@@ -91,7 +89,7 @@ public final class VanillaHudSampler {
     }
 
     //? if >= 26.1 {
-    private static void sampleBossBar(HudSampleAccessor accessor, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    private static void sampleBossBar(HudSampleAccessor accessor, GuiGraphicsExtractor graphics, @SuppressWarnings("UnusedVariable") DeltaTracker deltaTracker) {
         //?} else if >= 1.21.8 {
         /*private static void sampleBossBar(HudSampleAccessor accessor, GuiGraphics graphics, DeltaTracker deltaTracker) {
         *///?} else {
@@ -105,7 +103,8 @@ public final class VanillaHudSampler {
         ));
         try {
             //? if >= 1.21.8 {
-            accessor.oneconfig$drawBossOverlay(graphics, deltaTracker);
+            //~ if >= 26.4 '(graphics, deltaTracker)' -> '(graphics)'
+            accessor.oneconfig$drawBossOverlay(graphics);
             //?} else
             //accessor.oneconfig$bossOverlay().render(graphics);
         } finally {
@@ -136,7 +135,7 @@ public final class VanillaHudSampler {
     }
 
     //? if >= 26.1 {
-    private static void sampleActionBar(HudSampleAccessor accessor, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    private static void sampleActionBar(HudSampleAccessor accessor, GuiGraphicsExtractor graphics, @SuppressWarnings("UnusedVariable") DeltaTracker deltaTracker) {
     //?} else
     //private static void sampleActionBar(HudSampleAccessor accessor, GuiGraphics graphics, DeltaTracker deltaTracker) {
         if (accessor.oneconfig$overlayMessageTime() > 0) return;
@@ -147,7 +146,8 @@ public final class VanillaHudSampler {
         accessor.oneconfig$setOverlayMessageTime(60);
         accessor.oneconfig$setAnimateOverlayMessage(false);
         try {
-            accessor.oneconfig$drawOverlayMessage(graphics, deltaTracker);
+            //~ if >= 26.4 '(graphics, deltaTracker)' -> '(graphics)'
+            accessor.oneconfig$drawOverlayMessage(graphics);
         } finally {
             accessor.oneconfig$setOverlayMessage(message);
             accessor.oneconfig$setOverlayMessageTime(time);

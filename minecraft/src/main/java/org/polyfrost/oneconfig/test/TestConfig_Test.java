@@ -27,12 +27,18 @@
 package org.polyfrost.oneconfig.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.polyfrost.oneconfig.api.config.v1.Config;
+import org.polyfrost.oneconfig.api.config.v1.Properties;
 import org.polyfrost.oneconfig.api.config.v1.Property;
+import org.polyfrost.oneconfig.api.config.v1.Tree;
+import org.polyfrost.oneconfig.api.config.v1.TreeList;
 import org.polyfrost.oneconfig.api.config.v1.ValueFormatter;
+import org.polyfrost.oneconfig.api.config.v1.Visualizer;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Accordion;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Button;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Checkbox;
@@ -101,6 +107,12 @@ public final class TestConfig_Test extends Config {
     public static String multilineText = "Hello world!\nThis is a second line.\noneconfigoneconfigoneconfigoneconfigoneconfigoneconfig";
     @Text(title = "Full Width Text", description = "The same text box spanning the whole row", multiline = true, fullWidth = true)
     public static String fullWidthText = "Hello world!\nThis is a second line.\noneconfigoneconfigoneconfigoneconfigoneconfigoneconfig";
+    @Text(title = "Secure Text", description = "Masked like a password, click the eye to reveal it", secure = true)
+    public static String secureText = "abcd-efgh-ijkl-mnop";
+    @Text(title = "Partly Secure Text", description = "Keeps the dashes and last 4 characters readable", secure = true, secureShowLast = 4, secureShowChars = "-")
+    public static String partlySecureText = "abcd-efgh-ijkl-mnop";
+    @Text(title = "Secure Multiline Text", description = "Masked across several lines, line breaks stay visible", secure = true, multiline = true, secureShowChars = "\n")
+    public static String secureMultilineText = "first secret line\nsecond secret line";
     @File(title = "Image", description = "Pick an image file", types = {".png", ".jpg"}, filterName = "Images")
     public static String image = "";
     @File(title = "Directory", description = "Pick a folder", directory = true)
@@ -459,6 +471,59 @@ public final class TestConfig_Test extends Config {
         }
 
         return INSTANCE;
+    }
+
+    public static List<Layer> layers = defaultLayers();
+
+    public static class Layer {
+        public boolean enabled = true;
+        public float width = 2f;
+        public boolean rainbow = false;
+        public float rainbowSpeed = 1f;
+    }
+
+    private static List<Layer> defaultLayers() {
+        return new ArrayList<>(List.of(new Layer()));
+    }
+
+    @Override
+    protected Tree makeTree() {
+        Tree tree = super.makeTree();
+        if (tree == null) return null;
+        Property<List<Layer>> list = TreeList.property(
+                "layers", "Layers", "Outlines drawn on top of each other",
+                () -> layers, value -> layers = value,
+                Layer::new, (layer, index) -> layerTree(layer),
+                TestConfig_Test::defaultLayers
+        );
+        list.addMetadata("category", "Lists");
+        list.addMetadata("subcategory", "Tree list");
+        list.addMetadata("min", 1);
+        list.addMetadata("max", 8);
+        list.addMetadata(TreeList.ENTRY_TITLE, "Layer %s");
+        list.addMetadata(TreeList.ENTRY_TOGGLE, "enabled");
+        list.addMetadata("addText", "Add layer");
+        tree.put(list);
+        return tree;
+    }
+
+    private static Tree layerTree(Layer layer) {
+        Property<Boolean> enabled = Properties.functional(() -> layer.enabled, value -> layer.enabled = value, "enabled", "Enabled", "Draw this layer", Boolean.class);
+        enabled.addMetadata("visualizer", Visualizer.SwitchVisualizer.class);
+        Property<Float> width = Properties.functional(() -> layer.width, value -> layer.width = value, "width", "Width", "Line width in pixels", Float.class);
+        width.addMetadata("visualizer", Visualizer.SliderVisualizer.class);
+        width.addMetadata("min", 1f);
+        width.addMetadata("max", 10f);
+        Property<Boolean> rainbow = Properties.functional(() -> layer.rainbow, value -> layer.rainbow = value, "rainbow", "Rainbow", "Cycle through colors", Boolean.class);
+        rainbow.addMetadata("visualizer", Visualizer.SwitchVisualizer.class);
+        rainbow.addMetadata("category", "Color");
+        Property<Float> speed = Properties.functional(() -> layer.rainbowSpeed, value -> layer.rainbowSpeed = value, "rainbowSpeed", "Rainbow speed", null, Float.class);
+        speed.addMetadata("visualizer", Visualizer.SliderVisualizer.class);
+        speed.addMetadata("category", "Color");
+        speed.addMetadata("min", 0.1f);
+        speed.addMetadata("max", 5f);
+        speed.addDisplayCondition(rainbow, true);
+        return Tree.tree("layer").put(enabled, width, rainbow, speed);
     }
 
     public static class Percent implements ValueFormatter {

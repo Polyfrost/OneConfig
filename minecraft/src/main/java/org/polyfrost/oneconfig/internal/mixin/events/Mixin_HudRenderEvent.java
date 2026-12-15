@@ -17,7 +17,8 @@ import net.minecraft.client.gui.Hud;
 //?}
 
 //? if > 1.8.9 {
-import net.minecraft.client.DeltaTracker;
+//? if < 26.4
+//import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?}
 
@@ -42,7 +43,8 @@ public class Mixin_HudRenderEvent {
     private void oneconfig$beginVanillaFootprint(
             //? if > 1.8.9 {
             GuiGraphicsExtractor ctx,
-            DeltaTracker deltaTracker,
+            //? if < 26.4
+            //DeltaTracker deltaTracker,
             //?} else
             //float partialTicks,
             CallbackInfo ci
@@ -56,16 +58,17 @@ public class Mixin_HudRenderEvent {
     private void oneconfig$renderHudCallback(
             //? if > 1.8.9 {
             GuiGraphicsExtractor ctx,
-            DeltaTracker deltaTracker,
+            //? if < 26.4
+            //DeltaTracker deltaTracker,
             //?} else
             //float partialTicks,
             CallbackInfo ci
     ) {
         VanillaHudFootprint.end(HudManager.guiScreenWidth, HudManager.guiScreenHeight);
-        // newer versions submit from Mixin_HudPrepareEvent, after HUD caching mods like Gnetum composite their output
+        // newer versions submit from Mixin_HudBelowChat or Mixin_HudPrepareEvent, after HUD caching mods like Gnetum composite their output
         //? if = 1.8.9 {
         /*LegacyVanillaHudSampler.sample(this);
-        OneConfig.render();
+        OneConfig.renderAfterVanilla();
         *///?}
     }
 
