@@ -254,7 +254,10 @@ public object HudClickInput {
             if (regions.isEmpty()) return
             changed = sweep()
         }
-        val targets = hoverTargets()
+        var targets = hoverTargets()
+        if (targets != null && targets.any { it.anyScreen } && screenClick() == ScreenClick.Screen) {
+            targets = targets.filterTo(Collections.newSetFromMap(IdentityHashMap())) { !it.anyScreen }
+        }
         synchronized(regions) {
             for (byId in regions.values) for (region in byId.values) if (region.hovered.value != (targets?.contains(region) == true)) changed = changed.with(region)
         }
