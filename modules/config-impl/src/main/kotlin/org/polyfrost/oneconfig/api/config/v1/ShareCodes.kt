@@ -178,7 +178,7 @@ private fun applyValue(prop: Property<*>, raw: Any?): Boolean = try {
         value is OneConfigKeybind && current is OneConfigKeybind -> applyKeybind(prop as Property<Any?>, current, value)
         else -> !(prop as Property<Any?>).set(clampToRange(prop, value))
     }
-} catch (e: Exception) {
+} catch (ignored: Exception) {
     false
 }
 

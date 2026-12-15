@@ -64,6 +64,7 @@ public final class ClassPreloader {
     private ClassPreloader() {
     }
 
+    @SuppressWarnings("ThreadPriorityCheck")
     public static void init() {
         if (RECORD != null || Boolean.getBoolean("oneconfig.debug.noPreload")) {
             OneConfigUIScreen.stopWarmUp();
@@ -80,6 +81,7 @@ public final class ClassPreloader {
         }).register());
     }
 
+    @SuppressWarnings("ReturnValueIgnored")
     private static void preload() {
         long start = System.nanoTime();
         ClassLoader loader = ClassPreloader.class.getClassLoader();

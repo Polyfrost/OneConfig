@@ -52,6 +52,7 @@ public final class Multithreading {
      * @param runnables The runnables to run
      * @see Multithreading#submit(Runnable)
      */
+    @SuppressWarnings("FutureReturnValueIgnored")
     public static void submit(Runnable... runnables) {
         for (Runnable runnable : runnables) {
             submit(runnable);
@@ -77,6 +78,7 @@ public final class Multithreading {
      * @param timeUnit The {@link TimeUnit} of the delay
      * @see Multithreading#submitScheduled(Runnable, long, TimeUnit)
      */
+    @SuppressWarnings("FutureReturnValueIgnored")
     public static void schedule(Runnable runnable, long delay, TimeUnit timeUnit) {
         submitScheduled(runnable, delay, timeUnit);
     }

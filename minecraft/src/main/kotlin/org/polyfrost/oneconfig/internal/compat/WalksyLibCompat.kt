@@ -137,10 +137,14 @@ object WalksyLibCompat {
         val max = invoke(option, "getMax") as? Number
         val visualizer: Class<out Visualizer> = when {
             type == Boolean::class.javaObjectType -> Visualizer.SwitchVisualizer::class.java
+
             type in NUMBER_TYPES ->
                 if (min != null && max != null) Visualizer.SliderVisualizer::class.java else Visualizer.NumberVisualizer::class.java
+
             type == String::class.java -> Visualizer.TextVisualizer::class.java
+
             Enum::class.java.isAssignableFrom(type) -> Visualizer.DropdownVisualizer::class.java
+
             else -> return false // pixel grid and other WalksyLib-only types
         }
 
@@ -167,6 +171,7 @@ object WalksyLibCompat {
         when {
             Enum::class.java.isAssignableFrom(type) ->
                 property.addMetadata("options", type.enumConstants?.map { it.toString() } ?: emptyList<String>())
+
             type in NUMBER_TYPES -> {
                 property.addMetadata("min", min?.toFloat() ?: -Float.MAX_VALUE)
                 property.addMetadata("max", max?.toFloat() ?: Float.MAX_VALUE)
@@ -179,8 +184,12 @@ object WalksyLibCompat {
     }
 
     private val NUMBER_TYPES = setOf<Class<*>>(
-        Int::class.javaObjectType, Long::class.javaObjectType, Short::class.javaObjectType, Byte::class.javaObjectType,
-        Double::class.javaObjectType, Float::class.javaObjectType,
+        Int::class.javaObjectType,
+        Long::class.javaObjectType,
+        Short::class.javaObjectType,
+        Byte::class.javaObjectType,
+        Double::class.javaObjectType,
+        Float::class.javaObjectType,
     )
 
     private val COLOR_CLASSES = setOf(
@@ -210,7 +219,10 @@ object WalksyLibCompat {
         val getAlpha = colorMethod(colorClass, "getAlpha") ?: return false
         val ctor = runCatching {
             colorClass.getConstructor(
-                Int::class.java, Int::class.java, Int::class.java, Int::class.java,
+                Int::class.java,
+                Int::class.java,
+                Int::class.java,
+                Int::class.java,
             ).apply { isAccessible = true }
         }.getOrNull() ?: return false
         val getAdditions = colorMethod(colorClass, "getAdditions")
@@ -425,7 +437,9 @@ object WalksyLibCompat {
                     val identifier = if (source.isFile) importFile.invoke(null, source.toPath())
                     else tryParse?.invoke(null, path) ?: return@runCatching
                     var newValue = of?.invoke(null, identifier) ?: identifier
-                    if (bounds != null) newValue = withCrop!!.invoke(newValue, *bounds.second.toTypedArray())
+                    if (bounds != null) {
+                        newValue = checkNotNull(withCrop).invoke(newValue, *bounds.second.toTypedArray())
+                    }
                     setValueM.invoke(option, newValue)
                     if (ensureLoaded != null) Minecraft.getInstance().execute {
                         runCatching { ensureLoaded.invoke(null, identifier) }
@@ -516,9 +530,12 @@ object WalksyLibCompat {
         val property = Properties.dummy(id, name, description)
         property.addMetadata("visualizer", Visualizer.ButtonVisualizer::class.java)
         property.addMetadata("textKey", name)
-        property.addMetadata("runnable", Runnable {
-            runCatching { action.run() }.onFailure { LOGGER.warn("Failed to run WalksyLib button action", it) }
-        })
+        property.addMetadata(
+            "runnable",
+            Runnable {
+                runCatching { action.run() }.onFailure { LOGGER.warn("Failed to run WalksyLib button action", it) }
+            }
+        )
         property.category = categoryName
         property.subcategory = subcategoryName
         tree.put(property)

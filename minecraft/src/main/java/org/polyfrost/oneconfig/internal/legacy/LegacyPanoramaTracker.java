@@ -11,8 +11,8 @@ public final class LegacyPanoramaTracker {
     }
 
     public static void capture(Screen screen) {
-        if (screen instanceof TitleScreen) {
-            panorama = (TitleScreen) screen;
+        if (screen instanceof TitleScreen titleScreen) {
+            panorama = titleScreen;
         }
     }
 

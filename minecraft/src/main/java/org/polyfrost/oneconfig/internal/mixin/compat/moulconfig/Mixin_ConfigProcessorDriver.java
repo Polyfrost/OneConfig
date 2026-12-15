@@ -27,7 +27,7 @@ public class Mixin_ConfigProcessorDriver {
     public ConfigStructureReader reader;
 
     @Inject(at = @At("TAIL"), method = "processConfig", require = 0)
-    public void processorEndConfig(CallbackInfo ci) {
+    public void oneconfig$processorEndConfig(CallbackInfo ci) {
         if (reader instanceof MoulConfigProcessor<?> && reader instanceof MoulConfigProcessorAccessor) {
             MoulConfigCompat.parseMoulconfig(
                     (MoulConfigProcessor<?>) reader,

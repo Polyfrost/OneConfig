@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.polyfrost.design.ui.a11y.A11yRole
@@ -346,7 +348,7 @@ private fun IslandPillContent(modifier: Modifier = Modifier) {
 internal fun IslandHudRow(
     info: IslandHudInfo,
     onSettings: () -> Unit,
-    onToggleHidden: () -> Unit,
+    @Suppress("ParameterNaming") onToggleHidden: () -> Unit,
     onDelete: () -> Unit,
     onCollapse: () -> Unit,
 ) {
@@ -606,18 +608,22 @@ internal fun IslandSearchResults(
     providers: Collection<Hud>,
     hudLabel: (Hud) -> String,
     submittedQuery: String?,
-    onSubmitHandled: () -> Unit,
+    onConsumeSubmit: () -> Unit,
     onHud: (Hud) -> Unit,
     onHudMod: (Hud) -> Unit,
     onPreset: (HudPreset) -> Unit,
     modifier: Modifier = Modifier,
+    defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     val theme = LocalTheme.current
     var hits by remember { mutableStateOf(emptyList<IslandHit>()) }
     var hitsQuery by remember { mutableStateOf<String?>("") }
+    val currentHudLabel by rememberUpdatedState(hudLabel)
+    val currentOnConsumeSubmit by rememberUpdatedState(onConsumeSubmit)
     LaunchedEffect(query, providers, SearchCorpus.revision) {
         hitsQuery = null
-        hits = if (query.isBlank()) emptyList() else withContext(Dispatchers.Default) { islandSearchHits(query.trim(), providers, hudLabel) }
+        val label = currentHudLabel
+        hits = if (query.isBlank()) emptyList() else withContext(defaultDispatcher) { islandSearchHits(query.trim(), providers, label) }
         hitsQuery = query
     }
 
@@ -633,7 +639,7 @@ internal fun IslandSearchResults(
     LaunchedEffect(submittedQuery, hitsQuery) {
         val wanted = submittedQuery ?: return@LaunchedEffect
         if (hitsQuery != query) return@LaunchedEffect
-        onSubmitHandled()
+        currentOnConsumeSubmit()
         if (wanted == query) hits.firstOrNull()?.let(::activate)
     }
     if (query.isBlank()) return

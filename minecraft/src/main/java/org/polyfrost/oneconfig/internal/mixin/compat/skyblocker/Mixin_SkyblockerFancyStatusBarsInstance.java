@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.internal.mixin.compat.skyblocker;
 
 //? if skyblocker_compat {
 /*import de.hysky.skyblocker.skyblock.fancybars.FancyStatusBars;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.oneconfig.internal.compat.SkyblockerCompat;
 import org.polyfrost.oneconfig.internal.ui.hud.CompatOverlayRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,6 +21,7 @@ public class Mixin_SkyblockerFancyStatusBarsInstance {
         SkyblockerCompat.initialize();
     }
 
+    @AllowInjector(reason = "Skyblocker calls this every frame, where a @WrapMethod would allocate an Operation on each call.")
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, require = 0, expect = 0)
     private void oneconfig$suppressWhileEditing(CallbackInfoReturnable<Boolean> cir) {
         if (CompatOverlayRenderer.oneConfigScreenOpen() && !SkyblockerCompat.isRedrawing() && SkyblockerCompat.isActive()) {

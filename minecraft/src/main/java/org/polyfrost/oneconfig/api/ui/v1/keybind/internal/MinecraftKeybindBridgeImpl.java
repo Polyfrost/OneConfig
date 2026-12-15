@@ -33,6 +33,7 @@ import net.minecraft.resources.Identifier;
 //? if >= 1.21.10 {
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 //?}
 
@@ -71,7 +72,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
     }
 
     private String uniquePath(String name) {
-        String base = name.toLowerCase().replaceAll("[^a-z0-9/._-]", "_");
+        String base = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_");
         if (base.isEmpty()) base = "keybinds";
         String path = base;
         for (int i = 2; !usedPaths.add(path); i++) path = base + "_" + i;
@@ -126,10 +127,10 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         OneConfigKeybind defSrc = def != null ? def : bind;
         InputConstants.Key defKey = keyFor(defSrc);
         KeyMapping mapping = detached(
-            bind.getName(),
-            defKey,
-            //? if > 1.8.9 {
-            () -> new KeyMapping(bind.getName(), defKey.getType(), defKey.getValue(), categoryFor(bind.getCategory()))
+                bind.getName(),
+                defKey,
+                //? if > 1.8.9 {
+                () -> new KeyMapping(bind.getName(), defKey.getType(), defKey.getValue(), categoryFor(bind.getCategory()))
             //?} else
             //() -> new KeyMapping(bind.getName(), KeyCodes.toLegacy(defKey), categoryFor(bind.getCategory()))
         );
@@ -152,10 +153,10 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         spliced.clear();
         spliced.addAll(mappings.values());
         ((OptionsAccessor) (Object) mc.options)
-            .oneconfig$setKeyMappings(rebuilt.toArray(new KeyMapping[0]));
+                .oneconfig$setKeyMappings(rebuilt.toArray(new KeyMapping[0]));
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
+    @SuppressWarnings({"rawtypes", "unchecked", "UnusedVariable", "ReferenceEquality"})
     private static KeyMapping detached(String name, InputConstants.Key defaultKey, Supplier<KeyMapping> constructor) {
         //? if > 1.8.9 {
         Map all;
@@ -182,9 +183,9 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
             if (bound == mapping) {
                 if (priorBound != null) map.put(defaultKey, priorBound);
                 else map.remove(defaultKey);
-            } else if (bound instanceof List) {
-                ((List) bound).remove(mapping);
-                if (((List) bound).isEmpty()) map.remove(defaultKey);
+            } else if (bound instanceof List list) {
+                list.remove(mapping);
+                if (list.isEmpty()) map.remove(defaultKey);
             }
         } catch (Throwable t) {
             LOGGER.warn("Failed to detach the mirror of '{}' from Minecraft's keybind registries", name, t);
@@ -258,6 +259,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
     private static final long MOUSE_TAG = 1L << 40;
     private static final long MODS_TAG = 2L << 40;
 
+    @SuppressWarnings("ReferenceEquality")
     public synchronized boolean menuConflict(KeyMapping self, KeyMapping other) {
         if (self == other) return false;
         long[] a = combo(self);
@@ -265,6 +267,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         return a != null && b != null && Arrays.equals(a, b);
     }
 
+    @SuppressWarnings("ReferenceEquality")
     private long[] combo(KeyMapping mapping) {
         TreeSet<Long> set = new TreeSet<>();
         OneConfigKeybind bind = reverse.get(mapping);
@@ -319,6 +322,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         previewText = null;
     }
 
+    @SuppressWarnings("ReferenceEquality")
     public synchronized Component previewFor(KeyMapping mapping) {
         return mapping == previewMapping && previewText != null ? Component.literal(previewText) : null;
     }
@@ -412,10 +416,11 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         if (!bind.isBound()) return InputConstants.UNKNOWN;
 
         return bind.isMousePrimary()
-            ? MinecraftKeybindCodec.mouse(bind.getBoundCode())
-            : MinecraftKeybindCodec.keysym(bind.getBoundCode());
+                ? MinecraftKeybindCodec.mouse(bind.getBoundCode())
+                : MinecraftKeybindCodec.keysym(bind.getBoundCode());
     }
 
+    @SuppressWarnings("ReferenceEquality")
     public void reconcile() {
         syncOptionsArray();
         List<Runnable> pending = new ArrayList<>();

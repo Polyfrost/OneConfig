@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -64,8 +65,8 @@ import org.polyfrost.oneconfig.internal.ui.sound.UiSoundEvent
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds
 import kotlin.math.roundToInt
 
-private val ListContainerShape @Composable get() = LocalTheme.current.shapes.field
-private val ListItemShape @Composable get() = LocalTheme.current.shapes.field
+private val ListContainerShape @Composable @ReadOnlyComposable get() = LocalTheme.current.shapes.field
+private val ListItemShape @Composable @ReadOnlyComposable get() = LocalTheme.current.shapes.field
 private val PlainListItemHeight = 32.dp
 private val CheckableListItemHeight = 40.dp
 private val ListItemSpacing = 14.dp

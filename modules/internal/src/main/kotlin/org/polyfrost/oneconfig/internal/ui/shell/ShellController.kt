@@ -3,6 +3,8 @@ package org.polyfrost.oneconfig.internal.ui.shell
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -156,15 +158,15 @@ class ShellPalette {
 
 class ShellAppearance {
     /** Content-panel background opacity from 0 to 100 mirrored from config so slider changes apply live */
-    var pageOpacity by mutableStateOf(88f)
+    var pageOpacity by mutableFloatStateOf(88f)
         private set
 
     /** Sidebar background opacity from 0 to 100 mirrored from config so slider changes apply live */
-    var sidebarOpacity by mutableStateOf(80f)
+    var sidebarOpacity by mutableFloatStateOf(80f)
         private set
 
     /** Accent glow opacity from 0 to 100 for the two blurred circles behind the shell */
-    var glowOpacity by mutableStateOf(25f)
+    var glowOpacity by mutableFloatStateOf(25f)
         private set
 
     fun update(pageOpacity: Float, sidebarOpacity: Float, glowOpacity: Float) {
@@ -308,7 +310,7 @@ class ShellNavigation internal constructor(
 
     // Bumped on every history mutation so composition can observe the (non-snapshot) deques
     // below; the deques stay ArrayDeque and remain the single source of truth.
-    private var historyRevisionState by mutableStateOf(0)
+    private var historyRevisionState by mutableIntStateOf(0)
 
     /** Read during composition to subscribe to history changes, then query [canGoBack]/[canGoForward] */
     val historyRevision: Int get() = historyRevisionState

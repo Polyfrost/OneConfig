@@ -300,6 +300,7 @@ public final class CompatSnapshotStore {
         return out;
     }
 
+    @SuppressWarnings("serial")
     private static final class MalformedSnapshotException extends IllegalStateException {
         MalformedSnapshotException(String message, Throwable cause) {
             super(message, cause);
@@ -342,7 +343,7 @@ public final class CompatSnapshotStore {
 
     @SuppressWarnings("unchecked")
     private static Object fromStorable(Object value) {
-        if (value instanceof Config) return fromConfig((Config) value);
+        if (value instanceof Config c) return fromConfig(c);
         if (value instanceof List) {
             List<Object> in = (List<Object>) value;
             ArrayList<Object> out = new ArrayList<>(in.size());
@@ -369,7 +370,7 @@ public final class CompatSnapshotStore {
         }
 
         @Override
-        @SuppressWarnings("unchecked")
+        @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
         public <T> T set(List<String> path, Object value) {
             String key = path.size() == 1 ? path.get(0) : String.join(".", path);
             return (T) valueMap().put(key, value);

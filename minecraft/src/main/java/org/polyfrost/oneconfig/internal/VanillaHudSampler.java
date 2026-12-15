@@ -65,7 +65,10 @@ public final class VanillaHudSampler {
         VanillaHudFootprint.begin(true);
         HudManager.isSamplingVanilla = true;
         try {
+            //? if >= 1.21.8 {
             run(() -> sampleBossBar(accessor, graphics, deltaTracker));
+            //?} else
+            //run(() -> sampleBossBar(accessor, graphics));
             run(() -> sampleSidebar(accessor, graphics, minecraft));
             run(() -> sampleActionBar(accessor, graphics, deltaTracker));
         } finally {
@@ -87,13 +90,16 @@ public final class VanillaHudSampler {
 
     //? if >= 26.1 {
     private static void sampleBossBar(HudSampleAccessor accessor, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
-    //?} else
-    //private static void sampleBossBar(HudSampleAccessor accessor, GuiGraphics graphics, DeltaTracker deltaTracker) {
+        //?} else if >= 1.21.8 {
+        /*private static void sampleBossBar(HudSampleAccessor accessor, GuiGraphics graphics, DeltaTracker deltaTracker) {
+        *///?} else {
+    /*private static void sampleBossBar(HudSampleAccessor accessor, GuiGraphics graphics) {
+    *///?}
         Map<UUID, LerpingBossEvent> events = ((BossHealthOverlayAccessor) accessor.oneconfig$bossOverlay()).oneconfig$events();
         if (!events.isEmpty()) return;
         events.put(SAMPLE_BOSS, new LerpingBossEvent(
-            SAMPLE_BOSS, Component.literal("Boss bar"), 1f,
-            BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS, false, false, false
+                SAMPLE_BOSS, Component.literal("Boss bar"), 1f,
+                BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS, false, false, false
         ));
         try {
             //? if >= 1.21.8 {
@@ -118,8 +124,8 @@ public final class VanillaHudSampler {
         if (sampleObjective != null) return sampleObjective;
         Scoreboard scoreboard = new Scoreboard();
         Objective objective = scoreboard.addObjective(
-            "oneconfig_sample", ObjectiveCriteria.DUMMY, Component.literal("Scoreboard"),
-            ObjectiveCriteria.RenderType.INTEGER, false, null
+                "oneconfig_sample", ObjectiveCriteria.DUMMY, Component.literal("Scoreboard"),
+                ObjectiveCriteria.RenderType.INTEGER, false, null
         );
         for (int i = 1; i <= SIDEBAR_LINES; i++) {
             scoreboard.getOrCreatePlayerScore(ScoreHolder.forNameOnly("Scoreboard line " + i), objective).set(SIDEBAR_LINES - i);

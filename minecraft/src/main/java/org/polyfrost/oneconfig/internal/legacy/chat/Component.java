@@ -21,6 +21,7 @@ import org.jspecify.annotations.Nullable;
 // getSiblings is a List<Text> on Text, whereas every sibling here is known to be a Component
 @SuppressWarnings({"rawtypes", "unchecked"})
 public interface Component extends Message, FormattedText, Text {
+    @Override
     Style getStyle();
 
     ComponentContents getContents();
@@ -78,6 +79,7 @@ public interface Component extends Message, FormattedText, Text {
         return MutableComponent.create(this.getContents());
     }
 
+    @Override
     default MutableComponent copy() {
         return new MutableComponent(this.getContents(), new ArrayList<Component>(this.getSiblings()), this.getStyle());
     }
@@ -153,6 +155,7 @@ public interface Component extends Message, FormattedText, Text {
         return MutableComponent.create(PlainTextContents.create(text));
     }
 
+    @SuppressWarnings({"IncrementInForLoopAndHeader", "EnumOrdinal"})
     static MutableComponent fromLegacy(final String text) {
         if (text.indexOf(ChatFormatting.PREFIX_CODE) < 0) {
             return literal(text);
@@ -227,6 +230,7 @@ public interface Component extends Message, FormattedText, Text {
         return MutableComponent.create(PlainTextContents.EMPTY);
     }
 
+    @SuppressWarnings("JavaUtilDate")
     static Component translationArg(final Date date) {
         return literal(date.toString());
     }

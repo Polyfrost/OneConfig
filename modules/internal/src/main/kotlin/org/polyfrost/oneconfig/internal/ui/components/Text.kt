@@ -45,6 +45,7 @@ private val LOGGER = LogManager.getLogger("OneConfig/Text-Renderer")
 private val warnedTextTypes = ConcurrentHashMap.newKeySet<Class<*>>()
 
 @Composable
+@Suppress("ComposableParamOrder")
 fun Text(
     text: Any,
     style: TextStyle,
@@ -69,18 +70,18 @@ fun Text(
         lineHeight = height ?: TextStyle.Default.lineHeight,
         baselineShift = BaselineShift.None,
     )
-    FamilyText(text, familyStyle, modifier, color, textAlign, maxLines, overflow)
+    FamilyText(text, familyStyle, color, textAlign, maxLines, overflow, modifier = modifier)
 }
 
 @Composable
 private fun FamilyText(
     text: Any,
     style: TextStyle,
-    modifier: Modifier,
     color: Color,
     textAlign: TextAlign,
     maxLines: Int,
     overflow: TextOverflow,
+    modifier: Modifier = Modifier,
 ) {
     when (val comp: Any = Platform.compatibility().wrapPlatformComponent(text)) {
         is Component -> StyledText(componentText(comp), modifier, color, style, maxLines, overflow, true, textAlign, null, null)
@@ -88,18 +89,19 @@ private fun FamilyText(
         is String -> StyledText(legacyText(comp), modifier, color, style, maxLines, overflow, true, textAlign, null, null)
         is Iterable<*> -> {
             Column(modifier) {
-                comp.forEach { FamilyText(it ?: return@forEach, style, Modifier, color, textAlign, maxLines, overflow) }
+                comp.forEach { FamilyText(it ?: return@forEach, style, color, textAlign, maxLines, overflow) }
             }
         }
 
         else -> {
             if (warnedTextTypes.add(comp.javaClass)) LOGGER.warn("Unsupported text type {}; drawing its toString() instead", comp.javaClass.name)
-            FamilyText(comp.toString(), style, modifier, color, textAlign, maxLines, overflow)
+            FamilyText(comp.toString(), style, color, textAlign, maxLines, overflow, modifier = modifier)
         }
     }
 }
 
 @Composable
+@Suppress("ComposableParamOrder")
 fun Text(
     text: Any,
     modifier: Modifier = Modifier,

@@ -137,6 +137,7 @@ public final class KeybindConflicts {
     /**
      * Unbinds Minecraft keybinds that conflict with OneConfig's keybind
      */
+    @SuppressWarnings("ReferenceEquality")
     public static void unbindMinecraftKeybinds() {
         InputConstants.Key key = key();
         if (key == InputConstants.UNKNOWN) return;
@@ -171,12 +172,12 @@ public final class KeybindConflicts {
 
         Object stored = stateProp.get();
         checked = new LinkedHashSet<>();
-        if (stored instanceof Object[]) {
-            for (Object name : (Object[]) stored) {
+        if (stored instanceof Object[] array) {
+            for (Object name : array) {
                 if (name != null) checked.add(name.toString());
             }
-        } else if (stored instanceof Iterable<?>) {
-            for (Object name : (Iterable<?>) stored) {
+        } else if (stored instanceof Iterable<?> iterable) {
+            for (Object name : iterable) {
                 if (name != null) checked.add(name.toString());
             }
         }

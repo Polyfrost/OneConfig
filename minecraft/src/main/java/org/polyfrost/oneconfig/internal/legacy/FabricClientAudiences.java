@@ -65,8 +65,8 @@ public final class FabricClientAudiences {
     }
 
     public Component asAdventure(Text component) {
-        if (component instanceof net.minecraft.network.chat.Component) {
-            return ((net.minecraft.network.chat.Component) component).asComponent();
+        if (component instanceof net.minecraft.network.chat.Component minecraftComponent) {
+            return minecraftComponent.asComponent();
         }
         return LEGACY_JSON.deserialize(Text.Serializer.toJson(component));
     }

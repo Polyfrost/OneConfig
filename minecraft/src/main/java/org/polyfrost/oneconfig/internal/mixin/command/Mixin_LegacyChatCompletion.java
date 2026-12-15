@@ -30,18 +30,18 @@ public abstract class Mixin_LegacyChatCompletion {
 
     @Unique
     @Nullable
-    private ArrayDeque<CompletableFuture<String[]>> ocfg$clientSuggestions;
+    private ArrayDeque<CompletableFuture<String[]>> oneconfig$clientSuggestions;
 
     @Unique
     @Nullable
-    private ArrayDeque<String> ocfg$suggestionInputs;
+    private ArrayDeque<String> oneconfig$suggestionInputs;
 
     @Unique
     @Nullable
-    private ArrayDeque<Integer> ocfg$suggestionRequests;
+    private ArrayDeque<Integer> oneconfig$suggestionRequests;
 
     @Unique
-    private int ocfg$suggestionRequest;
+    private int oneconfig$suggestionRequest;
 
     @Inject(
             method = "goThroughHistory(Ljava/lang/String;Ljava/lang/String;)V",
@@ -51,32 +51,33 @@ public abstract class Mixin_LegacyChatCompletion {
                     opcode = Opcodes.PUTFIELD
             )
     )
-    private void ocfg$prepareClientSuggestions(String text, String cursor, CallbackInfo ci) {
-        if (ocfg$clientSuggestions == null) {
-            ocfg$clientSuggestions = new ArrayDeque<>();
-            ocfg$suggestionInputs = new ArrayDeque<>();
-            ocfg$suggestionRequests = new ArrayDeque<>();
+    private void oneconfig$prepareClientSuggestions(String text, String cursor, CallbackInfo ci) {
+        if (oneconfig$clientSuggestions == null) {
+            oneconfig$clientSuggestions = new ArrayDeque<>();
+            oneconfig$suggestionInputs = new ArrayDeque<>();
+            oneconfig$suggestionRequests = new ArrayDeque<>();
         }
 
-        ocfg$suggestionRequest++;
-        ocfg$clientSuggestions.addLast(ClientCommandInternals.getCompletions(text));
-        ocfg$suggestionInputs.addLast(text);
-        ocfg$suggestionRequests.addLast(ocfg$suggestionRequest);
+        oneconfig$suggestionRequest++;
+        oneconfig$clientSuggestions.addLast(ClientCommandInternals.getCompletions(text));
+        oneconfig$suggestionInputs.addLast(text);
+        oneconfig$suggestionRequests.addLast(oneconfig$suggestionRequest);
     }
 
     @WrapMethod(method = "setMessageHistory")
-    private void ocfg$addClientSuggestions(String[] serverSuggestions, Operation<Void> original) {
-        if (ocfg$clientSuggestions == null || ocfg$clientSuggestions.isEmpty()) {
+    @SuppressWarnings({"FutureReturnValueIgnored", "ReferenceEquality"})
+    private void oneconfig$addClientSuggestions(String[] serverSuggestions, Operation<Void> original) {
+        if (oneconfig$clientSuggestions == null || oneconfig$clientSuggestions.isEmpty()) {
             original.call((Object) serverSuggestions);
             return;
         }
 
-        CompletableFuture<String[]> future = ocfg$clientSuggestions.removeFirst();
-        String input = ocfg$suggestionInputs.removeFirst();
-        int request = ocfg$suggestionRequests.removeFirst();
+        CompletableFuture<String[]> future = oneconfig$clientSuggestions.removeFirst();
+        String input = oneconfig$suggestionInputs.removeFirst();
+        int request = oneconfig$suggestionRequests.removeFirst();
         future.whenCompleteAsync((clientSuggestions, throwable) -> {
             //noinspection ConstantValue
-            if (request != ocfg$suggestionRequest || !completed || Minecraft.getInstance().screen != (Object) this) return;
+            if (request != oneconfig$suggestionRequest || !completed || Minecraft.getInstance().screen != (Object) this) return;
             int cursor = chatField.getCursor();
             if (cursor != input.length() || !chatField.getText().startsWith(input)) return;
             if (throwable != null) clientSuggestions = new String[0];

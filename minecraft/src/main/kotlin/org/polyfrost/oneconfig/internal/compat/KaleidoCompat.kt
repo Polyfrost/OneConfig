@@ -106,7 +106,9 @@ object KaleidoCompat {
             for (child in children) {
                 if (child == null) continue
                 added += walk(
-                    child, modId, tree,
+                    child,
+                    modId,
+                    tree,
                     category = category ?: label,
                     subcategory = subcategory ?: category?.let { label },
                 )
@@ -125,6 +127,7 @@ object KaleidoCompat {
         return 1
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun parseValue(value: Any, modId: String, key: List<String>): Property<*>? {
         val current = call(value, "value")
         val default = call(value, "getDefaultValue")
@@ -168,7 +171,7 @@ object KaleidoCompat {
             current is Number || default is Number -> {
                 visualizer = if (range != null) Visualizer.SliderVisualizer::class.java else Visualizer.NumberVisualizer::class.java
                 val whole = type == Int::class.javaObjectType || type == Long::class.javaObjectType ||
-                        type == Short::class.javaObjectType || type == Byte::class.javaObjectType
+                    type == Short::class.javaObjectType || type == Byte::class.javaObjectType
                 extraMetadata["min"] = range?.first?.toFloat() ?: -Float.MAX_VALUE
                 extraMetadata["max"] = range?.second?.toFloat() ?: Float.MAX_VALUE
                 if (whole) extraMetadata["step"] = 1f
@@ -200,6 +203,7 @@ object KaleidoCompat {
                         visualizer = Visualizer.TextListVisualizer::class.java
                         regexOf(value)?.let { extraMetadata["regex"] = it }
                     }
+
                     else -> return null
                 }
                 property = listProperty(value, id, name, description, elementType) ?: return null
@@ -228,7 +232,10 @@ object KaleidoCompat {
             (call(value, "value") as T)
         },
         setter = { v: T -> runCatching { setValue(value, coerce(v)) } },
-        id = id, name = name, description = description, type = type,
+        id = id,
+        name = name,
+        description = description,
+        type = type,
     )
 
     private fun listProperty(
@@ -258,7 +265,9 @@ object KaleidoCompat {
                     setValue(value, create.invoke(null, fallback, array))
                 }
             },
-            id = id, name = name, description = description,
+            id = id,
+            name = name,
+            description = description,
             type = List::class.java,
         )
     }
@@ -310,7 +319,12 @@ object KaleidoCompat {
 
     private fun regexOf(value: Any): String? = constraintsOf(value).firstNotNullOfOrNull { constraint ->
         constraint.javaClass.declaredFields.firstOrNull { it.type == Pattern::class.java }
-            ?.let { runCatching { it.isAccessible = true; (it.get(constraint) as? Pattern)?.pattern() }.getOrNull() }
+            ?.let {
+                runCatching {
+                    it.isAccessible = true
+                    (it.get(constraint) as? Pattern)?.pattern()
+                }.getOrNull()
+            }
     }
 
     private fun readField(target: Any, name: String): Any? =

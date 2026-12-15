@@ -73,12 +73,12 @@ public class OneConfigKeybindAdapterTest {
     @Test
     void keepsUnsupportedInputsInactiveInsteadOfThrowing() {
         Map<String, Object> serialized = new HashMap<>();
-        serialized.put("keyCodes", List.of("key.keyboard.a", "key.keyboard.nonsense", Boolean.TRUE));
+        serialized.put("keyCodes", List.of("key.keyboard.a", "key.keyboard.nonsense", true));
 
         OneConfigKeybind keybind = adapter.deserialize(serialized);
 
         assertArrayEquals(new int[]{4}, keybind.getKeyCodes());
-        assertEquals(List.of("key.keyboard.nonsense", Boolean.TRUE), keybind.getUnresolvedKeyInputs());
+        assertEquals(List.of("key.keyboard.nonsense", true), keybind.getUnresolvedKeyInputs());
     }
 
     @Test

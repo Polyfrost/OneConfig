@@ -21,6 +21,7 @@ public class Mixin_MoulConfigProcessor<T extends Config> implements MoulConfigPr
     @Shadow
     private T configBaseObject;
 
+    @Override
     public T oneconfig$getConfig() {
         return this.configBaseObject;
     }

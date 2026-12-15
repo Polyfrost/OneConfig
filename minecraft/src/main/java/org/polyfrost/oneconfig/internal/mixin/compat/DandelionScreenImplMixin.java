@@ -29,7 +29,7 @@ public class DandelionScreenImplMixin {
     private ConfigManager<?> manager;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    public void init(CallbackInfo ci) {
+    public void oneconfig$init(CallbackInfo ci) {
         DandelionCompat.initialize(this.title, this.categories, this.manager::save);
     }
 

@@ -16,11 +16,11 @@ class ItemListOptionDataTest {
     @Test
     void normalizesAndPreservesArrayStorage() {
         Property<String[]> property = Properties.simple(
-            "items",
-            "Items",
-            null,
-            new String[]{" minecraft:diamond ", "", "minecraft:diamond", "example:missing"},
-            String[].class
+                "items",
+                "Items",
+                null,
+                new String[]{" minecraft:diamond ", "", "minecraft:diamond", "example:missing"},
+                String[].class
         );
         ItemListOptionData data = new ItemListOptionData(property);
 
@@ -34,11 +34,11 @@ class ItemListOptionDataTest {
     @SuppressWarnings({"unchecked", "rawtypes"})
     void normalizesAndPreservesListStorage() {
         Property<List<String>> property = (Property) Properties.simple(
-            "items",
-            "Items",
-            null,
-            new ArrayList<>(List.of("minecraft:apple")),
-            List.class
+                "items",
+                "Items",
+                null,
+                new ArrayList<>(List.of("minecraft:apple")),
+                List.class
         );
         ItemListOptionData data = new ItemListOptionData(property);
 
@@ -52,10 +52,10 @@ class ItemListOptionDataTest {
     void preservesAConcreteListFieldType() throws NoSuchFieldException {
         ConcreteListHolder holder = new ConcreteListHolder();
         Property<?> property = Properties.field(
-            null,
-            null,
-            ConcreteListHolder.class.getDeclaredField("items"),
-            holder
+                null,
+                null,
+                ConcreteListHolder.class.getDeclaredField("items"),
+                holder
         );
         ItemListOptionData data = new ItemListOptionData(property);
 
@@ -66,6 +66,7 @@ class ItemListOptionDataTest {
     }
 
     private static final class ConcreteListHolder {
+        @SuppressWarnings("JdkObsolete")
         private LinkedList<String> items = new LinkedList<>(List.of("minecraft:stone"));
     }
 }

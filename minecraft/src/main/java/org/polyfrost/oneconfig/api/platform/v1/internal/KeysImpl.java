@@ -8,12 +8,14 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec;
 
 public class KeysImpl implements Keys {
     @Override
+    @SuppressWarnings("ReferenceEquality")
     public String keyName(int key) {
         InputConstants.Key input = MinecraftKeybindCodec.keysym(key);
         return input == InputConstants.UNKNOWN ? "None" : input.getDisplayName().getString();
     }
 
     @Override
+    @SuppressWarnings("ReferenceEquality")
     public String mouseName(int button) {
         InputConstants.Key input = MinecraftKeybindCodec.mouse(button);
         return input == InputConstants.UNKNOWN ? "None" : input.getDisplayName().getString();

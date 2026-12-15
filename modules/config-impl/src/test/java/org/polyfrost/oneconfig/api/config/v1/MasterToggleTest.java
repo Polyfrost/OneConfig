@@ -104,8 +104,8 @@ public class MasterToggleTest {
         config.preload();
         for (String id : new String[]{"active", "Nested.nestedToggle"}) {
             Property<?> toggle = config.getProperty(id);
-            assertEquals(Boolean.TRUE, toggle.getMetadata("masterToggle"));
-            assertEquals(Boolean.TRUE, toggle.getMetadata("hidden"));
+            assertEquals(true, toggle.getMetadata("masterToggle"));
+            assertEquals(true, toggle.getMetadata("hidden"));
         }
         assertNull(config.getProperty("other").getMetadata("masterToggle"));
     }

@@ -38,7 +38,7 @@ public final class LegacyInputEvents {
 
         if (Mouse.getEventDWheel() != 0 && Minecraft.getInstance().screen != null && NotificationsRenderer.isPointerOverToast()) return true;
 
-        if (Mouse.getEventDWheel() != 0 || Minecraft.getInstance().screen == null || Mouse.getEventDX() == 0 && Mouse.getEventDY() == 0) return false;
+        if (Mouse.getEventDWheel() != 0 || Minecraft.getInstance().screen == null || (Mouse.getEventDX() == 0 && Mouse.getEventDY() == 0)) return false;
 
         DisplaySdl display = DisplaySdl.instance();
         float scaleX = (float) display.getWidth() / display.getWindowWidth();

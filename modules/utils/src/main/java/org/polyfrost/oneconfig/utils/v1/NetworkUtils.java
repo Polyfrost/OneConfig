@@ -211,7 +211,8 @@ public final class NetworkUtils {
             LOGGER.error("Failed to download file from {}", url, e);
             try {
                 Files.deleteIfExists(part);
-            } catch (IOException ignored) {
+            } catch (IOException ex) {
+                LOGGER.debug("Failed to delete partial download {}", part, ex);
             }
             return false;
         }

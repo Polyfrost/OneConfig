@@ -39,6 +39,7 @@ public enum ChatFormatting {
         this.toString = "§" + String.valueOf(code);
     }
 
+    @Override
     public String toString() {
         return this.toString;
     }

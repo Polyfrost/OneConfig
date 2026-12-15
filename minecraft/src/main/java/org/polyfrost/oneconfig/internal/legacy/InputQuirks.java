@@ -8,7 +8,6 @@ import org.lwjgl.sdl.SDLKeyboard;
 
 public class InputQuirks {
     private static final OS PLATFORM = Util.getPlatform();
-    private static final boolean ON_WINDOWS = PLATFORM == OS.WINDOWS;
     private static final boolean ON_OSX = PLATFORM == OS.OSX;
     public static final boolean REPLACE_CTRL_KEY_WITH_CMD_KEY = ON_OSX;
     public static final int EDIT_SHORTCUT_KEY_MODIFIER = REPLACE_CTRL_KEY_WITH_CMD_KEY ? 3072 : 192;

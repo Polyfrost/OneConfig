@@ -5,6 +5,7 @@ package org.polyfrost.oneconfig.internal.legacy.chat;
 
 public interface PlainTextContents extends ComponentContents {
     PlainTextContents EMPTY = new PlainTextContents() {
+        @Override
         public String toString() {
             return "empty";
         }
@@ -32,6 +33,7 @@ public interface PlainTextContents extends ComponentContents {
             return styledContentConsumer.accept(style, this.text);
         }
 
+        @Override
         public String toString() {
             return "literal{" + this.text + "}";
         }

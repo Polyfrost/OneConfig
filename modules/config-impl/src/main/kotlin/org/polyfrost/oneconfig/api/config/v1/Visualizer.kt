@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 @Suppress("UNCHECKED_CAST")
 public fun interface Visualizer {
 
+    @Suppress("ComposableNaming")
     @Composable
     public fun visualize(prop: Property<*>)
 

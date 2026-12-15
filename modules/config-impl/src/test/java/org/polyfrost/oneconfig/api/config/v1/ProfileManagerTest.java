@@ -49,7 +49,14 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProfileManagerTest {
     private static final String PROFILE_A = "oc_test_profile_a";
@@ -232,7 +239,7 @@ class ProfileManagerTest {
             Path file = ConfigManager.profileDir(PROFILE_A).resolve(SEEDED_CONFIG);
             assertTrue(Files.isRegularFile(file));
             assertTrue(new String(Files.readAllBytes(file), StandardCharsets.UTF_8)
-                            .replace(" ", "").contains("\"enabled\":true"),
+                    .replace(" ", "").contains("\"enabled\":true"),
                     "seeded values must be on disk before the profile-changed listeners run");
         } finally {
             ConfigManager.removeProfileChangeListener(listener);
@@ -249,20 +256,20 @@ class ProfileManagerTest {
 
         ConfigManager.createProfile(PROFILE_A);
 
-        assertEquals(Boolean.FALSE, ConfigManager.active().get(DIRECT_TREE_CONFIG).getProp("enabled").getAs());
+        assertEquals(false, ConfigManager.active().get(DIRECT_TREE_CONFIG).getProp("enabled").getAs());
     }
 
     @Test
     void creatingBlankProfileDoesNotResetGlobalUiTrees() {
         Tree global = Tree.tree(GLOBAL_UI_TREE_CONFIG)
                 .put(Properties.simple("enabled", "Enabled", "", false));
-        global.addMetadata(Backend.UI_ONLY_METADATA, Boolean.TRUE);
+        global.addMetadata(Backend.UI_ONLY_METADATA, true);
         global = ConfigManager.active().register(global).get();
         global.getProp("enabled").setAs(true);
 
         ConfigManager.createProfile(PROFILE_A);
 
-        assertEquals(Boolean.TRUE, ConfigManager.active().get(GLOBAL_UI_TREE_CONFIG).getProp("enabled").getAs());
+        assertEquals(true, ConfigManager.active().get(GLOBAL_UI_TREE_CONFIG).getProp("enabled").getAs());
     }
 
     @Test
@@ -408,11 +415,11 @@ class ProfileManagerTest {
         try {
             ConfigManager.setProfileSpecificControls(false);
             assertFalse(ConfigManager.profileSpecificControls());
-            assertEquals(Boolean.FALSE, notified.get());
+            assertEquals(false, notified.get());
 
             ConfigManager.setProfileSpecificControls(true);
             assertTrue(ConfigManager.profileSpecificControls());
-            assertEquals(Boolean.TRUE, notified.get());
+            assertEquals(true, notified.get());
         } finally {
             ConfigManager.removeProfileChangeListener(listener);
         }
@@ -649,7 +656,7 @@ class ProfileManagerTest {
         try {
             Files.writeString(root.resolve(ROOT_FOREIGN_FILE), "token=secret");
             Tree uiOnly = Tree.tree(ROOT_FOREIGN_FILE).put(Properties.simple("enabled", "Enabled", "", false));
-            uiOnly.addMetadata(Backend.UI_ONLY_METADATA, Boolean.TRUE);
+            uiOnly.addMetadata(Backend.UI_ONLY_METADATA, true);
             ConfigManager.active().register(uiOnly);
             ConfigManager.active().unregister(ROOT_FOREIGN_FILE);
             ConfigManager.active().register(

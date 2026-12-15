@@ -1,7 +1,10 @@
 package org.polyfrost.oneconfig.internal.mixin.keybind;
 
+import org.polyfrost.lint.annotations.AllowInjector;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.LinkedHashSet;
+import java.util.Set;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindBridgeImpl;
@@ -40,16 +43,22 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform;
 
 @Mixin(KeyBindsScreen.class)
 public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
-    @Shadow public KeyMapping selectedKey;
+    @Shadow
+    public KeyMapping selectedKey;
     //? if > 1.8.9
     @Shadow private KeyBindsList keyBindsList;
 
-    @Unique private final LinkedHashSet<Integer> oneconfig$keys = new LinkedHashSet<>();
-    @Unique private final LinkedHashSet<Integer> oneconfig$mouse = new LinkedHashSet<>();
-    @Unique private boolean oneconfig$recording = false;
-    @Unique private KeyMapping oneconfig$target = null;
+    @Unique
+    private final LinkedHashSet<Integer> oneconfig$keys = new LinkedHashSet<>();
+    @Unique
+    private final LinkedHashSet<Integer> oneconfig$mouse = new LinkedHashSet<>();
+    @Unique
+    private boolean oneconfig$recording = false;
+    @Unique
+    private KeyMapping oneconfig$target = null;
 
     //? if >=1.21.10 {
+    @AllowInjector(reason = "This hook must keep its place in the injector order on keyPressed so other mods' handlers there still see key presses taken for recording cancelled the way they did.")
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void oneconfig$keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         if (!oneconfig$isOurs()) return;
@@ -62,7 +71,8 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
         cir.setReturnValue(true);
     }
     //?} else {
-    /*@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    /*@AllowInjector(reason = "This hook must keep its place in the injector order on keyPressed so other mods' handlers there still see key presses taken for recording cancelled the way they did.")
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     //? if > 1.8.9 {
     private void oneconfig$keyPressed(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
     //?} else
@@ -88,6 +98,7 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
     *///?}
 
     //? if >=1.21.10 {
+    @AllowInjector(reason = "This hook must keep its place in the injector order on mouseClicked so other mods' handlers there still see clicks taken for recording cancelled the way they did.")
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void oneconfig$mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         if (!oneconfig$isOurs()) return;
@@ -95,7 +106,8 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
         cir.setReturnValue(true);
     }
     //?} else {
-    /*@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    /*@AllowInjector(reason = "This hook must keep its place in the injector order on mouseClicked so other mods' handlers there still see clicks taken for recording cancelled the way they did.")
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     //? if > 1.8.9 {
     private void oneconfig$mouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
     //?} else
@@ -236,7 +248,7 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
     }
 
     @Unique
-    private static int[] oneconfig$toArray(LinkedHashSet<Integer> set) {
+    private static int[] oneconfig$toArray(Set<Integer> set) {
         if (set.isEmpty()) return null;
         int[] out = new int[set.size()];
         int i = 0;

@@ -27,24 +27,24 @@ public class Mixin_GuiOptionEditorSlider implements GuiOptionEditorSliderAccesso
     private float oneconfig$minStep;
 
     @Inject(method = "<init>", at = @At("RETURN"), require = 0)
-    public void meow(ProcessedOption option, float minValue, float maxValue, float minStep, CallbackInfo ci) {
+    public void oneconfig$meow(ProcessedOption option, float minValue, float maxValue, float minStep, CallbackInfo ci) {
         this.oneconfig$minValue = minValue;
         this.oneconfig$maxValue = maxValue;
         this.oneconfig$minStep = minStep;
     }
 
     @Override
-    public float getOneconfig$minValue() {
+    public float oneconfig$getMinValue() {
         return oneconfig$minValue;
     }
 
     @Override
-    public float getOneconfig$maxValue() {
+    public float oneconfig$getMaxValue() {
         return oneconfig$maxValue;
     }
 
     @Override
-    public float getOneconfig$minStep() {
+    public float oneconfig$getMinStep() {
         return oneconfig$minStep;
     }
 }

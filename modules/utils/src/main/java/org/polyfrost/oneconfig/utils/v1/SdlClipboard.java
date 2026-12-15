@@ -42,6 +42,7 @@ public interface SdlClipboard {
     /**
      * @return whether the game window runs on SDL on this version
      */
+    @SuppressWarnings("MissingSummary")
     boolean isAvailable();
 
     @Nullable
