@@ -57,7 +57,7 @@ public class Mixin_HudPrepareEvent {
             shift = At.Shift.AFTER))
     private void afterHudCallback(CallbackInfo ci, @Local(name = "graphics") GuiGraphicsExtractor graphics) {
         VanillaHudSampler.sample(hud);
-        OneConfig.submitHud(graphics);
+        OneConfig.submitHudAfterVanilla(graphics);
     }
     //? } elif >= 26.1 {
     /*@Inject(method = "extractGui", at = @At(value = "INVOKE",
@@ -65,7 +65,7 @@ public class Mixin_HudPrepareEvent {
             shift = At.Shift.AFTER))
     private void afterHudCallback(CallbackInfo ci, @Local(name = "graphics") GuiGraphicsExtractor graphics) {
         VanillaHudSampler.sample(Minecraft.getInstance().gui);
-        OneConfig.submitHud(graphics);
+        OneConfig.submitHudAfterVanilla(graphics);
     }
     *///? } else {
     /*@Inject(method = "render", at = @At(value = "INVOKE",
@@ -73,7 +73,7 @@ public class Mixin_HudPrepareEvent {
             shift = At.Shift.AFTER))
     private void afterHudCallback(CallbackInfo ci, @Local GuiGraphics graphics) {
         VanillaHudSampler.sample(Minecraft.getInstance().gui);
-        OneConfig.submitHud(graphics);
+        OneConfig.submitHudAfterVanilla(graphics);
     }
     *///? }
 }
