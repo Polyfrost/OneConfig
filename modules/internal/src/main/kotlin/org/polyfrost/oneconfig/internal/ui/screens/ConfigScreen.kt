@@ -118,7 +118,6 @@ import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.SectionChevron
 import org.polyfrost.design.ui.components.SectionHeader
 import org.polyfrost.design.ui.components.SectionHeaderDefaults
-import org.polyfrost.design.ui.components.Switch
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.TooltipDefaults
@@ -159,6 +158,7 @@ import org.polyfrost.oneconfig.internal.ui.api.shown
 import org.polyfrost.oneconfig.internal.ui.components.ContentSlide
 import org.polyfrost.oneconfig.internal.ui.components.ContentSlide.tabSlide
 import org.polyfrost.oneconfig.internal.ui.components.StripTab
+import org.polyfrost.oneconfig.internal.ui.components.Switch
 import org.polyfrost.oneconfig.internal.ui.components.TabStrip
 import org.polyfrost.oneconfig.internal.ui.components.isEmptyText
 import org.polyfrost.oneconfig.internal.ui.components.localizedDescription

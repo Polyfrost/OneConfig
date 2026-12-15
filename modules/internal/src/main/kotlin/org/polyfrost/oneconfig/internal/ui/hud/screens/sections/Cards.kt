@@ -31,12 +31,12 @@ import androidx.compose.ui.unit.sp
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.IconButton
-import org.polyfrost.design.ui.components.Switch
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.internal.components.blockInteraction
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.internal.ui.components.Switch
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.screens.Accordion

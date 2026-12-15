@@ -22,6 +22,7 @@ import org.polyfrost.oneconfig.internal.ui.shell.ShellController;
 import org.polyfrost.oneconfig.internal.ui.sound.SoundThemeSelection;
 import org.polyfrost.oneconfig.internal.ui.sound.UiSoundEvent;
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds;
+import org.polyfrost.oneconfig.internal.ui.themes.CatTheme;
 import org.polyfrost.oneconfig.internal.ui.themes.PrefsSync;
 
 import java.nio.file.Files;
@@ -73,6 +74,13 @@ public class ThemeConfig extends Config {
         description = "oneconfig.preferences.reduce_transparency.description"
     )
     public static boolean reduceTransparency = false;
+
+    @Switch(
+        title = "oneconfig.themes.cat_theme.title",
+        subcategory = "oneconfig.preferences.category.gui",
+        description = "oneconfig.themes.cat_theme.description"
+    )
+    public static boolean catTheme = false;
 
     @Switch(
         title = "oneconfig.preferences.reduced_motion.title",
@@ -228,6 +236,7 @@ public class ThemeConfig extends Config {
             preferencesMigrated = false;
             soundTheme = SOUND_THEME_MATCH;
             reduceTransparency = false;
+            catTheme = false;
             glassTint = GlassTint.CLEAR;
             paletteAccents = "";
         }
@@ -261,6 +270,12 @@ public class ThemeConfig extends Config {
                 ReduceTransparency.setEnabled(v);
                 PrefsSync.reduceTransparency(v);
                 updateAppearance();
+                return false;
+            });
+        addCallback(
+            "catTheme", (Boolean v) -> {
+                catTheme = v;
+                CatTheme.setEnabled(v);
                 return false;
             });
         addCallback(
@@ -321,6 +336,7 @@ public class ThemeConfig extends Config {
         SoundThemeSelection.INSTANCE.setValue(soundTheme);
         GlassTint.setMode(glassTint);
         ReduceTransparency.setEnabled(reduceTransparency);
+        CatTheme.setEnabled(catTheme);
         PaletteAccent.load(paletteAccents);
         PrefsSync.sync();
     }

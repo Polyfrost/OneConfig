@@ -3,6 +3,8 @@
   "oneconfig.preferences.category.advanced": "Advanced",
   "oneconfig.preferences.reduce_transparency.title": "Reduce Transparency",
   "oneconfig.preferences.reduce_transparency.description": "Makes the menu panels solid and turns off the background blur and glow.",
+  "oneconfig.themes.cat_theme.title": "Cat Theme",
+  "oneconfig.themes.cat_theme.description": "adds cats!",
 
   "oneconfig.preferences.keybind.title": "OneConfig Keybind",
   "oneconfig.preferences.keybind.description": "The keybind used to open the OneConfig menu.",

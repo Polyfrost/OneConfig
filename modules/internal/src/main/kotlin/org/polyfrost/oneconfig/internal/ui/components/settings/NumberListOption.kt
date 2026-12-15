@@ -9,8 +9,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.NumberField
-import org.polyfrost.design.ui.components.Slider
 import org.polyfrost.oneconfig.internal.ui.api.settings.NumberListOptionData
+import org.polyfrost.oneconfig.internal.ui.components.Slider
 
 @Composable
 fun NumberListOption(data: NumberListOptionData) {

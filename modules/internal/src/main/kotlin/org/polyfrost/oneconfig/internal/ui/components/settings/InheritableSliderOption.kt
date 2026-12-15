@@ -15,10 +15,10 @@ import androidx.compose.ui.unit.sp
 import org.polyfrost.design.ui.components.Chip
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.NumberField
-import org.polyfrost.design.ui.components.Slider
 import org.polyfrost.design.ui.internal.themes.Accent
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.internal.ui.api.settings.InheritableSliderOptionData
+import org.polyfrost.oneconfig.internal.ui.components.Slider
 
 /**
  * A slider that can also sit in an inherited state showing the value it falls back to in a muted colour
