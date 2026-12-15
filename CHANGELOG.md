@@ -10,6 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - HUD click areas that work on any screen no longer take clicks the open screen handles, like buttons, text fields, lists, inventory slots, command suggestions and clickable chat or book text
 
+## [1.12.0] - 2026-12-15
+
+### Added
+- OSL configs: number options whose validator has `getMin()`/`getMax()` show as sliders, with an optional `getStep()`
+- API: `Platform.player()` gives the local account's name and UUID, plus the name, skin and cape that UIs should show. Mods like stream hiders can change what's shown in one place
+
+### Changed
+- The OneConfig menu gets smaller at low GUI scales instead of always filling the window
+
+### Fixed
+- OSL configs: enum options were missing and now show as dropdowns
+
 ## [1.11.3] - 2026-12-14
 
 ### Added
