@@ -9,7 +9,7 @@ import org.polyfrost.oneconfig.api.config.v1.Tree
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.BooleanSupplier
 
-private class OneConfigHudCompat(val wrapper: OneConfigHudWrapper) :
+internal class OneConfigHudCompat(val wrapper: OneConfigHudWrapper) :
     Hud(wrapper.id, wrapper.name, Category.COMPAT), LegacyHudMarker {
 
     @Composable
