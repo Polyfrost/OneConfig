@@ -153,7 +153,9 @@ private val REDRAW_GETTERS = arrayOf("getAlwaysRedraw", "getBorderEnabled", "get
 
 private val BORDER_OPTIONS = arrayOf("border", "borderEnabled", "borderColor", "borderChroma", "borderChromaSpeed", "borderSize")
 
-internal const val POS_SCHEMA = 1
+internal const val POS_SCHEMA = 2
+
+internal fun sectionOffset(relative: Float, positionScale: Float): Float = Math.round(relative) * positionScale
 
 /** Mirrors `MinecraftKeybindRegistrar.NO_MIRROR_METADATA` which this module cannot see */
 private const val NO_MC_MIRROR_METADATA = "oc_no_mc_mirror"
@@ -745,7 +747,7 @@ public abstract class Hud(
     public fun anchorPointY(point: HudAnchor): Float = y + fracY(point) * scaledHeight
 
     private fun sectionX(sw: Float): Float {
-        val secPos = Math.round(relativeX).toFloat()
+        val secPos = sectionOffset(relativeX, positionScale)
         return when (section) {
             Section.TopLeft, Section.CenterLeft, Section.BottomLeft -> secPos
             Section.TopCenter, Section.Center, Section.BottomCenter -> sw / 2f + secPos
@@ -754,7 +756,7 @@ public abstract class Hud(
     }
 
     private fun sectionY(sh: Float): Float {
-        val secPos = Math.round(relativeY).toFloat()
+        val secPos = sectionOffset(relativeY, positionScale)
         return when (section) {
             Section.TopLeft, Section.TopCenter, Section.TopRight -> secPos
             Section.CenterLeft, Section.Center, Section.CenterRight -> sh / 2f + secPos
@@ -876,7 +878,7 @@ public abstract class Hud(
         }
         // kept up to date even while anchored so dropping the anchor (or losing the target HUD)
         // leaves the HUD exactly where it was instead of jumping back to a stale screen position
-        relativeX = relativeXFor(absX, sw).let { if (HudManager.systemReposition) it else it.coerceIn(-sw, sw * 2f) }
+        relativeX = relativeXFor(absX, sw).let { if (HudManager.systemReposition) it else it.coerceIn(-sw, sw * 2f) } / positionScale
         posSchema = POS_SCHEMA
         HudManager.noteLayoutArranged()
         notePositionWrite()
@@ -896,7 +898,7 @@ public abstract class Hud(
                 resolvingAnchor = false
             }
         }
-        relativeY = relativeYFor(absY, sh).let { if (HudManager.systemReposition) it else it.coerceIn(-sh, sh * 2f) }
+        relativeY = relativeYFor(absY, sh).let { if (HudManager.systemReposition) it else it.coerceIn(-sh, sh * 2f) } / positionScale
         posSchema = POS_SCHEMA
         HudManager.noteLayoutArranged()
         notePositionWrite()
@@ -1346,11 +1348,11 @@ public abstract class Hud(
         val linkY = mergeLinkY
         if (linkX != null && linkX.parent !== this) {
             val sw = HudManager.guiScreenWidth
-            relativeX = relativeXFor(layoutX(sw), sw)
+            relativeX = relativeXFor(layoutX(sw), sw) / positionScale
         }
         if (linkY != null && linkY.parent !== this) {
             val sh = HudManager.guiScreenHeight
-            relativeY = relativeYFor(layoutY(sh), sh)
+            relativeY = relativeYFor(layoutY(sh), sh) / positionScale
         }
     }
 
@@ -1516,6 +1518,8 @@ public abstract class Hud(
 
     public val effectiveScale: Float
         get() = if (useGuiScale) customScale else scaleAtFixedGuiScale(customScale, fixedGuiScale)
+
+    internal val positionScale: Float get() = if (useGuiScale) 1f else scaleAtFixedGuiScale(1f, fixedGuiScale)
 
     private fun scaleAtFixedGuiScale(scale: Float, fixed: Float): Float {
         val gui = Platform.compatibility().options().guiScale
