@@ -5,10 +5,14 @@ All notable changes to OneConfig are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.12.0] - 2026-12-15
 
 ### Added
 - OSL configs: number options whose validator has `getMin()`/`getMax()` show as sliders, with an optional `getStep()`
+- API: `Platform.player()` gives the local account's name and UUID, plus the name, skin and cape that UIs should show. Mods like stream hiders can change what's shown in one place
+
+### Changed
+- The OneConfig menu gets smaller at low GUI scales instead of always filling the window
 
 ### Fixed
 - OSL configs: enum options were missing and now show as dropdowns
