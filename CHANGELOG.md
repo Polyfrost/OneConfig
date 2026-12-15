@@ -5,6 +5,14 @@ All notable changes to OneConfig are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- OSL configs: number options whose validator has `getMin()`/`getMax()` show as sliders, with an optional `getStep()`
+
+### Fixed
+- OSL configs: enum options were missing and now show as dropdowns
+
 ## [1.11.3] - 2026-12-14
 
 ### Added
