@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.internal;
 
 import kotlin.jvm.functions.Function1;
+import org.apache.logging.log4j.LogManager;
 import org.polyfrost.oneconfig.api.config.v1.Config;
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager;
 import org.polyfrost.oneconfig.api.config.v1.Node;
@@ -25,6 +26,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.screens.HudDesignSession;
 import org.polyfrost.oneconfig.internal.ui.shell.ShellState;
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
@@ -519,7 +521,11 @@ public class OneConfigConfig extends Config {
         if (tree == null) {
             return;
         }
+        allowNetworkRequests = !Files.exists(networkDisabledMarker());
+        getProperty("allowNetworkRequests").setAs(allowNetworkRequests);
         if (startupNetworkAllowed == null) startupNetworkAllowed = allowNetworkRequests;
+        addCallback(
+            "allowNetworkRequests", (Boolean v) -> !ConfigManager.isRebindingProfiles() && !setNetworkDisabledMarker(!v));
         migrateOpeningBehavior();
         addDependency(
             "restoreHudEditor",
@@ -813,6 +819,24 @@ public class OneConfigConfig extends Config {
     public static void setOpenAction(Function1<Boolean, Boolean> action) {
         openAction = action;
         refreshKeybind(oneConfigKeybind);
+    }
+
+    private static Path networkDisabledMarker() {
+        return ConfigManager.internal().getFolder().resolve("network-disabled");
+    }
+
+    private static boolean setNetworkDisabledMarker(boolean disabled) {
+        try {
+            if (disabled) {
+                if (!Files.exists(networkDisabledMarker())) Files.createFile(networkDisabledMarker());
+            } else {
+                Files.deleteIfExists(networkDisabledMarker());
+            }
+            return true;
+        } catch (IOException e) {
+            LogManager.getLogger("OneConfig").error("Failed to save the network request preference", e);
+            return false;
+        }
     }
 
     /**
