@@ -27,9 +27,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HudGroupsTest {
     static abstract class BoxHud extends TextHud {
         BoxHud(String id) { super(id, id, Hud.Category.getINFO(), "", ""); }
-        @Override public boolean showByDefault() { return true; }
-        @Override public String getText() { return "box"; }
-        @Override public Pair<Float, Float> minimumSize() { return new Pair<>(40f, 10f); }
+        @Override
+        public boolean showByDefault() { return true; }
+        @Override
+        public String getText() { return "box"; }
+        @Override
+        public Pair<Float, Float> minimumSize() { return new Pair<>(40f, 10f); }
     }
 
     static class HudA extends BoxHud { HudA() { super("group-a"); } }
@@ -39,86 +42,109 @@ class HudGroupsTest {
     static class DefaultTwo extends BoxHud { DefaultTwo() { super("group-default-two"); } }
     static class NoMergeHud extends BoxHud {
         NoMergeHud() { super("group-no-merge"); }
-        @Override public boolean showByDefault() { return false; }
-        @Override public boolean canMergeBackground() { return false; }
+        @Override
+        public boolean showByDefault() { return false; }
+        @Override
+        public boolean canMergeBackground() { return false; }
     }
 
     static class CollapsingHud extends BoxHud {
         CollapsingHud() { super("group-collapsing"); }
-        @Override public boolean collapsesWhenNotShown() { return true; }
+        @Override
+        public boolean collapsesWhenNotShown() { return true; }
     }
 
     static class PresetSingle extends BoxHud {
         PresetSingle() { super("group-preset-single"); }
-        @Override public boolean showByDefault() { return false; }
-        @Override public boolean multipleInstancesAllowed() { return false; }
-        @Override public Pair<Float, Float> defaultPosition() { return new Pair<>(100f, 50f); }
+        @Override
+        public boolean showByDefault() { return false; }
+        @Override
+        public boolean multipleInstancesAllowed() { return false; }
+        @Override
+        public Pair<Float, Float> defaultPosition() { return new Pair<>(100f, 50f); }
         static float textScaleInSetup;
-        @Override public void setup() { super.setup(); textScaleInSetup = getTextScale(); }
+        @Override
+        public void setup() { super.setup(); textScaleInSetup = getTextScale(); }
     }
 
     static class PresetMulti extends BoxHud {
         PresetMulti() { super("group-preset-multi"); }
-        @Override public boolean showByDefault() { return false; }
-        @Override public Pair<Float, Float> defaultPosition() { return new Pair<>(200f, 50f); }
+        @Override
+        public boolean showByDefault() { return false; }
+        @Override
+        public Pair<Float, Float> defaultPosition() { return new Pair<>(200f, 50f); }
     }
 
     static class PresetMultiB extends BoxHud {
         PresetMultiB() { super("group-preset-multi-b"); }
-        @Override public boolean showByDefault() { return false; }
-        @Override public Pair<Float, Float> defaultPosition() { return new Pair<>(100f, 50f); }
+        @Override
+        public boolean showByDefault() { return false; }
+        @Override
+        public Pair<Float, Float> defaultPosition() { return new Pair<>(100f, 50f); }
     }
 
     static class Undeletable extends BoxHud {
         Undeletable() { super("group-undeletable"); }
-        @Override public boolean showByDefault() { return false; }
-        @Override public boolean multipleInstancesAllowed() { return false; }
-        @Override public boolean deletable() { return false; }
+        @Override
+        public boolean showByDefault() { return false; }
+        @Override
+        public boolean multipleInstancesAllowed() { return false; }
+        @Override
+        public boolean deletable() { return false; }
         static int removals;
-        @Override public void remove() { removals++; }
+        @Override
+        public void remove() { removals++; }
     }
 
     static class BrokenSetup extends BoxHud {
         BrokenSetup() { super("group-broken-setup"); }
-        @Override public boolean showByDefault() { return false; }
-        @Override public void setup() { throw new IllegalStateException("setup"); }
+        @Override
+        public boolean showByDefault() { return false; }
+        @Override
+        public void setup() { throw new IllegalStateException("setup"); }
     }
 
     static class OffOne extends BoxHud {
         OffOne() { super("group-off-one"); }
-        @Override public boolean showByDefault() { return false; }
-        @Override public Pair<Float, Float> defaultPosition() { return new Pair<>(2000f, 50f); }
+        @Override
+        public boolean showByDefault() { return false; }
+        @Override
+        public Pair<Float, Float> defaultPosition() { return new Pair<>(2000f, 50f); }
     }
 
     static class OffTwo extends BoxHud {
         OffTwo() { super("group-off-two"); }
-        @Override public boolean showByDefault() { return false; }
-        @Override public Pair<Float, Float> defaultPosition() { return new Pair<>(2100f, 50f); }
+        @Override
+        public boolean showByDefault() { return false; }
+        @Override
+        public Pair<Float, Float> defaultPosition() { return new Pair<>(2100f, 50f); }
     }
 
     static class NeverRegistered extends BoxHud { NeverRegistered() { super("group-never-registered"); } }
 
     static class ArrangeOne extends BoxHud {
         ArrangeOne() { super("group-arrange-one"); }
-        @Override public boolean showByDefault() { return false; }
+        @Override
+        public boolean showByDefault() { return false; }
     }
 
     static class ArrangeTwo extends BoxHud {
         ArrangeTwo() { super("group-arrange-two"); }
-        @Override public boolean showByDefault() { return false; }
+        @Override
+        public boolean showByDefault() { return false; }
     }
 
     static class SlotBase extends BoxHud {
         SlotBase(String id) { super(id); }
         SlotBase() { this("group-slot-base"); }
-        @Override public boolean showByDefault() { return false; }
+        @Override
+        public boolean showByDefault() { return false; }
     }
 
     static class SlotDerived extends SlotBase { SlotDerived() { super("group-slot-derived"); } }
 
     private static final List<Hud> received = new ArrayList<>();
-    private static final HudPresetAction STACK = new HudPresetAction("stack", "Stack", huds ->
-        huds.get(1).anchorTo(huds.get(0), HudAnchor.BottomLeft, HudAnchor.TopLeft));
+    private static final HudPresetAction STACK = new HudPresetAction("stack", "Stack", huds -> huds.get(1).anchorTo(huds.get(0), HudAnchor.BottomLeft, HudAnchor.TopLeft));
     private static final String DEFAULT_ID = "test.defaults";
     private static HudPreset multiPreset;
     private static HudPreset offPreset;
@@ -140,15 +166,15 @@ class HudGroupsTest {
         if (!registered) {
             HudManager.register(new HudA(), new HudB(), new HudC(), new DefaultOne(), new DefaultTwo(), new PresetSingle(), new PresetMulti(), new PresetMultiB(), new ArrangeOne(), new ArrangeTwo(), new SlotBase(), new SlotDerived(), new OffOne(), new OffTwo(), new Undeletable(), new BrokenSetup(), new CollapsingHud(), new NoMergeHud());
             HudGroups.registerPreset("test.recording", "Recording", Arrays.asList(HudB.class, HudA.class), null, null, null,
-                Collections.singletonList(new HudPresetAction("record", "Record", huds -> { received.clear(); received.addAll(huds); })), null);
+                    Collections.singletonList(new HudPresetAction("record", "Record", huds -> { received.clear(); received.addAll(huds); })), null);
             HudGroups.registerPreset("test.arranged", "Arranged", Arrays.asList(ArrangeTwo.class, ArrangeOne.class), null, null, null,
-                Collections.singletonList(STACK), "stack");
+                    Collections.singletonList(STACK), "stack");
             HudGroups.registerPreset("test.throwing", "Throwing", Arrays.asList(ArrangeTwo.class, ArrangeOne.class), null, null, null,
-                Collections.singletonList(new HudPresetAction("boom", "Boom", huds -> { throw new IllegalStateException("boom"); })), "boom");
+                    Collections.singletonList(new HudPresetAction("boom", "Boom", huds -> { throw new IllegalStateException("boom"); })), "boom");
             HudGroups.registerPreset("test.slots", "Slots", Arrays.asList(SlotBase.class, SlotDerived.class), null, null, null,
-                Collections.singletonList(new HudPresetAction("record", "Record", huds -> { received.clear(); received.addAll(huds); })), null);
+                    Collections.singletonList(new HudPresetAction("record", "Record", huds -> { received.clear(); received.addAll(huds); })), null);
             HudGroups.registerPreset(DEFAULT_ID, "Defaults", Arrays.asList(DefaultOne.class, DefaultTwo.class), null, null, null,
-                Collections.singletonList(STACK), "stack");
+                    Collections.singletonList(STACK), "stack");
             multiPreset = HudGroups.registerPreset("test.preset.multi", "Multi", Arrays.asList(PresetMultiB.class, PresetMulti.class));
             offPreset = HudGroups.registerPreset("test.offscreen", "Off", Arrays.asList(OffOne.class, OffTwo.class));
             partialPreset = HudGroups.registerPreset("test.partial", "Partial", Arrays.asList(HudA.class, HudB.class, NeverRegistered.class));
@@ -207,9 +233,13 @@ class HudGroupsTest {
         return f.get(HudManager.INSTANCE);
     }
 
+    @SuppressWarnings("EmptyCatch")
     private static Field findField(Class<?> cls, String name) throws Exception {
         for (Class<?> k = cls; k != null; k = k.getSuperclass()) {
-            try { return k.getDeclaredField(name); } catch (NoSuchFieldException ignored) { }
+            try {
+                return k.getDeclaredField(name);
+            } catch (NoSuchFieldException ignored) {
+            }
         }
         throw new NoSuchFieldException(name + " not found on " + cls);
     }
@@ -663,7 +693,7 @@ class HudGroupsTest {
             float[] second = HudGroups.bounds(HudGroups.addPreset(offPreset).getHuds());
             assertTrue(first[0] + first[2] <= 960f && second[0] + second[2] <= 960f, "both copies are on screen");
             boolean overlap = first[0] < second[0] + second[2] && second[0] < first[0] + first[2]
-                && first[1] < second[1] + second[3] && second[1] < first[1] + first[3];
+                    && first[1] < second[1] + second[3] && second[1] < first[1] + first[3];
             assertFalse(overlap, "the second copy covers the first");
         } finally {
             removeAll(OffOne.class);
@@ -680,7 +710,7 @@ class HudGroupsTest {
             float[] nested = HudGroups.bounds(parent.getHuds());
             float[] second = HudGroups.bounds(HudGroups.addPreset(multiPreset).getHuds());
             boolean overlap = nested[0] < second[0] + second[2] && second[0] < nested[0] + nested[2]
-                && nested[1] < second[1] + second[3] && second[1] < nested[1] + nested[3];
+                    && nested[1] < second[1] + second[3] && second[1] < nested[1] + nested[3];
             assertFalse(overlap, "the second copy covers the nested one");
         } finally {
             removeAll(PresetMulti.class);
@@ -1194,7 +1224,7 @@ class HudGroupsTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "ReferenceEquality"})
     void inGameTheGroupBackgroundKeepsTheStyleOfAHiddenMember() throws Exception {
         HudGroup group = HudGroups.group(Arrays.asList(a, b));
         assertNotNull(group);

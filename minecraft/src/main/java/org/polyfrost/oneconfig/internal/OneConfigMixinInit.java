@@ -202,7 +202,6 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         //? if >= 1.21.8 {
         mixins.add("render.Mixin_VanillaHudFootprint");
 
-
         //? }
 
         //? if >= 1.21.10 {
@@ -232,7 +231,8 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         return mixins;
     }
 
-    private static Boolean declaresStaticMethod(String className, String methodName) {
+    //? if skyblocker_compat {
+    /*private static Boolean declaresStaticMethod(String className, String methodName) {
         try (InputStream in = OneConfigMixinInit.class.getClassLoader()
                 .getResourceAsStream(className.replace('.', '/') + ".class")) {
             if (in == null) return null;
@@ -248,6 +248,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
             return null;
         }
     }
+    *///?}
 
     @Override
     public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {

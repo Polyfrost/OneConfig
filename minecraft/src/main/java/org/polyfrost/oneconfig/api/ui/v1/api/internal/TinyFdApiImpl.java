@@ -94,7 +94,8 @@ import static org.lwjgl.system.MemoryUtil.memGetAddress;
 import static org.lwjgl.system.MemoryUtil.memUTF8;
 import static org.lwjgl.system.Pointer.POINTER_SIZE;
 //?} else {
-/*import java.util.Locale;
+/*import com.google.common.base.Splitter;
+import java.util.Locale;
 import java.util.concurrent.locks.ReentrantLock;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryUtil;
@@ -125,7 +126,7 @@ public final class TinyFdApiImpl implements TinyFdApi {
         try {
             if (filelist == NULL) throw new IllegalStateException(SDL_GetError());
             List<String> files = new ArrayList<>();
-            for (long file; (file = memGetAddress(filelist + (long) files.size() * POINTER_SIZE)) != NULL; ) {
+            for (long file; (file = memGetAddress(filelist + (long) files.size() * POINTER_SIZE)) != NULL;) {
                 files.add(memUTF8(file));
             }
             result.complete(files);
@@ -278,28 +279,24 @@ public final class TinyFdApiImpl implements TinyFdApi {
     @Nullable
     @Override
     public Path openFileSelector(@Nullable String title, @Nullable String defaultFilePath, String[] filterPatterns, @Nullable String filterDescription) {
-        return open("open file selector", null, () ->
-                firstPath(showFileDialog(SDL_FILEDIALOG_OPENFILE, title, defaultFilePath, filterPatterns, filterDescription, false)));
+        return open("open file selector", null, () -> firstPath(showFileDialog(SDL_FILEDIALOG_OPENFILE, title, defaultFilePath, filterPatterns, filterDescription, false)));
     }
 
     @Override
     public Path openSaveSelector(@Nullable String title, @Nullable String defaultFilePath, String[] filterPatterns, @Nullable String filterDescription) {
-        return open("open save selector", null, () ->
-                firstPath(showFileDialog(SDL_FILEDIALOG_SAVEFILE, title, defaultFilePath, filterPatterns, filterDescription, false)));
+        return open("open save selector", null, () -> firstPath(showFileDialog(SDL_FILEDIALOG_SAVEFILE, title, defaultFilePath, filterPatterns, filterDescription, false)));
     }
 
     @Override
     public Path[] openMultiFileSelector(@Nullable String title, @Nullable String defaultFilePath, String[] filterPatterns, @Nullable String filterDescription) {
-        return open("open multi file selector", new Path[0], () ->
-                showFileDialog(SDL_FILEDIALOG_OPENFILE, title, defaultFilePath, filterPatterns, filterDescription, true)
-                        .stream().map(Paths::get).toArray(Path[]::new));
+        return open("open multi file selector", new Path[0], () -> showFileDialog(SDL_FILEDIALOG_OPENFILE, title, defaultFilePath, filterPatterns, filterDescription, true)
+                .stream().map(Paths::get).toArray(Path[]::new));
     }
 
     @Nullable
     @Override
     public Path openFolderSelector(@Nullable String title, @Nullable String defaultFolderPath) {
-        return open("open folder selector", null, () ->
-                firstPath(showFileDialog(SDL_FILEDIALOG_OPENFOLDER, title, defaultFolderPath, null, null, false)));
+        return open("open folder selector", null, () -> firstPath(showFileDialog(SDL_FILEDIALOG_OPENFOLDER, title, defaultFolderPath, null, null, false)));
     }
 
     @Override
@@ -475,9 +472,8 @@ public final class TinyFdApiImpl implements TinyFdApi {
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 String result = TinyFileDialogs.tinyfd_openFileDialog(sanitizeText(title), sanitizePath(defaultFilePath), filters(stack, filterPatterns), sanitizeText(filterDescription), true);
                 if (result == null) return new Path[0];
-                String[] parts = result.split("\\|");
-                List<Path> paths = new ArrayList<>(parts.length);
-                for (String part : parts) {
+                List<Path> paths = new ArrayList<>();
+                for (String part : Splitter.on('|').split(result)) {
                     if (!part.isEmpty()) paths.add(Paths.get(part));
                 }
                 return paths.toArray(new Path[0]);

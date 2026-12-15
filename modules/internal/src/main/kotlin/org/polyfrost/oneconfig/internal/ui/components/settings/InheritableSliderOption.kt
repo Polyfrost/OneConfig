@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,7 +29,7 @@ import org.polyfrost.oneconfig.internal.ui.api.settings.InheritableSliderOptionD
 @Composable
 fun InheritableSliderOption(data: InheritableSliderOptionData) {
     // bumped on every write so the derived state below re-reads the property
-    var revision by remember(data.prop) { mutableStateOf(0) }
+    var revision by remember(data.prop) { mutableIntStateOf(0) }
     val inherited = remember(data.prop, revision) { data.isInherited }
     var value by remember(data.prop, revision) { mutableStateOf(data.shownValue) }
 

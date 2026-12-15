@@ -84,8 +84,8 @@ public abstract class Adapter<Type, Output> {
 
     @Override
     public final boolean equals(Object obj) {
-        if (obj instanceof Adapter<?, ?>) {
-            return ((Adapter<?, ?>) obj).getTargetClass() == this.getTargetClass();
+        if (obj instanceof Adapter<?, ?> adapter) {
+            return adapter.getTargetClass() == this.getTargetClass();
         }
         return false;
     }

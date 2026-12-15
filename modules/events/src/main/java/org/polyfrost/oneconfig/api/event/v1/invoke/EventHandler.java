@@ -155,17 +155,18 @@ public abstract class EventHandler<E extends Event> implements Comparable<EventH
     @Override
     public final boolean equals(Object obj) {
         if (obj == this) return true;
-        if (!(obj instanceof EventHandler)) return false;
-        return this.equals((EventHandler<?>) obj);
+        if (!(obj instanceof EventHandler<?> other)) return false;
+        return this.equals(other);
     }
 
+    @SuppressWarnings("NonOverridingEquals")
     public boolean equals(EventHandler<?> other) {
         return false;
     }
 
     @Override
     public final int hashCode() {
-        return this.getEventClass().hashCode() + (31 * super.hashCode());
+        return this.getEventClass().hashCode() + (31 * System.identityHashCode(this));
     }
 
 }

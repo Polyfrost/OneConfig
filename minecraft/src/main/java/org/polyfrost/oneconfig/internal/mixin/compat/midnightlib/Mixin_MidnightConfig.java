@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "eu.midnightdust.lib.config.MidnightConfig", remap = false)
 public class Mixin_MidnightConfig {
 
+    @SuppressWarnings("EmptyCatch")
     @Inject(method = "init", at = @At("TAIL"), remap = false)
     private static void oneconfig$onInit(String modid, Class<?> config, CallbackInfo ci) {
         try {

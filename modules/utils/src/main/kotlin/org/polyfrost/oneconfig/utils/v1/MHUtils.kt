@@ -36,7 +36,12 @@ import java.lang.invoke.MethodHandles
 import java.lang.invoke.MethodType
 import java.lang.invoke.MethodType.methodType
 import java.lang.invoke.WrongMethodTypeException
-import java.lang.reflect.*
+import java.lang.reflect.AccessibleObject
+import java.lang.reflect.Constructor
+import java.lang.reflect.Field
+import java.lang.reflect.Method
+import java.lang.reflect.Modifier
+import java.lang.reflect.Proxy
 import java.util.function.Consumer
 import java.util.function.Function
 import java.util.function.Predicate
@@ -94,7 +99,7 @@ public object MHUtils {
         f.isAccessible = true
         f.get(null) as Unsafe
     } catch (e: Exception) {
-        throw RuntimeException("Failed to get unsafe instance!", e)
+        throw IllegalStateException("Failed to get unsafe instance!", e)
     }
 
     /**
@@ -415,6 +420,7 @@ public object MHUtils {
         owner.javaClass.getDeclaredField(fieldName).setAccessible().set(owner, value)
         true
     } catch (e: Throwable) {
+        LOGGER.debug("Failed to set field {} on {}", fieldName, owner.javaClass, e)
         false
     }
 
@@ -428,6 +434,7 @@ public object MHUtils {
         cls.getDeclaredField(fieldName).setAccessible().set(null, value)
         true
     } catch (e: Throwable) {
+        LOGGER.debug("Failed to set static field {} on {}", fieldName, cls, e)
         false
     }
 
@@ -525,6 +532,7 @@ public object MHUtils {
         require(isAccessible) { "Failed to set accessible for $this" }
         this
     } catch (e: Throwable) {
+        LOGGER.debug("Failed to make {} accessible", this, e)
         this
     }
 

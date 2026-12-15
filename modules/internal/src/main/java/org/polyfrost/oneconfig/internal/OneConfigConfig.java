@@ -37,237 +37,237 @@ public class OneConfigConfig extends Config {
 
     // the open action comes from the minecraft module via setOpenAction since it cannot be serialized
     @Keybind(
-        title = "oneconfig.preferences.keybind.title",
-        subcategory = "oneconfig.preferences.category.gui",
-        description = "oneconfig.preferences.keybind.description"
+            title = "oneconfig.preferences.keybind.title",
+            subcategory = "oneconfig.preferences.category.gui",
+            description = "oneconfig.preferences.keybind.description"
     )
     public static OneConfigKeybind oneConfigKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyRightShift()}, null, KeyModifiers.NONE, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyRightShift()}, null, KeyModifiers.NONE, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.minimal_keybind.title",
-        subcategory = "oneconfig.preferences.category.gui",
-        description = "oneconfig.preferences.minimal_keybind.description"
+            title = "oneconfig.preferences.minimal_keybind.title",
+            subcategory = "oneconfig.preferences.category.gui",
+            description = "oneconfig.preferences.minimal_keybind.description"
     )
     public static OneConfigKeybind minimalMenuKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyBackslash()}, null, KeyModifiers.NONE, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyBackslash()}, null, KeyModifiers.NONE, 0L, pressed -> true);
 
     @Switch(
-        title = "oneconfig.preferences.keybind_closes_gui.title",
-        subcategory = "oneconfig.preferences.category.gui",
-        description = "oneconfig.preferences.keybind_closes_gui.description"
+            title = "oneconfig.preferences.keybind_closes_gui.title",
+            subcategory = "oneconfig.preferences.category.gui",
+            description = "oneconfig.preferences.keybind_closes_gui.description"
     )
     public static boolean keybindClosesGui = false;
 
     @Switch(
-        title = "oneconfig.preferences.hud_first.title",
-        subcategory = "oneconfig.preferences.category.gui",
-        description = "oneconfig.preferences.hud_first.description"
+            title = "oneconfig.preferences.hud_first.title",
+            subcategory = "oneconfig.preferences.category.gui",
+            description = "oneconfig.preferences.hud_first.description"
     )
     public static boolean hudFirst = false;
 
     @Keybind(
-        title = "oneconfig.preferences.hud_settings_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_settings_keybind.description"
+            title = "oneconfig.preferences.hud_settings_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_settings_keybind.description"
     )
     public static OneConfigKeybind hudSettingsKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyE()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyE()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_visibility_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_visibility_keybind.description"
+            title = "oneconfig.preferences.hud_visibility_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_visibility_keybind.description"
     )
     public static OneConfigKeybind hudVisibilityKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyH()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyH()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_lock_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_lock_keybind.description"
+            title = "oneconfig.preferences.hud_lock_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_lock_keybind.description"
     )
     public static OneConfigKeybind hudLockKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyL()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyL()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_copy_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_copy_keybind.description"
+            title = "oneconfig.preferences.hud_copy_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_copy_keybind.description"
     )
     public static OneConfigKeybind hudCopyKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyC()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyC()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_cut_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_cut_keybind.description"
+            title = "oneconfig.preferences.hud_cut_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_cut_keybind.description"
     )
     public static OneConfigKeybind hudCutKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyX()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyX()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_paste_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_paste_keybind.description"
+            title = "oneconfig.preferences.hud_paste_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_paste_keybind.description"
     )
     public static OneConfigKeybind hudPasteKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyV()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyV()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_duplicate_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_duplicate_keybind.description"
+            title = "oneconfig.preferences.hud_duplicate_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_duplicate_keybind.description"
     )
     public static OneConfigKeybind hudDuplicateKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyD()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyD()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_reset_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_reset_keybind.description"
+            title = "oneconfig.preferences.hud_reset_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_reset_keybind.description"
     )
     public static OneConfigKeybind hudResetKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyR()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyR()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_delete_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_delete_keybind.description"
+            title = "oneconfig.preferences.hud_delete_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_delete_keybind.description"
     )
     public static OneConfigKeybind hudDeleteKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyDelete()}, null, KeyModifiers.NONE, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyDelete()}, null, KeyModifiers.NONE, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_select_all_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_select_all_keybind.description"
+            title = "oneconfig.preferences.hud_select_all_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_select_all_keybind.description"
     )
     public static OneConfigKeybind hudSelectAllKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyA()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyA()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_undo_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_undo_keybind.description"
+            title = "oneconfig.preferences.hud_undo_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_undo_keybind.description"
     )
     public static OneConfigKeybind hudUndoKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyZ()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyZ()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_redo_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_redo_keybind.description"
+            title = "oneconfig.preferences.hud_redo_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_redo_keybind.description"
     )
     public static OneConfigKeybind hudRedoKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyZ()}, null, HUD_REDO_MODS, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyZ()}, null, HUD_REDO_MODS, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_redo_alt_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_redo_alt_keybind.description"
+            title = "oneconfig.preferences.hud_redo_alt_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_redo_alt_keybind.description"
     )
     public static OneConfigKeybind hudRedoAltKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyY()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyY()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_shortcuts_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_shortcuts_keybind.description"
+            title = "oneconfig.preferences.hud_shortcuts_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_shortcuts_keybind.description"
     )
     public static OneConfigKeybind hudShortcutsKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyF1()}, null, KeyModifiers.NONE, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyF1()}, null, KeyModifiers.NONE, 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.hud_shortcuts_alt_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_shortcuts_alt_keybind.description"
+            title = "oneconfig.preferences.hud_shortcuts_alt_keybind.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_shortcuts_alt_keybind.description"
     )
     public static OneConfigKeybind hudShortcutsAltKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeySlash()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeySlash()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
 
     @Switch(
-        title = "oneconfig.preferences.hud_show_keybind_hints.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_show_keybind_hints.description"
+            title = "oneconfig.preferences.hud_show_keybind_hints.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_show_keybind_hints.description"
     )
     public static boolean showKeybindHints = true;
 
     @Switch(
-        title = "oneconfig.preferences.hud_marquee_anim.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_marquee_anim.description"
+            title = "oneconfig.preferences.hud_marquee_anim.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            description = "oneconfig.preferences.hud_marquee_anim.description"
     )
     public static boolean marqueeSelectionAnim = true;
 
     @Slider(
-        title = "oneconfig.preferences.hud_marquee_anim_duration.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        min = 50f,
-        max = 500f,
-        step = 10f,
-        description = "oneconfig.preferences.hud_marquee_anim_duration.description"
+            title = "oneconfig.preferences.hud_marquee_anim_duration.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            min = 50f,
+            max = 500f,
+            step = 10f,
+            description = "oneconfig.preferences.hud_marquee_anim_duration.description"
     )
     public static float marqueeSelectionAnimDuration = 150f;
 
     @Keybind(
-        title = "oneconfig.preferences.hud_toggle_all_keybind.title",
-        subcategory = "oneconfig.preferences.category.huds",
-        description = "oneconfig.preferences.hud_toggle_all_keybind.description"
+            title = "oneconfig.preferences.hud_toggle_all_keybind.title",
+            subcategory = "oneconfig.preferences.category.huds",
+            description = "oneconfig.preferences.hud_toggle_all_keybind.description"
     )
     public static OneConfigKeybind hudToggleAllKeybind =
-        new OneConfigKeybind(null, null, KeyModifiers.NONE, 0L, pressed -> true);
+            new OneConfigKeybind(null, null, KeyModifiers.NONE, 0L, pressed -> true);
 
     @Dropdown(
-        title = "oneconfig.preferences.hud_toggle_all_mode.title",
-        subcategory = "oneconfig.preferences.category.huds",
-        options = {
-            "oneconfig.preferences.key_mode.held",
-            "oneconfig.preferences.key_mode.toggle",
-            "oneconfig.preferences.key_mode.quick_press"
-        },
-        description = "oneconfig.preferences.hud_toggle_all_mode.description"
+            title = "oneconfig.preferences.hud_toggle_all_mode.title",
+            subcategory = "oneconfig.preferences.category.huds",
+            options = {
+                    "oneconfig.preferences.key_mode.held",
+                    "oneconfig.preferences.key_mode.toggle",
+                    "oneconfig.preferences.key_mode.quick_press"
+            },
+            description = "oneconfig.preferences.hud_toggle_all_mode.description"
     )
     public static KeyPressMode hudToggleAllKeyMode = KeyPressMode.Held;
 
     @Slider(
-        title = "oneconfig.preferences.hud_toggle_all_hold_threshold.title",
-        subcategory = "oneconfig.preferences.category.huds",
-        min = 50f,
-        max = 1000f,
-        step = 50f,
-        description = "oneconfig.preferences.hud_toggle_all_hold_threshold.description"
+            title = "oneconfig.preferences.hud_toggle_all_hold_threshold.title",
+            subcategory = "oneconfig.preferences.category.huds",
+            min = 50f,
+            max = 1000f,
+            step = 50f,
+            description = "oneconfig.preferences.hud_toggle_all_hold_threshold.description"
     )
     public static float hudToggleAllHoldThreshold = 300f;
 
     @Slider(
-        title = "oneconfig.preferences.hud_drag_ui_opacity.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        min = 0f,
-        max = 100f,
-        step = 5f,
-        description = "oneconfig.preferences.hud_drag_ui_opacity.description"
+            title = "oneconfig.preferences.hud_drag_ui_opacity.title",
+            subcategory = "oneconfig.preferences.category.hud_editor",
+            min = 0f,
+            max = 100f,
+            step = 5f,
+            description = "oneconfig.preferences.hud_drag_ui_opacity.description"
     )
     public static float hudDragUiOpacity = 60f;
 
     @Switch(
-        title = "oneconfig.preferences.pause_game.title",
-        subcategory = "oneconfig.preferences.category.gui",
-        description = "oneconfig.preferences.pause_game.description"
+            title = "oneconfig.preferences.pause_game.title",
+            subcategory = "oneconfig.preferences.category.gui",
+            description = "oneconfig.preferences.pause_game.description"
     )
     public static boolean pauseGame = false;
 
     @Dropdown(
-        title = "oneconfig.preferences.remember_last_page.title",
-        subcategory = "oneconfig.preferences.category.gui",
-        options = {
-            "oneconfig.preferences.remember_last_page.never",
-            "oneconfig.preferences.remember_last_page.15_seconds",
-            "oneconfig.preferences.remember_last_page.1_minute",
-            "oneconfig.preferences.remember_last_page.5_minutes",
-            "oneconfig.preferences.remember_last_page.always"
-        },
-        description = "oneconfig.preferences.remember_last_page.description"
+            title = "oneconfig.preferences.remember_last_page.title",
+            subcategory = "oneconfig.preferences.category.gui",
+            options = {
+                    "oneconfig.preferences.remember_last_page.never",
+                    "oneconfig.preferences.remember_last_page.15_seconds",
+                    "oneconfig.preferences.remember_last_page.1_minute",
+                    "oneconfig.preferences.remember_last_page.5_minutes",
+                    "oneconfig.preferences.remember_last_page.always"
+            },
+            description = "oneconfig.preferences.remember_last_page.description"
     )
     public static int rememberLastPage = 1;
 
@@ -284,138 +284,138 @@ public class OneConfigConfig extends Config {
     public static boolean percentMigrated = false;
 
     @Switch(
-        title = "oneconfig.preferences.restore_hud_editor.title",
-        subcategory = "oneconfig.preferences.category.gui",
-        description = "oneconfig.preferences.restore_hud_editor.description"
+            title = "oneconfig.preferences.restore_hud_editor.title",
+            subcategory = "oneconfig.preferences.category.gui",
+            description = "oneconfig.preferences.restore_hud_editor.description"
     )
     public static boolean restoreHudEditor = false;
 
     @Switch(
-        title = "oneconfig.preferences.show_option_action_buttons.title",
-        subcategory = "oneconfig.preferences.category.gui",
-        description = "oneconfig.preferences.show_option_action_buttons.description"
+            title = "oneconfig.preferences.show_option_action_buttons.title",
+            subcategory = "oneconfig.preferences.category.gui",
+            description = "oneconfig.preferences.show_option_action_buttons.description"
     )
     public static boolean showOptionActionButtons = true;
 
     @Switch(
-        title = "oneconfig.preferences.instant_search.title",
-        subcategory = "oneconfig.preferences.category.search",
-        description = "oneconfig.preferences.instant_search.description"
+            title = "oneconfig.preferences.instant_search.title",
+            subcategory = "oneconfig.preferences.category.search",
+            description = "oneconfig.preferences.instant_search.description"
     )
     public static boolean instantSearch = true;
 
     @Switch(
-        title = "oneconfig.preferences.animate_search_results.title",
-        subcategory = "oneconfig.preferences.category.search",
-        description = "oneconfig.preferences.animate_search_results.description"
+            title = "oneconfig.preferences.animate_search_results.title",
+            subcategory = "oneconfig.preferences.category.search",
+            description = "oneconfig.preferences.animate_search_results.description"
     )
     public static boolean animateSearchResults = false;
 
     @Keybind(
-        title = "oneconfig.preferences.search_keybind.title",
-        subcategory = "oneconfig.preferences.category.search",
-        description = "oneconfig.preferences.search_keybind.description"
+            title = "oneconfig.preferences.search_keybind.title",
+            subcategory = "oneconfig.preferences.category.search",
+            description = "oneconfig.preferences.search_keybind.description"
     )
     public static OneConfigKeybind searchKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyF()}, null, KeybindUtils.getActionModifier(), 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyF()}, null, KeybindUtils.getActionModifier(), 0L, pressed -> true);
 
     @Keybind(
-        title = "oneconfig.preferences.palette_keybind.title",
-        subcategory = "oneconfig.preferences.category.search",
-        description = "oneconfig.preferences.palette_keybind.description"
+            title = "oneconfig.preferences.palette_keybind.title",
+            subcategory = "oneconfig.preferences.category.search",
+            description = "oneconfig.preferences.palette_keybind.description"
     )
     public static OneConfigKeybind paletteKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyK()}, null, KeybindUtils.getActionModifier(), 0L, pressed -> true);
+            new OneConfigKeybind(new int[]{KEYS.getKeyK()}, null, KeybindUtils.getActionModifier(), 0L, pressed -> true);
 
     @Number(
-        title = "oneconfig.preferences.search_distance.title",
-        subcategory = "oneconfig.preferences.category.search",
-        min = 0f,
-        max = 10f,
-        description = "oneconfig.preferences.search_distance.description"
+            title = "oneconfig.preferences.search_distance.title",
+            subcategory = "oneconfig.preferences.category.search",
+            min = 0f,
+            max = 10f,
+            description = "oneconfig.preferences.search_distance.description"
     )
     public static int searchDistance = 2;
 
     @Switch(
-        title = "oneconfig.preferences.ui_sounds.title",
-        subcategory = "oneconfig.preferences.category.sounds",
-        description = "oneconfig.preferences.ui_sounds.description"
+            title = "oneconfig.preferences.ui_sounds.title",
+            subcategory = "oneconfig.preferences.category.sounds",
+            description = "oneconfig.preferences.ui_sounds.description"
     )
     public static boolean enableUISounds = true;
 
     @Switch(
-        title = "oneconfig.preferences.menu_sounds.title",
-        subcategory = "oneconfig.preferences.category.sounds",
-        description = "oneconfig.preferences.menu_sounds.description"
+            title = "oneconfig.preferences.menu_sounds.title",
+            subcategory = "oneconfig.preferences.category.sounds",
+            description = "oneconfig.preferences.menu_sounds.description"
     )
     public static boolean enableUIMenuSounds = true;
 
     @Switch(
-        title = "oneconfig.preferences.click_sounds.title",
-        subcategory = "oneconfig.preferences.category.sounds",
-        description = "oneconfig.preferences.click_sounds.description"
+            title = "oneconfig.preferences.click_sounds.title",
+            subcategory = "oneconfig.preferences.category.sounds",
+            description = "oneconfig.preferences.click_sounds.description"
     )
     public static boolean enableUIClickSounds = true;
 
     @Switch(
-        title = "oneconfig.preferences.slider_sounds.title",
-        subcategory = "oneconfig.preferences.category.sounds",
-        description = "oneconfig.preferences.slider_sounds.description"
+            title = "oneconfig.preferences.slider_sounds.title",
+            subcategory = "oneconfig.preferences.category.sounds",
+            description = "oneconfig.preferences.slider_sounds.description"
     )
     public static boolean enableUISliderSounds = true;
 
     @Switch(
-        title = "oneconfig.preferences.hud_editor_sounds.title",
-        subcategory = "oneconfig.preferences.category.sounds",
-        description = "oneconfig.preferences.hud_editor_sounds.description"
+            title = "oneconfig.preferences.hud_editor_sounds.title",
+            subcategory = "oneconfig.preferences.category.sounds",
+            description = "oneconfig.preferences.hud_editor_sounds.description"
     )
     public static boolean enableHudEditorSounds = true;
 
     @Switch(
-        title = "oneconfig.preferences.ui_ambience.title",
-        subcategory = "oneconfig.preferences.category.sounds",
-        description = "oneconfig.preferences.ui_ambience.description"
+            title = "oneconfig.preferences.ui_ambience.title",
+            subcategory = "oneconfig.preferences.category.sounds",
+            description = "oneconfig.preferences.ui_ambience.description"
     )
     public static boolean enableUIAmbience = true;
 
     @Switch(
-        title = "oneconfig.preferences.duck_music.title",
-        subcategory = "oneconfig.preferences.category.sounds",
-        description = "oneconfig.preferences.duck_music.description"
+            title = "oneconfig.preferences.duck_music.title",
+            subcategory = "oneconfig.preferences.category.sounds",
+            description = "oneconfig.preferences.duck_music.description"
     )
     public static boolean enableUIMusicDucking = true;
 
     @Slider(
-        title = "oneconfig.preferences.ui_sound_volume.title",
-        subcategory = "oneconfig.preferences.category.sounds",
-        min = 0f,
-        max = 100f,
-        step = 5f,
-        description = "oneconfig.preferences.ui_sound_volume.description"
+            title = "oneconfig.preferences.ui_sound_volume.title",
+            subcategory = "oneconfig.preferences.category.sounds",
+            min = 0f,
+            max = 100f,
+            step = 5f,
+            description = "oneconfig.preferences.ui_sound_volume.description"
     )
     public static float uiSoundVolume = 100f;
 
     @Slider(
-        title = "oneconfig.preferences.ui_ambience_volume.title",
-        subcategory = "oneconfig.preferences.category.sounds",
-        min = 0f,
-        max = 100f,
-        step = 5f,
-        description = "oneconfig.preferences.ui_ambience_volume.description"
+            title = "oneconfig.preferences.ui_ambience_volume.title",
+            subcategory = "oneconfig.preferences.category.sounds",
+            min = 0f,
+            max = 100f,
+            step = 5f,
+            description = "oneconfig.preferences.ui_ambience_volume.description"
     )
     public static float uiAmbienceVolume = 100f;
 
     @Switch(
-        title = "oneconfig.preferences.show_first_launch_message.title",
-        subcategory = "oneconfig.preferences.category.general",
-        description = "oneconfig.preferences.show_first_launch_message.description"
+            title = "oneconfig.preferences.show_first_launch_message.title",
+            subcategory = "oneconfig.preferences.category.general",
+            description = "oneconfig.preferences.show_first_launch_message.description"
     )
     public static boolean showFirstLaunchMessage = true;
 
     @Switch(
-        title = "oneconfig.preferences.profile_switch_toast.title",
-        subcategory = "oneconfig.preferences.category.general",
-        description = "oneconfig.preferences.profile_switch_toast.description"
+            title = "oneconfig.preferences.profile_switch_toast.title",
+            subcategory = "oneconfig.preferences.category.general",
+            description = "oneconfig.preferences.profile_switch_toast.description"
     )
     public static boolean profileSwitchToast = true;
 
@@ -457,34 +457,20 @@ public class OneConfigConfig extends Config {
     /**
      * The keybinds registered with the {@link KeybindManager} for the remaining HUD editor actions
      */
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudSettingsKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudVisibilityKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudResetKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudCopyKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudCutKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudPasteKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudDeleteKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudSelectAllKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudLockKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudUndoKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudRedoKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudRedoAltKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudShortcutsKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudShortcutsAltKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudSettingsKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudVisibilityKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudResetKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudCopyKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudCutKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudPasteKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudDeleteKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudSelectAllKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudLockKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudUndoKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudRedoKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudRedoAltKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudShortcutsKeybind = new AtomicReference<>();
+    private static final AtomicReference<OneConfigKeybind> registeredHudShortcutsAltKeybind = new AtomicReference<>();
 
     /**
      * The keybind registered with the {@link KeybindManager} for temporarily hiding every HUD
@@ -512,9 +498,9 @@ public class OneConfigConfig extends Config {
         }
         migrateOpeningBehavior();
         addDependency(
-            "restoreHudEditor",
-            "Remember last page",
-            () -> rememberLastPage != REMEMBER_NEVER ? Property.Display.SHOWN : Property.Display.DISABLED);
+                "restoreHudEditor",
+                "Remember last page",
+                () -> rememberLastPage != REMEMBER_NEVER ? Property.Display.SHOWN : Property.Display.DISABLED);
         migrateToPercent(hadPreferences);
         for (String option : SOUND_OPTIONS) hideIf(option, "enableUISounds");
         hideIf("enableUIMusicDucking", "enableUIAmbience");
@@ -522,150 +508,150 @@ public class OneConfigConfig extends Config {
         hideIf("marqueeSelectionAnimDuration", "marqueeSelectionAnim");
         for (String option : KEYBINDS_PAGE_ONLY) getProperty(option).addMetadata("keybindsPageOnly", true);
         addCallback(
-            "enableUIAmbience", (Boolean v) -> {
-                UiSounds.refreshAmbience();
-                return false;
-            });
+                "enableUIAmbience", (Boolean v) -> {
+                    UiSounds.refreshAmbience();
+                    return false;
+                });
         addCallback(
-            "enableUIMusicDucking", (Boolean v) -> {
-                UiSounds.refreshAmbience();
-                return false;
-            });
+                "enableUIMusicDucking", (Boolean v) -> {
+                    UiSounds.refreshAmbience();
+                    return false;
+                });
         addCallback(
-            "uiAmbienceVolume", (Float v) -> {
-                UiSounds.refreshAmbience();
-                return false;
-            });
+                "uiAmbienceVolume", (Float v) -> {
+                    UiSounds.refreshAmbience();
+                    return false;
+                });
         // also refreshed once below because a keybind loaded from disk carries no action
         addCallback(
-            "oneConfigKeybind", (OneConfigKeybind kb) -> {
-                refreshKeybind(kb);
-                return false;
-            });
+                "oneConfigKeybind", (OneConfigKeybind kb) -> {
+                    refreshKeybind(kb);
+                    return false;
+                });
         refreshKeybind(oneConfigKeybind);
         addCallback(
-            "minimalMenuKeybind", (OneConfigKeybind kb) -> {
-                refreshMinimalKeybind();
-                return false;
-            });
+                "minimalMenuKeybind", (OneConfigKeybind kb) -> {
+                    refreshMinimalKeybind();
+                    return false;
+                });
         refreshMinimalKeybind();
         addCallback(
-            "searchKeybind", (OneConfigKeybind kb) -> {
-                refreshSearchKeybind();
-                return false;
-            });
+                "searchKeybind", (OneConfigKeybind kb) -> {
+                    refreshSearchKeybind();
+                    return false;
+                });
         refreshSearchKeybind();
         addCallback(
-            "paletteKeybind", (OneConfigKeybind kb) -> {
-                refreshPaletteKeybind();
-                return false;
-            });
+                "paletteKeybind", (OneConfigKeybind kb) -> {
+                    refreshPaletteKeybind();
+                    return false;
+                });
         refreshPaletteKeybind();
         addCallback(
-            "hudDuplicateKeybind", (OneConfigKeybind kb) -> {
-                refreshHudDuplicateKeybind();
-                return false;
-            });
+                "hudDuplicateKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudDuplicateKeybind();
+                    return false;
+                });
         refreshHudDuplicateKeybind();
         addCallback(
-            "hudSettingsKeybind", (OneConfigKeybind kb) -> {
-                refreshHudSettingsKeybind();
-                return false;
-            });
+                "hudSettingsKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudSettingsKeybind();
+                    return false;
+                });
         refreshHudSettingsKeybind();
         addCallback(
-            "hudVisibilityKeybind", (OneConfigKeybind kb) -> {
-                refreshHudVisibilityKeybind();
-                return false;
-            });
+                "hudVisibilityKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudVisibilityKeybind();
+                    return false;
+                });
         refreshHudVisibilityKeybind();
         addCallback(
-            "hudResetKeybind", (OneConfigKeybind kb) -> {
-                refreshHudResetKeybind();
-                return false;
-            });
+                "hudResetKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudResetKeybind();
+                    return false;
+                });
         refreshHudResetKeybind();
         addCallback(
-            "hudCopyKeybind", (OneConfigKeybind kb) -> {
-                refreshHudCopyKeybind();
-                return false;
-            });
+                "hudCopyKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudCopyKeybind();
+                    return false;
+                });
         refreshHudCopyKeybind();
         addCallback(
-            "hudCutKeybind", (OneConfigKeybind kb) -> {
-                refreshHudCutKeybind();
-                return false;
-            });
+                "hudCutKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudCutKeybind();
+                    return false;
+                });
         refreshHudCutKeybind();
         addCallback(
-            "hudPasteKeybind", (OneConfigKeybind kb) -> {
-                refreshHudPasteKeybind();
-                return false;
-            });
+                "hudPasteKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudPasteKeybind();
+                    return false;
+                });
         refreshHudPasteKeybind();
         addCallback(
-            "hudDeleteKeybind", (OneConfigKeybind kb) -> {
-                refreshHudDeleteKeybind();
-                return false;
-            });
+                "hudDeleteKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudDeleteKeybind();
+                    return false;
+                });
         refreshHudDeleteKeybind();
         addCallback(
-            "hudSelectAllKeybind", (OneConfigKeybind kb) -> {
-                refreshHudSelectAllKeybind();
-                return false;
-            });
+                "hudSelectAllKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudSelectAllKeybind();
+                    return false;
+                });
         refreshHudSelectAllKeybind();
         addCallback(
-            "hudLockKeybind", (OneConfigKeybind kb) -> {
-                refreshHudLockKeybind();
-                return false;
-            });
+                "hudLockKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudLockKeybind();
+                    return false;
+                });
         refreshHudLockKeybind();
         addCallback(
-            "hudUndoKeybind", (OneConfigKeybind kb) -> {
-                refreshHudUndoKeybind();
-                return false;
-            });
+                "hudUndoKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudUndoKeybind();
+                    return false;
+                });
         refreshHudUndoKeybind();
         addCallback(
-            "hudRedoKeybind", (OneConfigKeybind kb) -> {
-                refreshHudRedoKeybind();
-                return false;
-            });
+                "hudRedoKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudRedoKeybind();
+                    return false;
+                });
         refreshHudRedoKeybind();
         addCallback(
-            "hudRedoAltKeybind", (OneConfigKeybind kb) -> {
-                refreshHudRedoAltKeybind();
-                return false;
-            });
+                "hudRedoAltKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudRedoAltKeybind();
+                    return false;
+                });
         refreshHudRedoAltKeybind();
         addCallback(
-            "hudShortcutsKeybind", (OneConfigKeybind kb) -> {
-                refreshHudShortcutsKeybind();
-                return false;
-            });
+                "hudShortcutsKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudShortcutsKeybind();
+                    return false;
+                });
         refreshHudShortcutsKeybind();
         addCallback(
-            "hudShortcutsAltKeybind", (OneConfigKeybind kb) -> {
-                refreshHudShortcutsAltKeybind();
-                return false;
-            });
+                "hudShortcutsAltKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudShortcutsAltKeybind();
+                    return false;
+                });
         refreshHudShortcutsAltKeybind();
         addCallback(
-            "hudToggleAllKeybind", (OneConfigKeybind kb) -> {
-                refreshHudToggleAllKeybind();
-                return false;
-            });
+                "hudToggleAllKeybind", (OneConfigKeybind kb) -> {
+                    refreshHudToggleAllKeybind();
+                    return false;
+                });
         refreshHudToggleAllKeybind();
         addCallback(
-            "hudToggleAllKeyMode", (KeyPressMode mode) -> {
-                HudManager.resetAllHudsKey();
-                return false;
-            });
+                "hudToggleAllKeyMode", (KeyPressMode mode) -> {
+                    HudManager.resetAllHudsKey();
+                    return false;
+                });
         addDependency(
-            "hudToggleAllHoldThreshold",
-            "Mode",
-            () -> hudToggleAllKeyMode == KeyPressMode.QuickPress ? Property.Display.SHOWN : Property.Display.DISABLED);
+                "hudToggleAllHoldThreshold",
+                "Mode",
+                () -> hudToggleAllKeyMode == KeyPressMode.QuickPress ? Property.Display.SHOWN : Property.Display.DISABLED);
     }
 
     /**
@@ -684,22 +670,22 @@ public class OneConfigConfig extends Config {
             return;
         }
         registeredHudToggleAllKeybind = KeybindManager.register(new BindNotInScreen(
-            src.getKeyCodes(),
-            src.getMouseBtns(),
-            src.getMods(),
-            0L,
-            pressed -> {
-                HudManager.allHudsKeyInput(pressed, hudToggleAllKeyMode, (long) hudToggleAllHoldThreshold);
-                return true;
-            }));
+                src.getKeyCodes(),
+                src.getMouseBtns(),
+                src.getMods(),
+                0L,
+                pressed -> {
+                    HudManager.allHudsKeyInput(pressed, hudToggleAllKeyMode, (long) hudToggleAllHoldThreshold);
+                    return true;
+                }));
     }
 
     private static final String[] SOUND_OPTIONS = {"enableUIMenuSounds", "enableUIClickSounds", "enableUISliderSounds", "enableHudEditorSounds", "uiSoundVolume"};
 
     private static final String[] KEYBINDS_PAGE_ONLY = {
-        "searchKeybind", "paletteKeybind", "hudSettingsKeybind", "hudVisibilityKeybind", "hudLockKeybind", "hudCopyKeybind", "hudCutKeybind",
-        "hudPasteKeybind", "hudDuplicateKeybind", "hudResetKeybind", "hudDeleteKeybind", "hudSelectAllKeybind",
-        "hudUndoKeybind", "hudRedoKeybind", "hudRedoAltKeybind", "hudShortcutsKeybind", "hudShortcutsAltKeybind"
+            "searchKeybind", "paletteKeybind", "hudSettingsKeybind", "hudVisibilityKeybind", "hudLockKeybind", "hudCopyKeybind", "hudCutKeybind",
+            "hudPasteKeybind", "hudDuplicateKeybind", "hudResetKeybind", "hudDeleteKeybind", "hudSelectAllKeybind",
+            "hudUndoKeybind", "hudRedoKeybind", "hudRedoAltKeybind", "hudShortcutsKeybind", "hudShortcutsAltKeybind"
     };
 
     private void migrateToPercent(boolean hadPreferences) {
@@ -731,9 +717,9 @@ public class OneConfigConfig extends Config {
         if (!Files.exists(path)) return null;
         Tree stored = ConfigManager.active().getNoRegister(path);
         Node value = stored == null ? null : stored.get(key);
-        if (!(value instanceof Property)) return null;
-        Object raw = ((Property<?>) value).getAs();
-        return raw instanceof java.lang.Number ? ((java.lang.Number) raw).floatValue() : null;
+        if (!(value instanceof Property<?> property)) return null;
+        Object raw = property.getAs();
+        return raw instanceof java.lang.Number number ? number.floatValue() : null;
     }
 
     private static final int REMEMBER_NEVER = 0;
@@ -749,16 +735,14 @@ public class OneConfigConfig extends Config {
 
     private void migrateOpeningBehavior() {
         if (openingBehavior < 0) return;
-        switch (openingBehavior) {
-            case 2: // previous page
-                rememberLastPage = REMEMBER_ALWAYS;
-                break;
-            case 3: // smart reset, 37.5 is halfway between 15 seconds and 1 minute
-                rememberLastPage = timeBeforeReset > 37.5f ? 2 : 1;
-                break;
-            default: // mods or preferences
-                rememberLastPage = REMEMBER_NEVER;
-        }
+        rememberLastPage = switch (openingBehavior) {
+            case 2 -> // previous page
+                REMEMBER_ALWAYS;
+            case 3 -> // smart reset, 37.5 is halfway between 15 seconds and 1 minute
+                timeBeforeReset > 37.5f ? 2 : 1;
+            default -> // mods or preferences
+                REMEMBER_NEVER;
+        };
         openingBehavior = -1;
         save();
     }
@@ -831,11 +815,11 @@ public class OneConfigConfig extends Config {
             return;
         }
         registeredKeybind = new OneConfigKeybind(
-            src.getKeyCodes(),
-            src.getMouseBtns(),
-            src.getMods(),
-            src.getDurationNanos(),
-            openAction);
+                src.getKeyCodes(),
+                src.getMouseBtns(),
+                src.getMods(),
+                src.getDurationNanos(),
+                openAction);
         KeybindManager.register(registeredKeybind);
     }
 
@@ -849,11 +833,11 @@ public class OneConfigConfig extends Config {
             return;
         }
         registeredPaletteKeybind = new OneConfigKeybind(
-            src.getKeyCodes(),
-            src.getMouseBtns(),
-            src.getMods(),
-            src.getDurationNanos(),
-            ShellState::handlePaletteKeybind);
+                src.getKeyCodes(),
+                src.getMouseBtns(),
+                src.getMods(),
+                src.getDurationNanos(),
+                ShellState::handlePaletteKeybind);
         registeredPaletteKeybind.setFiresWhileTyping(true);
         KeybindManager.register(registeredPaletteKeybind);
     }
@@ -875,11 +859,11 @@ public class OneConfigConfig extends Config {
             return;
         }
         registeredSearchKeybind = new OneConfigKeybind(
-            src.getKeyCodes(),
-            src.getMouseBtns(),
-            src.getMods(),
-            src.getDurationNanos(),
-            ShellState::handleSearchKeybind);
+                src.getKeyCodes(),
+                src.getMouseBtns(),
+                src.getMods(),
+                src.getDurationNanos(),
+                ShellState::handleSearchKeybind);
         registeredSearchKeybind.setFiresWhileTyping(true);
         KeybindManager.register(registeredSearchKeybind);
     }
@@ -900,11 +884,11 @@ public class OneConfigConfig extends Config {
             return;
         }
         registeredHudDuplicateKeybind = new OneConfigKeybind(
-            src.getKeyCodes(),
-            src.getMouseBtns(),
-            src.getMods(),
-            src.getDurationNanos(),
-            HudDesignSession::handleDuplicate);
+                src.getKeyCodes(),
+                src.getMouseBtns(),
+                src.getMods(),
+                src.getDurationNanos(),
+                HudDesignSession::handleDuplicate);
         KeybindManager.register(registeredHudDuplicateKeybind);
     }
 
@@ -915,17 +899,17 @@ public class OneConfigConfig extends Config {
      * The action is resolved here rather than stored on the keybind so it survives deserialization
      */
     private static void refreshHudEditorKeybind(
-        OneConfigKeybind src,
-        AtomicReference<OneConfigKeybind> slot,
-        Function1<Boolean, Boolean> action) {
+            OneConfigKeybind src,
+            AtomicReference<OneConfigKeybind> slot,
+            Function1<Boolean, Boolean> action) {
         refreshHudEditorKeybind(src, slot, action, false);
     }
 
     private static void refreshHudEditorKeybind(
-        OneConfigKeybind src,
-        AtomicReference<OneConfigKeybind> slot,
-        Function1<Boolean, Boolean> action,
-        boolean strictShift) {
+            OneConfigKeybind src,
+            AtomicReference<OneConfigKeybind> slot,
+            Function1<Boolean, Boolean> action,
+            boolean strictShift) {
         OneConfigKeybind old = slot.getAndSet(null);
         if (old != null) {
             KeybindManager.unregister(old);
@@ -934,11 +918,11 @@ public class OneConfigConfig extends Config {
             return;
         }
         OneConfigKeybind keybind = new OneConfigKeybind(
-            src.getKeyCodes(),
-            src.getMouseBtns(),
-            src.getMods(),
-            src.getDurationNanos(),
-            action) {
+                src.getKeyCodes(),
+                src.getMouseBtns(),
+                src.getMods(),
+                src.getDurationNanos(),
+                action) {
             @Override
             public boolean test(Set<Integer> downKeys, Set<Integer> downMouse, byte currentMods) {
                 // a keybind matches with extra modifiers held, so Ctrl+Shift+Z would undo as well as redo
@@ -952,101 +936,101 @@ public class OneConfigConfig extends Config {
 
     private static void refreshHudSettingsKeybind() {
         refreshHudEditorKeybind(
-            hudSettingsKeybind,
-            registeredHudSettingsKeybind,
-            HudDesignSession::handleOpenSettings);
+                hudSettingsKeybind,
+                registeredHudSettingsKeybind,
+                HudDesignSession::handleOpenSettings);
     }
 
     private static void refreshHudVisibilityKeybind() {
         refreshHudEditorKeybind(
-            hudVisibilityKeybind,
-            registeredHudVisibilityKeybind,
-            HudDesignSession::handleToggleVisibility);
+                hudVisibilityKeybind,
+                registeredHudVisibilityKeybind,
+                HudDesignSession::handleToggleVisibility);
     }
 
     private static void refreshHudResetKeybind() {
         refreshHudEditorKeybind(
-            hudResetKeybind,
-            registeredHudResetKeybind,
-            HudDesignSession::handleReset);
+                hudResetKeybind,
+                registeredHudResetKeybind,
+                HudDesignSession::handleReset);
     }
 
     private static void refreshHudCopyKeybind() {
         refreshHudEditorKeybind(
-            hudCopyKeybind,
-            registeredHudCopyKeybind,
-            HudDesignSession::handleCopy);
+                hudCopyKeybind,
+                registeredHudCopyKeybind,
+                HudDesignSession::handleCopy);
     }
 
     private static void refreshHudCutKeybind() {
         refreshHudEditorKeybind(
-            hudCutKeybind,
-            registeredHudCutKeybind,
-            HudDesignSession::handleCut);
+                hudCutKeybind,
+                registeredHudCutKeybind,
+                HudDesignSession::handleCut);
     }
 
     private static void refreshHudPasteKeybind() {
         refreshHudEditorKeybind(
-            hudPasteKeybind,
-            registeredHudPasteKeybind,
-            HudDesignSession::handlePaste);
+                hudPasteKeybind,
+                registeredHudPasteKeybind,
+                HudDesignSession::handlePaste);
     }
 
     private static void refreshHudDeleteKeybind() {
         refreshHudEditorKeybind(
-            hudDeleteKeybind,
-            registeredHudDeleteKeybind,
-            HudDesignSession::handleDelete);
+                hudDeleteKeybind,
+                registeredHudDeleteKeybind,
+                HudDesignSession::handleDelete);
     }
 
     private static void refreshHudSelectAllKeybind() {
         refreshHudEditorKeybind(
-            hudSelectAllKeybind,
-            registeredHudSelectAllKeybind,
-            HudDesignSession::handleSelectAll);
+                hudSelectAllKeybind,
+                registeredHudSelectAllKeybind,
+                HudDesignSession::handleSelectAll);
     }
 
     private static void refreshHudLockKeybind() {
         refreshHudEditorKeybind(
-            hudLockKeybind,
-            registeredHudLockKeybind,
+                hudLockKeybind,
+                registeredHudLockKeybind,
                 HudDesignSession::handleLock);
     }
 
     private static void refreshHudUndoKeybind() {
         refreshHudEditorKeybind(
-            hudUndoKeybind,
-            registeredHudUndoKeybind,
-            HudDesignSession::handleUndo,
-            true);
+                hudUndoKeybind,
+                registeredHudUndoKeybind,
+                HudDesignSession::handleUndo,
+                true);
     }
 
     private static void refreshHudRedoKeybind() {
         refreshHudEditorKeybind(
-            hudRedoKeybind,
-            registeredHudRedoKeybind,
-            HudDesignSession::handleRedo);
+                hudRedoKeybind,
+                registeredHudRedoKeybind,
+                HudDesignSession::handleRedo);
     }
 
     private static void refreshHudRedoAltKeybind() {
         refreshHudEditorKeybind(
-            hudRedoAltKeybind,
-            registeredHudRedoAltKeybind,
-            HudDesignSession::handleRedo);
+                hudRedoAltKeybind,
+                registeredHudRedoAltKeybind,
+                HudDesignSession::handleRedo);
     }
 
     private static void refreshHudShortcutsKeybind() {
         refreshHudEditorKeybind(
-            hudShortcutsKeybind,
-            registeredHudShortcutsKeybind,
-            HudDesignSession::handleShortcuts);
+                hudShortcutsKeybind,
+                registeredHudShortcutsKeybind,
+                HudDesignSession::handleShortcuts);
     }
 
     private static void refreshHudShortcutsAltKeybind() {
         refreshHudEditorKeybind(
-            hudShortcutsAltKeybind,
-            registeredHudShortcutsAltKeybind,
-            HudDesignSession::handleShortcuts);
+                hudShortcutsAltKeybind,
+                registeredHudShortcutsAltKeybind,
+                HudDesignSession::handleShortcuts);
     }
 
     /**
@@ -1054,6 +1038,7 @@ public class OneConfigConfig extends Config {
      * <p>
      * Turns {@link #showFirstLaunchMessage} off and persists it until the user re-enables it from the menu
      */
+    @SuppressWarnings("EmptyCatch")
     public static void markFirstLaunchShown() {
         if (!showFirstLaunchMessage) {
             return;
@@ -1068,6 +1053,7 @@ public class OneConfigConfig extends Config {
         }
     }
 
+    @SuppressWarnings("EmptyCatch")
     public static void markHudEditorTourSeen() {
 
         if (hudEditorTourSeen) {

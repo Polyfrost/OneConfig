@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -59,32 +60,38 @@ public abstract class Mixin_VanillaHudFootprintImmediate {
     }
 
     //? if >= 1.21.4 {
+    @AllowInjector(reason = "This runs on every GUI draw call, where a @WrapMethod would allocate an Operation on each call.")
     @Inject(method = "innerBlit(Ljava/util/function/Function;Lnet/minecraft/resources/ResourceLocation;IIIIFFFFI)V", at = @At("HEAD"), cancellable = true)
     private void oneconfig$blit(Function<ResourceLocation, RenderType> renderType, ResourceLocation atlas, int x1, int x2, int y1, int y2, float minU, float maxU, float minV, float maxV, int color, CallbackInfo ci) {
         if (oneconfig$measure(x1, y1, x2, y2)) ci.cancel();
     }
     //?} else {
-    /^@Inject(method = "innerBlit(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFF)V", at = @At("HEAD"), cancellable = true)
+    /^@AllowInjector(reason = "This runs on every GUI draw call, where a @WrapMethod would allocate an Operation on each call.")
+    @Inject(method = "innerBlit(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFF)V", at = @At("HEAD"), cancellable = true)
     private void oneconfig$blit(ResourceLocation atlas, int x1, int x2, int y1, int y2, int z, float minU, float maxU, float minV, float maxV, CallbackInfo ci) {
         if (oneconfig$measure(x1, y1, x2, y2)) ci.cancel();
     }
 
+    @AllowInjector(reason = "This runs on every GUI draw call, where a @WrapMethod would allocate an Operation on each call.")
     @Inject(method = "innerBlit(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFFFFFF)V", at = @At("HEAD"), cancellable = true)
     private void oneconfig$tintedBlit(ResourceLocation atlas, int x1, int x2, int y1, int y2, int z, float minU, float maxU, float minV, float maxV, float red, float green, float blue, float alpha, CallbackInfo ci) {
         if (oneconfig$measure(x1, y1, x2, y2)) ci.cancel();
     }
     ^///?}
 
+    @AllowInjector(reason = "This runs on every GUI draw call, where a @WrapMethod would allocate an Operation on each call.")
     @Inject(method = "fill(Lnet/minecraft/client/renderer/RenderType;IIIIII)V", at = @At("HEAD"), cancellable = true)
     private void oneconfig$fill(RenderType renderType, int x1, int y1, int x2, int y2, int z, int color, CallbackInfo ci) {
         if (oneconfig$measure(x1, y1, x2, y2)) ci.cancel();
     }
 
+    @AllowInjector(reason = "This runs on every GUI draw call, where a @WrapMethod would allocate an Operation on each call.")
     @Inject(method = "fillGradient(Lcom/mojang/blaze3d/vertex/VertexConsumer;IIIIIII)V", at = @At("HEAD"), cancellable = true)
     private void oneconfig$fillGradient(VertexConsumer consumer, int x1, int y1, int x2, int y2, int z, int colorFrom, int colorTo, CallbackInfo ci) {
         if (oneconfig$measure(x1, y1, x2, y2)) ci.cancel();
     }
 
+    @AllowInjector(reason = "This runs on every GUI draw call, where a @WrapMethod would allocate an Operation on each call.")
     @Inject(method = "drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)I", at = @At("HEAD"), cancellable = true)
     private void oneconfig$string(Font font, String text, int x, int y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
         if (text == null || !VanillaHudFootprint.isCapturing()) return;
@@ -92,6 +99,7 @@ public abstract class Mixin_VanillaHudFootprintImmediate {
         if (oneconfig$measure(x, y, x + width, y + font.lineHeight)) cir.setReturnValue(x + width);
     }
 
+    @AllowInjector(reason = "This runs on every GUI draw call, where a @WrapMethod would allocate an Operation on each call.")
     @Inject(method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I", at = @At("HEAD"), cancellable = true)
     private void oneconfig$sequence(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
         if (text == null || !VanillaHudFootprint.isCapturing()) return;
@@ -99,6 +107,7 @@ public abstract class Mixin_VanillaHudFootprintImmediate {
         if (oneconfig$measure(x, y, x + width, y + font.lineHeight)) cir.setReturnValue(x + width);
     }
 
+    @AllowInjector(reason = "This runs on every GUI draw call, where a @WrapMethod would allocate an Operation on each call.")
     @Inject(method = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;IIII)V", at = @At("HEAD"), cancellable = true)
     private void oneconfig$item(LivingEntity entity, Level level, ItemStack stack, int x, int y, int seed, int guiOffset, CallbackInfo ci) {
         if (stack.isEmpty()) return;

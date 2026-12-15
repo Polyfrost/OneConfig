@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.api.ui.v1.search
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
 @ExperimentalOneConfigUiApi
+@Suppress("AbstractClassCanBeInterface")
 public abstract class SearchProvider {
     public abstract val priority: Int
 

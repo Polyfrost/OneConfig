@@ -26,6 +26,7 @@
 
 package org.polyfrost.oneconfig.api.config.v1.internal
 
+@Suppress("UtilityClassWithPublicConstructor")
 public open class ConfigVisualizer {
     public companion object {
         public const val DEFAULT_CATEGORY: String = "General"

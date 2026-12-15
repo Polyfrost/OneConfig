@@ -39,10 +39,22 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
+import java.nio.file.ClosedWatchServiceException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardWatchEventKinds;
+import java.nio.file.WatchEvent;
+import java.nio.file.WatchKey;
+import java.nio.file.WatchService;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class FileBackend extends Backend {
@@ -84,7 +96,6 @@ public class FileBackend extends Backend {
     }
 
     private static void write(Path p, byte[] data) {
-        Path tmp = p.resolveSibling(p.getFileName() + ".tmp");
         try {
             Files.createDirectories(p.getParent());
             AtomicFiles.write(p, data);
@@ -93,6 +104,7 @@ public class FileBackend extends Backend {
         }
     }
 
+    @SuppressWarnings("ReferenceEquality")
     public synchronized FileBackend addWatcher() throws IOException {
         if (watcherService != null) return this;
         WatchService service = folder.getFileSystem().newWatchService();

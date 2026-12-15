@@ -123,9 +123,9 @@ private fun treeDocuments(
         val nodeCategory = node.localizedGroup("category", "categoryKey", category)
         val nodeSubcategory = node.localizedGroup("subcategory", "subcategoryKey", subcategory)
         val searchTags = node.metadata?.get("searchTags")?.let {
-            if (it is Iterable<*>) it.mapNotNull {
-                if (it !is String && it !is ComponentLike) return@mapNotNull null
-                it.asRenderText()
+            if (it is Iterable<*>) it.mapNotNull { entry ->
+                if (entry !is String && entry !is ComponentLike) return@mapNotNull null
+                entry.asRenderText()
             } else if (it is String) listOf(it) else listOf()
         } ?: emptyList()
         documents += SearchDocument(

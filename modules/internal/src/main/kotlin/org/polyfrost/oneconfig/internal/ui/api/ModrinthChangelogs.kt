@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.internal.ui.api
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.commonmark.node.Code
@@ -42,10 +43,13 @@ object ModrinthChangelogs {
 
     fun cached(link: ModrinthVersionLink): ModrinthChangelog? = cache[link]
 
-    suspend fun load(link: ModrinthVersionLink): ModrinthChangelog? {
+    suspend fun load(
+        link: ModrinthVersionLink,
+        ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    ): ModrinthChangelog? {
         cache[link]?.let { return it }
         return try {
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 val text = NetworkUtils.getString(link.apiUrl, USER_AGENT, TIMEOUT_MS, false) ?: return@withContext null
                 val root = JsonUtils.parseOrNull(text)?.takeIf { it.isJsonObject }?.asJsonObject ?: return@withContext null
                 fun string(key: String): String? = root.get(key)?.takeIf { it.isJsonPrimitive }?.asString?.trim()?.takeIf { it.isNotEmpty() }

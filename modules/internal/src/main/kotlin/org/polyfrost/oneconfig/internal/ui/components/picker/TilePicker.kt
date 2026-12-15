@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,7 +73,7 @@ interface PickerEntry {
 
 typealias PickerTileIcon<T> = @Composable (entry: T, modifier: Modifier, alpha: Float) -> Unit
 
-val PickerTileShape @Composable get() = LocalTheme.current.shapes.field
+val PickerTileShape @Composable @ReadOnlyComposable get() = LocalTheme.current.shapes.field
 
 val PickerTileSize = 44.dp
 

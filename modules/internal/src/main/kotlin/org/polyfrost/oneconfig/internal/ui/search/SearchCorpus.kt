@@ -8,7 +8,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,6 +18,7 @@ import kotlinx.coroutines.withContext
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.ui.v1.internal.displayName
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 
 /** How long to wait for further config registrations before rebuilding */
@@ -29,7 +32,8 @@ private const val REBUILD_DEBOUNCE_MS = 250L
 object SearchCorpus {
     private val LOGGER = LogManager.getLogger("OneConfig/Search")
 
-    private var initialized = AtomicBoolean(false)
+    private val initialized = AtomicBoolean(false)
+    @Suppress("InjectDispatcher")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val rebuildMutex = Mutex()
     private val sources = ArrayList<SearchDocumentSource>()
@@ -148,8 +152,12 @@ object SearchCorpus {
         scope.launch {
             val documents = rebuildMutex.withLock { corpus.values.toList() }
             if (documents.isEmpty()) return@launch
-            runCatching { provider.onCorpusUpdate(documents, emptySet()) }
-                .onFailure { LOGGER.error("Failed to seed search provider ${provider.displayName()}", it) }
+            try {
+                provider.onCorpusUpdate(documents, emptySet())
+            } catch (t: Throwable) {
+                if (t is CancellationException) currentCoroutineContext().ensureActive()
+                LOGGER.error("Failed to seed search provider ${provider.displayName()}", t)
+            }
         }
     }
 
@@ -216,8 +224,12 @@ object SearchCorpus {
             )
 
             SearchProviderRegistry.all().forEach { provider ->
-                runCatching { provider.onCorpusUpdate(upserted, removed) }
-                    .onFailure { LOGGER.error("Failed to index into ${provider.displayName()}", it) }
+                try {
+                    provider.onCorpusUpdate(upserted, removed)
+                } catch (t: Throwable) {
+                    if (t is CancellationException) currentCoroutineContext().ensureActive()
+                    LOGGER.error("Failed to index into ${provider.displayName()}", t)
+                }
             }
             revision++
         }

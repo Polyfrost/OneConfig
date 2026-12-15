@@ -235,7 +235,6 @@ public class OneConfig implements ClientModInitializer {
         return minecraft.getDebugOverlay().showDebugScreen();
     }
 
-
     public static void render(
             //? if > 1.8.9
             GuiGraphicsExtractor graphics
@@ -447,7 +446,7 @@ public class OneConfig implements ClientModInitializer {
             try {
                 TestMod_Test.initialize();
             } catch (Throwable e) {
-                e.printStackTrace();
+                LOGGER.error("Failed to initialize the OneConfig test mod", e);
             }
         }
 

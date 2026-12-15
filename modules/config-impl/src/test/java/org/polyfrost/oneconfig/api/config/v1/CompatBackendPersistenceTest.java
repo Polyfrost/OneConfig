@@ -48,10 +48,10 @@ class CompatBackendPersistenceTest {
         Path dir = Files.createTempDirectory("oc-compat-save");
         AtomicInteger saves = new AtomicInteger();
         Tree tree = Tree.tree("voicechat");
-        tree.addMetadata(Backend.UI_ONLY_METADATA, Boolean.TRUE);
+        tree.addMetadata(Backend.UI_ONLY_METADATA, true);
         tree.addMetadata("custom_save", (Runnable) saves::incrementAndGet);
-        tree.addMetadata(Backend.CUSTOM_SAVE_TRACKED_METADATA, Boolean.TRUE);
-        tree.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, Boolean.TRUE);
+        tree.addMetadata(Backend.CUSTOM_SAVE_TRACKED_METADATA, true);
+        tree.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true);
 
         FileBackend backend = backend(dir);
         backend.register(tree);

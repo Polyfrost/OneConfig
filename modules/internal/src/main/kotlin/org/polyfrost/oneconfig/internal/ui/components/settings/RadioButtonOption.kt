@@ -35,8 +35,7 @@ fun RadioButtonOption(data: RadioButtonOptionData, enabled: Boolean) {
             enumClass != null -> values.mapIndexed { index, value ->
                 data.options?.getOrNull(index) ?: (value as Enum<*>).name
             }
-            data.options != null -> data.options!!
-            else -> emptyList()
+            else -> data.options ?: emptyList()
         }
     }
 

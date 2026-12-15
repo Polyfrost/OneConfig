@@ -16,10 +16,11 @@ public abstract class Mixin_LegacySharedKeyCodes {
     @Shadow @Final private static List<KeyMapping> ALL;
     @Shadow @Final private static Int2ObjectHashMap<KeyMapping> BY_KEY_CODE;
     @Shadow private int keyCode;
-    @Shadow private boolean pressed;
-    @Shadow private int clickCount;
+    @SuppressWarnings("UnusedVariable") @Shadow private boolean pressed;
+    @SuppressWarnings("UnusedVariable") @Shadow private int clickCount;
 
     @Inject(method = "click", at = @At("TAIL"))
+    @SuppressWarnings("ReferenceEquality")
     private static void oneconfig$clickShared(int keyCode, CallbackInfo ci) {
         if (keyCode == 0) return;
         KeyMapping hashed = BY_KEY_CODE.get(keyCode);
@@ -30,6 +31,7 @@ public abstract class Mixin_LegacySharedKeyCodes {
     }
 
     @Inject(method = "set", at = @At("TAIL"))
+    @SuppressWarnings("ReferenceEquality")
     private static void oneconfig$setShared(int keyCode, boolean pressed, CallbackInfo ci) {
         if (keyCode == 0) return;
         KeyMapping hashed = BY_KEY_CODE.get(keyCode);

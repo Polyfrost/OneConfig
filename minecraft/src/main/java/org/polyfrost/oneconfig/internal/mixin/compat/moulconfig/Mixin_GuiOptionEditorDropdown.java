@@ -28,21 +28,21 @@ public class Mixin_GuiOptionEditorDropdown implements MoulConfigGuiOptionEditorD
 
     // MoulConfig 3.x uses String[] for this field and 4.x uses List<StructuredText>
     // reflection avoids the @Shadow descriptor mismatch that breaks mixin application
+    @Override
     public String[] oneconfig$values() {
         if (oneconfig$resolvedValues != null) return oneconfig$resolvedValues;
         try {
             Field f = this.getClass().getDeclaredField("values");
             f.setAccessible(true);
             Object val = f.get(this);
-            if (val instanceof String[]) {
-                oneconfig$resolvedValues = (String[]) val;
-            } else if (val instanceof List<?>) {
-                List<?> list = (List<?>) val;
+            if (val instanceof String[] strings) {
+                oneconfig$resolvedValues = strings;
+            } else if (val instanceof List<?> list) {
                 String[] result = new String[list.size()];
                 for (int i = 0; i < list.size(); i++) {
                     Object item = list.get(i);
-                    if (item instanceof String) {
-                        result[i] = (String) item;
+                    if (item instanceof String string) {
+                        result[i] = string;
                     } else {
                         try {
                             Method getText = item.getClass().getMethod("getText");
@@ -62,10 +62,12 @@ public class Mixin_GuiOptionEditorDropdown implements MoulConfigGuiOptionEditorD
         return oneconfig$resolvedValues;
     }
 
+    @Override
     public boolean oneconfig$useOrdinal() {
         return this.useOrdinal;
     }
 
+    @Override
     public Enum<?>[] oneconfig$constants() {
         return this.constants;
     }

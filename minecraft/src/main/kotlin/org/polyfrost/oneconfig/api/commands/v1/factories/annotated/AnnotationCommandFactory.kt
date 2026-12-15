@@ -95,7 +95,9 @@ class AnnotationCommandFactory : CommandFactory {
             if (argumentTypes.size != method.parameterCount) {
                 LOGGER.error(
                     "Failed to find argument type for parameter {} of method {} in class {}",
-                    method.parameters.first { getArgumentType(it.type) == null }.name, method.name, obj.javaClass.name
+                    method.parameters.first { getArgumentType(it.type) == null }.name,
+                    method.name,
+                    obj.javaClass.name
                 )
                 continue
             }
@@ -161,6 +163,7 @@ class AnnotationCommandFactory : CommandFactory {
                         return@executes 1
                     } catch (e: Exception) {
                         LOGGER.error("Failed to execute command!", e)
+                        @Suppress("TooGenericExceptionThrown")
                         throw RuntimeException(e)
                     }
                 }
@@ -184,6 +187,7 @@ class AnnotationCommandFactory : CommandFactory {
                             return@executes 1
                         } catch (e: Exception) {
                             LOGGER.error("Failed to execute command!", e)
+                            @Suppress("TooGenericExceptionThrown")
                             throw RuntimeException(e)
                         }
                     }
@@ -202,6 +206,7 @@ class AnnotationCommandFactory : CommandFactory {
                             return@BrigadierCommand 1
                         } catch (e: Exception) {
                             LOGGER.error("Failed to execute command!", e)
+                            @Suppress("TooGenericExceptionThrown")
                             throw RuntimeException(e)
                         }
                     }

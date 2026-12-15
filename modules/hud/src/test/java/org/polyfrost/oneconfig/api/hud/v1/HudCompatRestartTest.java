@@ -37,35 +37,59 @@ class HudCompatRestartTest {
         BarWrapper(ExternalBar bar) { this(bar, "restart_compat_bar"); }
         BarWrapper(ExternalBar bar, String id) { this.bar = bar; this.id = id; }
 
-        @Override public boolean getPlacementReady() { return ready; }
+        @Override
+        public boolean getPlacementReady() { return ready; }
 
-        @Override public String getId() { return id; }
-        @Override public void setId(String s) { }
-        @Override public String getName() { return "Restart Bar"; }
-        @Override public void setName(String s) { }
-        @Override public String getModId() { return "fakemod"; }
+        @Override
+        public String getId() { return id; }
+        @Override
+        public void setId(String s) {}
+        @Override
+        public String getName() { return "Restart Bar"; }
+        @Override
+        public void setName(String s) {}
+        @Override
+        public String getModId() { return "fakemod"; }
 
-        @Override public float getX() { return ready ? bar.fx * HudManager.guiScreenWidth : 0f; }
-        @Override public void setX(float v) { positionWrites++; if (ready) bar.fx = v / HudManager.guiScreenWidth; }
-        @Override public float getY() { return ready ? bar.fy * HudManager.guiScreenHeight : 0f; }
-        @Override public void setY(float v) { positionWrites++; if (ready) bar.fy = v / HudManager.guiScreenHeight; }
+        @Override
+        public float getX() { return ready ? bar.fx * HudManager.guiScreenWidth : 0f; }
+        @Override
+        public void setX(float v) { positionWrites++; if (ready) bar.fx = v / HudManager.guiScreenWidth; }
+        @Override
+        public float getY() { return ready ? bar.fy * HudManager.guiScreenHeight : 0f; }
+        @Override
+        public void setY(float v) { positionWrites++; if (ready) bar.fy = v / HudManager.guiScreenHeight; }
 
-        @Override public float getScale() { return 1f; }
-        @Override public void setScale(float v) { }
+        @Override
+        public float getScale() { return 1f; }
+        @Override
+        public void setScale(float v) {}
 
-        @Override public float getScaledWidth() { return bar.w; }
-        @Override public void setScaledWidth(float v) { bar.w = v; }
-        @Override public float getScaledHeight() { return bar.h; }
-        @Override public void setScaledHeight(float v) { }
+        @Override
+        public float getScaledWidth() { return bar.w; }
+        @Override
+        public void setScaledWidth(float v) { bar.w = v; }
+        @Override
+        public float getScaledHeight() { return bar.h; }
+        @Override
+        public void setScaledHeight(float v) {}
 
-        @Override public boolean getHidden() { return false; }
-        @Override public void setHidden(boolean h) { }
-        @Override public boolean getSupportsScale() { return false; }
-        @Override public HudResize getResizeAxes() { return HudResize.Width; }
-        @Override public void onDragStart() { }
-        @Override public void onDragEnd() { }
-        @Override public List<Property<?>> linkedProperties() { return Collections.emptyList(); }
-        @Override public void save() { bar.save(); }
+        @Override
+        public boolean getHidden() { return false; }
+        @Override
+        public void setHidden(boolean h) {}
+        @Override
+        public boolean getSupportsScale() { return false; }
+        @Override
+        public HudResize getResizeAxes() { return HudResize.Width; }
+        @Override
+        public void onDragStart() {}
+        @Override
+        public void onDragEnd() {}
+        @Override
+        public List<Property<?>> linkedProperties() { return Collections.emptyList(); }
+        @Override
+        public void save() { bar.save(); }
     }
 
     @BeforeEach
@@ -94,8 +118,8 @@ class HudCompatRestartTest {
             Field f = CompatSnapshots.class.getDeclaredField(name);
             f.setAccessible(true);
             Object v = f.get(inst);
-            if (v instanceof Map) ((Map<?, ?>) v).clear();
-            else if (v instanceof Set) ((Set<?>) v).clear();
+            if (v instanceof Map<?, ?> map) map.clear();
+            else if (v instanceof Set<?> set) set.clear();
         }
     }
 

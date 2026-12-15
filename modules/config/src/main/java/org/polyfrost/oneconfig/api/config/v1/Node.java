@@ -38,6 +38,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
+@SuppressWarnings("EqualsHashCode")
 public abstract class Node {
     protected static final Logger LOGGER = LogManager.getLogger("OneConfig/Config");
     @Nullable
@@ -144,7 +145,7 @@ public abstract class Node {
      * @return the metadata or null if it does not exist
      * @throws ClassCastException if the metadata is not of the expected type M
      */
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public final @Nullable <M> M getMetadata(String key) {
         if (metadata == null) return null;
         return (M) metadata.get(key);
@@ -171,7 +172,7 @@ public abstract class Node {
      * @param <M> the type of the metadata
      * @return the metadata or null if it does not exist
      */
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public final @Nullable <M> M consumeMetadata(String key) {
         if (metadata == null) return null;
         return (M) metadata.remove(key);

@@ -31,7 +31,7 @@ enum class VanillaHudElement {
     val isSupported: Boolean
         //? if > 1.8.9 {
         get() = true
-        //?} else {
+    //?} else {
         /*get() = this == CROSSHAIR
         *///?}
 }
@@ -92,9 +92,11 @@ internal object VanillaHudHooks {
     }
 
     private val claims = EnumMap<VanillaHudElement, ArrayList<Claim>>(VanillaHudElement::class.java)
+
     @Volatile private var tops = arrayOfNulls<Claim>(VanillaHudElement.entries.size)
 
     private val moves = ArrayList<Move>(1)
+
     @Volatile private var topMove: Move? = null
 
     fun claim(element: VanillaHudElement, owner: Any, draw: ((Any?) -> Unit)?): AutoCloseable =
@@ -177,8 +179,9 @@ internal object VanillaHudHooks {
     private inline fun <T> guarded(claim: Claim, fallback: T, block: () -> T): T =
         try {
             block().also { claim.failures = 0 }
+        } catch (e: VirtualMachineError) {
+            throw e
         } catch (e: Throwable) {
-            if (e is VirtualMachineError) throw e
             if (!claim.failed) {
                 claim.failed = true
                 LOGGER.error("Replacement for vanilla {} from {} failed", claim.element, claim.owner, e)
@@ -193,8 +196,9 @@ internal object VanillaHudHooks {
     private inline fun guarded(move: Move, fallback: Int, block: () -> Int): Int =
         try {
             block()
+        } catch (e: VirtualMachineError) {
+            throw e
         } catch (e: Throwable) {
-            if (e is VirtualMachineError) throw e
             if (!move.failed) {
                 move.failed = true
                 LOGGER.error("Move for vanilla {} from {} failed", VanillaHudElement.ATTACK_INDICATOR, move.owner, e)

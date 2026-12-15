@@ -16,12 +16,12 @@ public class SoundPlayedEvent implements Event {
         return name;
     }
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getCategory() {
         return (T) category;
     }
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getSound() {
         return (T) sound;
     }

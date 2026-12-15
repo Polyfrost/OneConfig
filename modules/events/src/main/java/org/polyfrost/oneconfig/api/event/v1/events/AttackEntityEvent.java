@@ -12,12 +12,12 @@ public class AttackEntityEvent extends Event.Cancellable {
         this.target = target;
     }
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getPlayer() {
         return (T) player;
     }
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getTarget() {
         return (T) target;
     }

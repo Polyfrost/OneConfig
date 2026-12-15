@@ -44,23 +44,38 @@ public final class Platform {
     private static DesktopPlatform desktopPlatform;
 
     public static LoaderPlatform loader() {
-        return loaderPlatform == null ? loaderPlatform = load(LoaderPlatform.class) : loaderPlatform;
+        if (loaderPlatform == null) {
+            loaderPlatform = load(LoaderPlatform.class);
+        }
+        return loaderPlatform;
     }
 
     public static ScreenPlatform screen() {
-        return screenPlatform == null ? screenPlatform = load(ScreenPlatform.class) : screenPlatform;
+        if (screenPlatform == null) {
+            screenPlatform = load(ScreenPlatform.class);
+        }
+        return screenPlatform;
     }
 
     public static I18nPlatform i18n() {
-        return i18nPlatform == null ? i18nPlatform = load(I18nPlatform.class) : i18nPlatform;
+        if (i18nPlatform == null) {
+            i18nPlatform = load(I18nPlatform.class);
+        }
+        return i18nPlatform;
     }
 
     public static CompatibilityPlatform compatibility() {
-        return compatibilityPlatform == null ? compatibilityPlatform = load(CompatibilityPlatform.class) : compatibilityPlatform;
+        if (compatibilityPlatform == null) {
+            compatibilityPlatform = load(CompatibilityPlatform.class);
+        }
+        return compatibilityPlatform;
     }
 
     public static DesktopPlatform desktop() {
-        return desktopPlatform == null ? desktopPlatform = load(DesktopPlatform.class) : desktopPlatform;
+        if (desktopPlatform == null) {
+            desktopPlatform = load(DesktopPlatform.class);
+        }
+        return desktopPlatform;
     }
 
     private static <T> T load(Class<T> cls) {

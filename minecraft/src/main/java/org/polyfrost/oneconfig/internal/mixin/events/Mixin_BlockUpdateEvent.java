@@ -15,13 +15,13 @@ import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 @Mixin(ClientPacketListener.class)
 public class Mixin_BlockUpdateEvent {
     @Inject(method = "handleBlockUpdate", at = @At("TAIL"))
-    private void ocfg$onBlockUpdate(ClientboundBlockUpdatePacket packet, CallbackInfo ci) {
+    private void oneconfig$onBlockUpdate(ClientboundBlockUpdatePacket packet, CallbackInfo ci) {
         if (!EventManager.INSTANCE.hasListeners(BlockUpdateEvent.class)) return;
         EventManager.INSTANCE.post(new BlockUpdateEvent(packet.getPos(), packet.getBlockState()));
     }
 
     @Inject(method = "handleChunkBlocksUpdate", at = @At("TAIL"))
-    private void ocfg$onSectionBlocksUpdate(ClientboundSectionBlocksUpdatePacket packet, CallbackInfo ci) {
+    private void oneconfig$onSectionBlocksUpdate(ClientboundSectionBlocksUpdatePacket packet, CallbackInfo ci) {
         if (!EventManager.INSTANCE.hasListeners(BlockUpdateEvent.class)) return;
         packet.runUpdates((pos, state) -> EventManager.INSTANCE.post(new BlockUpdateEvent(pos.immutable(), state)));
     }
@@ -34,13 +34,13 @@ import net.minecraft.network.packet.s2c.play.BlocksUpdateS2CPacket;
 @Mixin(ClientPlayNetworkHandler.class)
 public class Mixin_BlockUpdateEvent {
     @Inject(method = "handleBlockUpdate", at = @At("TAIL"))
-    private void ocfg$onBlockUpdate(BlockUpdateS2CPacket packet, CallbackInfo ci) {
+    private void oneconfig$onBlockUpdate(BlockUpdateS2CPacket packet, CallbackInfo ci) {
         if (!EventManager.INSTANCE.hasListeners(BlockUpdateEvent.class)) return;
         EventManager.INSTANCE.post(new BlockUpdateEvent(packet.getPos(), packet.getBlockState()));
     }
 
     @Inject(method = "handleBlocksUpdate", at = @At("TAIL"))
-    private void ocfg$onSectionBlocksUpdate(BlocksUpdateS2CPacket packet, CallbackInfo ci) {
+    private void oneconfig$onSectionBlocksUpdate(BlocksUpdateS2CPacket packet, CallbackInfo ci) {
         if (!EventManager.INSTANCE.hasListeners(BlockUpdateEvent.class)) return;
         for (BlocksUpdateS2CPacket.BlockUpdate update : packet.getUpdates()) {
             EventManager.INSTANCE.post(new BlockUpdateEvent(update.getBlockPos(), update.getBlockState()));

@@ -96,7 +96,7 @@ public final class MainMenuFpsSampler {
     }
 
     public static boolean isMainMenu(Object screen) {
-        return !hasOverlay() && (screen instanceof TitleScreen || screen instanceof ComposeScreen && screen.getClass().getName().startsWith(POLYPLUS_PACKAGE));
+        return !hasOverlay() && (screen instanceof TitleScreen || (screen instanceof ComposeScreen && screen.getClass().getName().startsWith(POLYPLUS_PACKAGE)));
     }
 
     private static boolean hasOverlay() {

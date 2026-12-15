@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +46,7 @@ private val TileRowIconSize = 30.dp
 private val SelectorWidth = 436.dp
 private val SelectorGap = 8.dp
 private val SelectorOutset = 16.dp
-private val SelectorShape @Composable get() = LocalTheme.current.popupShape
+private val SelectorShape @Composable @ReadOnlyComposable get() = LocalTheme.current.popupShape
 
 @Composable
 fun <T : PickerEntry> TileListOption(
@@ -56,7 +57,7 @@ fun <T : PickerEntry> TileListOption(
     searchPlaceholderKey: String = PickerStrings.Search,
     emptyKey: String = PickerStrings.Empty,
     unavailableKey: String = PickerStrings.Unavailable,
-    rowIcon: @Composable (id: String, entry: T?, modifier: Modifier) -> Unit = { id, entry, modifier -> DefaultTileRowIcon(icon, id, entry, modifier) },
+    rowIcon: @Composable (id: String, entry: T?, modifier: Modifier) -> Unit = { _, entry, modifier -> DefaultTileRowIcon(icon, entry, modifier) },
 ) {
     TileListOption(data, entries, icon, LocalOptionEnabled.current, titleKey, searchPlaceholderKey, emptyKey, unavailableKey, rowIcon)
 }
@@ -71,7 +72,7 @@ fun <T : PickerEntry> TileListOption(
     searchPlaceholderKey: String = PickerStrings.Search,
     emptyKey: String = PickerStrings.Empty,
     unavailableKey: String = PickerStrings.Unavailable,
-    rowIcon: @Composable (id: String, entry: T?, modifier: Modifier) -> Unit = { id, entry, modifier -> DefaultTileRowIcon(icon, id, entry, modifier) },
+    rowIcon: @Composable (id: String, entry: T?, modifier: Modifier) -> Unit = { _, entry, modifier -> DefaultTileRowIcon(icon, entry, modifier) },
 ) {
     val maxEntries = data.maxEntries
     val byId = remember(entries) { entries.distinctBy(PickerEntry::id).associateBy(PickerEntry::id) }
@@ -141,7 +142,7 @@ fun <T : PickerEntry> TileListOption(
 }
 
 @Composable
-private fun <T : PickerEntry> DefaultTileRowIcon(icon: PickerTileIcon<T>, id: String, entry: T?, modifier: Modifier) {
+private fun <T : PickerEntry> DefaultTileRowIcon(icon: PickerTileIcon<T>, entry: T?, modifier: Modifier = Modifier) {
     if (entry != null) icon(entry, modifier, 1f)
     else Icon("eye-off", modifier = modifier.padding(5.dp), color = LocalTheme.current.textColorSecondary)
 }

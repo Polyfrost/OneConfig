@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.internal.ui.components
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.page.PageText
+import java.util.Locale
 
 internal fun translationKeyOrNull(value: Any?): String? {
     val text = (value as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
@@ -56,7 +57,7 @@ fun Node.localizedGroup(metadataKey: String, keyMetadataKey: String, default: St
 fun translated(key: String, fallback: String, vararg args: Any?): String =
     if (Platform.i18n().hasTranslation(key)) Platform.i18n().translateString(key, *args)
     else if (args.isEmpty()) fallback
-    else fallback.format(*args)
+    else fallback.format(Locale.getDefault(Locale.Category.FORMAT), *args)
 
 fun PageText.resolve(): String {
     val key = key ?: return fallback

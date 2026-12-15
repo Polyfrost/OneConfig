@@ -41,7 +41,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -166,7 +165,7 @@ class HudProfileIsolationTest {
 
         assertEquals(1, instances());
         assertTrue(hud().getHidden(), "a cloned profile must copy the source HUD settings");
-        assertEquals(Boolean.FALSE, hud().getTree().getProp("hidden").getMetadata("default"),
+        assertEquals(false, hud().getTree().getProp("hidden").getMetadata("default"),
                 "Reset must still use the HUD's code default after cloning a changed profile");
     }
 
@@ -185,6 +184,7 @@ class HudProfileIsolationTest {
     }
 
     @Test
+    @SuppressWarnings("ReferenceEquality")
     void hudTreeOfTheOldProfileIsNotCarriedOntoTheNewOne() throws Exception {
         HudManager.register(new ProfileTestHud());
         launch();
@@ -208,7 +208,7 @@ class HudProfileIsolationTest {
             assertTrue(HudManager.INSTANCE.getHudsOfType(FailingSetupHud.class).isEmpty());
             assertFalse(failing.isReal(), "a failed single-instance provider must be usable again");
             assertFalse(ConfigManager.active().trees().stream()
-                            .anyMatch(tree -> "huds/test-failing-setup".equals(tree.getID())),
+                    .anyMatch(tree -> "huds/test-failing-setup".equals(tree.getID())),
                     "a failed candidate must not remain tracked by the backend");
             assertEquals(1, HudManager.INSTANCE.getHudsOfType(HealthySetupHud.class).size(),
                     "one broken provider must not abort the rest of the HUD load");
@@ -346,6 +346,7 @@ class HudProfileIsolationTest {
     }
 
     @Test
+    @SuppressWarnings("ReferenceEquality")
     void providerPutBackAfterAProfileSwitchGetsThatProfilesHud() throws Exception {
         SwitchedHud provider = new SwitchedHud();
         HudManager.register(provider);
@@ -478,7 +479,7 @@ class HudProfileIsolationTest {
         try {
             launch();
             PolyComposeRuntime drawing = new PolyComposeRuntime();
-            switched().set_runtime$hud(drawing);
+            switched().setRuntimeInstance$hud(drawing);
 
             HudManager.INSTANCE.beforeModsOff();
             putBack = takeOut(provider);
@@ -593,14 +594,14 @@ class HudProfileIsolationTest {
         deleteRecursively(folder.resolve("huds"));
         Files.deleteIfExists(folder.resolve("hud-registry.json"));
         ConfigManager.active().delete("hud-registry.json");
-        for (Path p : trackedHudTrees()) ConfigManager.active().delete(p.toString());
+        for (String id : trackedHudTrees()) ConfigManager.active().delete(id);
     }
 
-    private static Collection<Path> trackedHudTrees() {
-        ArrayList<Path> out = new ArrayList<>();
+    private static Collection<String> trackedHudTrees() {
+        ArrayList<String> out = new ArrayList<>();
         ConfigManager.active().trees().forEach(t -> {
             String id = t.getID();
-            if (id != null && id.startsWith("huds")) out.add(Paths.get(id));
+            if (id != null && id.startsWith("huds")) out.add(id);
         });
         return out;
     }

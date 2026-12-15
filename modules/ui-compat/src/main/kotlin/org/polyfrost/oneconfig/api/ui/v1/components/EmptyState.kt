@@ -14,6 +14,7 @@ import org.polyfrost.design.ui.components.EmptyState as KitEmptyState
 
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LoadState. This will be removed in a later release.", ReplaceWith("LoadState", "org.polyfrost.design.ui.components.LoadState"))
 @ExperimentalOneConfigUiApi
+@Suppress("AbstractClassCanBeInterface")
 public sealed class LoadState {
     public data object Idle : LoadState()
 

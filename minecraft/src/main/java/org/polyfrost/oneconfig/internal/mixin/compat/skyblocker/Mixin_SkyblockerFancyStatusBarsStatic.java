@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.internal.mixin.compat.skyblocker;
 
 //? if skyblocker_compat {
 /*import de.hysky.skyblocker.skyblock.fancybars.FancyStatusBars;
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.oneconfig.internal.compat.SkyblockerCompat;
 import org.polyfrost.oneconfig.internal.ui.hud.CompatOverlayRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,6 +21,7 @@ public class Mixin_SkyblockerFancyStatusBarsStatic {
         SkyblockerCompat.initialize();
     }
 
+    @AllowInjector(reason = "Only Skyblocker builds without initStatic get this mixin and none of them is on the compile classpath, so the parameter list of their static extractRenderState cannot be checked for a @WrapMethod handler.")
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, require = 0, expect = 0)
     private static void oneconfig$suppressWhileEditing(CallbackInfoReturnable<Boolean> cir) {
         if (CompatOverlayRenderer.oneConfigScreenOpen() && !SkyblockerCompat.isRedrawing() && SkyblockerCompat.isActive()) {

@@ -23,7 +23,7 @@ public abstract class WorldEvent implements Event {
      * This is a Duck method because Minecraft versions differ
      * <br> It returns the client world of the running Minecraft version ({@code ClientLevel} in Mojang mappings)
      */
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getWorld() {
         return (T) world;
     }

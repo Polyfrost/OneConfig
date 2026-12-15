@@ -26,7 +26,11 @@
 
 package org.polyfrost.oneconfig.api.config.v1.serialize.impl;
 
-import com.electronwill.nightconfig.core.*;
+import com.electronwill.nightconfig.core.AbstractConfig;
+import com.electronwill.nightconfig.core.Config;
+import com.electronwill.nightconfig.core.ConfigFormat;
+import com.electronwill.nightconfig.core.InMemoryFormat;
+import com.electronwill.nightconfig.core.NullObject;
 import com.electronwill.nightconfig.core.io.ConfigParser;
 import com.electronwill.nightconfig.core.io.ConfigWriter;
 import com.electronwill.nightconfig.json.JsonFormat;
@@ -59,6 +63,7 @@ public class NightConfigSerializer implements FileSerializer<String> {
     }
 
     public static final FileSerializer<String> YAML = new NightConfigSerializer(new YamlWriter(YAML_DUMPER_OPTIONS), new YamlParser(YamlFormat.defaultInstance()), ".yaml", ".yml");       // 1.2MB
+    @SuppressWarnings("MutablePublicArray")
     public static final FileSerializer<?>[] ALL = {TOML, JSON, YAML};
 
     final ConfigWriter writer;
@@ -75,8 +80,7 @@ public class NightConfigSerializer implements FileSerializer<String> {
     private static void write(Tree c, Config cfg) {
         for (Map.Entry<String, Node> e : c.map.entrySet()) {
             Node n = e.getValue();
-            if (n instanceof Property<?>) {
-                Property<?> p = (Property<?>) n;
+            if (n instanceof Property<?> p) {
                 if (p.type == Void.class) continue;
                 Object unapplied = p.getUnappliedStoredValue();
                 Object o = unapplied != null ? unapplied : p.get();
@@ -95,11 +99,11 @@ public class NightConfigSerializer implements FileSerializer<String> {
         }
     }
 
+    @SuppressWarnings("ReferenceEquality")
     private static Tree read(Config cfg, Tree b) {
         for (Config.Entry e : cfg.entrySet()) {
             Object v = e.getRawValue();
-            if (v instanceof Config) {
-                Config c = (Config) v;
+            if (v instanceof Config c) {
                 if (c.get("class") != null) {
                     b.put(Properties.simple(
                             e.getKey(), null, null,
@@ -131,7 +135,7 @@ public class NightConfigSerializer implements FileSerializer<String> {
         Map<String, Object> out = new HashMap<>(cfg.size(), 1f);
         for (Config.Entry e : cfg.entrySet()) {
             Object v = e.getRawValue();
-            out.put(e.getKey(), v instanceof Config ? configsToMaps((Config) v) : v);
+            out.put(e.getKey(), v instanceof Config sub ? configsToMaps(sub) : v);
         }
         return out;
     }

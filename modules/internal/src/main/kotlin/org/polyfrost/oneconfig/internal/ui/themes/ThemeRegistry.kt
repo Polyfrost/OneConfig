@@ -74,6 +74,7 @@ object ThemeRegistry {
         }
     }
 
+    @Suppress("EmptyFunctionBlock")
     fun init() {}
 
     fun register(theme: UITheme) {

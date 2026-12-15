@@ -8,6 +8,7 @@ import org.apache.logging.log4j.LogManager
 import java.util.concurrent.CompletableFuture
 
 @ExperimentalOneConfigUiApi
+@Suppress("AbstractClassCanBeInterface")
 public abstract class ChangelogSource {
     public abstract fun load(): CompletableFuture<String>
 

@@ -83,6 +83,7 @@ class ShareCodeClassNamesTest {
 
     private enum class Unchecked { ENUM }
 
+    @Suppress("UtilityClassWithPublicConstructor")
     class Made {
         init {
             count++

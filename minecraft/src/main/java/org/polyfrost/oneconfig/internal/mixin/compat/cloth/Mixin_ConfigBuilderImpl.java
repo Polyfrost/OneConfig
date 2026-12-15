@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "me.shedaniel.clothconfig2.impl.ConfigBuilderImpl", remap = false)
 public class Mixin_ConfigBuilderImpl {
 
+    @SuppressWarnings("EmptyCatch")
     @Inject(method = "build", at = @At("HEAD"))
     private void oneconfig$onBuild(CallbackInfoReturnable<Screen> cir) {
         try {

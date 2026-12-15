@@ -113,15 +113,14 @@ public final class OneConfigKeybindAdapter extends Adapter<OneConfigKeybind, Map
     }
 
     private @Nullable Integer toCode(Object entry, boolean keyboard, @Nullable KeybindCodec codec) {
-        if (entry instanceof Number) {
-            int legacy = ((Number) entry).intValue();
+        if (entry instanceof Number number) {
+            int legacy = number.intValue();
             if (codec == null) return legacy;
             String name = keyboard ? codec.legacyKeyName(legacy) : codec.legacyMouseName(legacy);
             return name == null ? null : (keyboard ? codec.keyCode(name) : codec.mouseButton(name));
         }
-        if (entry instanceof String) {
+        if (entry instanceof String name) {
             if (codec == null) return null;
-            String name = (String) entry;
             return keyboard ? codec.keyCode(name) : codec.mouseButton(name);
         }
         return null;
@@ -129,8 +128,8 @@ public final class OneConfigKeybindAdapter extends Adapter<OneConfigKeybind, Map
 
     private static @Nullable List<?> asList(Object value) {
         if (value == null) return null;
-        if (value instanceof List) return (List<?>) value;
-        if (value instanceof Collection) return new ArrayList<>((Collection<?>) value);
+        if (value instanceof List<?> list) return list;
+        if (value instanceof Collection<?> collection) return new ArrayList<>(collection);
         if (value.getClass().isArray()) {
             int len = Array.getLength(value);
             List<Object> out = new ArrayList<>(len);
@@ -151,7 +150,7 @@ public final class OneConfigKeybindAdapter extends Adapter<OneConfigKeybind, Map
         private static @Nullable KeybindCodec load() {
             try {
                 Iterator<KeybindCodec> it = ServiceLoader
-                    .load(KeybindCodec.class, KeybindCodec.class.getClassLoader()).iterator();
+                        .load(KeybindCodec.class, KeybindCodec.class.getClassLoader()).iterator();
                 if (it.hasNext()) return it.next();
             } catch (Throwable t) {
                 LOGGER.warn("Failed to load KeybindCodec; keybinds will be stored as raw platform codes", t);

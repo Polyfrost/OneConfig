@@ -51,6 +51,7 @@ public interface MinecraftCompat {
         private SessionCache() {
         }
 
+        @SuppressWarnings("ReferenceEquality")
         static void refresh(Minecraft minecraft) {
             Object current = minecraft.getSession();
             if (user != null && current == session) return;
@@ -94,6 +95,7 @@ public interface MinecraftCompat {
         tell(task);
     }
 
+    @SuppressWarnings("FutureReturnValueIgnored")
     default <T> CompletableFuture<T> submit(Supplier<T> task) {
         Minecraft minecraft = (Minecraft) (Object) this;
         if (minecraft.isSameThread()) {

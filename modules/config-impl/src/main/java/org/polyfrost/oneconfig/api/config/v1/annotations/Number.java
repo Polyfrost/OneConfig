@@ -29,12 +29,17 @@ package org.polyfrost.oneconfig.api.config.v1.annotations;
 import org.polyfrost.oneconfig.api.config.v1.ValueFormatter;
 import org.polyfrost.oneconfig.api.config.v1.Visualizer;
 
-import java.lang.annotation.*;
+import java.lang.annotation.Documented;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 
 @Option(display = Visualizer.NumberVisualizer.class)
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)
 @Documented
+@SuppressWarnings("AvoidCommonTypeNames")
 public @interface Number {
     String title();
 

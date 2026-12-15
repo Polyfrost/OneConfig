@@ -45,9 +45,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -94,9 +96,11 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -224,6 +228,7 @@ internal val LocalSearchExpands = staticCompositionLocalOf { false }
  * @param submenu where [tree] sits among the submenus when it is one
  */
 @Composable
+@Suppress("ComposableParamOrder")
 fun ConfigScreen(
     tree: Tree,
     initialCategory: String? = null,
@@ -275,7 +280,7 @@ private fun ConfigScreenContent(
 
     Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
         if (localSearchQuery.isBlank() && categories.size > 1) {
-            CategoryTabs(categories, selectedCategory, Modifier.padding(horizontal = PageGutter), ::selectCategory)
+            CategoryTabs(categories, selectedCategory, ::selectCategory, modifier = Modifier.padding(horizontal = PageGutter))
         }
 
         val revision = rememberDisplayRevision(categories)
@@ -346,11 +351,12 @@ private fun ConfigScreenContent(
                             lazyListState.scrollToItem(listIndex.coerceAtLeast(0))
                             lazyListState.scrollBy(-viewport / 3f)
                         }
-                    } catch (e: CancellationException) {
-                        // scrolling by hand stops the jump, which should still leave the highlight
-                        if (!isActive) throw e
                     } catch (t: Throwable) {
-                        LOGGER.warn("Failed to scroll to the option jumped to on {}", pageKey, t)
+                        if (t is CancellationException) currentCoroutineContext().ensureActive()
+                        // scrolling by hand stops the jump, which should still leave the highlight
+                        if (t !is CancellationException) {
+                            LOGGER.warn("Failed to scroll to the option jumped to on {}", pageKey, t)
+                        }
                     }
                     jumpHighlight.play(target)
                 }
@@ -502,8 +508,8 @@ private fun Modifier.jumpHighlightOf(vararg anchors: Any?): Modifier {
 private fun CategoryTabs(
     categories: List<CategoryGroup>,
     selected: CategoryGroup?,
-    modifier: Modifier,
     onSelect: (CategoryGroup) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val tabs = remember(categories) { categories.map { StripTab(it.name, it.name.asPlainLabel()) } }
     TabStrip(tabs, selected?.name.orEmpty(), { name -> categories.firstOrNull { it.name == name }?.let(onSelect) }, modifier)
@@ -755,8 +761,8 @@ private fun SectionHeading(
     count: String,
     collapsible: Boolean,
     icon: String?,
-    modifier: Modifier,
     onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val theme = LocalTheme.current
     val source = rememberInteractionSource()
@@ -824,7 +830,7 @@ private fun categoryProperties(categories: List<CategoryGroup>): List<Property<*
 @Composable
 private fun rememberDisplayRevision(categories: List<CategoryGroup>): Int {
     val props = remember(categories) { categoryProperties(categories) }
-    var revision by remember(props) { mutableStateOf(0) }
+    var revision by remember(props) { mutableIntStateOf(0) }
     DisposableEffect(props) {
         val listener = Consumer<Property.Display> { revision++ }
         props.forEach { it.addDisplayListener(listener) }
@@ -844,11 +850,12 @@ private fun rememberSearchResults(
     query: String,
     scopeId: String,
     pageKey: String,
+    defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ): LocalSearchResults {
     var results by remember(pageKey) { mutableStateOf<Map<SearchRow?, List<SearchDocument<*>>>?>(null) }
     var searchedQuery by remember(pageKey) { mutableStateOf<String?>(null) }
     LaunchedEffect(index, query, pageKey) {
-        results = if (query.isBlank()) emptyMap() else withContext(Dispatchers.Default) {
+        results = if (query.isBlank()) emptyMap() else withContext(defaultDispatcher) {
             SearchCorpus.searchGrouped(query, setOf(SearchScope.Config(scopeId))) { document ->
                 (document.payload as? Node)?.let(index::get)
             }
@@ -1082,9 +1089,9 @@ internal fun Accordion(
             title,
             expanded,
             onExpandedChange?.let { change -> { change(!expanded) } },
-            description,
-            icon,
-            titleActions,
+            description = description,
+            icon = icon,
+            titleActions = titleActions,
             dimmed = !headEnabled,
         ) {
             if (checked != null) Switch(checked, onCheckedChange, enabled = headEnabled, stateLabel = false, mixed = mixed)
@@ -1100,10 +1107,10 @@ private fun CardHeader(
     title: Any,
     expanded: Boolean,
     onToggle: (() -> Unit)?,
+    modifier: Modifier = Modifier,
     description: Any? = null,
     icon: String? = null,
     titleActions: @Composable RowScope.() -> Unit = {},
-    modifier: Modifier = Modifier,
     dimmed: Boolean = false,
     trailing: @Composable () -> Unit = {},
 ) {
@@ -1136,7 +1143,7 @@ private fun CardHeader(
 private fun HeaderLabel(
     title: Any,
     description: Any?,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     titleActions: @Composable RowScope.() -> Unit = {},
     icon: @Composable () -> Unit,
 ) {
@@ -1406,14 +1413,14 @@ private fun confirmGroupReset(tree: Tree, skipped: List<Property<*>>) {
 }
 
 @Composable
-private fun GroupLabel(tree: Tree, modifier: Modifier) {
+private fun GroupLabel(tree: Tree, modifier: Modifier = Modifier) {
     HeaderLabel(tree.localizedTitle(), tree.localizedDescription(), modifier) {
         tree.nodeIcon()?.let { NodeIcon(it, Modifier.size(32.dp)) }
     }
 }
 
 @Composable
-private fun NodeIcon(icon: Any, modifier: Modifier) {
+private fun NodeIcon(icon: Any, modifier: Modifier = Modifier) {
     if (icon is IconSpec) SpriteIcon(icon, modifier)
     else Icon(icon.toString(), color = LocalTheme.current.textColor, modifier = modifier)
 }
@@ -1444,11 +1451,11 @@ private object SpriteSheets {
 }
 
 @Composable
-private fun SpriteIcon(spec: IconSpec, modifier: Modifier) {
+private fun SpriteIcon(spec: IconSpec, modifier: Modifier = Modifier, ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     val loader = remember { Thread.currentThread().contextClassLoader ?: SpriteSheets::class.java.classLoader }
     val bitmap by produceState(SpriteSheets.peek(spec.path), spec.path) {
         value = SpriteSheets.peek(spec.path)
-        if (value == null) value = withContext(Dispatchers.IO) { SpriteSheets.load(spec.path, loader) }
+        if (value == null) value = withContext(ioDispatcher) { SpriteSheets.load(spec.path, loader) }
     }
     Canvas(modifier) {
         val image = bitmap ?: return@Canvas
@@ -1544,7 +1551,7 @@ private fun AccordionSettingRow(
     prop: Property<*>,
     display: Property.Display,
     groupEnabled: Boolean,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
     val requester = remember { BringIntoViewRequester() }
@@ -1595,9 +1602,11 @@ private fun optionReservedWidth(prop: Property<*>, optionWidth: Dp): Dp {
 }
 
 @Composable
+@ReadOnlyComposable
 private fun rememberTitleStyle(): TextStyle = LocalTheme.current.typography.headingMedium
 
 @Composable
+@ReadOnlyComposable
 private fun descriptionStyle(): TextStyle = LocalTheme.current.typography.labelRegular
 
 private fun Node.rowTitle(): Any =
@@ -1697,6 +1706,7 @@ internal fun rememberDisplay(prop: Property<*>): Property.Display {
 }
 
 @Composable
+@ReadOnlyComposable
 internal fun displayAlpha(display: Property.Display): Float {
     return if (display == Property.Display.DISABLED) LocalTheme.current.disabledAlpha else 1f
 }
@@ -1806,9 +1816,9 @@ private fun LabelledOptionRow(
     endPadding: Dp,
     verticalPadding: Dp,
     bottomPadding: Dp,
-    modifier: Modifier,
     label: @Composable () -> Unit,
     actionButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     control: @Composable () -> Unit,
 ) {
     Layout(listOf(label, actionButton, control), modifier) { (labels, actions, controls), constraints ->
@@ -1920,6 +1930,7 @@ private fun HudConfigScreenContent(tree: Tree, searchQuery: String) {
  * [row] draws one entry, which a caller replaces to draw its own options
  */
 @Composable
+@Suppress("ContentSlotReused")
 internal fun HudCategoryList(
     categories: List<CategoryGroup>,
     searchQuery: String,
@@ -1946,7 +1957,7 @@ internal fun HudCategoryList(
     ) {
     Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
         if (searchQuery.isEmpty() && visibleCategories.size > 1) {
-            CategoryTabs(visibleCategories, selectedCategory, Modifier) { chosenCategory = it }
+            CategoryTabs(visibleCategories, selectedCategory, onSelect = { chosenCategory = it })
         }
 
         val rows = remember(entries) { groupSections(entries, "hud/${selectedCategory?.name.orEmpty()}") }

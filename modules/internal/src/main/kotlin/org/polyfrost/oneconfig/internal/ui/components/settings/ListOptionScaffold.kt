@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -83,7 +84,7 @@ internal val ListEntryHeight = 34.dp
 internal val ListEntrySpacing = 8.dp
 
 private val ContainerPadding = 8.dp
-private val ContainerShape @Composable get() = LocalTheme.current.modCardShape
+private val ContainerShape @Composable @ReadOnlyComposable get() = LocalTheme.current.modCardShape
 private val EntryShape @Composable get() = ContainerShape.concentric(ContainerPadding)
 
 internal data class ListRowEntry<T>(val id: Int, val value: T)
@@ -363,10 +364,10 @@ internal fun KeyEvent.reorderDelta(): Int {
 private fun EntryRow(
     valid: Boolean,
     dragging: Boolean,
-    modifier: Modifier,
     dragHandle: ((Modifier) -> Modifier)?,
     onRemove: () -> Unit,
     rowEntries: () -> List<MenuEntry>,
+    modifier: Modifier = Modifier,
     content: @Composable RowScope.(ListRowContext) -> Unit,
 ) {
     val theme = LocalTheme.current

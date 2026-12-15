@@ -220,7 +220,7 @@ public class ScreenPlatformImpl implements ScreenPlatform {
     }
 
     @Override
-    @SuppressWarnings("unchecked" /*, reason = "reduces friction between versions" */)
+    @SuppressWarnings({"unchecked" /*, reason = "reduces friction between versions" */, "TypeParameterUnusedInFormals"})
     public <T> @Nullable T current() {
         //~ if >= 26.2 '.screen' -> '.gui.screen()'
         return (T) Minecraft.getInstance().gui.screen();

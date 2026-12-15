@@ -45,7 +45,7 @@ public class ScreenOpenEvent extends Event.Cancellable {
      * This is a Duck method because Minecraft versions differ
      * <br> It returns the {@code Screen} of the running Minecraft version
      */
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     @Nullable
     public <T> T getScreen() {
         return (T) screen;

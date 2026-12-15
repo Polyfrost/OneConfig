@@ -4,6 +4,7 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
+@SuppressWarnings("EmptyCatch")
 public final class ArgentumFullscreen {
     private static final MethodHandle IS_EXCLUSIVE;
     private static final MethodHandle SET_EXCLUSIVE;

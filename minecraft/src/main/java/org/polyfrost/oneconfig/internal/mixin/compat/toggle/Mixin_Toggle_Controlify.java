@@ -1,5 +1,7 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.toggle;
 
+import org.polyfrost.lint.annotations.AllowInjector;
+
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles;
 import org.polyfrost.oneconfig.internal.compat.toggle.ModGates;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "dev.isxander.controlify.Controlify", remap = false)
 public class Mixin_Toggle_Controlify {
 
+    @AllowInjector(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed build of the mod, so a @WrapMethod here would skip the check that keeps a mismatched build from failing its whole target class.")
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true, require = 0)
     private void oneconfig$noController(CallbackInfo ci) {
         if (ModToggles.isEnabled("controlify")) return;

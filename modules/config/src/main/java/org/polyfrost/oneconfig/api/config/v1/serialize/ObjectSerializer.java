@@ -38,11 +38,24 @@ import org.polyfrost.oneconfig.utils.v1.MHUtils;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
-import static org.polyfrost.oneconfig.utils.v1.WrappingUtils.*;
+import static org.polyfrost.oneconfig.utils.v1.WrappingUtils.getWrapped;
+import static org.polyfrost.oneconfig.utils.v1.WrappingUtils.isSimpleClass;
+import static org.polyfrost.oneconfig.utils.v1.WrappingUtils.isSimpleObject;
+import static org.polyfrost.oneconfig.utils.v1.WrappingUtils.richCast;
 
 public class ObjectSerializer {
     public static final ObjectSerializer INSTANCE = new ObjectSerializer();
@@ -191,22 +204,21 @@ public class ObjectSerializer {
         }
 
         // instanceof rather than cls.isEnum() so constants with a class body are still packed
-        if (in instanceof Enum) {
+        if (in instanceof Enum<?> enumValue) {
             Map<String, Object> enumMap = new HashMap<>(2, 1f);
-            enumMap.put("class", savedName.apply(((Enum<?>) in).getDeclaringClass()));
-            enumMap.put("value", ((Enum<?>) in).name());
+            enumMap.put("class", savedName.apply(enumValue.getDeclaringClass()));
+            enumMap.put("value", enumValue.name());
             return enumMap;
         }
 
         if (cls.isArray()) {
             return _serializeArray(in, cls.getComponentType(), useLists, boxArrays);
         }
-        if (in instanceof Collection) {
-            return _serializeCollection((Collection<?>) in, useLists, boxArrays);
+        if (in instanceof Collection<?> collection) {
+            return _serializeCollection(collection, useLists, boxArrays);
         }
 
-        if (in instanceof Map) {
-            Map<?, ?> m = (Map<?, ?>) in;
+        if (in instanceof Map<?, ?> m) {
             if (m.isEmpty()) return Collections.emptyMap();
             Iterator<? extends Map.Entry<?, ?>> iter = m.entrySet().iterator();
             Map.Entry<?, ?> first = iter.next();
@@ -322,6 +334,7 @@ public class ObjectSerializer {
      * <br>
      * Serializes the non-synthetic and non-transient and non-static fields of the object and its parent classes
      */
+    @SuppressWarnings("ReferenceEquality")
     private void _serialize(Class<?> cls, Object value, Map<String, Object> cfg, boolean useLists, boolean boxArrays) {
         for (Field f : cls.getDeclaredFields()) {
             if ((f.getModifiers() & FIELD_SKIP_MODIFIERS) != 0) continue;
@@ -329,7 +342,7 @@ public class ObjectSerializer {
                 Object o = MHUtils.setAccessible(f).get(value);
                 if (o == value) continue;
                 if (o == null) continue;
-                if (o instanceof Number && ((Number) o).doubleValue() == 0.0) continue;
+                if (o instanceof Number number && number.doubleValue() == 0.0) continue;
                 Object s = serialize(o, useLists, boxArrays);
                 // null means unserializable or a cycle we broke so do not write it out
                 if (s == null) continue;
@@ -439,8 +452,7 @@ public class ObjectSerializer {
         return theObject;
     }
 
-
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "ReferenceEquality"})
     public static <T> T overwrite(T self, T input) {
         if (self == null) return null;
         if (input == null) return self;

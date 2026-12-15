@@ -1,3 +1,5 @@
+@file:Suppress("ForbiddenComment")
+
 package org.polyfrost.oneconfig.internal.ui.components.settings
 
 import androidx.compose.foundation.background
@@ -160,7 +162,7 @@ fun ColorOption(data: ColorOptionData, enabled: Boolean) {
     ColorPicker(
         pickerModel,
         currentColor,
-        onColorChanged = ::persistColor,
+        onColorChange = ::persistColor,
         chromaCapable = polyColor,
         gradientCapable = data.gradient && polyColor,
         enabled = enabled,
@@ -182,7 +184,7 @@ private fun ColorPickerModel.adopt(color: PolyColor) {
 internal fun ColorPicker(
     model: ColorPickerModel,
     color: Color,
-    onColorChanged: (Color) -> Unit,
+    onColorChange: (Color) -> Unit,
     chromaCapable: Boolean,
     gradientCapable: Boolean,
     enabled: Boolean,
@@ -193,7 +195,7 @@ internal fun ColorPicker(
     val interactionSource = rememberInteractionSource()
     val isHovered by interactionSource.collectIsHoveredAsState()
     var expanded by remember { mutableStateOf(false) }
-    val latestOnColorChanged by rememberUpdatedState(onColorChanged)
+    val latestOnColorChanged by rememberUpdatedState(onColorChange)
     val latestOnReset by rememberUpdatedState(onReset)
 
     val textColor = Motion.animateColorAsState(readableOn(color))
@@ -255,7 +257,7 @@ internal fun ColorPicker(
         if (expanded && enabled) {
             KitColorPickerPopup(
                 model,
-                onColorChanged,
+                onColorChange,
                 { expanded = false },
                 placement = KitPlacement.BelowEnd,
                 chromaCapable = chromaCapable,

@@ -53,6 +53,7 @@ public class Style extends net.minecraft.text.Style {
         this.insertion = insertion;
     }
 
+    @SuppressWarnings("ReferenceEquality")
     public Style applyTo(final Style base) {
         if (this == EMPTY) {
             return base;
@@ -133,24 +134,15 @@ public class Style extends net.minecraft.text.Style {
         Boolean obfuscated = this.obfuscated;
 
         switch (format) {
-            case OBFUSCATED:
-                obfuscated = true;
-                break;
-            case BOLD:
-                bold = true;
-                break;
-            case STRIKETHROUGH:
-                strikethrough = true;
-                break;
-            case UNDERLINE:
-                underlined = true;
-                break;
-            case ITALIC:
-                italic = true;
-                break;
-            case RESET:
+            case OBFUSCATED -> obfuscated = true;
+            case BOLD -> bold = true;
+            case STRIKETHROUGH -> strikethrough = true;
+            case UNDERLINE -> underlined = true;
+            case ITALIC -> italic = true;
+            case RESET -> {
                 return EMPTY;
-            default:
+            }
+            default -> {
                 obfuscated = false;
                 bold = false;
                 italic = false;
@@ -158,6 +150,7 @@ public class Style extends net.minecraft.text.Style {
                 strikethrough = false;
                 color = format;
                 rgbColor = getColor(format);
+            }
         }
 
         return new Style(
@@ -232,7 +225,7 @@ public class Style extends net.minecraft.text.Style {
     @Override
     public Style setParent(final net.minecraft.text.Style parent) {
         return new Style(
-                parent instanceof Style ? (Style) parent : fromLegacy(parent),
+                parent instanceof Style modernParent ? modernParent : fromLegacy(parent),
                 this.color,
                 this.rgbColor,
                 this.bold,
@@ -394,8 +387,8 @@ public class Style extends net.minecraft.text.Style {
             return EMPTY;
         }
 
-        if (style instanceof Style) {
-            return (Style) style;
+        if (style instanceof Style modernStyle) {
+            return modernStyle;
         }
 
         return EMPTY
@@ -408,6 +401,7 @@ public class Style extends net.minecraft.text.Style {
                 .withInsertion(style.getInsertion());
     }
 
+    @SuppressWarnings("EnumOrdinal")
     private static boolean isColor(final ChatFormatting formatting) {
         return formatting != null && formatting.ordinal() <= ChatFormatting.WHITE.ordinal();
     }
@@ -452,11 +446,10 @@ public class Style extends net.minecraft.text.Style {
             return true;
         }
 
-        if (!(obj instanceof Style)) {
+        if (!(obj instanceof Style other)) {
             return false;
         }
 
-        final Style other = (Style) obj;
         return Objects.equals(this.parent, other.parent)
                 && this.color == other.color
                 && Objects.equals(this.rgbColor, other.rgbColor)

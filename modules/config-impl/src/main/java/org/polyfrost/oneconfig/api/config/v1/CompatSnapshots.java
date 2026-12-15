@@ -120,15 +120,15 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
     }
 
     private Tree register0(Tree tree) {
-        tree.addMetadata(Backend.UI_ONLY_METADATA, Boolean.TRUE);
+        tree.addMetadata(Backend.UI_ONLY_METADATA, true);
         dropStaleRegistration(tree.getID());
         return track0(ConfigManager.active().register(tree).get());
     }
 
     private Tree track0(Tree reg) {
-        reg.addMetadata(TAG, Boolean.TRUE);
+        reg.addMetadata(TAG, true);
         if (reg.getMetadata("custom_save") != null) {
-            reg.addMetadata(Backend.CUSTOM_SAVE_TRACKED_METADATA, Boolean.TRUE);
+            reg.addMetadata(Backend.CUSTOM_SAVE_TRACKED_METADATA, true);
         }
         known.put(reg.getID(), reg);
         String profile = ConfigManager.activeProfile();
@@ -445,7 +445,7 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
             Property<Object> prop = (Property<Object>) p;
             prop.addCallback(value -> {
                 if (applying.contains(p)) return false;
-                tree.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, Boolean.TRUE);
+                tree.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true);
                 Object serialized = trySerialize(value);
                 if (serialized != null) {
                     store.putValue(ConfigManager.activeProfile(), treeId, key, serialized);
@@ -458,9 +458,9 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
 
     private boolean runCustomReset(Tree tree) {
         Object customReset = tree.getMetadata(CUSTOM_RESET_METADATA);
-        if (!(customReset instanceof Runnable)) return false;
+        if (!(customReset instanceof Runnable runnable)) return false;
         try {
-            ((Runnable) customReset).run();
+            runnable.run();
         } catch (Throwable t) {
             ConfigManager.LOGGER.warn("custom_reset failed for compat tree '{}'", tree.getID(), t);
             return false;
@@ -471,9 +471,9 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
 
     private void runSave(Tree tree) {
         Object customSave = tree.getMetadata("custom_save");
-        if (customSave instanceof Runnable) {
+        if (customSave instanceof Runnable runnable) {
             try {
-                ((Runnable) customSave).run();
+                runnable.run();
             } catch (Throwable t) {
                 ConfigManager.LOGGER.warn("custom_save failed for compat tree '{}'", tree.getID(), t);
             }
@@ -490,12 +490,12 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
         baselineStore.putValueWithoutScheduling(BASELINE_BUCKET, treeId, key, serialized);
     }
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "ReferenceEquality"})
     private static boolean valuesEqual(Object a, Object b) {
         if (a == b) return true;
         if (a == null || b == null) return false;
-        if (a instanceof Number && b instanceof Number) {
-            return ((Number) a).doubleValue() == ((Number) b).doubleValue();
+        if (a instanceof Number na && b instanceof Number nb) {
+            return na.doubleValue() == nb.doubleValue();
         }
         if (a instanceof Map && b instanceof Map) {
             Map<String, Object> ma = (Map<String, Object>) a, mb = (Map<String, Object>) b;
@@ -528,9 +528,10 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
 
     private static boolean isStorable(Object value) {
         if (value == null || value instanceof CharSequence || value instanceof Number
-                || value instanceof Boolean || value instanceof Enum) return true;
-        if (value instanceof List) {
-            for (Object o : (List<?>) value) {
+                || value instanceof Boolean || value instanceof Enum)
+            return true;
+        if (value instanceof List<?> list) {
+            for (Object o : list) {
                 if (!isStorable(o)) return false;
             }
             return true;
@@ -542,8 +543,8 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
             }
             return true;
         }
-        if (value instanceof Map) {
-            for (Map.Entry<?, ?> e : ((Map<?, ?>) value).entrySet()) {
+        if (value instanceof Map<?, ?> map) {
+            for (Map.Entry<?, ?> e : map.entrySet()) {
                 if (!(e.getKey() instanceof String) || !isStorable(e.getValue())) return false;
             }
             return true;
@@ -565,8 +566,8 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
 
     private static boolean gateClosed(Tree tree) {
         Object gate = tree.getMetadata(GATE_METADATA);
-        return gate instanceof BooleanSupplier
-                && !((BooleanSupplier) gate).getAsBoolean();
+        return gate instanceof BooleanSupplier supplier
+                && !supplier.getAsBoolean();
     }
 
     private static boolean isValueProp(Property<?> p) {
@@ -580,8 +581,8 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
     private static void ensureKeys(Tree tree, String prefix) {
         for (Map.Entry<String, Node> e : tree.map.entrySet()) {
             Node node = e.getValue();
-            if (node instanceof Tree) {
-                ensureKeys((Tree) node, prefix + e.getKey() + "/");
+            if (node instanceof Tree subtree) {
+                ensureKeys(subtree, prefix + e.getKey() + "/");
             } else if (node instanceof Property && node.getMetadata(KEY_METADATA) == null) {
                 node.addMetadata(KEY_METADATA, PATH_KEY_PREFIX + prefix + e.getKey());
             }
@@ -635,12 +636,12 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
         if (live instanceof Number && value instanceof Number) return value;
         if (live instanceof List && value instanceof List) return value;
         if (live.getClass().isArray() && value instanceof List) return value;
-        if (live instanceof PolyColor && value instanceof Number) {
-            int argb = ((Number) value).intValue();
+        if (live instanceof PolyColor && value instanceof Number number) {
+            int argb = number.intValue();
             return PolyColor.Companion.rgba((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, (argb >> 24) & 0xFF);
         }
-        if (live instanceof List && value instanceof CharSequence
-                && (((List<?>) live).isEmpty() || ((List<?>) live).get(0) instanceof CharSequence)) {
+        if (live instanceof List<?> liveList && value instanceof CharSequence
+                && (liveList.isEmpty() || liveList.get(0) instanceof CharSequence)) {
             return value.toString().isEmpty() ? new ArrayList<>() : new ArrayList<>(Collections.singletonList(value.toString()));
         }
         return null;
@@ -653,8 +654,8 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
 
     private static void forEachProp(Tree tree, Consumer<Property<?>> action) {
         for (Node node : tree.map.values()) {
-            if (node instanceof Tree) forEachProp((Tree) node, action);
-            else if (node instanceof Property) action.accept((Property<?>) node);
+            if (node instanceof Tree subtree) forEachProp(subtree, action);
+            else if (node instanceof Property<?> prop) action.accept(prop);
         }
     }
 }

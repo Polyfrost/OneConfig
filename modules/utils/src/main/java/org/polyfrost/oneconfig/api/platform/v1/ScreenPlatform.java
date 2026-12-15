@@ -108,6 +108,7 @@ public interface ScreenPlatform {
     }
 
     @Nullable
+    @SuppressWarnings("TypeParameterUnusedInFormals")
     <T> T current();
 
     default void addFileDropListener(FileDropListener listener) {

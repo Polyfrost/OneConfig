@@ -73,7 +73,7 @@ public final class SdlClipboardImpl implements SdlClipboard {
     private static <T> T onRenderThread(Supplier<T> task) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.isSameThread()) return task.get();
-        return CompletableFuture.supplyAsync(task, minecraft::execute).join();
+        return CompletableFuture.supplyAsync(task, minecraft).join();
     }
 
     // shared by every image and never freed as SDL can ask for the data whenever something pastes it

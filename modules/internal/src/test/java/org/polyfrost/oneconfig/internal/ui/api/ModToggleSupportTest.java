@@ -37,10 +37,10 @@ class ModToggleSupportTest {
     void ignoresFeatureSwitchesAndNonBooleans() {
         Tree feature = Tree.tree("animation").put(bool("enabled", true));
         Tree tree = Tree.tree("toggle-nested.json").put(
-            feature,
-            bool("enableSounds", true),
-            bool("confirmEnabled", true),
-            Properties.simple("enabled", "Enabled", null, "yes", String.class)
+                feature,
+                bool("enableSounds", true),
+                bool("confirmEnabled", true),
+                Properties.simple("enabled", "Enabled", null, "yes", String.class)
         );
 
         assertNull(ModToggleSupportKt.findMasterSwitch(tree));
@@ -63,6 +63,6 @@ class ModToggleSupportTest {
         assertTrue(toggle.isEnabled());
         toggle.setEnabled(false);
         assertFalse(toggle.isEnabled());
-        assertEquals(Boolean.FALSE, enabled.get());
+        assertEquals(false, enabled.get());
     }
 }

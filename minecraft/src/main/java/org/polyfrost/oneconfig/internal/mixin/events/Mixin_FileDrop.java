@@ -54,6 +54,7 @@ public class Mixin_FileDrop {
     }
 
     @Unique
+    @SuppressWarnings("EmptyCatch")
     private void oneconfig$handleDropEvent(SDL_Event event) {
         switch (event.type()) {
             case SDLEvents.SDL_EVENT_DROP_BEGIN -> oneconfig$droppedFiles.clear();
