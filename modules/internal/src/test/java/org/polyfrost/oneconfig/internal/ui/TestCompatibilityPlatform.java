@@ -33,7 +33,6 @@ import org.polyfrost.oneconfig.api.platform.v1.Keys;
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo;
 import org.polyfrost.oneconfig.api.platform.v1.Options;
 
-import java.lang.reflect.Proxy;
 import java.util.Set;
 
 public final class TestCompatibilityPlatform implements CompatibilityPlatform {
@@ -71,10 +70,7 @@ public final class TestCompatibilityPlatform implements CompatibilityPlatform {
 
     @Override
     public Keys keys() {
-        return (Keys) Proxy.newProxyInstance(Keys.class.getClassLoader(), new Class<?>[]{Keys.class}, (proxy, method, args) -> {
-            if (method.getName().equals("getMouseButtonLeft")) return 1;
-            throw new UnsupportedOperationException(method.getName() + " is not available in tests");
-        });
+        throw new UnsupportedOperationException("no game keybinds in tests");
     }
 
     @Override
