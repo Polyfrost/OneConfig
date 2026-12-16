@@ -35,6 +35,7 @@ public final class ModMenuApiCompat {
         collectFactories().forEach((modId, factory) -> {
             if (MOD_ID.equals(modId)) return;
             if (CompatLoader.INSTANCE.getNativeLoadedConfigs().contains(modId) || hasRegisteredTree(modId)) return;
+            CompatLoader.INSTANCE.registerScreenFactory(modId, parent -> factory.create((Screen) parent));
             CompatLoader.INSTANCE.queueScreenWarmup(() -> {
                 if (CompatLoader.INSTANCE.getNativeLoadedConfigs().contains(modId) || hasRegisteredTree(modId)) {
                     return Unit.INSTANCE;

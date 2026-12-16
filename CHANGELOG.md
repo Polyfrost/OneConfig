@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Resetting a setting for several HUDs at once now gives each HUD its own default
 - Sliders placed below their title now fill the row
 - Keybind Closes Menu now also applies to Quick Search
+- YACL configs: buttons that open another screen return to OneConfig when that screen closes, instead of the title screen
 
 ## [1.12.1] - 2026-12-16
 

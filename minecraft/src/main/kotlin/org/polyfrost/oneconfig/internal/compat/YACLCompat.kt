@@ -34,7 +34,7 @@ object YACLCompat {
 
     private const val FLAG_SETTLE_FRAMES = 20
 
-    private class Ctx(val yacl: Any) {
+    private class Ctx(val yacl: Any, val modId: String?) {
         val usedIds = HashSet<String>()
         val properties = ArrayList<Property<*>>()
 
@@ -162,7 +162,7 @@ object YACLCompat {
             runCatching { it.invoke(yaclInstance) as? Runnable }.getOrNull()
         }
 
-        val ctx = Ctx(yaclInstance)
+        val ctx = Ctx(yaclInstance, mod?.id)
 
         val tree = Tree.tree()
         tree.id = mod?.id ?: yaclInstance::class.java.name
@@ -1037,6 +1037,36 @@ object YACLCompat {
         }
     }
 
+    private fun freshButton(option: Any, ctx: Ctx): Pair<Any, Any>? {
+        val modId = ctx.modId ?: return null
+        val path = optionPath(ctx.yacl, option) ?: return null
+        val screen = CompatLoader.createOriginalScreen(modId, Platform.screen().current<Any?>()) ?: return null
+        val yacl = runCatching { screen.javaClass.getField("config").get(screen) }.getOrNull() ?: return null
+        val fresh = optionAt(yacl, path) ?: return null
+        if (fresh.javaClass != option.javaClass) return null
+        return screen to fresh
+    }
+
+    private fun Any.children(name: String): List<Any?>? =
+        javaClass.methods.firstOrNull { it.name == name && it.parameterCount == 0 }
+            ?.let { runCatching { (it.invoke(this) as? Collection<*>)?.toList() }.getOrNull() }
+
+    private fun optionPath(yacl: Any, option: Any): IntArray? {
+        yacl.children("categories")?.forEachIndexed { c, category ->
+            category?.children("groups")?.forEachIndexed { g, group ->
+                group?.children("options")?.forEachIndexed { o, it ->
+                    if (it === option) return intArrayOf(c, g, o)
+                }
+            }
+        }
+        return null
+    }
+
+    private fun optionAt(yacl: Any, path: IntArray): Any? =
+        yacl.children("categories")?.getOrNull(path[0])
+            ?.children("groups")?.getOrNull(path[1])
+            ?.children("options")?.getOrNull(path[2])
+
     private fun isButtonOption(optionClass: Class<*>): Boolean {
         var cls: Class<*>? = optionClass
         while (cls != null && cls != Any::class.java) {
@@ -1083,12 +1113,15 @@ object YACLCompat {
             if (acceptMethod != null) {
                 property.addMetadata("runnable", Runnable {
                     runCatching {
+                        val (freshScreen, freshOption) = freshButton(option, ctx) ?: (null to null)
+                        val runOption = freshOption ?: option
+                        val runAction = if (freshOption != null) actionMethod.invoke(freshOption) ?: action else action
                         val paramTypes = acceptMethod.parameterTypes
-                        val screen = yaclScreen(ctx)?.takeIf { paramTypes[0].isInstance(it) }
+                        val screen = (freshScreen ?: yaclScreen(ctx))?.takeIf { paramTypes[0].isInstance(it) }
                         if (paramTypes.size == 2) {
-                            acceptMethod.invoke(action, screen, option.takeIf { paramTypes[1].isInstance(it) })
+                            acceptMethod.invoke(runAction, screen, runOption.takeIf { paramTypes[1].isInstance(it) })
                         } else {
-                            acceptMethod.invoke(action, screen)
+                            acceptMethod.invoke(runAction, screen)
                         }
                     }.onFailure { LOGGER.warn("Failed to run YACL button action", it) }
                 })
