@@ -134,7 +134,7 @@ object LegacyHudRenderer {
         if (HudManager.isDebugScreenVisible && !hud.showInF3) return false
         if (HudManager.isTabListVisible && !hud.showInTab) return false
         if (!HudManager.overrideShowInScreens && !HudManager.isConfigUiOpen) {
-            if (HudManager.isChatScreenOpen) return hud.showInChat
+            if (HudManager.isChatShown) return hud.showInChat
             if (HudManager.isGuiScreenOpen) return hud.showInScreens
         }
         return true
