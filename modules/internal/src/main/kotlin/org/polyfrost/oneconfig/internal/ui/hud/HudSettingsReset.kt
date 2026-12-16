@@ -106,7 +106,7 @@ private fun treeHasResettableDefaults(tree: Tree, root: Boolean): Boolean {
 fun resetAllHudProperties(hud: Hud) {
     val tree = hud.tree ?: return
     resetHudStaticSize(hud)
-    resetTreeDefaults(tree, root = true)
+    hud.changeGuiScaleMode { resetTreeDefaults(tree, root = true) }
     finishHudReset(hud)
 }
 
@@ -185,6 +185,7 @@ private fun performHudOptionReset(hud: Hud, prop: Property<*>, optionId: String)
         "staticH" -> {
             if (optionHasDefault(prop)) resetOption(prop) else hud.reseedStaticHeight()
         }
+        "useGuiScale" -> hud.changeGuiScaleMode { resetOption(prop) }
         "growthAnchor" -> {
             val def = prop.getMetadata<Any?>("default") as? HudAnchor
             if (def != null) hud.setGrowthAnchorKeepingPosition(def) else resetOption(prop)

@@ -1,13 +1,19 @@
 package org.polyfrost.oneconfig.api.hud.v1;
 
 import kotlin.Pair;
+import kotlin.Unit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager;
+import org.polyfrost.oneconfig.api.config.v1.Tree;
+import org.polyfrost.oneconfig.api.platform.v1.CompatibilityPlatform;
+import org.polyfrost.oneconfig.api.platform.v1.Options;
+import org.polyfrost.oneconfig.api.platform.v1.Platform;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -137,10 +143,76 @@ class HudPositionMigrationTest {
         System.out.println("AFTER MIGRATE posSchema=" + hud.getPosSchema()
                 + " relativeX=" + hud.getRelativeX() + " relativeY=" + hud.getRelativeY());
 
-        assertEquals(1, hud.getPosSchema(), "migration must stamp the current schema");
+        assertEquals(2, hud.getPosSchema(), "migration must stamp the current schema");
         assertEquals(200f, hud.getRelativeX(), 0.001f, "0.5 of a 400px grid cell is 200px");
         assertEquals(50f, hud.getRelativeY(), 0.001f, "0.25 of a 200px grid cell is 50px");
         assertTrue(HudManager.layoutRefWidth > 0f, "migration must record the window it converted at");
+    }
+
+    private static void setFollowGuiScale(Hud hud, boolean follow) {
+        hud.changeGuiScaleMode(() -> {
+            if (!follow) hud.setFixedGuiScale(Platform.compatibility().options().getGuiScale());
+            hud.setUseGuiScale(follow);
+            return Unit.INSTANCE;
+        });
+    }
+
+    @Test
+    void schemaOneFixedSizeHudIsConvertedToFixedUnits() throws Exception {
+        HudManager.INSTANCE.initialize();
+        Hud hud = HudManager.INSTANCE.getHudsOfType(MigHud.class).get(0);
+        Field compat = Platform.class.getDeclaredField("compatibilityPlatform");
+        compat.setAccessible(true);
+        Object saved = compat.get(null);
+        float[] gui = {2f};
+        Options options = () -> gui[0];
+        compat.set(null, Proxy.newProxyInstance(CompatibilityPlatform.class.getClassLoader(), new Class<?>[]{CompatibilityPlatform.class},
+                (proxy, method, args) -> method.getName().equals("options") ? options : null));
+        try {
+            hud.clearAnchor();
+            hud.setUseGuiScale(false);
+            hud.setFixedGuiScale(3f);
+            hud.setSection(Section.TopLeft);
+            hud.setRelativeX(150f);
+            hud.setRelativeY(60f);
+            hud.setAnchorOffsetX(30f);
+            hud.setPosSchema(1);
+            Field treeField = findField(hud.getClass(), "tree");
+            treeField.setAccessible(true);
+            Tree tree = (Tree) treeField.get(hud);
+            tree.getProp("section").addMetadata("default", Section.TopLeft);
+            tree.getProp("relativeX").addMetadata("default", 100f);
+            tree.getProp("relativeY").addMetadata("default", 40f);
+
+            Method m = HudManager.class.getDeclaredMethod("migratePositions", float.class, float.class);
+            m.setAccessible(true);
+            m.invoke(HudManager.INSTANCE, 960f, 540f);
+
+            assertEquals(2, hud.getPosSchema());
+            assertEquals(100f, hud.getRelativeX(), 0.001f);
+            assertEquals(20f, hud.getAnchorOffsetX(), 0.001f);
+
+            hud.changeGuiScaleMode(() -> {
+                hud.setUseGuiScale(true);
+                return Unit.INSTANCE;
+            });
+            assertEquals(150f, hud.getRelativeX(), 0.001f);
+            assertTrue(hud.isAtDefaultPosition(), "stored defaults must follow a change of units");
+
+            setFollowGuiScale(hud, false);
+            gui[0] = 1f;
+            setFollowGuiScale(hud, true);
+            assertEquals(300f, ((Number) tree.getProp("relativeX").getMetadata("default")).floatValue(), 0.001f);
+            gui[0] = 2f;
+            setFollowGuiScale(hud, false);
+            setFollowGuiScale(hud, true);
+            assertEquals(150f, ((Number) tree.getProp("relativeX").getMetadata("default")).floatValue(), 0.001f, "defaults must not compound across toggles");
+        } finally {
+            hud.setUseGuiScale(true);
+            hud.setAnchorOffsetX(0f);
+            ConfigManager.active().saveAll();
+            compat.set(null, saved);
+        }
     }
 
     @Test
@@ -256,6 +328,18 @@ class HudPositionMigrationTest {
             assertEquals(hud.getX(), framed, 0.001f, "a target's minimum size change must refresh the cached x");
         } finally {
             AnchorHud.extraMinW = 0f;
+        }
+    }
+
+    @Test
+    void fixedSizeOffsetKeepsPixelsAtEveryGuiScale() {
+        float fixed = 3f;
+        for (int i = 0; i <= 400; i++) {
+            float relative = i * 0.25f;
+            float pixels = Math.round(relative) * fixed;
+            for (int gui = 1; gui <= 4; gui++) {
+                assertEquals(pixels, HudKt.sectionOffset(relative, fixed / gui) * gui, 0.001f, "relative " + relative + " at gui " + gui);
+            }
         }
     }
 }

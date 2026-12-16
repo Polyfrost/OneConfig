@@ -2,7 +2,12 @@ package org.polyfrost.oneconfig.api.hud.v1;
 
 import org.junit.jupiter.api.Test;
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager;
+import org.polyfrost.oneconfig.api.platform.v1.CompatibilityPlatform;
+import org.polyfrost.oneconfig.api.platform.v1.Options;
+import org.polyfrost.oneconfig.api.platform.v1.Platform;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -173,5 +178,64 @@ class HudBackgroundMergeTest {
         PlainHud b = new PlainHud("merge-b");
         b.setCustomScale(1.35f);
         assertTrue(HudManager.backgroundStylesMatch(a, b));
+    }
+
+    private static float guiScale = 3f;
+
+    private static Field compatField() throws Exception {
+        Field f = Platform.class.getDeclaredField("compatibilityPlatform");
+        f.setAccessible(true);
+        return f;
+    }
+
+    private static Object fakeCompat() {
+        Options options = () -> guiScale;
+        return Proxy.newProxyInstance(CompatibilityPlatform.class.getClassLoader(), new Class<?>[]{CompatibilityPlatform.class}, (proxy, method, args) -> {
+            if (method.getName().equals("options")) return options;
+            throw new UnsupportedOperationException(method.getName());
+        });
+    }
+
+    private static PlainHud fixed(String id, float x, float y, float w, float h) {
+        PlainHud hud = place(id, HudAnchor.TopLeft, x, y, w, h);
+        hud.setUseGuiScale(false);
+        hud.setFixedGuiScale(3f);
+        return hud;
+    }
+
+    private static void rescale(float gui, PlainHud... huds) {
+        float old = guiScale;
+        guiScale = gui;
+        for (PlainHud hud : huds) {
+            hud.setRenderedW(hud.getRenderedW() * old / gui);
+            hud.setRenderedH(hud.getRenderedH() * old / gui);
+        }
+    }
+
+    @Test
+    void fixedSizeLinkedChildKeepsPixelsAcrossGuiScales() throws Exception {
+        Field field = compatField();
+        Object saved = field.get(null);
+        field.set(null, fakeCompat());
+        guiScale = 3f;
+        try {
+            screen();
+            PlainHud top = fixed("fixed-top", 0f, 100f, 60f, 20f);
+            PlainHud bottom = fixed("fixed-bottom", 15f, 120f, 30f, 20f);
+            assertEquals(1, link(List.of(top, bottom)));
+            for (float gui : new float[]{4f, 2f, 1f, 3f}) {
+                rescale(gui, top, bottom);
+                assertEquals(45f, bottom.getX() * gui, 0.01f, "child x in pixels at gui " + gui);
+                assertEquals(360f, bottom.getY() * gui, 0.01f, "child y in pixels at gui " + gui);
+                bottom.keepMergedPosition$hud();
+            }
+            rescale(4f, top, bottom);
+            bottom.keepMergedPosition$hud();
+            bottom.dropMergeLinks();
+            assertEquals(45f, bottom.getX() * 4f, 0.01f, "unlinked child keeps its pixels");
+        } finally {
+            field.set(null, saved);
+            guiScale = 3f;
+        }
     }
 }
