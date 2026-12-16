@@ -41,7 +41,7 @@ private fun hudShortcutGroups(): List<ShortcutGroup> {
     val drag = ShortcutInput.Mouse(MouseGesture.Drag, shortcutText("gesture.drag", "Drag"))
     val moving = ShortcutGroup(
         shortcutText("moving", "Moving"),
-        listOf(
+        listOfNotNull(
             Shortcut(shortcutText("nudge", "Nudge by 1 pixel"), listOf(ShortcutInput.Arrows)),
             Shortcut(shortcutText("nudge_far", "Nudge by 10 pixels"), keys("Shift") + ShortcutInput.Arrows),
             Shortcut(shortcutText("no_snap", "Move without snapping"), keys("Alt") + drag),
@@ -50,8 +50,8 @@ private fun hudShortcutGroups(): List<ShortcutGroup> {
                 shortcutText("free_resize", "Resize width and height freely"),
                 keys("Shift") + ShortcutInput.Mouse(MouseGesture.Drag, shortcutText("gesture.drag_corner", "Drag corner")),
             ),
-            Shortcut(shortcutText("grid", "Show or hide the grid"), keys("G")),
-            Shortcut(shortcutText("vanilla", "Show or hide vanilla outlines"), keys("V")),
+            bound(OneConfigConfig.hudGridKeybind, shortcutText("grid", "Show or hide the grid")),
+            bound(OneConfigConfig.hudVanillaOutlinesKeybind, shortcutText("vanilla", "Show or hide vanilla outlines")),
         ),
     )
     val selecting = ShortcutGroup(

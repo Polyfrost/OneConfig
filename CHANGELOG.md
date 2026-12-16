@@ -5,6 +5,11 @@ All notable changes to OneConfig are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- HUD editor: the grid (G) and vanilla outlines (V) keys work whether or not the editor canvas has focus, e.g. after the shortcuts sheet or when opened from the OneConfig menu. Both can now be rebound in Keybinds
+
 ## [1.12.0] - 2026-12-15
 
 ### Added
