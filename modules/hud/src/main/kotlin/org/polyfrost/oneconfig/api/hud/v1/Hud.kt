@@ -454,6 +454,9 @@ public abstract class Hud(
     @Transient private var positionKeep = 0
     @Transient private var positionBatch = 0
     @Transient private var positionMovePending = false
+    @Transient private var positionDefaults: Map<String, Float>? = null
+    @Transient private var positionDefaultsFollow = true
+    @Transient private var positionDefaultsFixedGuiScale = 1f
 
     private inline fun <T> keepingPosition(block: () -> T): T {
         positionKeep++
@@ -1316,7 +1319,7 @@ public abstract class Hud(
      *
      * [selfPoint] on its own box sits on [targetPoint] of the parent's box
      *
-     * Keeps the HUD where it is now, except that a gap or overlap within the touch tolerance is closed
+     * Keeps the HUD exactly where it is now
      */
     internal fun applyMergeLink(parent: Hud, selfPoint: HudAnchor, targetPoint: HudAnchor, axis: MergeAxis) {
         if (parent === this) return
@@ -1331,33 +1334,40 @@ public abstract class Hud(
             val refW = HudManager.layoutRefWidth.takeIf { it > 0f } ?: HudManager.guiScreenWidth
             val offset = layoutX(refW) + pinnedFracX(selfPoint) * scaledWidth -
                 (parent.layoutX(refW) + parent.fracX(targetPoint) * parent.scaledWidth)
-            mergeLinkX = MergeLink(parent, selfPoint, targetPoint, flushMergeOffset(offset) / positionScale)
+            mergeLinkX = MergeLink(parent, selfPoint, targetPoint, offset / positionScale)
         } else {
             val refH = HudManager.layoutRefHeight.takeIf { it > 0f } ?: HudManager.guiScreenHeight
             val offset = layoutY(refH) + pinnedFracY(selfPoint) * scaledHeight -
                 (parent.layoutY(refH) + parent.fracY(targetPoint) * parent.scaledHeight)
-            mergeLinkY = MergeLink(parent, selfPoint, targetPoint, flushMergeOffset(offset) / positionScale)
+            mergeLinkY = MergeLink(parent, selfPoint, targetPoint, offset / positionScale)
         }
     }
 
     internal fun clearMergeLink() = clearMergeLinks(clearX = true, clearY = true)
 
-    private fun flushMergeOffset(offset: Float): Float = if (abs(offset) <= HudBackgroundMerge.TOUCH_TOLERANCE) 0f else offset
-
     @ApiStatus.Internal
     public fun changeGuiScaleMode(change: () -> Unit) {
         val before = positionScale
+        if (positionDefaults == null) {
+            positionDefaults = readPositionDefaults()
+            positionDefaultsFollow = useGuiScale
+            positionDefaultsFixedGuiScale = fixedGuiScale
+        }
         change()
-        scalePosition(before / positionScale)
+        scaleOffsets(before / positionScale)
+        val defaults = positionDefaults ?: return
+        val ratio = (if (positionDefaultsFollow) 1f else scaleAtFixedGuiScale(1f, positionDefaultsFixedGuiScale)) / positionScale
+        for ((id, value) in defaults) tree?.getProp(id)?.addMetadata("default", value * ratio)
     }
 
-    private fun scalePosition(ratio: Float) {
-        scaleOffsets(ratio)
+    private fun readPositionDefaults(): Map<String, Float>? {
+        val tree = tree ?: return null
+        val defaults = HashMap<String, Float>()
         for (id in listOf("relativeX", "relativeY")) {
-            val prop = tree?.getProp(id) ?: continue
-            val default = prop.getMetadata<Any?>("default") as? Number ?: continue
-            prop.addMetadata("default", default.toFloat() * ratio)
+            val default = tree.getProp(id)?.getMetadata<Any?>("default") as? Number ?: continue
+            defaults[id] = default.toFloat()
         }
+        return defaults
     }
 
     internal fun scaleOffsets(ratio: Float) {
