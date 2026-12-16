@@ -149,6 +149,14 @@ class HudPositionMigrationTest {
         assertTrue(HudManager.layoutRefWidth > 0f, "migration must record the window it converted at");
     }
 
+    private static void setFollowGuiScale(Hud hud, boolean follow) {
+        hud.changeGuiScaleMode(() -> {
+            if (!follow) hud.setFixedGuiScale(Platform.compatibility().options().getGuiScale());
+            hud.setUseGuiScale(follow);
+            return Unit.INSTANCE;
+        });
+    }
+
     @Test
     void schemaOneFixedSizeHudIsConvertedToFixedUnits() throws Exception {
         HudManager.INSTANCE.initialize();
@@ -156,7 +164,8 @@ class HudPositionMigrationTest {
         Field compat = Platform.class.getDeclaredField("compatibilityPlatform");
         compat.setAccessible(true);
         Object saved = compat.get(null);
-        Options options = () -> 2f;
+        float[] gui = {2f};
+        Options options = () -> gui[0];
         compat.set(null, Proxy.newProxyInstance(CompatibilityPlatform.class.getClassLoader(), new Class<?>[]{CompatibilityPlatform.class},
                 (proxy, method, args) -> method.getName().equals("options") ? options : null));
         try {
@@ -189,6 +198,15 @@ class HudPositionMigrationTest {
             });
             assertEquals(150f, hud.getRelativeX(), 0.001f);
             assertTrue(hud.isAtDefaultPosition(), "stored defaults must follow a change of units");
+
+            setFollowGuiScale(hud, false);
+            gui[0] = 1f;
+            setFollowGuiScale(hud, true);
+            assertEquals(300f, ((Number) tree.getProp("relativeX").getMetadata("default")).floatValue(), 0.001f);
+            gui[0] = 2f;
+            setFollowGuiScale(hud, false);
+            setFollowGuiScale(hud, true);
+            assertEquals(150f, ((Number) tree.getProp("relativeX").getMetadata("default")).floatValue(), 0.001f, "defaults must not compound across toggles");
         } finally {
             hud.setUseGuiScale(true);
             hud.setAnchorOffsetX(0f);

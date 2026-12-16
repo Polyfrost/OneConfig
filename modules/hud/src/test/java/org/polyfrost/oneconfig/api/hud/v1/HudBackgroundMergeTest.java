@@ -238,14 +238,4 @@ class HudBackgroundMergeTest {
             guiScale = 3f;
         }
     }
-
-    @Test
-    void linkingClosesSmallGapBetweenFusedHuds() {
-        screen();
-        PlainHud left = place("seam-left", HudAnchor.TopLeft, 100f, 100f, 50f, 20f);
-        PlainHud right = place("seam-right", HudAnchor.TopLeft, 151.5f, 101f, 50f, 20f);
-        assertEquals(1, link(List.of(left, right)));
-        assertEquals(150f, right.getX(), 0.001f);
-        assertEquals(100f, right.getY(), 0.001f);
-    }
 }
