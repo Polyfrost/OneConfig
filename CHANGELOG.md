@@ -5,6 +5,12 @@ All notable changes to OneConfig are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- The HUD editor shows a sample vanilla hotbar, hearts, food, experience bar and crosshair when opened outside a world, such as from the main menu or a launcher lobby
+- `VanillaHudElement.HOTBAR`, `HEALTH`, `FOOD` and `EXPERIENCE`, claim-only entries that let a mod that draws these itself keep the HUD editor's off-world sample from drawing them too
+
 ## [1.12.0] - 2026-12-15
 
 ### Added

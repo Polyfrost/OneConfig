@@ -93,6 +93,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
     override fun extractBeneathBlur(ctx: GuiGraphicsExtractor): Boolean {
         if (client.level != null) return false
         if (prepareHudsOffWorld()) BlazeHud.markDirty()
+        if (HudEditorViewport.vanillaGhostsEnabled) VanillaHudPreview.extract(ctx, Platform.screen().guiWidth(), Platform.screen().guiHeight())
         OneConfig.renderDefaultHud(ctx, HudManager.LAYER_ALL)
         return true
     }
@@ -103,6 +104,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
 
     override val beneathBlur: ((RenderContext) -> Unit)?
         get() = if (client.level != null) null else drawHuds
+
     *///?}
 
     @Volatile private var closeRequested = false
@@ -247,6 +249,11 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
         *///?} else
         //super.render(mouseX, mouseY, tickDelta)
+        //? if > 1.8.9 && < 1.21.8 {
+        /*if (client.level == null && HudEditorViewport.vanillaGhostsEnabled) VanillaHudPreview.extract(ctx, Platform.screen().guiWidth(), Platform.screen().guiHeight())
+        *///?} elif = 1.8.9 {
+        /*if (client.level == null && HudEditorViewport.vanillaGhostsEnabled) VanillaHudPreview.extract(Platform.screen().guiWidth(), Platform.screen().guiHeight())
+        *///?}
     }
 
     @Composable
