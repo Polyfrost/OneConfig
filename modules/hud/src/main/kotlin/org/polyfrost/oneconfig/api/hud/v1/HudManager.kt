@@ -2260,7 +2260,7 @@ public object HudManager {
                 hud.relativeX *= gridW
                 hud.relativeY *= gridH
             }
-            hud.scalePosition(1f / hud.positionScale)
+            hud.scaleOffsets(1f / hud.positionScale)
             hud.posSchema = POS_SCHEMA
             migrated = true
         }

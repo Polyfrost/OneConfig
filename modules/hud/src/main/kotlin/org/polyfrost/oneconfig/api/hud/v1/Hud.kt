@@ -1346,6 +1346,15 @@ public abstract class Hud(
 
     @ApiStatus.Internal
     public fun scalePosition(ratio: Float) {
+        scaleOffsets(ratio)
+        for (id in listOf("relativeX", "relativeY")) {
+            val prop = tree?.getProp(id) ?: continue
+            val default = prop.getMetadata<Any?>("default") as? Number ?: continue
+            prop.addMetadata("default", default.toFloat() * ratio)
+        }
+    }
+
+    internal fun scaleOffsets(ratio: Float) {
         relativeX *= ratio
         relativeY *= ratio
         anchorOffsetX *= ratio
