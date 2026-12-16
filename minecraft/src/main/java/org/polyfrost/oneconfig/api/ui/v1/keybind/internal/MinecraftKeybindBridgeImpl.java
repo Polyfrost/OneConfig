@@ -299,6 +299,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         OneConfigKeybind bind = reverse.get(mapping);
         if (bind == null) return false;
         int[] keys = splitKeys(rawKeys, mouse != null && mouse.length > 0);
+        if (OneConfigKeybind.wouldLockMenus(bind, keys, mouse, splitMods)) return false;
         bind.setKeyCodes(keys);
         bind.setMouseBtns(mouse);
         bind.setMods(splitMods);
@@ -431,6 +432,13 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
 
                 if (actualValue == bind.getBoundCode() && actualMouse == bind.isMousePrimary()) continue;
 
+                int[] keys = (!actualMouse && actualValue >= 0) ? new int[]{actualValue} : null;
+                int[] mouse = actualMouse ? new int[]{actualValue} : null;
+                if (OneConfigKeybind.wouldLockMenus(bind, keys, mouse, KeyModifiers.NONE)) {
+                    applyKeyTo(e.getValue(), bind);
+                    continue;
+                }
+
                 if (actual == InputConstants.UNKNOWN) {
                     if (bind.isBound()) pending.add(() -> KeybindManager.rebindFromMinecraft(bind, null, null, KeyModifiers.NONE));
                     continue;
@@ -442,8 +450,6 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
                     continue;
                 }
 
-                int[] keys = (!actualMouse && actualValue >= 0) ? new int[]{actualValue} : null;
-                int[] mouse = actualMouse ? new int[]{actualValue} : null;
                 pending.add(() -> KeybindManager.rebindFromMinecraft(bind, keys, mouse, KeyModifiers.NONE));
             }
         }
