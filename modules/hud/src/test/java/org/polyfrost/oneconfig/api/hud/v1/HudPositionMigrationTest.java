@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.api.hud.v1;
 
 import kotlin.Pair;
+import kotlin.Unit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -182,7 +183,11 @@ class HudPositionMigrationTest {
             assertEquals(100f, hud.getRelativeX(), 0.001f);
             assertEquals(20f, hud.getAnchorOffsetX(), 0.001f);
 
-            hud.scalePosition(1.5f);
+            hud.changeGuiScaleMode(() -> {
+                hud.setUseGuiScale(true);
+                return Unit.INSTANCE;
+            });
+            assertEquals(150f, hud.getRelativeX(), 0.001f);
             assertTrue(hud.isAtDefaultPosition(), "stored defaults must follow a change of units");
         } finally {
             hud.setUseGuiScale(true);

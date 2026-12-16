@@ -1345,7 +1345,13 @@ public abstract class Hud(
     private fun flushMergeOffset(offset: Float): Float = if (abs(offset) <= HudBackgroundMerge.TOUCH_TOLERANCE) 0f else offset
 
     @ApiStatus.Internal
-    public fun scalePosition(ratio: Float) {
+    public fun changeGuiScaleMode(change: () -> Unit) {
+        val before = positionScale
+        change()
+        scalePosition(before / positionScale)
+    }
+
+    private fun scalePosition(ratio: Float) {
         scaleOffsets(ratio)
         for (id in listOf("relativeX", "relativeY")) {
             val prop = tree?.getProp(id) ?: continue

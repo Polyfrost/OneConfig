@@ -346,12 +346,8 @@ internal fun HudPositionFields(hud: Hud, col1: Dp, third: @Composable () -> Unit
 private fun setFollowGuiScale(hud: Hud, follow: Boolean) {
     if (hud.useGuiScale == follow) return
     val gui = Platform.compatibility().options().guiScale.takeIf { it > 0f } ?: 1f
-    if (follow) {
-        val ratio = hud.fixedGuiScale / gui
-        hud.customScale *= ratio
-        hud.scalePosition(ratio)
-    } else {
-        hud.fixedGuiScale = gui
+    hud.changeGuiScaleMode {
+        if (follow) hud.customScale *= hud.fixedGuiScale / gui else hud.fixedGuiScale = gui
+        hud.useGuiScale = follow
     }
-    hud.useGuiScale = follow
 }
