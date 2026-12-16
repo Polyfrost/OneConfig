@@ -5,9 +5,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager;
+import org.polyfrost.oneconfig.api.config.v1.Tree;
+import org.polyfrost.oneconfig.api.platform.v1.CompatibilityPlatform;
+import org.polyfrost.oneconfig.api.platform.v1.Options;
+import org.polyfrost.oneconfig.api.platform.v1.Platform;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -141,6 +146,50 @@ class HudPositionMigrationTest {
         assertEquals(200f, hud.getRelativeX(), 0.001f, "0.5 of a 400px grid cell is 200px");
         assertEquals(50f, hud.getRelativeY(), 0.001f, "0.25 of a 200px grid cell is 50px");
         assertTrue(HudManager.layoutRefWidth > 0f, "migration must record the window it converted at");
+    }
+
+    @Test
+    void schemaOneFixedSizeHudIsConvertedToFixedUnits() throws Exception {
+        HudManager.INSTANCE.initialize();
+        Hud hud = HudManager.INSTANCE.getHudsOfType(MigHud.class).get(0);
+        Field compat = Platform.class.getDeclaredField("compatibilityPlatform");
+        compat.setAccessible(true);
+        Object saved = compat.get(null);
+        Options options = () -> 2f;
+        compat.set(null, Proxy.newProxyInstance(CompatibilityPlatform.class.getClassLoader(), new Class<?>[]{CompatibilityPlatform.class},
+                (proxy, method, args) -> method.getName().equals("options") ? options : null));
+        try {
+            hud.clearAnchor();
+            hud.setUseGuiScale(false);
+            hud.setFixedGuiScale(3f);
+            hud.setSection(Section.TopLeft);
+            hud.setRelativeX(150f);
+            hud.setRelativeY(60f);
+            hud.setAnchorOffsetX(30f);
+            hud.setPosSchema(1);
+            Field treeField = findField(hud.getClass(), "tree");
+            treeField.setAccessible(true);
+            Tree tree = (Tree) treeField.get(hud);
+            tree.getProp("section").addMetadata("default", Section.TopLeft);
+            tree.getProp("relativeX").addMetadata("default", 100f);
+            tree.getProp("relativeY").addMetadata("default", 40f);
+
+            Method m = HudManager.class.getDeclaredMethod("migratePositions", float.class, float.class);
+            m.setAccessible(true);
+            m.invoke(HudManager.INSTANCE, 960f, 540f);
+
+            assertEquals(2, hud.getPosSchema());
+            assertEquals(100f, hud.getRelativeX(), 0.001f);
+            assertEquals(20f, hud.getAnchorOffsetX(), 0.001f);
+
+            hud.scalePosition(1.5f);
+            assertTrue(hud.isAtDefaultPosition(), "stored defaults must follow a change of units");
+        } finally {
+            hud.setUseGuiScale(true);
+            hud.setAnchorOffsetX(0f);
+            ConfigManager.active().saveAll();
+            compat.set(null, saved);
+        }
     }
 
     @Test
