@@ -85,6 +85,17 @@ class TreeConfigDataTest {
     }
 
     @Test
+    void aRenamedCardIsFoundByItsOwnTitle() {
+        TestCompatibilityPlatform.mods = Set.of(new ModInfo("lootbeams", "LootBeams", "1.0", null, null));
+        ModInfo.forgetLoadedMods();
+        Tree tree = Tree.tree("lootbeams-oneconfig.json");
+        tree.setTitle("LootBeams");
+        tree.addMetadata("mod_card_title", "Loot Beams");
+
+        assertEquals("lootbeams", new TreeConfigData(tree, ConfigSource.OC, null).getModId());
+    }
+
+    @Test
     void aCompatCardShowsTheSwitchItsModRegistered() {
         ModToggle toggle = ModToggles.handle("tcd-owner");
         ModToggles.register("tcd-owner", toggle);
