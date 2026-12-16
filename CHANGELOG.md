@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- HUD editor: the grid (G) and vanilla outlines (V) keys work whether or not the editor canvas has focus, e.g. after the shortcuts sheet or when opened from the OneConfig menu. Both can now be rebound in Keybinds
+- HUD editor: keyboard shortcuts like G (grid), V (vanilla outlines), Escape and the arrow keys work again after closing the search or the shortcuts sheet, and when the editor is opened from the OneConfig menu
 
 ## [1.12.0] - 2026-12-15
 

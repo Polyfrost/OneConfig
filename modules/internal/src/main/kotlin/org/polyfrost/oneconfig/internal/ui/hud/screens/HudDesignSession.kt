@@ -37,10 +37,6 @@ internal sealed interface StudioCommand {
     data object Search : StudioCommand
 
     data object Shortcuts : StudioCommand
-
-    data object Grid : StudioCommand
-
-    data object VanillaOutlines : StudioCommand
 }
 
 object HudDesignSession {
@@ -211,22 +207,6 @@ object HudDesignSession {
         if (!pressed) return false
         if (!HudManager.isEditorOpen) return false
         post(StudioCommand.Shortcuts)
-        return true
-    }
-
-    @JvmStatic
-    fun handleGrid(pressed: Boolean): Boolean {
-        if (!pressed) return false
-        if (!HudManager.isEditorOpen) return false
-        post(StudioCommand.Grid)
-        return true
-    }
-
-    @JvmStatic
-    fun handleVanillaOutlines(pressed: Boolean): Boolean {
-        if (!pressed) return false
-        if (!HudManager.isEditorOpen) return false
-        post(StudioCommand.VanillaOutlines)
         return true
     }
 
