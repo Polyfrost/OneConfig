@@ -386,6 +386,14 @@ class OneConfigUIScreen @JvmOverloads constructor(
         shell.layout.updateShellBounds(null)
         shell.session.stop()
         UiSounds.releaseAmbience()
+        if (!closeRequested) {
+            if (shell.layout.minimal) {
+                initialRoute = ModsGraph
+                minimalNext = true
+            } else {
+                resumeNext = true
+            }
+        }
         // writing every registered tree hitches and Minecraft only re-grabs the cursor once this returns
         scheduleSave()
         super.removed()
