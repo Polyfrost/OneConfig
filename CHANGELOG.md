@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- Links open on Linux when the game inherits Steam runtime libraries, and if no browser opens, the link is copied and an error notification shows
+- Links open on Linux when the game inherits a library path, like the Steam runtime's on SteamOS
 
 ## [1.12.0] - 2026-12-15
 
