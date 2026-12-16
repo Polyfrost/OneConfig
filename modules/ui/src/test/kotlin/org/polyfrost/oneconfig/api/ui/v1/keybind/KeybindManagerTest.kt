@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
 import org.polyfrost.oneconfig.api.event.v1.events.KeyInputEvent
+import org.polyfrost.oneconfig.api.event.v1.events.MouseInputEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.event.v1.events.WindowFocusEvent
 
@@ -22,6 +23,7 @@ class KeybindManagerTest {
     @AfterEach
     fun reset() {
         KeybindManager.unregister(bind)
+        TestScreenPlatform.setCurrent(null)
         EventManager.INSTANCE.post(WindowFocusEvent.Lost.INSTANCE)
     }
 
@@ -46,7 +48,40 @@ class KeybindManagerTest {
         assertEquals(listOf(true), fired)
     }
 
+    @Test
+    fun plainLeftClickFiresInGameplay() {
+        bind.keyCodes = null
+        bind.mouseBtns = intArrayOf(TestKeys.mouseButtonLeft)
+        mouse(TestKeys.mouseButtonLeft, 1)
+        tick()
+        assertEquals(listOf(true), fired)
+    }
+
+    @Test
+    fun plainLeftClickIsSkippedInScreens() {
+        TestScreenPlatform.setCurrent(Any())
+        bind.keyCodes = null
+        bind.mouseBtns = intArrayOf(TestKeys.mouseButtonLeft, TestKeys.mouseButtonLeft)
+        mouse(TestKeys.mouseButtonLeft, 1)
+        tick()
+        assertEquals(emptyList<Boolean>(), fired)
+    }
+
+    @Test
+    fun leftClickWithModifierFiresInScreens() {
+        TestScreenPlatform.setCurrent(Any())
+        bind.keyCodes = null
+        bind.mouseBtns = intArrayOf(TestKeys.mouseButtonLeft)
+        bind.mods = KeyModifiers.SHIFT
+        key(TestKeys.keyLeftShift, KeyInputEvent.PRESSED)
+        mouse(TestKeys.mouseButtonLeft, 1)
+        tick()
+        assertEquals(listOf(true), fired)
+    }
+
     private fun key(code: Int, state: Int) = EventManager.INSTANCE.post(KeyInputEvent(code, 0.toChar(), state))
+
+    private fun mouse(button: Int, state: Int) = EventManager.INSTANCE.post(MouseInputEvent(button, state))
 
     private fun frame() = EventManager.INSTANCE.post(FramebufferRenderEvent.End.INSTANCE)
 
