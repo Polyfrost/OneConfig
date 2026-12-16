@@ -1674,9 +1674,13 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     }
 
     fun leaveIsland(close: () -> Unit) {
-        val refocus = !Controllers.isActive || libraryHasFocus
+        val refocus = libraryHasFocus
         close()
         if (refocus) canvasFocusRequests++
+    }
+
+    fun refocusCanvasForKeyboard() {
+        if (!Controllers.isActive) canvasFocusRequests++
     }
 
     val panelHud: Hud? = if (panelOpen) primaryHud() else null
@@ -1989,7 +1993,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     StudioCommand.Shortcuts -> {
                         if (!isDragging && !isResizing && pendingPress == null) {
                             shortcutsOpen = !shortcutsOpen
-                            if (!shortcutsOpen) canvasFocusRequests++
+                            if (!shortcutsOpen) refocusCanvasForKeyboard()
                         }
                     }
 
@@ -3125,9 +3129,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         if (selectedHuds.isNotEmpty()) focusCanvas()
     }
 
-    LaunchedEffect(visible, HudManager.editorOpenRevision.intValue) {
+    LaunchedEffect(visible) {
         if (!visible || TextInputFocus.isTyping) return@LaunchedEffect
-        withFrameNanos { }
         focusCanvas()
     }
 
@@ -4052,12 +4055,13 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     onCategoryChange = { activeCategory = it },
                     searchFocusRequested = searchFocusTarget == StudioSearch.Panel,
                     onSearchFocused = { searchFocusTarget = null },
+                    onSearchClosed = ::refocusCanvasForKeyboard,
                     onBack = {
                         Snapshot.withMutableSnapshot {
                             panelOpen = false
                             selectedHuds = emptySet()
                         }
-                        if (Controllers.isActive) canvasFocusRequests++
+                        canvasFocusRequests++
                     },
                     onDragPanel = {
                         panelDragging = true
@@ -4130,11 +4134,11 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = ISLAND_TOP, start = 16.dp, end = 16.dp)
+                .onFocusChanged { libraryHasFocus = it.hasFocus }
                 .then(
                     if (controllerMode) {
                         Modifier
                             .focusRequester(libraryFocusRequester)
-                            .onFocusChanged { libraryHasFocus = it.hasFocus }
                             .focusGroup()
                     } else {
                         Modifier
@@ -4468,7 +4472,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         var lastTourStep by remember { mutableStateOf(HudTourStep.entries.first()) }
         if (shortcutsOpen) HudShortcutsDialog {
             shortcutsOpen = false
-            canvasFocusRequests++
+            refocusCanvasForKeyboard()
         }
 
         tourStep?.let { lastTourStep = it }
@@ -4944,6 +4948,7 @@ private fun DesignStudioPanel(
     onCategoryChange: (StudioCategory) -> Unit,
     searchFocusRequested: Boolean,
     onSearchFocused: () -> Unit,
+    onSearchClosed: () -> Unit,
     onBack: () -> Unit,
     onDragPanel: (Offset) -> Unit,
     onDragPanelEnd: () -> Unit,
@@ -5110,6 +5115,7 @@ private fun DesignStudioPanel(
                             onSearchChange("")
                             searchOpen = false
                         },
+                        onUserDismiss = onSearchClosed,
                         showClear = searchProgress >= 1f,
                     )
                 }
@@ -6030,9 +6036,11 @@ private fun SearchBar(
     onFocused: () -> Unit = {},
     modifier: Modifier = Modifier.width(181.dp),
     onDismiss: (() -> Unit)? = null,
+    onUserDismiss: () -> Unit = {},
     showClear: Boolean = true,
     onSubmit: (() -> Unit)? = null,
 ) {
+    val userDismiss = onDismiss?.let { dismiss -> { dismiss(); onUserDismiss() } }
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     // a dismissable field closes once it is left empty and unfocused
@@ -6064,7 +6072,7 @@ private fun SearchBar(
             if (event.type != KeyEventType.KeyDown || event.key != Key.Escape) return@onPreviewKeyEvent false
             when {
                 value.isNotEmpty() -> onValueChange("")
-                onDismiss != null -> onDismiss()
+                userDismiss != null -> userDismiss()
                 else -> return@onPreviewKeyEvent false
             }
             true
@@ -6075,6 +6083,6 @@ private fun SearchBar(
         size = ControlSize.Regular,
         focusRequester = focusRequester,
         interactionSource = interactionSource,
-        onDismiss = onDismiss,
+        onDismiss = userDismiss,
     )
 }
