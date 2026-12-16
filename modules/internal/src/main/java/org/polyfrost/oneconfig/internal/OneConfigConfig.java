@@ -33,7 +33,6 @@ import java.util.concurrent.atomic.AtomicReference;
 public class OneConfigConfig extends Config {
     private static final Keys KEYS = Platform.compatibility().keys();
     private static final byte HUD_ACTION_MODS = KeybindUtils.getActionModifier();
-    private static final byte ACTION_MODIFIERS = (byte) (KeyModifiers.CTRL | KeyModifiers.ALT | KeyModifiers.META);
     private static final byte HUD_REDO_MODS = (byte) (HUD_ACTION_MODS | KeyModifiers.SHIFT);
 
     // the open action comes from the minecraft module via setOpenAction since it cannot be serialized
@@ -186,22 +185,6 @@ public class OneConfigConfig extends Config {
     )
     public static OneConfigKeybind hudShortcutsAltKeybind =
         new OneConfigKeybind(new int[] {KEYS.getKeySlash()}, null, HUD_ACTION_MODS, 0L, pressed -> true);
-
-    @Keybind(
-        title = "oneconfig.preferences.hud_grid_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_grid_keybind.description"
-    )
-    public static OneConfigKeybind hudGridKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyG()}, null, KeyModifiers.NONE, 0L, pressed -> true);
-
-    @Keybind(
-        title = "oneconfig.preferences.hud_vanilla_outlines_keybind.title",
-        subcategory = "oneconfig.preferences.category.hud_editor",
-        description = "oneconfig.preferences.hud_vanilla_outlines_keybind.description"
-    )
-    public static OneConfigKeybind hudVanillaOutlinesKeybind =
-        new OneConfigKeybind(new int[] {KEYS.getKeyV()}, null, KeyModifiers.NONE, 0L, pressed -> true);
 
     @Switch(
         title = "oneconfig.preferences.hud_show_keybind_hints.title",
@@ -502,10 +485,6 @@ public class OneConfigConfig extends Config {
         registeredHudShortcutsKeybind = new AtomicReference<>();
     private static final AtomicReference<OneConfigKeybind>
         registeredHudShortcutsAltKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudGridKeybind = new AtomicReference<>();
-    private static final AtomicReference<OneConfigKeybind>
-        registeredHudVanillaOutlinesKeybind = new AtomicReference<>();
 
     /**
      * The keybind registered with the {@link KeybindManager} for temporarily hiding every HUD
@@ -673,18 +652,6 @@ public class OneConfigConfig extends Config {
             });
         refreshHudShortcutsAltKeybind();
         addCallback(
-            "hudGridKeybind", (OneConfigKeybind kb) -> {
-                refreshHudGridKeybind();
-                return false;
-            });
-        refreshHudGridKeybind();
-        addCallback(
-            "hudVanillaOutlinesKeybind", (OneConfigKeybind kb) -> {
-                refreshHudVanillaOutlinesKeybind();
-                return false;
-            });
-        refreshHudVanillaOutlinesKeybind();
-        addCallback(
             "hudToggleAllKeybind", (OneConfigKeybind kb) -> {
                 refreshHudToggleAllKeybind();
                 return false;
@@ -732,8 +699,7 @@ public class OneConfigConfig extends Config {
     private static final String[] KEYBINDS_PAGE_ONLY = {
         "searchKeybind", "paletteKeybind", "hudSettingsKeybind", "hudVisibilityKeybind", "hudLockKeybind", "hudCopyKeybind", "hudCutKeybind",
         "hudPasteKeybind", "hudDuplicateKeybind", "hudResetKeybind", "hudDeleteKeybind", "hudSelectAllKeybind",
-        "hudUndoKeybind", "hudRedoKeybind", "hudRedoAltKeybind", "hudShortcutsKeybind", "hudShortcutsAltKeybind",
-        "hudGridKeybind", "hudVanillaOutlinesKeybind"
+        "hudUndoKeybind", "hudRedoKeybind", "hudRedoAltKeybind", "hudShortcutsKeybind", "hudShortcutsAltKeybind"
     };
 
     private void migrateToPercent(boolean hadPreferences) {
@@ -952,7 +918,7 @@ public class OneConfigConfig extends Config {
         OneConfigKeybind src,
         AtomicReference<OneConfigKeybind> slot,
         Function1<Boolean, Boolean> action) {
-        refreshHudEditorKeybind(src, slot, action, KeyModifiers.NONE);
+        refreshHudEditorKeybind(src, slot, action, false);
     }
 
     private static void refreshHudEditorKeybind(
@@ -960,14 +926,6 @@ public class OneConfigConfig extends Config {
         AtomicReference<OneConfigKeybind> slot,
         Function1<Boolean, Boolean> action,
         boolean strictShift) {
-        refreshHudEditorKeybind(src, slot, action, strictShift ? KeyModifiers.SHIFT : KeyModifiers.NONE);
-    }
-
-    private static void refreshHudEditorKeybind(
-        OneConfigKeybind src,
-        AtomicReference<OneConfigKeybind> slot,
-        Function1<Boolean, Boolean> action,
-        byte strictMods) {
         OneConfigKeybind old = slot.getAndSet(null);
         if (old != null) {
             KeybindManager.unregister(old);
@@ -984,8 +942,8 @@ public class OneConfigConfig extends Config {
             @Override
             public boolean test(Set<Integer> downKeys, Set<Integer> downMouse, byte currentMods) {
                 // a keybind matches with extra modifiers held, so Ctrl+Shift+Z would undo as well as redo
-                boolean extraMods = (currentMods & ~getMods() & strictMods) != 0;
-                return !extraMods && super.test(downKeys, downMouse, currentMods);
+                boolean extraShift = (currentMods & KeyModifiers.SHIFT) != 0 && (getMods() & KeyModifiers.SHIFT) == 0;
+                return !(strictShift && extraShift) && super.test(downKeys, downMouse, currentMods);
             }
         };
         KeybindManager.register(keybind);
@@ -1089,22 +1047,6 @@ public class OneConfigConfig extends Config {
             hudShortcutsAltKeybind,
             registeredHudShortcutsAltKeybind,
             HudDesignSession::handleShortcuts);
-    }
-
-    private static void refreshHudGridKeybind() {
-        refreshHudEditorKeybind(
-            hudGridKeybind,
-            registeredHudGridKeybind,
-            HudDesignSession::handleGrid,
-            ACTION_MODIFIERS);
-    }
-
-    private static void refreshHudVanillaOutlinesKeybind() {
-        refreshHudEditorKeybind(
-            hudVanillaOutlinesKeybind,
-            registeredHudVanillaOutlinesKeybind,
-            HudDesignSession::handleVanillaOutlines,
-            ACTION_MODIFIERS);
     }
 
     /**
