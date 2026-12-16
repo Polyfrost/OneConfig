@@ -13,6 +13,7 @@ import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
+import org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindBridgeImpl
@@ -174,15 +175,15 @@ object MinecraftKeybindProvider : KeybindGroupProvider {
         return key.toOneConfigKeybind()
     }
 
-    private fun InputConstants.Key.toOneConfigKeybind(): OneConfigKeybind {
+    internal fun InputConstants.Key.toOneConfigKeybind(): OneConfigKeybind {
         return when (type) {
             //~ if sdl 'Type.KEYSYM' -> 'Type.KEYBOARD'
             InputConstants.Type.KEYBOARD if value > 0 ->
-                OneConfigKeybind(intArrayOf(value), null, KeyModifiers.NONE, 0L) { true }
+                BindNotInScreen(intArrayOf(value), null, KeyModifiers.NONE, 0L) { true }
             //~ if sdl 'value >= 0' -> 'value > 0'
             InputConstants.Type.MOUSE if value > 0 ->
-                OneConfigKeybind(null, intArrayOf(value), KeyModifiers.NONE, 0L) { true }
-            else -> OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { true }
+                BindNotInScreen(null, intArrayOf(value), KeyModifiers.NONE, 0L) { true }
+            else -> BindNotInScreen(null, null, KeyModifiers.NONE, 0L) { true }
         }
     }
 
