@@ -1653,12 +1653,14 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         libraryModIntent = null
         libraryOtherIntent = false
         libraryFilter = LibraryFilter.All
+        if (libraryHasFocus) canvasFocusRequests++
     }
 
     fun closeIslandSearch() {
         islandSearchOpen = false
         islandQuery = ""
         islandSubmitted = null
+        if (libraryHasFocus) canvasFocusRequests++
     }
 
     fun focusCanvas() {
@@ -4330,13 +4332,11 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                             submittedQuery = islandSubmitted,
                             onSubmitHandled = { islandSubmitted = null },
                             onHud = { hud ->
-                                leaveIsland {
-                                    closeIslandSearch()
-                                    addOrSelectFromLibrary(hud)
-                                }
+                                closeIslandSearch()
+                                addOrSelectFromLibrary(hud)
                             },
                             onHudMod = { hud ->
-                                leaveIsland { closeIslandSearch() }
+                                closeIslandSearch()
                                 val existing = hud.takeIf { it in HudManager.activeInstances } ?: instancesOf(hud).firstOrNull()
                                 if (existing == null) {
                                     addOrSelectFromLibrary(hud)
