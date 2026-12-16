@@ -173,6 +173,10 @@ public object HudManager {
     @Volatile @JvmField public var isTabListVisible: Boolean = false
     @Volatile @JvmField public var isGuiScreenOpen: Boolean = false
     @Volatile @JvmField public var isChatScreenOpen: Boolean = false
+    @Volatile @JvmField public var isChatPeeking: Boolean = false
+
+    @JvmStatic
+    public val isChatShown: Boolean get() = isChatScreenOpen || isChatPeeking && !isGuiScreenOpen
 
     /**
      * Mirrors MC's `options.hideGui` (F1)
@@ -1184,7 +1188,7 @@ public object HudManager {
         if (isTabListVisible && !hud.showInTab) return false
         if (!overrideShowInScreens && !isConfigUiOpen) {
             // chat has its own toggle so it is never governed by "Show in GUIs"
-            if (isChatScreenOpen) {
+            if (isChatShown) {
                 if (!hud.showInChat) return false
             } else if (isGuiScreenOpen && !hud.showInScreens) return false
         }
@@ -1701,7 +1705,7 @@ public object HudManager {
         key = key * 31L + (if (isDebugScreenVisible) 1 else 0)
         key = key * 31L + (if (isTabListVisible) 1 else 0)
         key = key * 31L + (if (isGuiScreenOpen) 1 else 0)
-        key = key * 31L + (if (isChatScreenOpen) 1 else 0)
+        key = key * 31L + (if (isChatShown) 1 else 0)
         key = key * 31L + (if (isGuiHidden) 1 else 0)
         key = key * 31L + (if (allHudsHiddenByKey) 1 else 0)
         key = key * 31L + (if (overrideShowInScreens) 1 else 0)
