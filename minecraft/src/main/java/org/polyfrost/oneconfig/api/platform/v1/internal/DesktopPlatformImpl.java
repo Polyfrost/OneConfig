@@ -105,7 +105,7 @@ public class DesktopPlatformImpl implements DesktopPlatform {
         Minecraft.getInstance().execute(() -> {
             try {
                 ClipboardHelper.setString(uri.toString());
-                Notifications.error("Couldn't open your browser", "The link was copied, paste it into your browser.");
+                Notifications.error("Couldn't open link", "The link was copied, paste it into your browser.");
             } catch (Throwable t) {
                 LOGGER.warn("Failed to report that {} could not be opened", uri, t);
             }
