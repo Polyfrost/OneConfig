@@ -2842,6 +2842,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     dragOffsetY = pos.y * s - hit.y
                     hoveredHud = hit
                 } else {
+                    if (selectedHuds.isNotEmpty() && !actionPressed && !shift) refocusCanvasForKeyboard()
                     selectedHuds = if (actionPressed || shift) selectedHuds else emptySet()
                     marqueeStart = pos
                     marqueeCurrent = pos
@@ -4329,11 +4330,13 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                             submittedQuery = islandSubmitted,
                             onSubmitHandled = { islandSubmitted = null },
                             onHud = { hud ->
-                                closeIslandSearch()
-                                addOrSelectFromLibrary(hud)
+                                leaveIsland {
+                                    closeIslandSearch()
+                                    addOrSelectFromLibrary(hud)
+                                }
                             },
                             onHudMod = { hud ->
-                                closeIslandSearch()
+                                leaveIsland { closeIslandSearch() }
                                 val existing = hud.takeIf { it in HudManager.activeInstances } ?: instancesOf(hud).firstOrNull()
                                 if (existing == null) {
                                     addOrSelectFromLibrary(hud)
