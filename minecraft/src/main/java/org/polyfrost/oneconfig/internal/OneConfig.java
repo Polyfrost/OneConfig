@@ -109,6 +109,9 @@ import org.polyfrost.oneconfig.internal.compat.PauseMenuButton;
 import org.polyfrost.oneconfig.internal.compat.ModMenuShimLoader;
 //?}
 
+//? if fabric && >= 1.21.11
+import org.polyfrost.oneconfig.internal.compat.GnetumUnderChatElement;
+
 //? if < 1.21.8 {
 /*import kotlin.Unit;
 *///?}
@@ -126,6 +129,7 @@ public class OneConfig implements ClientModInitializer {
     private static final boolean HUD_CACHE_LOADED = FabricLoader.getInstance().isModLoaded("gnetum");
     private static final Field HUD_CACHE_RENDERING = HUD_CACHE_LOADED ? findHudCacheRendering() : null;
     private static final MethodHandle HUD_CACHE_DEFERS = HUD_CACHE_RENDERING != null ? findHudCacheDefers() : null;
+    private static final MethodHandle HUD_CACHE_ELEMENT_UNCACHED = HUD_CACHE_DEFERS != null ? findHudCacheElementUncached() : null;
     private static boolean hudSubmitted = false;
     private static boolean hudSubmittedDeferred = false;
     private static boolean hudLayersSplit = false;
@@ -355,6 +359,11 @@ public class OneConfig implements ClientModInitializer {
     ) {
         if (!hudLayersSplit || HudManager.INSTANCE.isEditorOpen()) return;
         boolean deferred = isHudCacheRendering();
+        if (deferred && isHudCachedWithChat()) {
+            hudSubmitted = true;
+            hudSubmittedDeferred = true;
+            return;
+        }
         if (deferred && !isHudCacheDeferring()) return;
         if (hudSubmitted && (deferred || !hudSubmittedDeferred)) return;
         hudSubmitted = true;
@@ -384,6 +393,41 @@ public class OneConfig implements ClientModInitializer {
         } catch (ReflectiveOperationException | LinkageError e) {
             LOGGER.warn("Gnetum is loaded but its element state is unavailable, HUDs stay above chat", e);
             return null;
+        }
+    }
+
+    public static void submitHudUnderChatElement(
+            //? if > 1.8.9
+            GuiGraphicsExtractor graphics
+    ) {
+        if (!hudLayersSplit || HudManager.INSTANCE.isEditorOpen() || !isHudCacheRendering() || !isHudCachedWithChat()) return;
+        //? if > 1.8.9 {
+        submitHudLayer(graphics, HudManager.LAYER_UNDER_CHAT);
+        //?} else
+        //submitHudLayer(HudManager.LAYER_UNDER_CHAT);
+    }
+
+    private static MethodHandle findHudCacheElementUncached() {
+        //? if fabric && >= 1.21.11 {
+        try {
+            Class<?> element = Class.forName("me.decce.gnetum.CachedElement");
+            MethodHandles.Lookup lookup = MethodHandles.publicLookup();
+            MethodHandle get = lookup.findStatic(Class.forName("me.decce.gnetum.Gnetum"), "getElement", MethodType.methodType(element, String.class));
+            MethodHandle uncached = lookup.findVirtual(element, "isUncached", MethodType.methodType(boolean.class));
+            return MethodHandles.filterReturnValue(get, uncached);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            LOGGER.warn("Gnetum is loaded but its elements are unavailable, HUDs under chat stay outside its cache", e);
+        }
+        //?}
+        return null;
+    }
+
+    private static boolean isHudCachedWithChat() {
+        if (HUD_CACHE_ELEMENT_UNCACHED == null) return false;
+        try {
+            return !(boolean) HUD_CACHE_ELEMENT_UNCACHED.invokeExact("hand") && !(boolean) HUD_CACHE_ELEMENT_UNCACHED.invokeExact("chat");
+        } catch (Throwable e) {
+            return false;
         }
     }
 
@@ -641,6 +685,8 @@ public class OneConfig implements ClientModInitializer {
         ClassPreloader.init();
         //? if fabric
         ModMenuShimLoader.enable();
+        //? if fabric && >= 1.21.11
+        if (HUD_CACHE_ELEMENT_UNCACHED != null) GnetumUnderChatElement.register();
         KaleidoCompat.enable();
         //? if > 1.8.9
         PauseMenuButton.register();
