@@ -29,14 +29,17 @@ package org.polyfrost.oneconfig.api.platform.v1.internal;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
+import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper;
 import org.polyfrost.oneconfig.api.platform.v1.DesktopPlatform;
+import org.polyfrost.oneconfig.utils.v1.Multithreading;
 
+import java.io.IOException;
 import java.net.URI;
+import java.util.Map;
 
 //? if sdl {
 import org.lwjgl.sdl.SDLError;
 import org.lwjgl.sdl.SDLMisc;
-import org.polyfrost.oneconfig.utils.v1.Multithreading;
 //?} elif >= 1.21.11
 //import net.minecraft.util.Util;
 //? else
@@ -50,6 +53,12 @@ public class DesktopPlatformImpl implements DesktopPlatform {
      */
     @Override
     public boolean browse(@NotNull URI uri) {
+        String libraryPath = System.getenv("LD_LIBRARY_PATH");
+        if (DesktopHelper.isLinux() && libraryPath != null && !libraryPath.isEmpty()) {
+            Multithreading.submit(() -> xdgOpen(uri));
+            return true;
+        }
+
         //? if sdl {
         Multithreading.submit(() -> {
             boolean success = SDLMisc.SDL_OpenURL(uri.toString());
@@ -61,5 +70,23 @@ public class DesktopPlatformImpl implements DesktopPlatform {
         //Util.getPlatform().openUri(uri);
 
         return true;
+    }
+
+    private static void xdgOpen(URI uri) {
+        ProcessBuilder builder = new ProcessBuilder("xdg-open", uri.toString())
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD);
+        Map<String, String> env = builder.environment();
+        env.remove("LD_PRELOAD");
+        env.remove("LD_LIBRARY_PATH");
+        try {
+            builder.start().onExit().thenAccept(process -> {
+                if (process.exitValue() != 0) {
+                    LOGGER.warn("Failed to open URI {}: xdg-open exited with {}", uri, process.exitValue());
+                }
+            });
+        } catch (IOException e) {
+            LOGGER.warn("Failed to open URI {}", uri, e);
+        }
     }
 }
