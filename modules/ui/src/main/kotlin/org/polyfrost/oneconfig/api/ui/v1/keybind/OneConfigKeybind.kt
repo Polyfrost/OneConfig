@@ -45,12 +45,6 @@ public open class OneConfigKeybind(
      */
     @Transient
     public var defaultKeybind: OneConfigKeybind? = null
-        set(value) {
-            field = value
-            if (value == null || !locksMenus) return
-            dropMenuLockingBind()
-            if (registered) KeybindManager.refreshMinecraftBinding(this)
-        }
 
     @Transient
     public var firesWhileTyping: Boolean = false
@@ -100,8 +94,6 @@ public open class OneConfigKeybind(
 
     public val isMousePrimary: Boolean get() = (keyCodes?.isNotEmpty() != true) && (mouseBtns?.isNotEmpty() == true)
 
-    public val locksMenus: Boolean get() = wouldLockMenus(this, keyCodes, mouseBtns, mods)
-
     /**
      * Create a copy of this keybind bound to the given keys/modifiers
      *
@@ -130,21 +122,13 @@ public open class OneConfigKeybind(
             durationNanos = incoming.durationNanos
             unresolvedKeyInputs = incoming.unresolvedKeyInputs
             unresolvedMouseInputs = incoming.unresolvedMouseInputs
-            if (locksMenus && defaultKeybind != null) dropMenuLockingBind()
             if (registered) KeybindManager.refreshMinecraftBinding(this)
         }
         return this
     }
 
-    private fun dropMenuLockingBind() {
-        val def = defaultKeybind?.takeUnless { wouldLockMenus(this, it.keyCodes, it.mouseBtns, it.mods) }
-        keyCodes = def?.keyCodes?.clone()
-        mouseBtns = def?.mouseBtns?.clone()
-        mods = def?.mods ?: KeyModifiers.NONE
-    }
-
     public open fun test(downKeys: Set<Int>, downMouse: Set<Int>, currentMods: Byte): Boolean {
-        if (!isBound || locksMenus) return false
+        if (!isBound) return false
         if (mods != KeyModifiers.NONE && (currentMods and mods) != mods) return false
         val keysHeld = keyCodes?.all { it in downKeys } ?: true
         val mouseHeld = mouseBtns?.all { it in downMouse } ?: true
@@ -181,10 +165,6 @@ public open class OneConfigKeybind(
     }
 
     public companion object {
-        @JvmStatic
-        public fun wouldLockMenus(bind: OneConfigKeybind?, keyCodes: IntArray?, mouseBtns: IntArray?, mods: Byte): Boolean =
-            bind !is BindNotInScreen && (keyCodes == null || keyCodes.isEmpty()) && mods == KeyModifiers.NONE && mouseBtns?.singleOrNull() == Platform.compatibility().keys().mouseButtonLeft
-
         /** Human-readable name for a key code */
         @JvmStatic
         public fun keyName(key: Int): String = Platform.compatibility().keys().keyName(key)

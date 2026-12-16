@@ -89,10 +89,6 @@ public fun KeybindField(
 
     fun emit(keys: IntArray?, mouse: IntArray?, mods: Byte) {
         val current = latestKeybind
-        if (OneConfigKeybind.wouldLockMenus(current, keys, mouse, mods)) {
-            recording = false
-            return
-        }
         val result = if (keys == null && mouse == null) {
             current?.copyWith(null, null, KeyModifiers.NONE)
         } else {

@@ -967,7 +967,6 @@
   "oneconfig.keymap.no_results": "No keybinds match",
   "oneconfig.keymap.not_bound": "Not bound",
   "oneconfig.keymap.single_key": "%s, single keys only",
-  "oneconfig.keymap.locks_menus": "%s, would block clicks in menus",
   "oneconfig.keymap.clash": "%s, clashes",
   "oneconfig.keymap.space": "Space",
   "oneconfig.keymap.close": "Close",

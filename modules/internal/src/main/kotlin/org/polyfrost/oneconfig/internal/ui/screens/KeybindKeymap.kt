@@ -812,13 +812,7 @@ private fun BindPopover(target: KeyTarget, state: KeyState) {
                         }
                     }
                     items(results, key = { System.identityHashCode(it.entry.prop) }) { candidate ->
-                        val blocked = when {
-                            (ctrl || shift || alt) && !target.mouse && candidate.singleKey ->
-                                translated("oneconfig.keymap.single_key", "%s, single keys only", candidate.modTitle)
-                            target.mouse && OneConfigKeybind.wouldLockMenus(candidate.bind, null, intArrayOf(code), KeyModifiers.NONE) ->
-                                translated("oneconfig.keymap.locks_menus", "%s, would block clicks in menus", candidate.modTitle)
-                            else -> null
-                        }
+                        val blocked = (ctrl || shift || alt) && !target.mouse && candidate.singleKey
                         BindResultRow(candidate, blocked) {
                             val mods = if (target.mouse) KeyModifiers.NONE else modsOf(ctrl, shift, alt)
                             if (target.mouse) writeKeybind(candidate.entry.prop, null, intArrayOf(code), mods)
@@ -833,13 +827,13 @@ private fun BindPopover(target: KeyTarget, state: KeyState) {
 }
 
 @Composable
-private fun BindResultRow(candidate: KeyBinding, blocked: String?, onPick: () -> Unit) {
+private fun BindResultRow(candidate: KeyBinding, blocked: Boolean, onPick: () -> Unit) {
     val theme = PolyTheme.current
     Row(
         Modifier
             .fillMaxWidth()
-            .alpha(if (blocked != null) 0.45f else 1f)
-            .control(candidate.title, onPick, enabled = blocked == null, recipe = ControlDefaults.Media)
+            .alpha(if (blocked) 0.45f else 1f)
+            .control(candidate.title, onPick, enabled = !blocked, recipe = ControlDefaults.Media)
             .padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -848,7 +842,7 @@ private fun BindResultRow(candidate: KeyBinding, blocked: String?, onPick: () ->
         Column(Modifier.weight(1f)) {
             Text(candidate.title, color = theme.textColor, style = theme.typography.small, maxLines = 1)
             Text(
-                blocked ?: candidate.modTitle,
+                if (blocked) translated("oneconfig.keymap.single_key", "%s, single keys only", candidate.modTitle) else candidate.modTitle,
                 color = theme.textColorSecondary,
                 style = theme.typography.caption,
                 maxLines = 1,

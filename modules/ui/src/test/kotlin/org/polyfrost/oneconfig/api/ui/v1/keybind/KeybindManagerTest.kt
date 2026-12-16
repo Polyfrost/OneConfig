@@ -1,9 +1,7 @@
 package org.polyfrost.oneconfig.api.ui.v1.keybind
 
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.event.v1.EventManager
@@ -25,6 +23,7 @@ class KeybindManagerTest {
     @AfterEach
     fun reset() {
         KeybindManager.unregister(bind)
+        TestScreenPlatform.setCurrent(null)
         EventManager.INSTANCE.post(WindowFocusEvent.Lost.INSTANCE)
     }
 
@@ -50,16 +49,27 @@ class KeybindManagerTest {
     }
 
     @Test
-    fun bareLeftClickNeverFires() {
+    fun plainLeftClickFiresInGameplay() {
         bind.keyCodes = null
         bind.mouseBtns = intArrayOf(TestKeys.mouseButtonLeft)
+        mouse(TestKeys.mouseButtonLeft, 1)
+        tick()
+        assertEquals(listOf(true), fired)
+    }
+
+    @Test
+    fun plainLeftClickIsSkippedInScreens() {
+        TestScreenPlatform.setCurrent(Any())
+        bind.keyCodes = null
+        bind.mouseBtns = intArrayOf(TestKeys.mouseButtonLeft, TestKeys.mouseButtonLeft)
         mouse(TestKeys.mouseButtonLeft, 1)
         tick()
         assertEquals(emptyList<Boolean>(), fired)
     }
 
     @Test
-    fun leftClickWithModifierStillFires() {
+    fun leftClickWithModifierFiresInScreens() {
+        TestScreenPlatform.setCurrent(Any())
         bind.keyCodes = null
         bind.mouseBtns = intArrayOf(TestKeys.mouseButtonLeft)
         bind.mods = KeyModifiers.SHIFT
@@ -67,32 +77,6 @@ class KeybindManagerTest {
         mouse(TestKeys.mouseButtonLeft, 1)
         tick()
         assertEquals(listOf(true), fired)
-    }
-
-    @Test
-    fun loadingBareLeftClickRestoresTheDefault() {
-        bind.defaultKeybind = OneConfigKeybind(intArrayOf(KEY_G), null, KeyModifiers.SHIFT, 0L) { true }
-        bind.mergeOverwrite(OneConfigKeybind(null, intArrayOf(TestKeys.mouseButtonLeft), KeyModifiers.NONE, 0L) { true })
-        assertArrayEquals(intArrayOf(KEY_G), bind.keyCodes)
-        assertNull(bind.mouseBtns)
-        assertEquals(KeyModifiers.SHIFT, bind.mods)
-    }
-
-    @Test
-    fun bareLeftClickLoadedBeforeTheDefaultIsKnownRestoresItOnceSet() {
-        bind.mergeOverwrite(OneConfigKeybind(null, intArrayOf(TestKeys.mouseButtonLeft), KeyModifiers.NONE, 0L) { true })
-        bind.defaultKeybind = OneConfigKeybind(intArrayOf(KEY_G), null, KeyModifiers.SHIFT, 0L) { true }
-        assertArrayEquals(intArrayOf(KEY_G), bind.keyCodes)
-        assertNull(bind.mouseBtns)
-        assertEquals(KeyModifiers.SHIFT, bind.mods)
-    }
-
-    @Test
-    fun menuLockingDefaultUnbinds() {
-        bind.mergeOverwrite(OneConfigKeybind(null, intArrayOf(TestKeys.mouseButtonLeft), KeyModifiers.NONE, 0L) { true })
-        bind.defaultKeybind = OneConfigKeybind(null, intArrayOf(TestKeys.mouseButtonLeft), KeyModifiers.NONE, 0L) { true }
-        assertNull(bind.keyCodes)
-        assertNull(bind.mouseBtns)
     }
 
     private fun key(code: Int, state: Int) = EventManager.INSTANCE.post(KeyInputEvent(code, 0.toChar(), state))

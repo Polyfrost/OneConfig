@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- A keybind can no longer be set to a plain left click, which made menus unclickable. Keybinds already stuck on it go back to their default
+- Keybinds set to a plain left click no longer fire while a menu is open, so clicks in menus work again
 
 ## [1.12.0] - 2026-12-15
 
