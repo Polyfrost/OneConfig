@@ -1344,7 +1344,6 @@ public abstract class Hud(
 
     private fun flushMergeOffset(offset: Float): Float = if (abs(offset) <= HudBackgroundMerge.TOUCH_TOLERANCE) 0f else offset
 
-    /** Multiplies every stored position offset by [ratio], for when the units they are kept in change */
     @ApiStatus.Internal
     public fun scalePosition(ratio: Float) {
         relativeX *= ratio
