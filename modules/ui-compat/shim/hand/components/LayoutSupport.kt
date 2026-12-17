@@ -1,6 +1,8 @@
 package org.polyfrost.oneconfig.api.ui.v1.components
 
+import java.util.Locale
 import org.polyfrost.design.ui.host.DesignUi
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
 internal fun layoutString(key: String, fallback: String, vararg args: Any?): String =
-    runCatching { DesignUi.host.translate(key, *args) }.getOrNull() ?: if (args.isEmpty()) fallback else fallback.format(*args)
+    runCatching { DesignUi.host.translate(key, *args) }.getOrNull() ?: if (args.isEmpty()) fallback else fallback.format(Locale.getDefault(Locale.Category.FORMAT), *args)
