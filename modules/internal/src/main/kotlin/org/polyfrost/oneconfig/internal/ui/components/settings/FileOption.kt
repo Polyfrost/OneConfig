@@ -111,6 +111,7 @@ fun FileOption(data: FileOptionData, enabled: Boolean, ioDispatcher: CoroutineDi
     )
 }
 
+// the text field in use still takes a VisualTransformation
 @Suppress("DEPRECATION")
 @Composable
 internal fun rememberPathTransformation(): VisualTransformation {

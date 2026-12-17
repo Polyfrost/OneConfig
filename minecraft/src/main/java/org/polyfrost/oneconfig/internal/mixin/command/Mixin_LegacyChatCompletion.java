@@ -65,6 +65,7 @@ public abstract class Mixin_LegacyChatCompletion {
     }
 
     @WrapMethod(method = "setMessageHistory")
+    // the callback only applies the suggestions, and the open screen must still be this instance
     @SuppressWarnings({"FutureReturnValueIgnored", "ReferenceEquality"})
     private void oneconfig$addClientSuggestions(String[] serverSuggestions, Operation<Void> original) {
         if (oneconfig$clientSuggestions == null || oneconfig$clientSuggestions.isEmpty()) {

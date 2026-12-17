@@ -239,6 +239,7 @@ public final class EventManager {
      *
      * @param event The event to post
      */
+    // handlers are stored per event class, so they all take this event, and the list is copy-on-write
     @SuppressWarnings({"unchecked", "rawtypes", "ModifyCollectionInEnhancedForLoop"})
     public <E extends Event> void post(E event) {
         if (event == null) {

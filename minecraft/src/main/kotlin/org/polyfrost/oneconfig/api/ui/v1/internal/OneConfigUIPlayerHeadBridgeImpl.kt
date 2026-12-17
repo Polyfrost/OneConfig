@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalOneConfigUiApi::class)
+// implements the deprecated PlayerSkinLayers bridge that PlayerHead still exposes
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.internal

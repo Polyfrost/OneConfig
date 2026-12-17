@@ -142,6 +142,7 @@ private fun deepCopyValue(value: Any, nested: Boolean, depth: Int, ctx: CloneCon
     return result
 }
 
+// the copy has the same type as the value
 @Suppress("UNCHECKED_CAST")
 private fun deepCopyUncached(value: Any, nested: Boolean, depth: Int, ctx: CloneContext): Any = when (value) {
     is String, is Number, is Boolean, is Char, is Enum<*> -> when (value) {
@@ -245,6 +246,7 @@ private fun rebuild(cls: Class<*>, fields: List<Field>, values: Array<Any?>): An
     }
 }
 
+// the copy has the same type as the value
 @Suppress("UNCHECKED_CAST")
 private fun copyContainer(value: Any, nested: Boolean, depth: Int, ctx: CloneContext): Any? {
     val seen = ctx.seen
@@ -308,6 +310,7 @@ private fun copyLazy(value: Lazy<*>, nested: Boolean, depth: Int, ctx: CloneCont
     return lazy { value.value?.let { deepCopyValue(it, nested, depth, CloneContext(clone, source)) } }
 }
 
+// the copy has the same type as the value
 @Suppress("UNCHECKED_CAST")
 private fun newMapLike(value: Map<Any?, Any?>): MutableMap<Any?, Any?>? = when (value.javaClass as Class<*>) {
     HashMap::class.java -> HashMap(value.size)
@@ -318,6 +321,7 @@ private fun newMapLike(value: Map<Any?, Any?>): MutableMap<Any?, Any?>? = when (
     else -> newLibraryInstance(value.javaClass) as? MutableMap<Any?, Any?>
 }
 
+// the copy has the same type as the value
 @Suppress("UNCHECKED_CAST")
 private fun newCollectionLike(value: Collection<Any?>): MutableCollection<Any?>? = when (value.javaClass as Class<*>) {
     ArrayList::class.java -> ArrayList(value.size)

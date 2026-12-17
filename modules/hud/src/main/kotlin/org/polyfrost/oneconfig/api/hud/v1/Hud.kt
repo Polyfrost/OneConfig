@@ -222,7 +222,8 @@ private fun classTraits(type: Class<*>): Int {
     return traits
 }
 
-@Suppress("EqualsOrHashCode", "UnstableApiUsage", "LargeClass")
+// Hud builds on the experimental UI API and carries the whole HUD API in one class
+@Suppress("UnstableApiUsage", "LargeClass")
 public abstract class Hud(
     id: String,
     title: String,
@@ -2349,7 +2350,6 @@ public abstract class Hud(
     public open fun onCloned() {}
 
     @MustBeInvokedByOverriders
-    @Suppress("UNCHECKED_CAST")
     override fun clone(): Hud = (super.clone() as Hud).apply {
         runtimeInstance = null
         lastDraw = null

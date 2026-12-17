@@ -18,6 +18,7 @@ public class MasterToggleTest {
 
     private static final String PROFILE = "master-toggle-test";
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("unused")
     public static final class MasterConfig extends Config {
         @Switch(title = "Enabled")
@@ -44,6 +45,7 @@ public class MasterToggleTest {
         }
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("unused")
     public static final class SetupConfig extends Config {
         @Switch(title = "Hidden")
@@ -69,6 +71,7 @@ public class MasterToggleTest {
         }
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("unused")
     public static class AnnotatedConfig extends Config {
         @MasterToggle
@@ -88,6 +91,7 @@ public class MasterToggleTest {
         }
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("unused")
     public static class WrongTypeConfig extends Config {
         @MasterToggle

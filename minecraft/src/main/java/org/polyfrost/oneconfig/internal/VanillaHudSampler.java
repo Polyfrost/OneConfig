@@ -93,6 +93,7 @@ public final class VanillaHudSampler {
     }
 
     //? if >= 26.2 {
+    // only 26.4 draws this without the delta tracker
     private static void sampleBossBar(Hud hud, GuiGraphicsExtractor graphics, @SuppressWarnings("UnusedVariable") DeltaTracker deltaTracker) {
         //?} else if >= 26.1 {
         /*private static void sampleBossBar(Gui hud, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
@@ -145,6 +146,7 @@ public final class VanillaHudSampler {
     }
 
     //? if >= 26.2 {
+    // only 26.4 draws this without the delta tracker
     private static void sampleActionBar(Hud hud, GuiGraphicsExtractor graphics, @SuppressWarnings("UnusedVariable") DeltaTracker deltaTracker) {
     //?} else if >= 26.1 {
     /*private static void sampleActionBar(Gui hud, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {

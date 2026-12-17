@@ -46,6 +46,7 @@ fun RadioButtonOption(data: RadioButtonOptionData, enabled: Boolean) {
 
     val select: (Int) -> Unit = { index ->
         selectedIdx = index
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         if (enumClass != null) {
             (data.prop as Property<Any>).set(values[index])

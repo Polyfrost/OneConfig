@@ -346,6 +346,7 @@ private fun IslandPillContent(modifier: Modifier = Modifier) {
 internal fun IslandHudRow(
     info: IslandHudInfo,
     onSettings: () -> Unit,
+    // named after the toggle it fires
     @Suppress("ParameterNaming") onToggleHidden: () -> Unit,
     onDelete: () -> Unit,
     onCollapse: () -> Unit,
@@ -570,15 +571,18 @@ private fun islandSearchHits(query: String, providers: Collection<Hud>, hudLabel
     return out.groupBy { it.kind }.toSortedMap(compareBy { it.ordinal }).values.flatten()
 }
 
+// built-in pages are opened by their internal graph route, which only open(route) takes
 @Suppress("DEPRECATION")
 internal fun openModsPage() = OneConfigUI.open(ModsGraph)
 
+// built-in pages are opened by their internal graph route, which only open(route) takes
 @Suppress("DEPRECATION")
 private fun openKeybind(title: String) {
     ShellController.shared.navigation.searchAfterNextNavigation(title)
     OneConfigUI.open(KeybindsGraph)
 }
 
+// built-in pages are opened by their internal graph route, which only open(route) takes
 @Suppress("DEPRECATION")
 internal fun openPreferencesPage() = OneConfigUI.open(PreferencesGraph)
 
@@ -587,6 +591,7 @@ private fun openMod(mod: ConfigData) {
     if (onOpen != null) onOpen() else OneConfigUI.open(OneConfigDestination.ModConfig(OneConfigPages.modConfig(mod.id)))
 }
 
+// built-in pages are opened by their internal graph route, which only open(route) takes
 @Suppress("DEPRECATION")
 private fun openOption(row: SearchRow, anchor: Any?) {
     val id = row.mod?.id ?: return

@@ -1038,7 +1038,6 @@ public class OneConfigConfig extends Config {
      * <p>
      * Turns {@link #showFirstLaunchMessage} off and persists it until the user re-enables it from the menu
      */
-    @SuppressWarnings("EmptyCatch")
     public static void markFirstLaunchShown() {
         if (!showFirstLaunchMessage) {
             return;
@@ -1048,12 +1047,12 @@ public class OneConfigConfig extends Config {
             try {
                 INSTANCE.getProperty("showFirstLaunchMessage").setAs(Boolean.FALSE);
             } catch (Exception ignored) {
+                // the static field already holds the value, and the config saves it later
             }
             INSTANCE.save();
         }
     }
 
-    @SuppressWarnings("EmptyCatch")
     public static void markHudEditorTourSeen() {
 
         if (hudEditorTourSeen) {
@@ -1064,6 +1063,7 @@ public class OneConfigConfig extends Config {
             try {
                 INSTANCE.getProperty("hudEditorTourSeen").setAs(Boolean.TRUE);
             } catch (Exception ignored) {
+                // the static field already holds the value, and the config saves it later
             }
             INSTANCE.save();
         }

@@ -234,6 +234,7 @@ internal val LocalSubmenuPath = staticCompositionLocalOf<String?> { null }
  * @param submenu where [tree] sits among the submenus when it is one
  */
 @Composable
+// keeps the parameter order callers already use
 @Suppress("ComposableParamOrder")
 fun ConfigScreen(
     tree: Tree,
@@ -1953,6 +1954,7 @@ private fun HudConfigScreenContent(tree: Tree, searchQuery: String) {
  * [row] draws one entry, which a caller replaces to draw its own options
  */
 @Composable
+// only one of the branches shows the content
 @Suppress("ContentSlotReused")
 internal fun HudCategoryList(
     categories: List<CategoryGroup>,

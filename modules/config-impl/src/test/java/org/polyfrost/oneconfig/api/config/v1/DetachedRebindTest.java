@@ -294,16 +294,19 @@ class DetachedRebindTest {
         void turnOn() throws Exception;
     }
 
+    // reflection only hands out Object
     @SuppressWarnings("unchecked")
     private static Map<String, Config> configs() throws Exception {
         return (Map<String, Config>) read(ConfigManager.class, null, "initializedConfigs");
     }
 
+    // reflection only hands out Object
     @SuppressWarnings("unchecked")
     private static Map<String, Tree> known() throws Exception {
         return (Map<String, Tree>) read(CompatSnapshots.class, CompatSnapshots.INSTANCE, "known");
     }
 
+    // reflection only hands out Object
     @SuppressWarnings("unchecked")
     private static Map<String, Tree> trees(ConfigManager manager) throws Exception {
         return (Map<String, Tree>) read(Backend.class, manager.backend, "trees");

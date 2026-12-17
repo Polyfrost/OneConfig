@@ -279,6 +279,7 @@ public class InputConstants {
         }
     }
 
+    // keys are created on demand, as in vanilla's InputConstants.Type
     @SuppressWarnings("ImmutableEnumChecker")
     public enum Type {
         KEYBOARD(

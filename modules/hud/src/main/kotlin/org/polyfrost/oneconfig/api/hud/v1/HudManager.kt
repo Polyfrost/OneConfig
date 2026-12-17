@@ -68,6 +68,7 @@ import java.util.function.Predicate
 
 internal fun Throwable.isFatalHudFailure(): Boolean = this is VirtualMachineError
 
+// the HUD registry, layout and persistence share this object's state
 @Suppress("LargeClass")
 public object HudManager {
     internal val LOGGER = LogManager.getLogger("OneConfig/HUD")
@@ -629,6 +630,7 @@ public object HudManager {
                 iter.remove()
                 instancesRevision.intValue++
                 disposeHudLogging(it, delete)
+                // the class was compared just before
                 @Suppress("UNCHECKED_CAST")
                 out.add(it as T)
             }
@@ -640,6 +642,7 @@ public object HudManager {
         val out = ArrayList<T>(10.coerceAtMost(activeInstances.size))
         for (it in activeInstances) {
             if (it::class.java == hudClass) {
+                // the class was compared just before
                 @Suppress("UNCHECKED_CAST")
                 out.add(it as T)
             }
@@ -812,6 +815,7 @@ public object HudManager {
     private var pointerCache: List<Hud> = emptyList()
     private val pointerScratch = FloatArray(4)
 
+    // the ordering rules are one decision chain
     @Suppress("CyclomaticComplexMethod")
     internal fun pointerOrder(): List<Hud> {
         val list = activeInstances
@@ -1436,6 +1440,7 @@ public object HudManager {
      * Cheap on frames where nothing moved because the shapes are only re-traced
      * when a position or size or background style actually changed
      */
+    // the grouping rules are one decision chain
     @Suppress("CyclomaticComplexMethod")
     private fun updateBackgroundGroups(huds: List<Hud>, screenWidth: Float, screenHeight: Float, scale: Float) {
         val writes = hudStateWrites.get()
@@ -2284,6 +2289,7 @@ public object HudManager {
         }
     }
 
+    // the class was looked up by the name the HUD was saved under, and each throw is a distinct load failure
     @Suppress("UNCHECKED_CAST", "ThrowsCount")
     private fun loadHuds(now: Long, prefetched: Collection<Tree>?) {
         val used = HashSet<Class<Hud>>(hudProviders.size)

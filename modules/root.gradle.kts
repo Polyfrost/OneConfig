@@ -1,3 +1,4 @@
+// the JVM test suites API is still incubating in Gradle
 @file:Suppress("UnstableApiUsage")
 
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension

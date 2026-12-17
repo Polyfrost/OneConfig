@@ -16,11 +16,13 @@ public class SoundPlayedEvent implements Event {
         return name;
     }
 
+    // the event is shared by every Minecraft version, so the caller names the type
     @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getCategory() {
         return (T) category;
     }
 
+    // the event is shared by every Minecraft version, so the caller names the type
     @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getSound() {
         return (T) sound;

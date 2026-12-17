@@ -47,7 +47,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class NetworkUtilsTest {
     @Test
-    @SuppressWarnings("EmptyCatch")
     void downloadOnlyReplacesTargetWhenComplete(@TempDir Path dir) throws IOException {
         CountDownLatch release = new CountDownLatch(1);
         HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), 0), 0);
@@ -66,6 +65,7 @@ public class NetworkUtilsTest {
             try {
                 release.await();
             } catch (InterruptedException ignored) {
+                // the exchange is closed below either way
             }
             exchange.close();
         });

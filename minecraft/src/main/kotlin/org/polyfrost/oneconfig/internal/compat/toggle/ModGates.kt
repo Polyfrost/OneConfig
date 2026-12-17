@@ -467,6 +467,7 @@ internal object ModGates {
         val tree = ConfigManager.active().trees().firstOrNull {
             it.id == "$id.json" && it.getMetadata<Any>(Backend.UI_ONLY_METADATA) != true
         }
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         (tree?.getProp(option) as? Property<Boolean>)?.let { return PropertyModToggle(it) }
 

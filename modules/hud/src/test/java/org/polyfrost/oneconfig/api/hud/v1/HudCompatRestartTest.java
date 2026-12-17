@@ -111,6 +111,7 @@ class HudCompatRestartTest {
         HudManager.INSTANCE.getActiveInstances().removeIf(h -> h instanceof LegacyHudMarker);
     }
 
+    // reflection only hands out Object
     @SuppressWarnings("unchecked")
     private static void wipeCompatMemory() throws Exception {
         Object inst = CompatSnapshots.INSTANCE;
@@ -136,6 +137,7 @@ class HudCompatRestartTest {
         f.setAccessible(true);
         Object store = f.get(CompatSnapshots.INSTANCE);
         Method load = store.getClass().getMethod("load", String.class);
+        // reflection only hands out Object
         @SuppressWarnings("unchecked")
         Map<String, Map<String, Object>> snap =
                 (Map<String, Map<String, Object>>) load.invoke(store, ConfigManager.activeProfile());

@@ -52,6 +52,7 @@ public class AnnotationEventMapper implements EventCollector {
         return list;
     }
 
+    // the parameter was checked to be an Event above
     @SuppressWarnings("unchecked")
     private static EventHandler<?> create(Method m, Object owner, int priority) {
         String description = m.getDeclaringClass().getName() + "." + m.getName();

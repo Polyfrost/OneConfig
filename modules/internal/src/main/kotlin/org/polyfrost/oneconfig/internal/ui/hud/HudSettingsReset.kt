@@ -227,6 +227,7 @@ private fun resetTreeDefaults(tree: Tree, root: Boolean, seen: MutableSet<Proper
  * control also sets
  */
 @Composable
+// only one of the branches shows the content
 @Suppress("ContentSlotReused")
 fun HudSettingTarget(
     hud: Hud,
@@ -350,6 +351,7 @@ fun HudCanvasResetMenu(
     }
 }
 
+// the menu needs every one of these callbacks
 @Suppress("LongParameterList")
 internal fun hudCanvasMenuEntries(
     hud: Hud,
@@ -400,6 +402,7 @@ internal fun hudCanvasMenuEntries(
     addToGroups = addToGroups,
 )
 
+// the menu needs every one of these callbacks
 @Suppress("LongParameterList")
 private fun buildHudCanvasMenuEntries(
     hud: Hud,

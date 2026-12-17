@@ -182,6 +182,7 @@ data object MoulConfigCompat {
         parentTarget.put(built)
     }
 
+    // one branch per option type of the mod's config library
     @Suppress("CyclomaticComplexMethod")
     private fun buildOptionProperty(
         config: MoulConfig,
@@ -194,6 +195,7 @@ data object MoulConfigCompat {
     ): Property<*>? {
         val property = MoulPropertyBuilder(children)
 
+        // MoulConfig hands buttons over as runnable ids and colours as legacy strings
         @Suppress("DEPRECATION")
         val visualizer: Class<out Visualizer> = when (val editor = children.editor) {
             is GuiOptionEditorAccordion -> return null
@@ -375,6 +377,7 @@ data object MoulConfigCompat {
                 property.setter = setter@{ value ->
                     val ordered = (value as? Array<*>)?.mapNotNullTo(ArrayList()) { (it as? String)?.let(byName::get) } ?: return@setter
 
+                    // the option's value type is only known at runtime
                     @Suppress("UNCHECKED_CAST")
                     val current = children.get() as? MutableList<Any?>
                     if (current != null && runCatching {

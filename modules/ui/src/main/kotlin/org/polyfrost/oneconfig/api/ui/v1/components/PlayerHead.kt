@@ -87,11 +87,13 @@ public object PlayerHeads {
     public fun skinTexture(id: UUID): String? = runCatching { playerHeadBridge()?.skinTexture(id) }.getOrNull()
 
     @Deprecated(MOVED, ReplaceWith("McPlayerFaces.layers(id)", FACES))
+    // keeps the deprecated PlayerSkinLayers API until mods move to McPlayerFaces
     @Suppress("DEPRECATION")
     @JvmStatic
     public fun skinLayers(id: UUID): PlayerSkinLayers? = runCatching { playerHeadBridge()?.skinLayers(id) }.getOrNull()
 
     @Deprecated(MOVED, ReplaceWith("McPlayerFaces.layers(texture)", FACES))
+    // keeps the deprecated PlayerSkinLayers API until mods move to McPlayerFaces
     @Suppress("DEPRECATION")
     @JvmStatic
     public fun skinLayers(texture: String): PlayerSkinLayersResult =
@@ -99,6 +101,7 @@ public object PlayerHeads {
 }
 
 @Deprecated(MOVED, ReplaceWith("McSkinLayersResult", "org.polyfrost.compose.minecraft.mc.McSkinLayersResult"))
+// keeps the deprecated PlayerSkinLayers API until mods move to McPlayerFaces
 @Suppress("DEPRECATION")
 @ExperimentalOneConfigUiApi
 public sealed interface PlayerSkinLayersResult {
@@ -128,6 +131,7 @@ public fun PlayerHead(
     name: String? = null,
     shape: Shape = PolyTheme.shapes.small,
     contentDescription: String? = name,
+    // public parameter kept so existing callers still compile
     @Suppress("UnusedParameter") preferLoadedSkin: Boolean = false,
 ) {
     val described = modifier

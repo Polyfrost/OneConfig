@@ -86,6 +86,7 @@ public final class MutableComponent implements Component {
     }
 
     @Override
+    // the locale instance says which language the text was split for
     @SuppressWarnings("ReferenceEquality")
     public FormattedCharSequence getVisualOrderText() {
         Locale currentLocale = Locale.find();

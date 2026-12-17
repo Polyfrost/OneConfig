@@ -12,12 +12,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "eu.midnightdust.lib.config.MidnightConfig", remap = false)
 public class Mixin_MidnightConfig {
 
-    @SuppressWarnings("EmptyCatch")
     @Inject(method = "init", at = @At("TAIL"), remap = false)
     private static void oneconfig$onInit(String modid, Class<?> config, CallbackInfo ci) {
         try {
             MidnightLibCompat.onInit(modid, config);
         } catch (Throwable ignored) {
+            // a broken compat layer must not break the mod it hooks into
         }
     }
 }

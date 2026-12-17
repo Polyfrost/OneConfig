@@ -64,6 +64,7 @@ public final class ClassPreloader {
     private ClassPreloader() {
     }
 
+    // warming classes up must not take CPU from the game
     @SuppressWarnings("ThreadPriorityCheck")
     public static void init() {
         if (RECORD != null || Boolean.getBoolean("oneconfig.debug.noPreload")) {
@@ -81,6 +82,7 @@ public final class ClassPreloader {
         }).register());
     }
 
+    // getDeclaredMethods() is only called to load and link each class
     @SuppressWarnings("ReturnValueIgnored")
     private static void preload() {
         long start = System.nanoTime();

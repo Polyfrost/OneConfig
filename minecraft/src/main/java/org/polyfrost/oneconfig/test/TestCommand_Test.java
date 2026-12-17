@@ -42,15 +42,6 @@ public class TestCommand_Test {
         Platform.compatibility().displayChatMessage("Main command");
     }
 
-    @SuppressWarnings("UnusedMethod")
-    private static void joinAndChat(String... stuff) {
-        StringBuilder builder = new StringBuilder();
-        for (Object thing : stuff) {
-            builder.append(thing).append(' ');
-        }
-        Platform.compatibility().displayChatMessage(builder.toString().trim());
-    }
-
     @Handler
     private void configDefault() {
         ScreensKt.openUI(TestConfig_Test.getInstance());
@@ -96,8 +87,10 @@ public class TestCommand_Test {
     }
 
     @Command(value = {"subcommand", "s"})
+    // found and called by the command factory through reflection
     @SuppressWarnings("UnusedNestedClass")
     private static class TestSubCommand {
+        // found and called by the command factory through reflection
         @SuppressWarnings("UnusedMethod")
         private static void main(int a, float b, String c) { // /test subcommand <a> <b> <c>
             Platform.compatibility().displayChatMessage("Integer main: " + (a + b) + " " + c);
@@ -109,8 +102,10 @@ public class TestCommand_Test {
         }
 
         @Command(value = {"subSub", "ss"})
+        // found and called by the command factory through reflection
         @SuppressWarnings("UnusedNestedClass")
         private static class TestSubSubCommand {
+            // found and called by the command factory through reflection
             @SuppressWarnings("UnusedMethod")
             private void wow(int a, float b, String c) { // /test subSub <a> <b> <c>
                 Platform.compatibility().displayChatMessage("Integer subSub: " + (a + b) + " " + c);

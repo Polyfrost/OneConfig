@@ -38,6 +38,7 @@ class ToggleHooksTest {
         assertFalse(ToggleHooks.fits(Target.class.getName(), OneOfTwoFits.class.getName()));
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class Target {
         static boolean isEnabled() {
@@ -48,6 +49,7 @@ class ToggleHooksTest {
         }
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class Fitting {
         @Inject(method = "isEnabled", at = @At("HEAD"), require = 0)
@@ -59,6 +61,7 @@ class ToggleHooksTest {
         }
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class FindsNothing {
         @Inject(method = "renamed", at = @At("HEAD"), require = 0)
@@ -66,6 +69,7 @@ class ToggleHooksTest {
         }
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class InstanceOntoStatic {
         @Inject(method = "isEnabled", at = @At("HEAD"), require = 0)
@@ -73,6 +77,7 @@ class ToggleHooksTest {
         }
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class WrongReturnType {
         @Inject(method = "isEnabled", at = @At("HEAD"), require = 0)
@@ -80,6 +85,7 @@ class ToggleHooksTest {
         }
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class ReturnsNothing {
         @Inject(method = "tick", at = @At("HEAD"), require = 0)
@@ -87,6 +93,7 @@ class ToggleHooksTest {
         }
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class OneOfTwoFits {
         @Inject(method = "tick", at = @At("HEAD"), require = 0)

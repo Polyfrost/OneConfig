@@ -40,6 +40,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Text;
 import java.util.Arrays;
 import java.util.List;
 
+// the options are read through reflection by the config system
 @SuppressWarnings("unused")
 public class TestConfig extends Config {
 

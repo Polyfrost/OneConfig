@@ -75,6 +75,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindHelper;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind;
 
+// the options are read through reflection
 @SuppressWarnings("unused")
 public final class TestConfig_Test extends Config {
     private static final Logger LOGGER = LogManager.getLogger("OneConfig/TestMod");

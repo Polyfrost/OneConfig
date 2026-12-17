@@ -205,6 +205,7 @@ public class TreeList<T> private constructor(
      * read back by [coerce]
      */
     @ApiStatus.Internal
+    // the list holds entries of this TreeList's type
     @Suppress("UNCHECKED_CAST")
     public fun encode(entries: Any): Any? {
         val list = entries as? List<*> ?: return null
@@ -222,6 +223,7 @@ public class TreeList<T> private constructor(
      * those values the way any config loads, so the file never picks a class to create. Its tree keeps the defaults
      * [newEntry] made and is reused once the list holds the entry
      */
+    // serialized config data is untyped
     @Suppress("UNCHECKED_CAST")
     private fun coerce(value: List<T>?): List<T>? {
         if (value == null || value.none(::isFileData)) return value
@@ -267,6 +269,7 @@ public class TreeList<T> private constructor(
     }
 
     /** [saved] as a tree of plain properties for [live] to overwrite itself with, objects read as their setting's type */
+    // serialized config data is untyped
     @Suppress("UNCHECKED_CAST")
     private fun stored(live: Tree, saved: Map<*, *>): Tree {
         val out = Tree.tree(live.id)
@@ -326,6 +329,7 @@ public class TreeList<T> private constructor(
          */
         @JvmStatic
         @JvmOverloads
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         public fun <T> property(
             id: String,

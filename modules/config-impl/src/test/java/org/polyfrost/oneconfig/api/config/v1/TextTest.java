@@ -59,6 +59,7 @@ class TextTest {
         return false;
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class SecureTextConfig extends Config {
         @Text(title = "Plain")
@@ -72,6 +73,7 @@ class TextTest {
         }
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class InvalidShowLastConfig extends Config {
         @Text(title = "Key", secure = true, secureShowLast = -1)

@@ -372,6 +372,7 @@ fun KeybindKeymap(groups: List<KeybindGroup>, allGroups: List<KeybindGroup>, mod
                         .padding(CASE_PADDING)
                         .size(unit * chosen.totalWidth(), unit * KEYBOARD_HEIGHT - KEY_GAP),
                 ) {
+                    // a plain running offset while laying out one frame of keys
                     @Suppress("VarsWithoutStateBacking")
                     var left = 0f
                     for (block in chosen) {

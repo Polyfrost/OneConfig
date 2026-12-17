@@ -40,6 +40,7 @@ import java.nio.file.Path;
  * <br>File dialogs leave the render thread free meanwhile whereas message boxes on Minecraft 26.3 and above
  * block it until they are closed
  */
+// public API that mods already use, so it keeps its shape
 @SuppressWarnings("unused")
 public interface TinyFdApi {
     static TinyFdApi getInstance() {

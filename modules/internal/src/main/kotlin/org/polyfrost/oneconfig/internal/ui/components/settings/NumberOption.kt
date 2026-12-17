@@ -79,6 +79,7 @@ fun NumberOption(data: NumberOptionData, enabled: Boolean) {
     )
 }
 
+// the text field in use still takes a VisualTransformation
 @Suppress("DEPRECATION")
 @Composable
 internal fun rememberUnitSuffix(unit: String?): VisualTransformation {

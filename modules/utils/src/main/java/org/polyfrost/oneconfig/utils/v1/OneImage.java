@@ -57,6 +57,7 @@ import java.util.Base64;
 /**
  * An Image wrapper class that is used by the OneConfig system
  */
+// public API that mods already use, so it keeps its shape
 @SuppressWarnings("unused")
 @ApiStatus.Experimental
 public final class OneImage {
@@ -112,9 +113,8 @@ public final class OneImage {
     }
 
     /**
-     * @return the graphics object associated with the image
+     * Returns the graphics object associated with the image.
      */
-    @SuppressWarnings("MissingSummary")
     public Graphics2D getG2D() {
         if (graphics == null) {
             graphics = image.createGraphics();

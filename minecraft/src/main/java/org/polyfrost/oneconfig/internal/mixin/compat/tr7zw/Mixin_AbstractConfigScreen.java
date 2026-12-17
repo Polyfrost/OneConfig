@@ -13,12 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "dev.tr7zw.trender.gui.client.AbstractConfigScreen", remap = false)
 public class Mixin_AbstractConfigScreen {
 
-    @SuppressWarnings("EmptyCatch")
     @Inject(method = "createOptionList", at = @At("HEAD"))
     private void oneconfig$onCreateOptionList(List<?> options, CallbackInfoReturnable<?> cir) {
         try {
             Tr7zwConfigCompat.parseOptionList(this, options);
         } catch (Throwable ignored) {
+            // a broken compat layer must not break the mod it hooks into
         }
     }
 }

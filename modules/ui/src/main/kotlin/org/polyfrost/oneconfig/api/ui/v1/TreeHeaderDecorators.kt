@@ -11,6 +11,7 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.Tree
 
 @ExperimentalOneConfigUiApi
+// an abstract class can gain members without breaking mods that extend it
 @Suppress("AbstractClassCanBeInterface")
 public abstract class TreeHeaderDecorator {
     @Composable

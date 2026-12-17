@@ -156,6 +156,7 @@ private fun colorHex(color: PolyColor): String {
 
 private fun parseColor(text: String): PolyColor? = runCatching { PolyColor.hex(text.trim()) }.getOrNull()
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 private fun writeValue(property: Property<*>, value: Any) {
     (property as Property<Any?>).set(value)
@@ -170,6 +171,7 @@ private fun resetToDefault(property: Property<*>, seen: MutableSet<Property<*>> 
     if (!seen.add(property)) return
     val default = property.getMetadata<Any?>("default")
     if (default != null) {
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         (property as Property<Any?>).setReferential(copyOf(default))
     }
@@ -178,6 +180,7 @@ private fun resetToDefault(property: Property<*>, seen: MutableSet<Property<*>> 
     if (default != null || linked != null) OptionWidgets.refresh(property)
 }
 
+// serialized config data is untyped
 @Suppress("UNCHECKED_CAST")
 private fun copyOf(value: Any): Any = when {
     WrappingUtils.isSimpleClass(value.javaClass) -> value

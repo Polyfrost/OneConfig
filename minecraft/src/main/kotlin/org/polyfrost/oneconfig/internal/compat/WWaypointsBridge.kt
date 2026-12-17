@@ -69,6 +69,7 @@ internal object WWaypointsBridge {
 
     fun <T> get(name: String): T? {
         val cfg = config() ?: return null
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         return runCatching { configField(name)?.get(cfg) as T? }.getOrNull()
     }

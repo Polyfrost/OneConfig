@@ -26,6 +26,7 @@
 
 package org.polyfrost.oneconfig.api.config.v1.internal
 
+// mods extend this open class
 @Suppress("UtilityClassWithPublicConstructor")
 public open class ConfigVisualizer {
     public companion object {

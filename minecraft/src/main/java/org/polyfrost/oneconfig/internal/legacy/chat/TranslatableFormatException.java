@@ -3,8 +3,9 @@ package org.polyfrost.oneconfig.internal.legacy.chat;
 //? if = 1.8.9 {
 /*import java.util.Locale;
 
-@SuppressWarnings("serial")
 public class TranslatableFormatException extends IllegalArgumentException {
+    private static final long serialVersionUID = 1L;
+
     public TranslatableFormatException(final TranslatableContents component, final String message) {
         super(String.format(Locale.ROOT, "Error parsing: %s: %s", component, message));
     }

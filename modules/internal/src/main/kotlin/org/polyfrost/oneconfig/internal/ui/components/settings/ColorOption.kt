@@ -1,3 +1,4 @@
+// the TODO marks a known gap in the color picker
 @file:Suppress("ForbiddenComment")
 
 package org.polyfrost.oneconfig.internal.ui.components.settings
@@ -93,6 +94,7 @@ fun ColorOption(data: ColorOptionData, enabled: Boolean) {
     }
     fun persistColor(color: Color) {
         currentColor = pickerModel.currentColor()
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         when {
             data.prop.type == Int::class.javaObjectType || data.prop.type == Int::class.javaPrimitiveType ->

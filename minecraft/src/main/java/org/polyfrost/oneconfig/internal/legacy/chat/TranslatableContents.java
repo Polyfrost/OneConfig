@@ -36,6 +36,7 @@ public class TranslatableContents implements ComponentContents {
         this.args = args;
     }
 
+    // the locale instance says which language the text was split for
     @SuppressWarnings("ReferenceEquality")
     private void decompose() {
         Locale currentLocale = Locale.find();

@@ -38,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class CompatBackendPersistenceTest {
 
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     private static FileBackend backend(Path dir) {
         return new FileBackend(dir, (FileSerializer<String>[]) NightConfigSerializer.ALL);

@@ -155,6 +155,7 @@ public interface Component extends Message, FormattedText, Text {
         return MutableComponent.create(PlainTextContents.create(text));
     }
 
+    // the loop skips the code after the section sign, and colors come first in ChatFormatting
     @SuppressWarnings({"IncrementInForLoopAndHeader", "EnumOrdinal"})
     static MutableComponent fromLegacy(final String text) {
         if (text.indexOf(ChatFormatting.PREFIX_CODE) < 0) {
@@ -230,6 +231,7 @@ public interface Component extends Message, FormattedText, Text {
         return MutableComponent.create(PlainTextContents.EMPTY);
     }
 
+    // mirrors vanilla's Component.translationArg(Date)
     @SuppressWarnings("JavaUtilDate")
     static Component translationArg(final Date date) {
         return literal(date.toString());

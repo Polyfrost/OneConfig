@@ -329,9 +329,11 @@ object UkulibCompat {
         val property = Properties.functional(
             { ref.read("initialValue") as? String ?: "" },
             { text: String ->
+                // reflection only hands out Object
                 @Suppress("UNCHECKED_CAST")
                 val validator = ref.read("validator") as? Predicate<Any?>
                 if (typed) {
+                    // ukulib keeps its converters and validators untyped
                     @Suppress("UNCHECKED_CAST")
                     val converted = (converter as? Function<Any?, *>)
                         ?.let { runCatching { it.apply(text) }.getOrNull() as? Optional<Any?> }
@@ -396,6 +398,7 @@ object UkulibCompat {
     }
 
     private fun openScreen(creator: Any) {
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val opener = readField(creator, "opener") as? UnaryOperator<Screen?> ?: return
         val parent: Screen = Platform.screen().current<Screen>() ?: return
@@ -432,6 +435,7 @@ object UkulibCompat {
     }
 
     private fun tooltipText(supplier: Any, value: Any?): String? {
+        // ukulib keeps its tooltip and label functions untyped
         @Suppress("UNCHECKED_CAST")
         val function = supplier as? Function<Any?, *> ?: return null
         val tooltip = runCatching { function.apply(value) }.getOrNull() ?: return null
@@ -447,6 +451,7 @@ object UkulibCompat {
     }
 
     private fun valueLabel(label: Any?, value: Any?): String {
+        // ukulib keeps its tooltip and label functions untyped
         @Suppress("UNCHECKED_CAST")
         val function = label as? Function<Any?, *>
         val component = function?.let { runCatching { it.apply(value) }.getOrNull() }
@@ -568,6 +573,7 @@ object UkulibCompat {
                     is DoubleConsumer -> target.accept((value as? Number)?.toDouble() ?: return)
 
                     else -> {
+                        // ukulib keeps its setters untyped
                         @Suppress("UNCHECKED_CAST")
                         (target as? Consumer<Any?>)?.accept(value)
                     }

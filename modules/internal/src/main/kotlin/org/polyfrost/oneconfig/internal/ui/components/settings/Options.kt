@@ -124,6 +124,7 @@ fun bumpResetEpoch(prop: Property<*>) {
  * Properties listed in its `resetWith` metadata are reset too, for custom visualizers that draw
  * several hidden properties in one row
  */
+// metadata is stored untyped, and the caller names the type it stored
 @Suppress("UNCHECKED_CAST")
 fun resetOption(prop: Property<*>, seen: MutableSet<Property<*>> = identitySet()) {
     if (!seen.add(prop)) return

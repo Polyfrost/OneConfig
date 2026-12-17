@@ -158,6 +158,7 @@ class HudGroupsTest {
     private Hud b;
     private Hud c;
 
+    // a varargs list of HUD classes makes a generic array
     @SuppressWarnings("unchecked")
     @BeforeEach
     void setUp() throws Exception {
@@ -233,12 +234,12 @@ class HudGroupsTest {
         return f.get(HudManager.INSTANCE);
     }
 
-    @SuppressWarnings("EmptyCatch")
     private static Field findField(Class<?> cls, String name) throws Exception {
         for (Class<?> k = cls; k != null; k = k.getSuperclass()) {
             try {
                 return k.getDeclaredField(name);
             } catch (NoSuchFieldException ignored) {
+                // keep looking in the superclass
             }
         }
         throw new NoSuchFieldException(name + " not found on " + cls);
@@ -1224,6 +1225,7 @@ class HudGroupsTest {
     }
 
     @Test
+    // reflection only hands out Object; HUDs compare by identity
     @SuppressWarnings({"unchecked", "ReferenceEquality"})
     void inGameTheGroupBackgroundKeepsTheStyleOfAHiddenMember() throws Exception {
         HudGroup group = HudGroups.group(Arrays.asList(a, b));

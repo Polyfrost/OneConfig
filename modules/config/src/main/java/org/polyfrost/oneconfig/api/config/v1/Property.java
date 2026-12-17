@@ -54,6 +54,7 @@ import java.util.function.Supplier;
  * <br>
  * <b>to actually create a property see the {@link Properties} class</b>
  */
+// public members are used by mods outside OneConfig
 @SuppressWarnings({"unused", "serial"})
 public abstract class Property<T> extends Node implements Serializable {
     /**
@@ -77,6 +78,7 @@ public abstract class Property<T> extends Node implements Serializable {
         this.type = WrappingUtils.getUnwrapped(type);
     }
 
+    // the option's value type is only known at runtime
     @SuppressWarnings("unchecked")
     public static <T> Property<T> recast(@NotNull Property<?> prop) {
         return (Property<T>) prop;
@@ -196,6 +198,7 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     @ApiStatus.Experimental
+    // dependents are tracked by identity
     @SuppressWarnings("ReferenceEquality")
     public final void addDependent(@NotNull Property<?> dependent) {
         if (dependents == null) dependents = new ArrayList<>(2);
@@ -206,6 +209,7 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     @ApiStatus.Experimental
+    // dependents are tracked by identity
     @SuppressWarnings("ReferenceEquality")
     public final boolean removeDependent(@NotNull Property<?> dependent) {
         return dependents != null && dependents.removeIf(ref -> {
@@ -277,6 +281,7 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     @Override
+    // the other node is an option of the same type, so its callbacks fit
     @SuppressWarnings({"unchecked", "rawtypes"})
     public void overwrite(Node with, boolean preserveMissingOptions, boolean skipOverwritten, @Nullable Tree root) {
         if (!(with instanceof Property<?> that)) throw new IllegalArgumentException("Cannot overwrite a property with a non-property");
@@ -315,6 +320,7 @@ public abstract class Property<T> extends Node implements Serializable {
         }
     }
 
+    // legacy values are coerced to whatever type this property has
     @SuppressWarnings({"unchecked", "rawtypes"})
     private Object coerceLegacy(Object in) {
         if (WrappingUtils.getWrapped(type).isInstance(in)) return in;
@@ -433,6 +439,7 @@ public abstract class Property<T> extends Node implements Serializable {
      * <br>
      * This method is unsafe and will throw a {@link ClassCastException} if the value is not of the correct type
      */
+    // callers name the type they know the property holds
     @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public final <V> V getAs() {
         return (V) get();
@@ -443,6 +450,7 @@ public abstract class Property<T> extends Node implements Serializable {
      * <br>
      * This method is unsafe and will throw a {@link ClassCastException} if the value is not of the correct type
      */
+    // richCast converts the value to this property's type
     @SuppressWarnings("unchecked")
     public final <V> boolean setAs(V value) {
         return set((T) WrappingUtils.richCast(value, type));
@@ -455,11 +463,13 @@ public abstract class Property<T> extends Node implements Serializable {
      * <br>
      * Use this method with caution
      */
+    // richCast converts the value to this property's type
     @SuppressWarnings("unchecked")
     public final <V> boolean setAsReferential(V value) {
         return setReferential((T) WrappingUtils.richCast(value, type));
     }
 
+    // richCast converts the value to this property's type
     @SuppressWarnings("unchecked")
     public final <V> void setAsSilently(V value) {
         set0((T) WrappingUtils.richCast(value, type));
@@ -492,9 +502,8 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     /**
-     * @return true if the value is a primitive array
+     * Returns whether the value is a primitive or a primitive array.
      */
-    @SuppressWarnings("MissingSummary")
     public final boolean isPrimitive() {
         return type.isPrimitive() || (type.isArray() && type.getComponentType().isPrimitive());
     }
@@ -514,6 +523,7 @@ public abstract class Property<T> extends Node implements Serializable {
     static final class Simple<T> extends Property<T> {
         private T value;
 
+        // getClass() drops the type argument
         @SuppressWarnings("unchecked")
         Simple(@Nullable String id, @Nullable Object title, @Nullable Object description, @Nullable T value, @Nullable Class<T> type) {
             super(id, title, description, type == null ? (Class<T>) Objects.requireNonNull(value).getClass() : type);
@@ -535,6 +545,7 @@ public abstract class Property<T> extends Node implements Serializable {
         private final Consumer<T> setter;
         private final Supplier<T> getter;
 
+        // getClass() drops the type argument
         @SuppressWarnings("unchecked")
         Functional(@Nullable String id, @Nullable Object title, @Nullable Object description, @NotNull Consumer<T> setter, @NotNull Supplier<T> getter, @Nullable Class<T> type) {
             super(id, title, description, type == null ? (Class<T>) getter.get().getClass() : type);
@@ -553,6 +564,7 @@ public abstract class Property<T> extends Node implements Serializable {
         }
     }
 
+    // the field's declared type is T, which Field.getType() can't say
     @SuppressWarnings("unchecked")
     static final class Field<T> extends Property<T> {
         private final java.lang.reflect.Field field;
@@ -594,6 +606,7 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     @Deprecated
+    // OneConfig still creates it for mods that call ktProperty
     @SuppressWarnings("DeprecatedIsStillUsed")
     public static final class KtProperty<T> extends Property<T> {
         private final KMutableProperty0<T> ref;
@@ -623,6 +636,7 @@ public abstract class Property<T> extends Node implements Serializable {
 
         @Override
         @Deprecated
+        // a dummy has no value, so these stay plain overrides
         @SuppressWarnings("InlineMeSuggester")
         public @Nullable Void get() {
             return null;
@@ -630,6 +644,7 @@ public abstract class Property<T> extends Node implements Serializable {
 
         @Override
         @Deprecated
+        // a dummy has no value, so these stay plain overrides
         @SuppressWarnings("InlineMeSuggester")
         public boolean setReferential(@Nullable Void value) {
             return false;

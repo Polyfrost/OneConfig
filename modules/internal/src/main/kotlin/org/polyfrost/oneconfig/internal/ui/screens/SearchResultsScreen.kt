@@ -267,6 +267,7 @@ private const val REVEAL_SCALE = 0.94f
  * staggers items top to bottom unless they come into view from scrolling, which reveals them at once and faster
  */
 @Composable
+// the set records which rows were already revealed across recompositions
 @Suppress("MutableParams")
 private fun Modifier.searchReveal(revealed: MutableSet<Any>, listState: LazyListState, id: Any, order: Int): Modifier {
     if (!OneConfigConfig.animateSearchResults) return this

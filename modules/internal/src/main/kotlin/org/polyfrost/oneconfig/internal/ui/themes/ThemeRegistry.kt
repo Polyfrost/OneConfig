@@ -74,6 +74,7 @@ object ThemeRegistry {
         }
     }
 
+    // calling it loads the object, which registers the themes
     @Suppress("EmptyFunctionBlock")
     fun init() {}
 

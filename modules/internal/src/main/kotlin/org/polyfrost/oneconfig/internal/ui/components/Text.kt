@@ -45,6 +45,7 @@ private val LOGGER = LogManager.getLogger("OneConfig/Text-Renderer")
 private val warnedTextTypes = ConcurrentHashMap.newKeySet<Class<*>>()
 
 @Composable
+// keeps the parameter order callers already use
 @Suppress("ComposableParamOrder")
 fun Text(
     text: Any,
@@ -101,6 +102,7 @@ private fun FamilyText(
 }
 
 @Composable
+// keeps the parameter order callers already use
 @Suppress("ComposableParamOrder")
 fun Text(
     text: Any,
