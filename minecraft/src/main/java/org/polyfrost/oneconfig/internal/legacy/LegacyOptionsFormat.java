@@ -200,7 +200,6 @@ public final class LegacyOptionsFormat {
         return line;
     }
 
-    @SuppressWarnings("EmptyCatch")
     public static String toModernLine(String line, int dataVersion) {
         try {
             if (line.startsWith(KEY_PREFIX) && dataVersion >= NAMED_KEYS_VERSION) {
@@ -217,6 +216,7 @@ public final class LegacyOptionsFormat {
                 return LegacyVideoModeFormat.OPTION_PREFIX + LegacyVideoModeFormat.toJson(line.substring(LegacyVideoModeFormat.OPTION_PREFIX.length()));
             }
         } catch (NumberFormatException ignored) {
+            // a malformed value is passed on unchanged
         }
         return line;
     }

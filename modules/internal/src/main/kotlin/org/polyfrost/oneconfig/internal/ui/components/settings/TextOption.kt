@@ -28,7 +28,6 @@ fun TextOption(data: TextOptionData) {
     TextOption(data, true)
 }
 
-@Suppress("DEPRECATION")
 @Composable
 fun TextOption(data: TextOptionData, enabled: Boolean) {
     val field = remember(data.prop) { FieldValue(data.strProp.shown() ?: "") }
@@ -92,6 +91,7 @@ private fun hasVisibleCharacters(text: String, showLast: Int, showChars: String)
     return visibleFrom(codePoints, showLast, shown) < codePoints.size || codePoints.any { it in shown }
 }
 
+// the text field in use still takes a VisualTransformation
 @Suppress("DEPRECATION")
 internal data class SecureTransformation(val showLast: Int, val showChars: String) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {

@@ -31,6 +31,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform
 import net.kyori.adventure.text.format.TextDecoration as KyoriDecoration
 
 @Composable
+// named and ordered like the Text composable it wraps
 @Suppress("FunctionName", "ComposableParamOrder")
 fun TextComponent(
     component: Component,

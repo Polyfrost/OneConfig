@@ -84,6 +84,7 @@ internal object ToastViewport {
     var scale by mutableFloatStateOf(1f)
 }
 
+// the toasts overlay the whole screen, so there is nothing to modify
 @Suppress("ModifierMissing")
 @Composable
 public fun NotificationToasts() {

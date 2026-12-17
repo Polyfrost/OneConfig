@@ -184,6 +184,7 @@ class HudProfileIsolationTest {
     }
 
     @Test
+    // the test checks which tree instance is in use
     @SuppressWarnings("ReferenceEquality")
     void hudTreeOfTheOldProfileIsNotCarriedOntoTheNewOne() throws Exception {
         HudManager.register(new ProfileTestHud());
@@ -346,6 +347,7 @@ class HudProfileIsolationTest {
     }
 
     @Test
+    // the test checks which tree instance is in use
     @SuppressWarnings("ReferenceEquality")
     void providerPutBackAfterAProfileSwitchGetsThatProfilesHud() throws Exception {
         SwitchedHud provider = new SwitchedHud();
@@ -543,6 +545,7 @@ class HudProfileIsolationTest {
     }
 
     /** Takes a provider and its HUDs out of the manager's collections the way Hotwire does when their mod goes off */
+    // reflection only hands out Object
     @SuppressWarnings("unchecked")
     private static Runnable takeOut(Hud provider) throws Exception {
         Field f = HudManager.class.getDeclaredField("hudProviders");
@@ -615,6 +618,7 @@ class HudProfileIsolationTest {
         }
     }
 
+    // reflection only hands out Object
     @SuppressWarnings("unchecked")
     private static Set<String> knownProviders() throws Exception {
         Field f = HudManager.class.getDeclaredField("knownProviders");
@@ -622,6 +626,7 @@ class HudProfileIsolationTest {
         return (Set<String>) f.get(HudManager.INSTANCE);
     }
 
+    // reflection only hands out Object
     @SuppressWarnings("unchecked")
     private static AtomicReference<String> pendingProfileReload() throws Exception {
         Field f = HudManager.class.getDeclaredField("pendingProfileReload");

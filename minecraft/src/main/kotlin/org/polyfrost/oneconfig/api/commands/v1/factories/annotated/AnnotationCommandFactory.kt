@@ -163,8 +163,7 @@ class AnnotationCommandFactory : CommandFactory {
                         return@executes 1
                     } catch (e: Exception) {
                         LOGGER.error("Failed to execute command!", e)
-                        @Suppress("TooGenericExceptionThrown")
-                        throw RuntimeException(e)
+                        throw IllegalStateException(e)
                     }
                 }
 
@@ -187,8 +186,7 @@ class AnnotationCommandFactory : CommandFactory {
                             return@executes 1
                         } catch (e: Exception) {
                             LOGGER.error("Failed to execute command!", e)
-                            @Suppress("TooGenericExceptionThrown")
-                            throw RuntimeException(e)
+                            throw IllegalStateException(e)
                         }
                     }
                 } else {
@@ -206,8 +204,7 @@ class AnnotationCommandFactory : CommandFactory {
                             return@BrigadierCommand 1
                         } catch (e: Exception) {
                             LOGGER.error("Failed to execute command!", e)
-                            @Suppress("TooGenericExceptionThrown")
-                            throw RuntimeException(e)
+                            throw IllegalStateException(e)
                         }
                     }
 

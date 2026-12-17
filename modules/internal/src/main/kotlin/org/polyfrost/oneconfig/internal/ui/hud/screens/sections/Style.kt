@@ -70,6 +70,7 @@ private val BACKGROUND_OPTIONS = listOf(
 enum class CaseType(val icon: String) {
     Aa("capitalized"),
     AA("uppercase"),
+    // the constant names show the casing they stand for
     @Suppress("EnumNaming")
     aa("lowercase");
 }

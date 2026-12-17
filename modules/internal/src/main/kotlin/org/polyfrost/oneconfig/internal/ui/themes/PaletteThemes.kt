@@ -14,6 +14,7 @@ import org.polyfrost.design.ui.internal.themes.withPalette
 private fun paletteAccents(vararg entries: Pair<String, Long>): List<PaletteAccentOption> =
     entries.map { (name, argb) -> PaletteAccentOption(name, Color(argb)) }
 
+// one argument per accent color of the palette
 @Suppress("LongParameterList")
 private fun catppuccinAccents(
     rosewater: Long, flamingo: Long, pink: Long, mauve: Long, red: Long, maroon: Long, peach: Long,
@@ -41,6 +42,7 @@ private const val CATPPUCCIN_GROUP = "Catppuccin"
 
 private const val NORD_GROUP = "Nord"
 
+// one argument per color role of the palette
 @Suppress("LongParameterList")
 private fun paletteTheme(
     id: String,

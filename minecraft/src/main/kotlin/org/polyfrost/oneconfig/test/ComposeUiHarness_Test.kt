@@ -46,6 +46,7 @@ object ComposeUiHarness_Test {
     private val SHOTS = setOf("page-Themes", "page-Profiles", "mod-config", "dropdown-open", "bob-after", "search-te", "submenu", "nested-submenu", "accordion-primaries")
     private var fails = 0
 
+    // this debug harness reports to stderr
     @Suppress("PrintStackTrace")
     fun start() {
         if (System.getProperty("oneconfig.test.composeui.harness") == null) return

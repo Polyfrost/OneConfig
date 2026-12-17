@@ -106,6 +106,7 @@ public class KeyCodes {
         return translated == UNMAPPED ? Keyboard.KEY_NONE : translated;
     }
 
+    // InputConstants.UNKNOWN is a shared sentinel
     @SuppressWarnings("ReferenceEquality")
     public static int toLegacy(InputConstants.Key key) {
         if (key == InputConstants.UNKNOWN) return Keyboard.KEY_NONE;
@@ -210,7 +211,6 @@ public class KeyCodes {
         return mappings;
     }
 
-    @SuppressWarnings("EmptyCatch")
     private static void mapMatchingNames(int[] mappings) {
         for (Field lwjglKey : Keyboard.class.getFields()) {
             if (!lwjglKey.getName().startsWith("KEY_") || lwjglKey.getType() != int.class) {
@@ -221,6 +221,7 @@ public class KeyCodes {
                 Field sdlScancode = SDLScancode.class.getField("SDL_SCANCODE_" + lwjglKey.getName().substring(4));
                 map(mappings, sdlScancode.getInt(null), lwjglKey.getInt(null));
             } catch (NoSuchFieldException ignored) {
+                // SDL has no scancode with this name, so the key keeps its default mapping
             } catch (IllegalAccessException exception) {
                 throw new ExceptionInInitializerError(exception);
             }

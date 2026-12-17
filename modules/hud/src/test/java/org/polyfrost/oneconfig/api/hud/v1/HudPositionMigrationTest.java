@@ -88,12 +88,12 @@ class HudPositionMigrationTest {
         HudManager.INSTANCE.initialize();
     }
 
-    @SuppressWarnings("EmptyCatch")
     private static Field findField(Class<?> cls, String name) throws Exception {
         for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
             try {
                 return c.getDeclaredField(name);
             } catch (NoSuchFieldException ignored) {
+                // keep looking in the superclass
             }
         }
         throw new NoSuchFieldException(name + " not found on " + cls);

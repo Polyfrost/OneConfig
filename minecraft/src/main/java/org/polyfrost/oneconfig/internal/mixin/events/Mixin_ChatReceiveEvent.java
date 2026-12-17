@@ -124,6 +124,7 @@ public abstract class Mixin_ChatReceiveEvent {
      * pick up a stale event if the two HEAD injectors apply in the opposite order
      */
     @Unique
+    // an unchanged message is the same instance the event got
     @SuppressWarnings("ReferenceEquality")
     //~ if = 1.8.9 'Component' -> 'Text'
     private Component oneconfig$consume(Component message) {

@@ -33,6 +33,7 @@ object SearchCorpus {
     private val LOGGER = LogManager.getLogger("OneConfig/Search")
 
     private val initialized = AtomicBoolean(false)
+    // the corpus builds in the background on its own scope
     @Suppress("InjectDispatcher")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val rebuildMutex = Mutex()

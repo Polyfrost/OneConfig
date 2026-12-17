@@ -31,6 +31,7 @@ public class PageText internal constructor(public val key: String?, public val f
 }
 
 @ExperimentalOneConfigUiApi
+// public API that stays composable for callers
 @Suppress("UnnecessaryComposable")
 @Composable
 public fun PageText.resolve(): String = translate()

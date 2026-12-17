@@ -77,6 +77,7 @@ class ItemListTest {
         return false;
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class ValidItemListConfig extends Config {
         @ItemList(title = "Items")
@@ -90,6 +91,7 @@ class ItemListTest {
         }
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class InvalidElementConfig extends Config {
         @ItemList(title = "Invalid")
@@ -100,6 +102,7 @@ class ItemListTest {
         }
     }
 
+    // the options are read through reflection by the config system, and a raw list is the case under test
     @SuppressWarnings({"rawtypes", "UnusedVariable"})
     private static final class RawListConfig extends Config {
         @ItemList(title = "Invalid")
@@ -110,6 +113,7 @@ class ItemListTest {
         }
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class InvalidLimitConfig extends Config {
         @ItemList(title = "Invalid", maxEntries = -1)

@@ -52,6 +52,7 @@ public class ConfigResetOnCorruptTest {
 
     private static final String ID = "reset_test_706.json";
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("unused")
     public static class ResetConfig extends Config {
         @Switch(title = "Broken")
@@ -108,6 +109,7 @@ public class ConfigResetOnCorruptTest {
 
     private static final String KEEP_ID = "keep_backup_test.json";
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("unused")
     public static class KeepConfig extends Config {
         @Switch(title = "Kept")
@@ -160,6 +162,7 @@ public class ConfigResetOnCorruptTest {
 
     public enum Curve { FLAT, EASE }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("unused")
     public static class LegacyConfig extends Config {
         @Dropdown(title = "Curve")

@@ -98,6 +98,7 @@ class RangeOptionsTest {
         return false;
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class ValidRangeConfig extends Config {
         @RangeNumber(title = "Number", max = 1000000f)
@@ -114,6 +115,7 @@ class RangeOptionsTest {
         }
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class OddRangeListConfig extends Config {
         @RangeNumberList(title = "Odd")
@@ -124,6 +126,7 @@ class RangeOptionsTest {
         }
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class ShortRangeNumberConfig extends Config {
         @RangeNumber(title = "Short")
@@ -134,6 +137,7 @@ class RangeOptionsTest {
         }
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class LongRangeSliderConfig extends Config {
         @RangeSlider(title = "Long")
@@ -144,6 +148,7 @@ class RangeOptionsTest {
         }
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class BadStepConfig extends Config {
         @RangeSliderList(title = "Bad", min = 0f, max = 1f, step = 5f)

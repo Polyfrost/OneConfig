@@ -159,6 +159,7 @@ public abstract class EventHandler<E extends Event> implements Comparable<EventH
         return this.equals(other);
     }
 
+    // subclasses override this typed overload, which equals(Object) delegates to
     @SuppressWarnings("NonOverridingEquals")
     public boolean equals(EventHandler<?> other) {
         return false;

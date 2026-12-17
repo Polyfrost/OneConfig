@@ -25,6 +25,7 @@ public class Mixin_ControllingComboDisplay {
     private Button btnChangeKeyBinding;
 
     @Inject(method = "extractContent", at = @At("HEAD"), remap = false)
+    // the key being rebound is compared by identity
     @SuppressWarnings("ReferenceEquality")
     private void oneconfig$showCombo(CallbackInfo ci) {
         MinecraftKeybindBridgeImpl bridge = MinecraftKeybindBridgeImpl.instance();

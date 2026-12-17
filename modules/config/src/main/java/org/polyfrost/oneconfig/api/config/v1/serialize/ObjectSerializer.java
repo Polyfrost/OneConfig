@@ -152,6 +152,7 @@ public class ObjectSerializer {
         }
     }
 
+    // adapters are keyed by their target class, so the one found fits the type
     @SuppressWarnings("unchecked")
     public void registerTypeAdapter(Adapter<?, ?> adapter) {
         if (this.adapters.put(adapter.getTargetClass(), (Adapter<Object, Object>) adapter) != null) {
@@ -173,6 +174,7 @@ public class ObjectSerializer {
         return serialize(in, useLists, false);
     }
 
+    // adapters are keyed by their target class, so the one found fits the type
     @SuppressWarnings("unchecked")
     public <T> Adapter<T, ?> getAdapter(Class<T> cls) {
         Class<?> cl = cls;
@@ -193,6 +195,7 @@ public class ObjectSerializer {
      * @return the source object in a simple form
      * @see Adapter#serialize(Object)
      */
+    // adapters are keyed by their target class, so the one found fits the type
     @SuppressWarnings("unchecked")
     public Object serialize(Object in, boolean useLists, boolean boxArrays) {
         if (in == null) return null;
@@ -334,6 +337,7 @@ public class ObjectSerializer {
      * <br>
      * Serializes the non-synthetic and non-transient and non-static fields of the object and its parent classes
      */
+    // a field still holding its default instance is skipped
     @SuppressWarnings("ReferenceEquality")
     private void _serialize(Class<?> cls, Object value, Map<String, Object> cfg, boolean useLists, boolean boxArrays) {
         for (Field f : cls.getDeclaredFields()) {
@@ -384,6 +388,7 @@ public class ObjectSerializer {
      * that has to look at that class first
      */
     @ApiStatus.Internal
+    // adapters are keyed by their target class, so the one found fits the type
     @SuppressWarnings("unchecked")
     public Object deserialize(Map<String, Object> in, Class<?> cls) {
         try {
@@ -405,6 +410,7 @@ public class ObjectSerializer {
         return _deserialize(in, cls);
     }
 
+    // serialized config data is untyped, and enum classes found at runtime are raw
     @SuppressWarnings({"unchecked", "rawtypes"})
     private Object _deserialize(Map<String, Object> in, Class<?> cls) {
         if (cls.isArray()) {
@@ -421,6 +427,7 @@ public class ObjectSerializer {
         return _deserialize(in, o, (Class) cls);
     }
 
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     private <T> T _deserialize(Map<String, Object> in, @NotNull T theObject, Class<T> cls) {
         // asm: much faster to iterate every field and look it up in the map than the other way around
@@ -452,6 +459,7 @@ public class ObjectSerializer {
         return theObject;
     }
 
+    // serialized config data is untyped, and overwriting a value with itself is skipped by identity
     @SuppressWarnings({"unchecked", "ReferenceEquality"})
     public static <T> T overwrite(T self, T input) {
         if (self == null) return null;

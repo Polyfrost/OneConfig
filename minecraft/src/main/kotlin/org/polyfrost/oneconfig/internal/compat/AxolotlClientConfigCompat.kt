@@ -208,6 +208,7 @@ internal object AxolotlClientConfigCompat {
         val min = (invoke(option, "getMin") as? Number)?.toFloat()
         val max = (invoke(option, "getMax") as? Number)?.toFloat()
 
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         val property = Properties.functional<Any?>(
             getter = { coerceNumber(read(option) as? Number, type) },

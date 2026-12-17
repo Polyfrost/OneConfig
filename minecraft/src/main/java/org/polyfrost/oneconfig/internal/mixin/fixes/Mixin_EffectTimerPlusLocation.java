@@ -20,7 +20,6 @@ public class Mixin_EffectTimerPlusLocation {
     }
 
     @Unique
-    @SuppressWarnings("EmptyCatch")
     private void oneconfig$reset(String fieldName, String defaultFieldName) {
         try {
             Class<?> cls = getClass();
@@ -38,6 +37,7 @@ public class Mixin_EffectTimerPlusLocation {
                     fieldName, value, defaultValue
             );
         } catch (Throwable ignored) {
+            // an EffectTimerPlus build without these fields needs no reset
         }
     }
 }

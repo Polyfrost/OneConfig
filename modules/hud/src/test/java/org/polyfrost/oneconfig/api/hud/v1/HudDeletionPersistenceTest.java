@@ -228,6 +228,7 @@ class HudDeletionPersistenceTest {
         set(HudManager.INSTANCE, name, value);
     }
 
+    // reflection only hands out Object
     @SuppressWarnings("unchecked")
     private static Set<String> knownProviders() throws Exception {
         Field f = HudManager.class.getDeclaredField("knownProviders");

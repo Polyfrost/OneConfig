@@ -39,6 +39,7 @@ class ValueFormatterTest {
         }
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class FormatterConfig extends Config {
         @Slider(title = "Formatted", formatter = Percent.class)

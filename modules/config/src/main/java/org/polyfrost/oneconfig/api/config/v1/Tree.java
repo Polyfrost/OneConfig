@@ -48,6 +48,7 @@ import java.util.stream.Collectors;
  * <br>
  * It provides methods to access and modify and compare the tree and its elements
  */
+// public members are used by mods outside OneConfig
 @SuppressWarnings({"unused", "serial"})
 public class Tree extends Node implements Serializable {
     @UnmodifiableView
@@ -202,6 +203,7 @@ public class Tree extends Node implements Serializable {
         return this;
     }
 
+    // nodes are compared by identity to find the one being replaced
     @SuppressWarnings("ReferenceEquality")
     public Tree put(Node n) {
         Node old = theMap.get(n.getID());
@@ -399,6 +401,7 @@ public class Tree extends Node implements Serializable {
 
     }
 
+    // nodes are compared by identity to find the one being replaced
     @SuppressWarnings("ReferenceEquality")
     private static boolean _evaluatePath(StringBuilder sb, Tree root, Node node) {
         if (root == node) {

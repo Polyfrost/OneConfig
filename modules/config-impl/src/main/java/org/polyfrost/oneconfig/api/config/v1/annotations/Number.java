@@ -39,6 +39,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)
 @Documented
+// public API that mods already use, so it keeps its shape
 @SuppressWarnings("AvoidCommonTypeNames")
 public @interface Number {
     String title();

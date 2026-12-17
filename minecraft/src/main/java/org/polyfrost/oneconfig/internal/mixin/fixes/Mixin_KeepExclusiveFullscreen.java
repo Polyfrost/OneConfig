@@ -25,13 +25,13 @@ public class Mixin_KeepExclusiveFullscreen {
     private Boolean oneconfig$savedExclusive;
 
     @Inject(method = "<init>", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;options:Lnet/minecraft/client/Options;", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER))
-    @SuppressWarnings("EmptyCatch")
     private void oneconfig$rememberExclusive(CallbackInfo ci) {
         try {
             if (Files.readString(options.getFile().toPath()).lines().anyMatch(line -> line.startsWith("exclusiveFullscreen:"))) {
                 oneconfig$savedExclusive = options.exclusiveFullscreen().get();
             }
         } catch (IOException ignored) {
+            // without a readable options file there is no saved value to keep
         }
     }
 

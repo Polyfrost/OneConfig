@@ -71,6 +71,7 @@ private val PlainListItemHeight = 32.dp
 private val CheckableListItemHeight = 40.dp
 private val ListItemSpacing = 14.dp
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 @Composable
 fun DraggableListOption(data: DraggableListOptionData) {

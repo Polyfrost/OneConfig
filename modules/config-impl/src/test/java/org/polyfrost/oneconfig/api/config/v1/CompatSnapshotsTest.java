@@ -68,7 +68,6 @@ class CompatSnapshotsTest {
     }
 
     @Test
-    @SuppressWarnings("EmptyCatch")
     void optionsThatCompareEqualAreEachWired() throws Exception {
         Property<Boolean> first = Properties.simple("enabled", "Enabled", "", true);
         Property<Boolean> second = Properties.simple("enabled", "Enabled", "", true);
@@ -83,6 +82,7 @@ class CompatSnapshotsTest {
         try {
             second.set(false);
         } catch (Throwable ignored) {
+            // a callback may throw, and the dirty mark is checked either way
         }
 
         assertEquals(true, secondTree.getMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA),
@@ -142,6 +142,7 @@ class CompatSnapshotsTest {
         }
     }
 
+    // reflection only hands out Object
     @SuppressWarnings("unchecked")
     private static Map<String, Map<String, Object>> defaults() throws Exception {
         Field field = CompatSnapshots.class.getDeclaredField("defaults");

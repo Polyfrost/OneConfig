@@ -446,6 +446,7 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
                 p.addMetadata(WIRED_METADATA, identity);
             }
             String key = keyOf(p);
+            // the option's value type is only known at runtime
             @SuppressWarnings("unchecked")
             Property<Object> prop = (Property<Object>) p;
             prop.addCallback(value -> {
@@ -495,6 +496,7 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
         baselineStore.putValueWithoutScheduling(BASELINE_BUCKET, treeId, key, serialized);
     }
 
+    // serialized config data is untyped, and the same instance is equal by identity first
     @SuppressWarnings({"unchecked", "ReferenceEquality"})
     private static boolean valuesEqual(Object a, Object b) {
         if (a == b) return true;
@@ -557,6 +559,7 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
         return false;
     }
 
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     private static Object deserialize(Object stored) {
         return stored instanceof Map ? ObjectSerializer.INSTANCE.deserialize((Map<String, Object>) stored) : stored;

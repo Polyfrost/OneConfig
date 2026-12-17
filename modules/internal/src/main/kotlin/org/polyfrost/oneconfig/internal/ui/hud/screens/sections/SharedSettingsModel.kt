@@ -433,6 +433,7 @@ internal object SharedProperties {
      * default of its own, as the HUDs can each have a different one, so resetting it resets every HUD's property
      */
     @JvmStatic
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     fun proxy(shared: SharedProperty): Property<Any?> {
         val first = shared.props.first() as Property<Any?>

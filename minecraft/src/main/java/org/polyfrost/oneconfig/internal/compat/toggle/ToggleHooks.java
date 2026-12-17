@@ -120,6 +120,7 @@ public final class ToggleHooks {
         return false;
     }
 
+    // ASM hands annotation values over untyped
     @SuppressWarnings("unchecked")
     private static boolean hooksAnything(ClassNode target, ClassNode mixin) {
         for (MethodNode handler : mixin.methods) {
@@ -181,6 +182,7 @@ public final class ToggleHooks {
         return null;
     }
 
+    // ASM hands annotation values over untyped
     @SuppressWarnings("unchecked")
     private static List<String> targets(ClassNode mixin) {
         if (mixin.invisibleAnnotations == null && mixin.visibleAnnotations == null) return Collections.emptyList();
@@ -197,6 +199,7 @@ public final class ToggleHooks {
     }
 
     /** @param complete whether every handler also has to find something to hook */
+    // ASM hands annotation values over untyped
     @SuppressWarnings("unchecked")
     private static String problem(ClassNode target, ClassNode mixin, boolean complete) {
         for (MethodNode handler : mixin.methods) {

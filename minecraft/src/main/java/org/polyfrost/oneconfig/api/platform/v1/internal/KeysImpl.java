@@ -8,6 +8,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec;
 
 public class KeysImpl implements Keys {
     @Override
+    // InputConstants.UNKNOWN is a shared sentinel
     @SuppressWarnings("ReferenceEquality")
     public String keyName(int key) {
         InputConstants.Key input = MinecraftKeybindCodec.keysym(key);
@@ -15,6 +16,7 @@ public class KeysImpl implements Keys {
     }
 
     @Override
+    // InputConstants.UNKNOWN is a shared sentinel
     @SuppressWarnings("ReferenceEquality")
     public String mouseName(int button) {
         InputConstants.Key input = MinecraftKeybindCodec.mouse(button);

@@ -96,7 +96,6 @@ internal object RConfigCompat : Logger by LogManager.getLogger("OneConfig/Rconfi
         /*// superseded by elements() only as of 1.21.5, and the only option before it
         @Suppress("DEPRECATION")
         parseAny(config.entries(), tree, config.id(), usedIds)
-        @Suppress("DEPRECATION")
         parseButtons(config.buttons(), tree, config.id(), usedIds)
         *///? }
 
@@ -139,7 +138,6 @@ internal object RConfigCompat : Logger by LogManager.getLogger("OneConfig/Rconfi
         /*// superseded by elements() only as of 1.21.5, and the only option before it
         @Suppress("DEPRECATION")
         parseAny(config.entries(), tree, nestedId, usedIds)
-        @Suppress("DEPRECATION")
         parseButtons(config.buttons(), tree, nestedId, usedIds)
         *///? }
 

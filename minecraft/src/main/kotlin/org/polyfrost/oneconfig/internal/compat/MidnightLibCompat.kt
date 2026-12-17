@@ -216,6 +216,7 @@ object MidnightLibCompat {
 
     private fun rawCategoryOf(raw: String?): String = raw?.takeIf { it.isNotBlank() } ?: "default"
 
+    // one branch per option type of the mod's config library
     @Suppress("CyclomaticComplexMethod", "LongMethod")
     private fun parseEntry(
         entry: Any,
@@ -526,6 +527,7 @@ object MidnightLibCompat {
                     }
                 }
                 p.property.addDisplayCondition(evaluate)
+                // the option's value type is only known at runtime
                 @Suppress("UNCHECKED_CAST")
                 (source as Property<Any?>).addCallback {
                     p.property.revaluateDisplay()

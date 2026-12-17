@@ -104,6 +104,7 @@ public class FileBackend extends Backend {
         }
     }
 
+    // a newer watcher replaces this one, which identity tells apart
     @SuppressWarnings("ReferenceEquality")
     public synchronized FileBackend addWatcher() throws IOException {
         if (watcherService != null) return this;

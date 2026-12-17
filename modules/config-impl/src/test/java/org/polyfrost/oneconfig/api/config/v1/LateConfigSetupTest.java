@@ -14,6 +14,7 @@ public class LateConfigSetupTest {
 
     private static final String ID = "late_config_setup.json";
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("unused")
     public static class LateConfig extends Config {
         @Switch(title = "Flag")

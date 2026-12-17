@@ -13,12 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "dev.isxander.yacl3.impl.YetAnotherConfigLibImpl", remap = false)
 public class Mixin_YetAnotherConfigLib_Builder {
 
-    @SuppressWarnings("EmptyCatch")
     @Inject(method = "generateScreen", at = @At("HEAD"))
     private void oneconfig$onGenerateScreen(Screen parent, CallbackInfoReturnable<Screen> cir) {
         try {
             YACLCompat.parseYACL(this);
         } catch (Throwable ignored) {
+            // a broken compat layer must not break the mod it hooks into
         }
     }
 }

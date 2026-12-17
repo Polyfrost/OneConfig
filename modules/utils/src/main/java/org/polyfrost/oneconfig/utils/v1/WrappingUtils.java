@@ -108,6 +108,7 @@ public final class WrappingUtils {
      *     <li> convert between common primitve array types such as int[] into long[]</li>
      * </ul>
      */
+    // the value was checked or converted to the target type, which the IDE's flow analysis can't follow
     @SuppressWarnings({"unchecked", "DataFlowIssue", "IsInstanceOfClass"})
     public static <T> T richCast(Object in, Class<T> target) {
         if (in == null) return null;

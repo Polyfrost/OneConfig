@@ -29,8 +29,9 @@ package org.polyfrost.oneconfig.api.event.v1;
 /**
  * Exception thrown in an event if the game should crash
  */
-@SuppressWarnings("serial")
 public class EventException extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+
     public EventException(String message) {
         super(message);
     }

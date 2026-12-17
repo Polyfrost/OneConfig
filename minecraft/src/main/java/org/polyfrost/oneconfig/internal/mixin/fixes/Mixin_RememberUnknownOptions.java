@@ -28,6 +28,7 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -71,14 +72,14 @@ public abstract class Mixin_RememberUnknownOptions {
     private int oneconfig$dataVersion;
 
     @Inject(method = "load", at = @At("HEAD"))
-    @SuppressWarnings({"DefaultCharset", "EmptyCatch"})
     private void oneconfig$rememberLines(CallbackInfo ci) {
         oneconfig$loadedLines.clear();
         oneconfig$rejectedKeys.clear();
         oneconfig$legacyPackKeys.clear();
         oneconfig$dataVersion = 0;
         if (file == null || !file.exists()) return;
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+        // vanilla 1.8.9 reads and writes options.txt in the platform charset
+        try (BufferedReader reader = new BufferedReader(new FileReader(file, Charset.defaultCharset()))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 oneconfig$loadedLines.add(line);
@@ -89,10 +90,12 @@ public abstract class Mixin_RememberUnknownOptions {
                     try {
                         oneconfig$dataVersion = Integer.parseInt(line.substring("version:".length()).trim());
                     } catch (NumberFormatException ignored) {
+                        // a malformed version line leaves the data version unknown
                     }
                 }
             }
         } catch (IOException ignored) {
+            // without a readable options file there are no lines to remember
         }
     }
 
@@ -174,12 +177,11 @@ public abstract class Mixin_RememberUnknownOptions {
     }
 
     @Inject(method = "save", at = @At("RETURN"))
-    @SuppressWarnings("DefaultCharset")
     private void oneconfig$writeRememberedLines(CallbackInfo ci) {
         if (oneconfig$loadedLines.isEmpty() || file == null || !file.exists()) return;
 
         Map<String, String> saved = new LinkedHashMap<>();
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(file, Charset.defaultCharset()))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 String key = oneconfig$keyOf(line);
@@ -222,7 +224,7 @@ public abstract class Mixin_RememberUnknownOptions {
         merged.addAll(saved.values());
 
         File temp = new File(file.getParentFile(), file.getName() + ".ocfg-tmp");
-        try (PrintWriter writer = new PrintWriter(new FileWriter(temp))) {
+        try (PrintWriter writer = new PrintWriter(new FileWriter(temp, Charset.defaultCharset()))) {
             for (String line : merged) {
                 writer.println(line);
             }

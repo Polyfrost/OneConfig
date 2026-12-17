@@ -277,6 +277,7 @@ private class ModrinthBrowse {
 
 /** Modrinth mods matching the header search, or Modrinth's own listing while it is empty */
 @Composable
+// the source row and its details are laid out by the parent column
 @Suppress("MultipleEmitters")
 private fun ModrinthSource(
     bridge: HotwireBridge,
@@ -503,6 +504,7 @@ private fun <T> ResultList(
 
 /** The wait for a plan, which for a Modrinth mod is Hotwire downloading it and what it needs */
 @Composable
+// the spinner and its cancel button are laid out by the parent column
 @Suppress("MultipleEmitters")
 private fun PlanLoading(bridge: HotwireBridge, tag: String, onCancel: () -> Unit) {
     val theme = LocalTheme.current

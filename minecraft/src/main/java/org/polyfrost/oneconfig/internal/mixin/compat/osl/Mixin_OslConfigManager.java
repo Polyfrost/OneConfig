@@ -14,12 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = ConfigManager.class, remap = false)
 public class Mixin_OslConfigManager {
 
-    @SuppressWarnings("EmptyCatch")
     @Inject(method = "register", at = @At("HEAD"), remap = false, require = 0)
     private static void oneconfig$register(Config config, CallbackInfo ci) {
         try {
             OslConfigCompat.addConfig(config);
         } catch (Throwable ignored) {
+            // a broken compat layer must not break the mod it hooks into
         }
     }
 }

@@ -53,6 +53,7 @@ public class Style extends net.minecraft.text.Style {
         this.insertion = insertion;
     }
 
+    // EMPTY is a shared sentinel
     @SuppressWarnings("ReferenceEquality")
     public Style applyTo(final Style base) {
         if (this == EMPTY) {
@@ -401,6 +402,7 @@ public class Style extends net.minecraft.text.Style {
                 .withInsertion(style.getInsertion());
     }
 
+    // colors come first in ChatFormatting, as in vanilla
     @SuppressWarnings("EnumOrdinal")
     private static boolean isColor(final ChatFormatting formatting) {
         return formatting != null && formatting.ordinal() <= ChatFormatting.WHITE.ordinal();

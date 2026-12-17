@@ -114,6 +114,7 @@ object CommandManager {
     }
 
     fun <T> getArgumentType(type: Class<T>): ArgumentType<T>? {
+        // argument types are registered under the class they parse
         @Suppress("UNCHECKED_CAST")
         return argumentTypes[WrappingUtils.getUnwrapped(type)] as ArgumentType<T>?
     }
