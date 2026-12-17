@@ -46,7 +46,7 @@ public class AnnotationEventMapper implements EventCollector {
         List<EventHandler<?>> list = new ArrayList<>(Math.min(10, methods.length));
         for (Method m : methods) {
             Subscribe ann = m.getAnnotation(Subscribe.class);
-            if(ann == null) continue;
+            if (ann == null) continue;
             list.add(create(m, object, ann.priority()));
         }
         return list;
@@ -108,6 +108,5 @@ public class AnnotationEventMapper implements EventCollector {
             throw new EventException("Failed to register event handler: signature should be public void method(Event event) {}", e);
         }
     }
-
 
 }

@@ -45,8 +45,8 @@ public class Mixin_RenderLivingEntityEvent {
             //? if >= 1.21.9 {
             //~ if >= 26.1 'state/Camera' -> 'state/level/Camera'
             method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V"
-            //?} elif > 1.8.9 {
-            /*method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"
+    //?} elif > 1.8.9 {
+    /*method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"
             *///?} else
             //method = "render(Lnet/minecraft/entity/living/LivingEntity;DDDFF)V"
     )
