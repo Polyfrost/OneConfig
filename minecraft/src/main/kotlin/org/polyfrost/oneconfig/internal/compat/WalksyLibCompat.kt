@@ -153,6 +153,7 @@ object WalksyLibCompat {
         val setValueM = optionClass.methods.firstOrNull { it.name == "setValue" && it.parameterCount == 1 }
             ?.apply { isAccessible = true } ?: return false
 
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         val property = Properties.functional(
             { runCatching { getValueM.invoke(option) }.getOrNull() },
@@ -495,6 +496,7 @@ object WalksyLibCompat {
         fun stringsOf(value: Any?): ArrayList<String> =
             ArrayList((value as? Collection<*>)?.filterIsInstance<String>() ?: emptyList())
 
+        // a class literal can't carry type arguments
         @Suppress("UNCHECKED_CAST")
         val property = Properties.functional(
             { runCatching { stringsOf(getValueM.invoke(option)) }.getOrDefault(ArrayList()) },

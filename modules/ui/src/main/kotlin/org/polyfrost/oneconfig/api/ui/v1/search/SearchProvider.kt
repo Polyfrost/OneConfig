@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.api.ui.v1.search
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
 @ExperimentalOneConfigUiApi
+// an abstract class can gain members without breaking mods that extend it
 @Suppress("AbstractClassCanBeInterface")
 public abstract class SearchProvider {
     public abstract val priority: Int

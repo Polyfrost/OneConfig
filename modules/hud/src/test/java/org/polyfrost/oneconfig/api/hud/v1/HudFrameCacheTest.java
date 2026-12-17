@@ -320,6 +320,7 @@ class HudFrameCacheTest {
     }
 
     @Test
+    // the test checks that the same instance is kept
     @SuppressWarnings("ReferenceEquality")
     void releasedHudDoesNotDragHudItTouchedWhileStale() throws Exception {
         ConfigManager.active();
@@ -361,6 +362,7 @@ class HudFrameCacheTest {
     }
 
     @Test
+    // the test checks that the same instance is kept
     @SuppressWarnings("ReferenceEquality")
     void mergedChildFollowsCollapsedParentAndKeepsItsStoredPlace() throws Exception {
         ConfigManager.active();

@@ -17,6 +17,7 @@ public class CopyDefaultTest {
     @Test
     void copiesLists() {
         List<String> original = new ArrayList<>(Arrays.asList("one", "two"));
+        // copyDefault returns Object for any container
         @SuppressWarnings("unchecked")
         List<String> copy = (List<String>) Config.copyDefault(List.class, original);
         assertNotSame(original, copy);
@@ -58,6 +59,7 @@ public class CopyDefaultTest {
     @Test
     void copiesUnmodifiableCollectionsToAWritableOne() {
         List<String> original = Collections.unmodifiableList(new ArrayList<>(Arrays.asList("one")));
+        // copyDefault returns Object for any container
         @SuppressWarnings("unchecked")
         List<String> copy = (List<String>) Config.copyDefault(List.class, original);
         assertNotSame(original, copy);
@@ -65,6 +67,7 @@ public class CopyDefaultTest {
     }
 
     @Test
+    // copyDefault returns Object for any container
     @SuppressWarnings("unchecked")
     void copiesEntriesInsideContainers() {
         List<String> inner = new ArrayList<>(Arrays.asList("one"));
@@ -76,6 +79,7 @@ public class CopyDefaultTest {
     }
 
     @Test
+    // copyDefault returns Object for any container
     @SuppressWarnings("unchecked")
     void copiesValuesInsideMaps() {
         List<String> inner = new ArrayList<>(Arrays.asList("one"));

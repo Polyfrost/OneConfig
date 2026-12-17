@@ -373,11 +373,13 @@ object HudEditorViewport {
         }
     }
 
+    // reading the sizes is what subscribes the caller to them
+    @Suppress("UNUSED_EXPRESSION")
     fun observe() {
-        @Suppress("UNUSED_EXPRESSION") screenWidth
-        @Suppress("UNUSED_EXPRESSION") screenHeight
-        @Suppress("UNUSED_EXPRESSION") guiWidth
-        @Suppress("UNUSED_EXPRESSION") guiHeight
+        screenWidth
+        screenHeight
+        guiWidth
+        guiHeight
     }
 }
 
@@ -4645,6 +4647,7 @@ internal fun duplicateHud(
     return fresh
 }
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 private fun detachedValues(tree: Tree): Tree {
     val out = Tree(tree.id, null, null, null)

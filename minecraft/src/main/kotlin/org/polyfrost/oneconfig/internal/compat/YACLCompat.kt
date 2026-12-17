@@ -103,6 +103,7 @@ object YACLCompat {
             }
         }
 
+        // YACL keeps its flags untyped
         @Suppress("UNCHECKED_CAST")
         private fun consumeFlag(flag: Consumer<*>, client: Any) {
             (flag as Consumer<Any>).accept(client)
@@ -155,6 +156,7 @@ object YACLCompat {
             it.name == "categories" && it.parameterCount == 0
         } ?: return null
 
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val categories = categoriesMethod.invoke(yaclInstance) as? Collection<*> ?: return null
         if (categories.isEmpty()) return null
@@ -210,6 +212,7 @@ object YACLCompat {
             it.name == "groups" && it.parameterCount == 0
         }
 
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val groups = groupsMethod?.invoke(category) as? Collection<*> ?: return
 
@@ -249,6 +252,7 @@ object YACLCompat {
         root.put(property)
     }
 
+    // YACL keeps its screen factories untyped
     @Suppress("UNCHECKED_CAST")
     private fun openPlaceholderScreen(screenFactory: BiFunction<*, *, *>, ctx: Ctx) {
         runCatching {
@@ -310,6 +314,7 @@ object YACLCompat {
             it.name == "options" && it.parameterCount == 0
         }
 
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val options = optionsMethod?.invoke(group) as? Collection<*> ?: return
         if (options.isEmpty()) return
@@ -321,6 +326,7 @@ object YACLCompat {
         }
     }
 
+    // one branch per option type of the mod's config library
     @Suppress("CyclomaticComplexMethod", "LongMethod")
     private fun parseOption(
         option: Any,
@@ -563,6 +569,7 @@ object YACLCompat {
         root.put(property)
     }
 
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     private fun parseListOption(
         option: Any,
@@ -815,6 +822,7 @@ object YACLCompat {
         root.put(property)
     }
 
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     private fun listenForExternalChanges(property: Property<*>, option: Any, ctx: Ctx) {
         val addListener = option::class.java.methods.firstOrNull {

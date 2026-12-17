@@ -239,6 +239,7 @@ internal class ConfigMask(
 
         val originals = ArrayList<Pair<Property<Any?>, Any?>>()
         for ((name, value) in values) {
+            // the option's value type is only known at runtime
             @Suppress("UNCHECKED_CAST")
             val prop = tree.getProp(*name.split('.').toTypedArray()) as? Property<Any?> ?: continue
             try {

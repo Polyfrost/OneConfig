@@ -101,6 +101,7 @@ class TestTilePickerVisualizer_Test : Visualizer {
             selected = selected,
             onToggle = { id ->
                 selected = toggleEntry(stored(), id, MAX_SWATCHES)
+                // the option's value type is only known at runtime
                 @Suppress("UNCHECKED_CAST")
                 (prop as Property<Any>).set(selected.toTypedArray())
             },

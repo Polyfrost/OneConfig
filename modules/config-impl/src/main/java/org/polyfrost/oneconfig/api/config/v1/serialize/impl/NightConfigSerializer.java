@@ -67,6 +67,7 @@ public class NightConfigSerializer implements FileSerializer<String> {
     }
 
     public static final FileSerializer<String> YAML = new NightConfigSerializer(new YamlWriter(YAML_DUMPER_OPTIONS), new YamlParser(YamlFormat.defaultInstance()), ".yaml", ".yml");       // 1.2MB
+    // public API that mods already use, so it keeps its shape
     @SuppressWarnings("MutablePublicArray")
     public static final FileSerializer<?>[] ALL = {TOML, JSON, YAML};
 
@@ -80,6 +81,7 @@ public class NightConfigSerializer implements FileSerializer<String> {
         this.formats = formats;
     }
 
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     private static void write(Tree c, Config cfg) {
         for (Map.Entry<String, Node> e : c.map.entrySet()) {
@@ -104,6 +106,7 @@ public class NightConfigSerializer implements FileSerializer<String> {
         }
     }
 
+    // NightConfig marks null values with its NULL_OBJECT singleton
     @SuppressWarnings("ReferenceEquality")
     private static Tree read(Config cfg, Tree b) {
         for (Config.Entry e : cfg.entrySet()) {
@@ -141,6 +144,7 @@ public class NightConfigSerializer implements FileSerializer<String> {
         return out;
     }
 
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     private static Object toConfigValue(Object value) {
         if (value instanceof Map) return mapsToConfigs((Map<String, Object>) value);

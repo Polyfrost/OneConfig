@@ -52,6 +52,7 @@ object VanillaKeyMappingProperties {
         }
     }
 
+    // a class literal can't say the type is nullable
     @Suppress("UNCHECKED_CAST")
     private val KEYBIND_TYPE = OneConfigKeybind::class.java as Class<OneConfigKeybind?>
 

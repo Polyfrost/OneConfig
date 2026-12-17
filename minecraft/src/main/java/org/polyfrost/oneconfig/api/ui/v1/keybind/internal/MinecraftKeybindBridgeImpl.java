@@ -145,6 +145,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         mc.options.keyMappings = rebuilt.toArray(new KeyMapping[0]);
     }
 
+    // MAP's value type differs by version, so the registries are raw; mappings compare by identity; 1.8.9 needs no default key
     @SuppressWarnings({"rawtypes", "unchecked", "UnusedVariable", "ReferenceEquality"})
     private static KeyMapping detached(String name, InputConstants.Key defaultKey, Supplier<KeyMapping> constructor) {
         //? if > 1.8.9 {
@@ -248,6 +249,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
     private static final long MOUSE_TAG = 1L << 40;
     private static final long MODS_TAG = 2L << 40;
 
+    // key mappings compare by identity
     @SuppressWarnings("ReferenceEquality")
     public synchronized boolean menuConflict(KeyMapping self, KeyMapping other) {
         if (self == other) return false;
@@ -256,6 +258,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         return a != null && b != null && Arrays.equals(a, b);
     }
 
+    // InputConstants.UNKNOWN is a shared sentinel
     @SuppressWarnings("ReferenceEquality")
     private long[] combo(KeyMapping mapping) {
         TreeSet<Long> set = new TreeSet<>();
@@ -311,6 +314,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         previewText = null;
     }
 
+    // key mappings compare by identity
     @SuppressWarnings("ReferenceEquality")
     public synchronized Component previewFor(KeyMapping mapping) {
         return mapping == previewMapping && previewText != null ? Component.literal(previewText) : null;
@@ -409,6 +413,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
                 : MinecraftKeybindCodec.keysym(bind.getBoundCode());
     }
 
+    // InputConstants.UNKNOWN is a shared sentinel
     @SuppressWarnings("ReferenceEquality")
     public void reconcile() {
         syncOptionsArray();

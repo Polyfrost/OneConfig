@@ -127,6 +127,7 @@ object KaleidoCompat {
         return 1
     }
 
+    // one branch per option type of the mod's config library
     @Suppress("CyclomaticComplexMethod")
     private fun parseValue(value: Any, modId: String, key: List<String>): Property<*>? {
         val current = call(value, "value")
@@ -157,6 +158,7 @@ object KaleidoCompat {
                 val constants = (enumClass.enumConstants ?: emptyArray()).filterIsInstance<Enum<*>>()
                 extraMetadata["options"] = constants.map { it.name }
                 extraMetadata["optionLabels"] = constants.map { enumLabel(modId, key, it) }
+                // the option's value type is only known at runtime
                 @Suppress("UNCHECKED_CAST")
                 property = functional(value, id, name, description, enumClass as Class<Any>) { raw ->
                     when (raw) {
@@ -228,6 +230,7 @@ object KaleidoCompat {
         coerce: (Any?) -> Any?,
     ): Property<T> = Properties.functional(
         getter = {
+            // reflection only hands out Object
             @Suppress("UNCHECKED_CAST")
             (call(value, "value") as T)
         },
@@ -250,6 +253,7 @@ object KaleidoCompat {
             valueList.getMethod("create", Any::class.java, Array<Any>::class.java)
         }.getOrNull() ?: return null
 
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         return Properties.functional(
             getter = { ArrayList((call(value, "value") as? List<Any?>).orEmpty()) },
@@ -408,6 +412,7 @@ object KaleidoCompat {
         return candidate
     }
 
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     private fun keyOf(node: Any): List<String> =
         (call(node, "key") as? Iterable<String>)?.toList()?.takeIf { it.isNotEmpty() } ?: listOf("value")

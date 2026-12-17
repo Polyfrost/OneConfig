@@ -346,6 +346,7 @@ private fun startFromEntries(): List<MenuEntry> = buildList {
     }
 }
 
+// the preview images are plain classpath resources, not Compose resources
 @Suppress("DEPRECATION")
 @Composable
 private fun StartFromPreview(asset: String) {

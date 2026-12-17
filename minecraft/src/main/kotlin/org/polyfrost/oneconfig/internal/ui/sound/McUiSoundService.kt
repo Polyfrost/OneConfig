@@ -96,6 +96,7 @@ class McUiSoundService : UiSoundService {
     }
 
     //? if > 1.8.9 {
+    // SoundEvents only hands out holders on some versions
     @Suppress("unused")
     private fun playVanilla(holder: Holder<SoundEvent>, pitch: Float, volume: Float) =
         playVanilla(holder.value(), pitch, volume)

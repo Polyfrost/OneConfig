@@ -62,11 +62,13 @@ import java.util.function.Predicate
  * ## note that these methods are inherently unsafe and in general bad
  * ## use with caution
  */
+// public API that mods already use, so it keeps its shape
 @Suppress("unused")
 @ApiStatus.Internal
 public object MHUtils {
     private val LOGGER: Logger = LogManager.getLogger("OneConfig/MHUtils")
 
+    // a successful result always holds a T, and the accessors are inline so callers skip the call
     @Suppress("UNCHECKED_CAST", "NOTHING_TO_INLINE")
     public class Result<T>(@PublishedApi @JvmSynthetic internal val value: Any?) {
         public inline val isSuccess: Boolean get() = value !is Failure
@@ -381,6 +383,7 @@ public object MHUtils {
      * @return a field value or null if it failed
      */
     @JvmStatic
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     public fun <T> getField(owner: Any, fieldName: String): Result<T> = try {
         Result.success(owner.javaClass.getDeclaredField(fieldName).setAccessible().get(owner) as T)
@@ -389,6 +392,7 @@ public object MHUtils {
     }
 
     @JvmStatic
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     public fun <T> getFieldInHierarchy(clz: Class<*>, owner: Any, fieldName: String): Result<T> = try {
         Result.success(clz.getDeclaredField(fieldName).setAccessible().get(owner) as T)
@@ -402,6 +406,7 @@ public object MHUtils {
      * @return a field value or null if it failed
      */
     @JvmStatic
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     public fun <T> getStatic(cls: Class<*>, fieldName: String): Result<T> = try {
         Result.success(cls.getDeclaredField(fieldName).setAccessible().get(null) as T)
@@ -445,6 +450,7 @@ public object MHUtils {
      * @return the return value of the method or null if it failed
      */
     @JvmStatic
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     public fun <T> invoke(owner: Any, methodName: String, vararg params: Any): Result<T> = try {
         val classes = Array<Class<*>>(params.size) { params[it].javaClass }
@@ -459,6 +465,7 @@ public object MHUtils {
      * @return the return value of the method or null if it failed
      */
     @JvmStatic
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     public fun <T> invokeStatic(owner: Class<*>, methodName: String, vararg params: Any): Result<T> = try {
         val classes = Array<Class<*>>(params.size) { params[it].javaClass }
@@ -483,6 +490,7 @@ public object MHUtils {
      * If allocateAnyway is true and there is no no-args ctor it will be allocated using the unsafe
      */
     @JvmStatic
+    // the instance was created from Class<T>
     @Suppress("UNCHECKED_CAST")
     public fun <T> instantiate(cls: Class<T>, allocateAnyway: Boolean): Result<T> = try {
         Result.success(cls.getDeclaredConstructor().setAccessible().newInstance() as T)
@@ -497,6 +505,7 @@ public object MHUtils {
     }
 
 
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     @JvmStatic
     public fun <T> invokeCatching(mh: MethodHandle, vararg args: Any?): Result<T> = try {
@@ -509,6 +518,7 @@ public object MHUtils {
      * Like [invokeCatching], but without any argument or return type conversions. Since [args] are untyped, [mh] must be
      * of the all-`Object` [generic type][MethodType.genericMethodType] for their count.
      */
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     @JvmStatic
     public fun <T> invokeExactCatching(mh: MethodHandle, vararg args: Any?): Result<T> = try {
@@ -525,6 +535,7 @@ public object MHUtils {
      * are you tired of **cringe** access checks ruining your reflection fun
      * well this method is for you
      */
+    // isAccessible is the only check that works for static members too
     @Suppress("DEPRECATION")
     @JvmStatic
     public fun <T : AccessibleObject> T.setAccessible(): T = try {
@@ -568,6 +579,7 @@ public object MHUtils {
      *
      * This method is considerably faster than reflection
      */
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     @JvmStatic
     public fun getAnnotationValues(a: Annotation?): Result<Map<String, Any>> = try {

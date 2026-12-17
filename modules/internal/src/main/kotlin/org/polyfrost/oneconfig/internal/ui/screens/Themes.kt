@@ -572,6 +572,7 @@ private fun SoundThemeCard(option: SoundThemeOption, isSelected: Boolean, onPick
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(contentAlignment = Alignment.BottomEnd) {
+            // the preview images are plain classpath resources, not Compose resources
             @Suppress("DEPRECATION")
             Image(
                 painter = painterResource("/assets/oneconfig/images/$preview.svg"),

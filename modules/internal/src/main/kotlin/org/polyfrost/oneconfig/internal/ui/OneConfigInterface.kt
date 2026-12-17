@@ -210,7 +210,7 @@ fun OneConfigInterface(
                                     shell.layout.updateShellBounds(it.boundsInRoot())
                                 },
                             ) { _ ->
-                                Shell(windowWidth, windowHeight, shellBackdrop)
+                                Shell(shellBackdrop)
                             }
                         }
                         val latestShellContent by rememberUpdatedState(shellContent)

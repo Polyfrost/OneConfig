@@ -137,6 +137,7 @@ public final class KeybindConflicts {
     /**
      * Unbinds Minecraft keybinds that conflict with OneConfig's keybind
      */
+    // InputConstants.UNKNOWN is a shared sentinel
     @SuppressWarnings("ReferenceEquality")
     public static void unbindMinecraftKeybinds() {
         InputConstants.Key key = key();

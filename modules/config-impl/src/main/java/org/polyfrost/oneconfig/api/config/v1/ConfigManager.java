@@ -207,6 +207,7 @@ public final class ConfigManager {
     final FileBackend backend;
     private volatile boolean shutdown = false;
 
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     private ConfigManager(Path onto, FileSerializer<?>... serializers) {
         backend = new FileBackend(onto, (FileSerializer<String>[]) serializers);
@@ -584,6 +585,7 @@ public final class ConfigManager {
         }
     }
 
+    // trees are compared by identity to spot a replaced one
     @SuppressWarnings("ReferenceEquality")
     private boolean tracks(@Nullable Tree tree) {
         return tree != null && tree.getID() != null && backend.exists(tree.getID()) && backend.get(tree.getID()) == tree;

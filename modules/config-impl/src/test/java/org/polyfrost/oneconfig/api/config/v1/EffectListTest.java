@@ -79,6 +79,7 @@ class EffectListTest {
         return false;
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class ValidEffectListConfig extends Config {
         @EffectList(title = "Effects")
@@ -92,6 +93,7 @@ class EffectListTest {
         }
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class InvalidElementConfig extends Config {
         @EffectList(title = "Invalid")
@@ -102,6 +104,7 @@ class EffectListTest {
         }
     }
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("UnusedVariable")
     private static final class InvalidLimitConfig extends Config {
         @EffectList(title = "Invalid", maxEntries = -1)

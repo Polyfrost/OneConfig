@@ -105,6 +105,7 @@ object ClothConfigCompat {
         }
     }
 
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     private fun captureSaves(slot: Slot) {
         val field = findField(slot.entry.javaClass, "saveCallback")?.apply { isAccessible = true } ?: return
@@ -162,6 +163,7 @@ object ClothConfigCompat {
             val categoryName = cleanName(rawCategoryName, "General")
             val categoryId = idPart(componentKey(categoryKey) ?: rawCategoryName, "general")
 
+            // reflection only hands out Object
             @Suppress("UNCHECKED_CAST")
             val entries = runCatching {
                 category.javaClass.getMethod("getEntries").invoke(category) as? Collection<*>
@@ -178,6 +180,7 @@ object ClothConfigCompat {
         return if (added) tree else null
     }
 
+    // one branch per option type of the mod's config library
     @Suppress("CyclomaticComplexMethod")
     private fun parseEntry(
         entry: Any,
@@ -393,6 +396,7 @@ object ClothConfigCompat {
         return true
     }
 
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     private fun bindProperty(
         entry: Any,
@@ -512,6 +516,7 @@ object ClothConfigCompat {
         return (values as? List<*>)?.takeIf { it.isNotEmpty() }
     }
 
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     private fun choiceLabel(entry: Any): ((Any?) -> String?)? {
         val fn = (

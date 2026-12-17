@@ -199,6 +199,7 @@ object SkyHanniHudCompat {
     private val linksByOwner: Map<Class<*>, List<String>> by lazy { collectLinks() }
 
     private fun collectLinks(): Map<Class<*>, List<String>> = runCatching {
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val linkAnnotation = Class.forName(CONFIG_LINK) as Class<out Annotation>
         val ownerMethod = linkAnnotation.getMethod("owner")
@@ -241,6 +242,7 @@ object SkyHanniHudCompat {
             val method = compat.methods.firstOrNull {
                 it.name == "buildPropertiesForClass" && it.parameterCount == 5
             } ?: error("buildPropertiesForClass not found on $MOUL_COMPAT_SKYHANNI")
+            // reflection only hands out Object
             @Suppress("UNCHECKED_CAST")
             method.invoke(null, processor, config, owner, label, "Settings") as? List<Property<*>> ?: emptyList()
         }.getOrElse {
@@ -257,6 +259,7 @@ object SkyHanniHudCompat {
     }
 
     private fun wireDirty(property: Property<*>) {
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         (property as Property<Any?>).addCallback { markDirty(); false }
     }

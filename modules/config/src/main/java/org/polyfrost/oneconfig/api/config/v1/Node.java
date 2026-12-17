@@ -38,6 +38,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
+// subclasses define equals, and equal nodes share the id that hashCode uses
 @SuppressWarnings("EqualsHashCode")
 public abstract class Node {
     protected static final Logger LOGGER = LogManager.getLogger("OneConfig/Config");
@@ -145,6 +146,7 @@ public abstract class Node {
      * @return the metadata or null if it does not exist
      * @throws ClassCastException if the metadata is not of the expected type M
      */
+    // metadata is stored untyped, and the caller names the type it stored
     @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public final @Nullable <M> M getMetadata(String key) {
         if (metadata == null) return null;
@@ -159,6 +161,7 @@ public abstract class Node {
      * @param <M> the type of the metadata
      * @return the metadata or null if it does not exist
      */
+    // metadata is stored untyped, and the caller names the type it stored
     @SuppressWarnings("unchecked")
     public final @NotNull <M> M getOrPutMetadata(String key, Supplier<M> def) {
         if (metadata == null) metadata = new HashMap<>(4);
@@ -172,6 +175,7 @@ public abstract class Node {
      * @param <M> the type of the metadata
      * @return the metadata or null if it does not exist
      */
+    // metadata is stored untyped, and the caller names the type it stored
     @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public final @Nullable <M> M consumeMetadata(String key) {
         if (metadata == null) return null;
@@ -212,6 +216,7 @@ public abstract class Node {
      */
     public abstract void overwrite(Node with, boolean preserveMissingOptions, boolean skipOverwritten, @Nullable Tree root);
 
+    // public API that mods already use, so it keeps its shape
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     @VisibleForTesting
     @Contract(pure = true)

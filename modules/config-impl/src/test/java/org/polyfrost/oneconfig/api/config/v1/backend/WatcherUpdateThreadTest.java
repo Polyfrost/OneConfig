@@ -91,6 +91,7 @@ public class WatcherUpdateThreadTest {
         @Override
         public void display(@Nullable Object screen, int frames) {}
         @Override
+        // implements ScreenPlatform.current(), which has this signature
         @SuppressWarnings("TypeParameterUnusedInFormals")
         public <T> T current() { return null; }
     }
@@ -100,6 +101,7 @@ public class WatcherUpdateThreadTest {
     }
 
     @Test
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     void requestUpdateAppliesOnUiThread() throws Exception {
         Path dir = tempDir;
@@ -130,6 +132,7 @@ public class WatcherUpdateThreadTest {
     }
 
     @Test
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     void closedWatcherCannotOverwriteReboundProfile() throws Exception {
         Path oldDir = Files.createDirectory(tempDir.resolve("old"));
@@ -163,6 +166,7 @@ public class WatcherUpdateThreadTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"tree", "id", "all"})
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     void newerSaveInvalidatesQueuedUpdate(String saveMethod) throws Exception {
         Path file = tempDir.resolve("watch.json");
@@ -202,6 +206,7 @@ public class WatcherUpdateThreadTest {
     }
 
     @Test
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     void closedWatcherCannotRestoreDeletedFile() throws Exception {
         Path file = tempDir.resolve("watch.json");
@@ -224,6 +229,7 @@ public class WatcherUpdateThreadTest {
     }
 
     @Test
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     void watcherSkipsSubFoldersUiOnlyTreesAndUnchangedContent() throws Exception {
         Path watched = tempDir.resolve("watch.json");

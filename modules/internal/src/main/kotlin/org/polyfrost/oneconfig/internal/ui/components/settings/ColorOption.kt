@@ -1,3 +1,4 @@
+// the TODO marks a known gap in the color picker
 @file:Suppress("ForbiddenComment")
 
 package org.polyfrost.oneconfig.internal.ui.components.settings

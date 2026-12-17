@@ -27,6 +27,7 @@ class TreeListTest {
                 () -> new ArrayList<>(List.of(new Layer())));
         prop.addMetadata("min", min);
         prop.addMetadata("max", max);
+        // the property holds a list of layers
         @SuppressWarnings("unchecked")
         TreeList<Layer> list = (TreeList<Layer>) TreeList.of(prop);
         return list;

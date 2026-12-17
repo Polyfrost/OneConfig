@@ -333,6 +333,7 @@ public abstract class Backend {
         requestUpdate(id, () -> true);
     }
 
+    // trees are compared by identity to spot a replaced one
     @SuppressWarnings("ReferenceEquality")
     protected void requestUpdate(String id, BooleanSupplier isActive) {
         if (id == null) throw new NullPointerException("id cannot be null");
@@ -371,6 +372,7 @@ public abstract class Backend {
 
     protected abstract boolean corrupt0(Tree t);
 
+    // trees are compared by identity to spot a replaced one
     @SuppressWarnings("ReferenceEquality")
     protected void putSafe(Tree in) {
         // the tree must either be new or be the exact same instance as the one already stored

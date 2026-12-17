@@ -253,8 +253,6 @@ private fun Modifier.hudBlur(shape: Shape): Modifier {
 
 @Composable
 fun Shell(
-    @Suppress("UnusedParameter") windowWidth: Float,
-    @Suppress("UnusedParameter") windowHeight: Float,
     backdrop: DrawScope.(Offset) -> Unit = {}
 ) {
     var windowOffset by remember { mutableStateOf(Offset.Zero) }

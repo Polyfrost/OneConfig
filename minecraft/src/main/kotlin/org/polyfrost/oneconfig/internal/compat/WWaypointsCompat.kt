@@ -364,6 +364,7 @@ object WWaypointsCompat {
      * `outlineThickness` on the defaults is a boxed `Float` where `null` means inherit so this property is
      * nullable and carries no explicit sentinel because writing null hands the value back to the global
      */
+    // a class literal can't say the type is nullable
     @Suppress("UNCHECKED_CAST")
     private fun inheritableThickness(): Property<Float?> {
         val prop = Properties.functional(
@@ -971,6 +972,7 @@ object WWaypointsCompat {
             ?: error("wWaypoints enum ModConfig.$enumName is missing")
         val fallbackConstant = WWaypointsBridge.enumConstant(enumName, fallback)
             ?: error("wWaypoints enum constant ModConfig.$enumName.$fallback is missing")
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         val prop = Properties.functional(
             Supplier { WWaypointsBridge.get<Any>(field) ?: fallbackConstant },

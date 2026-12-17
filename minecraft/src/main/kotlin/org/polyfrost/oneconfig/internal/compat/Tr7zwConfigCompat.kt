@@ -139,8 +139,10 @@ object Tr7zwConfigCompat {
     )
 
     private fun toggleProperty(option: Any): OptionBuilder {
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val current = recordComponent(option, "current") as Supplier<Boolean>
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val update = recordComponent(option, "update") as Consumer<Boolean>
         return OptionBuilder(
@@ -178,8 +180,10 @@ object Tr7zwConfigCompat {
     }
 
     private fun enumProperty(option: Any, translationKey: String): OptionBuilder {
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val current = recordComponent(option, "current") as Supplier<Any?>
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val update = recordComponent(option, "update") as Consumer<Any?>
         val targetEnum = recordComponent(option, "targetEnum") as Class<*>

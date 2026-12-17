@@ -59,6 +59,7 @@ public class CorruptOptionLoadTest {
         public boolean flag = false;
     }
 
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     private static FileBackend backend(Path dir) {
         return new FileBackend(dir, (FileSerializer<String>[]) NightConfigSerializer.ALL);
@@ -137,6 +138,7 @@ public class CorruptOptionLoadTest {
         ModeHolder h = new ModeHolder();
         Tree code = Tree.tree("706enum.json");
         code.put(Properties.field("mode", null, ModeHolder.class.getDeclaredField("mode"), h));
+        // the option's value type is only known at runtime
         @SuppressWarnings("unchecked")
         Property<Mode> mode = (Property<Mode>) code.getProp("mode");
         AtomicBoolean cancel = new AtomicBoolean(true);

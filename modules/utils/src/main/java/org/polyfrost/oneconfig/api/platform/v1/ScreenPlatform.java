@@ -108,6 +108,7 @@ public interface ScreenPlatform {
     }
 
     @Nullable
+    // the screen type differs by Minecraft version, so the caller names it
     @SuppressWarnings("TypeParameterUnusedInFormals")
     <T> T current();
 

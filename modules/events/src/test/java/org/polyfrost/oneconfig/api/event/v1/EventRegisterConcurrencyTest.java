@@ -104,6 +104,7 @@ class EventRegisterConcurrencyTest {
         }
 
         @Override
+        // both test event classes are events
         @SuppressWarnings({"unchecked", "rawtypes"})
         public Class<Event> getEventClass() {
             return (Class) (removing ? RemovalEvent.class : TestEvent.class);

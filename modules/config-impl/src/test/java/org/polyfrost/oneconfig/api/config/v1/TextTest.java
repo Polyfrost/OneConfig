@@ -46,8 +46,8 @@ class TextTest {
     @Test
     void rejectsNegativeShowLast() {
         RuntimeException exception = assertThrows(
-            RuntimeException.class,
-            () -> new OneConfigCollector().collect(new InvalidShowLastConfig())
+                RuntimeException.class,
+                () -> new OneConfigCollector().collect(new InvalidShowLastConfig())
         );
         assertTrue(hasMessage(exception, "@Text field 'key' has a negative secureShowLast"));
     }
@@ -59,6 +59,8 @@ class TextTest {
         return false;
     }
 
+    // the options are read through reflection by the config system
+    @SuppressWarnings("UnusedVariable")
     private static final class SecureTextConfig extends Config {
         @Text(title = "Plain")
         private String plain = "";
@@ -71,6 +73,8 @@ class TextTest {
         }
     }
 
+    // the options are read through reflection by the config system
+    @SuppressWarnings("UnusedVariable")
     private static final class InvalidShowLastConfig extends Config {
         @Text(title = "Key", secure = true, secureShowLast = -1)
         private String key = "";

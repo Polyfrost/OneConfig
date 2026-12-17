@@ -31,6 +31,7 @@ class ItemListOptionDataTest {
     }
 
     @Test
+    // Properties.simple types a list option by its runtime class, so it has to be cast raw
     @SuppressWarnings({"unchecked", "rawtypes"})
     void normalizesAndPreservesListStorage() {
         Property<List<String>> property = (Property) Properties.simple(
@@ -66,6 +67,7 @@ class ItemListOptionDataTest {
     }
 
     private static final class ConcreteListHolder {
+        // the test needs a list type the option has to convert
         @SuppressWarnings("JdkObsolete")
         private LinkedList<String> items = new LinkedList<>(List.of("minecraft:stone"));
     }

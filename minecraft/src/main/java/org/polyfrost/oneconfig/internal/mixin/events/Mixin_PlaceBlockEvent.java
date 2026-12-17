@@ -28,6 +28,7 @@ public class Mixin_PlaceBlockEvent {
 
     //? if > 1.8.9 {
     @Inject(method = "placeBlock", at = @At("RETURN"))
+    // only the local player instance counts
     @SuppressWarnings("ReferenceEquality")
     private void oneconfig$onPlaceBlock(BlockPlaceContext context, BlockState placementState, CallbackInfoReturnable<Boolean> cir) {
         if (!cir.getReturnValueZ()) return;
@@ -46,6 +47,7 @@ public class Mixin_PlaceBlockEvent {
                     shift = At.Shift.AFTER
             )
     )
+    // only the local player instance counts
     @SuppressWarnings("ReferenceEquality")
     private void oneconfig$onPlaceBlock(ItemStack stack, PlayerEntity player, World world, BlockPos pos, Direction direction, float hitX, float hitY, float hitZ, CallbackInfoReturnable<Boolean> cir) {
         if (!world.isClient || player != Minecraft.getInstance().player) return;

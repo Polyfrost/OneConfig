@@ -189,6 +189,7 @@ private class NavOverflow {
 private val LocalNavOverflow = staticCompositionLocalOf<NavOverflow?> { null }
 
 @Composable
+// only one of the branches shows the content
 @Suppress("ContentSlotReused")
 private fun TrackOverflow(key: Any, enabled: Boolean = true, content: @Composable () -> Unit) {
     val overflow = LocalNavOverflow.current

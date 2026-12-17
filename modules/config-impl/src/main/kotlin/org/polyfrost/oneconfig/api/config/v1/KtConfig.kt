@@ -88,6 +88,7 @@ public open class KtConfig(id: String, title: String, category: Category, icon: 
     /**
      * return the property with the given id by a kotlin property reference
      */
+    // the option was created from this Kotlin property, so it has its type
     @Suppress("UNCHECKED_CAST")
     protected val <V> KProperty<V>.property: Property<V>
         get() = optionAt(this.name) as Property<V>
