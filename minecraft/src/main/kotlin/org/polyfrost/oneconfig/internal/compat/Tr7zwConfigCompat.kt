@@ -142,6 +142,7 @@ object Tr7zwConfigCompat {
         // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val current = recordComponent(option, "current") as Supplier<Boolean>
+
         // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val update = recordComponent(option, "update") as Consumer<Boolean>
@@ -183,6 +184,7 @@ object Tr7zwConfigCompat {
         // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val current = recordComponent(option, "current") as Supplier<Any?>
+
         // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val update = recordComponent(option, "update") as Consumer<Any?>
@@ -233,7 +235,10 @@ object Tr7zwConfigCompat {
         var current: Class<*>? = cls
         while (current != null && current != Any::class.java) {
             current.declaredMethods.firstOrNull { it.name == name && it.parameterCount == 0 }
-                ?.let { it.isAccessible = true; return it }
+                ?.let {
+                    it.isAccessible = true
+                    return it
+                }
             current = current.superclass
         }
         return null

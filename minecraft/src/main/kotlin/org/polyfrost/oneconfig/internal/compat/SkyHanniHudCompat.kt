@@ -261,7 +261,10 @@ object SkyHanniHudCompat {
     private fun wireDirty(property: Property<*>) {
         // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
-        (property as Property<Any?>).addCallback { markDirty(); false }
+        (property as Property<Any?>).addCallback {
+            markDirty()
+            false
+        }
     }
 
     private fun scopeToFeature(
@@ -357,7 +360,9 @@ private class SkyHanniHudWrapper(private val internalName: String) : OneConfigHu
 
     override var hidden: Boolean
         get() = enabledProperty?.get() == false
-        set(value) { enabledProperty?.set(!value) }
+        set(value) {
+            enabledProperty?.set(!value)
+        }
 
     override fun linkedProperties(): List<Property<*>> = cachedProperties
 
