@@ -5,14 +5,12 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import java.util.Objects;
 import org.polyfrost.oneconfig.relocator.annotations.MoulConfig;
-import org.polyfrost.oneconfig.relocator.annotations.RelocatedMixin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 
 @Pseudo
 @MoulConfig
-@RelocatedMixin
 @Mixin(targets = "io.github.notenoughupdates.moulconfig.observer.PropertyImpl", remap = false)
 public class Mixin_PropertyImpl {
 
