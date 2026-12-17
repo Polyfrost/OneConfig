@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Moved the code checks and release tasks to the shared Polyfrost Gradle plugin and fixed the problems those checks found
 - HUD elements, entity rendering, incoming packets and keybind conflict checks no longer allocate on every call when Polydium is installed
 
+## [1.12.1] - 2026-12-16
+
+### Fixed
+- Mods whose card was renamed (like LootBeams as "Loot Beams" with PolyPlus) no longer show a second card from Mod Menu
+- A hidden config (like a HUD) can no longer hide a mod's only Mod Menu card
+
 ## [1.12.0] - 2026-12-15
 
 ### Added
