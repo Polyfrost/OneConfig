@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalOneConfigUiApi::class)
+// keeps the deprecated UI kit working on top of design-ui
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.components
@@ -21,6 +22,7 @@ import org.polyfrost.design.ui.components.Toasts as KitToasts
 @ExperimentalOneConfigUiApi
 public class ToastHandle private constructor(
     internal val kit: KitToastHandle,
+    // the marker only tells this constructor apart from the public one
     @Suppress("UNUSED_PARAMETER") marker: Unit,
 ) {
     internal constructor(kit: KitToastHandle) : this(kit, Unit)
