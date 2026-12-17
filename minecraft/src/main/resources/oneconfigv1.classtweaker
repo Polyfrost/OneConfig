@@ -68,6 +68,8 @@ accessible field net/minecraft/client/MouseHandler xpos D
 accessible field net/minecraft/client/MouseHandler ypos D
 #?}
 
+inject-interface net/minecraft/client/gui/screens/options/controls/KeyBindsScreen org/polyfrost/oneconfig/internal/ui/keybind/OneConfigKeybindRecorder
+
 #? if > 1.8.9 {
 accessible class net/minecraft/client/Options$FieldAccess
 accessible class net/minecraft/client/Options$OptionAccess

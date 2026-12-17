@@ -7,14 +7,22 @@ package org.polyfrost.oneconfig.internal.ui.keybind;
  * Only keys need this since mouse and release polling and commit go through the vanilla screen
  */
 public interface OneConfigKeybindRecorder {
-    boolean oneconfig$isOurs();
+    default boolean oneconfig$isOurs() {
+        throw new UnsupportedOperationException();
+    }
 
-    void oneconfig$recordKey(int keyCode);
+    default void oneconfig$recordKey(int keyCode) {
+        throw new UnsupportedOperationException();
+    }
 
-    void oneconfig$recordEscape();
+    default void oneconfig$recordEscape() {
+        throw new UnsupportedOperationException();
+    }
 
     /**
      * Commits the recording once every recorded key and button is released. Called every frame.
      */
-    void oneconfig$pollInputs();
+    default void oneconfig$pollInputs() {
+        throw new UnsupportedOperationException();
+    }
 }
