@@ -17,7 +17,7 @@ public class Mixin_Toggle_WWaypointsToasts {
     @Unique
     private static final ModToggle oneconfig$toggle = ModToggles.handle("wwaypoints");
 
-    @AllowInjector(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed build of the mod, so a @WrapMethod here would skip the check that keeps a mismatched build from failing its whole target class.")
+    @AllowInjector.CancellableInject(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed mod")
     @Inject(method = "render", at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$hideWhileOff(CallbackInfo ci) {
         if (!oneconfig$toggle.isEnabled()) ci.cancel();

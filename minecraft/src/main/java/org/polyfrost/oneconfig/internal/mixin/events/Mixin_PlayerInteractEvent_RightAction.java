@@ -20,7 +20,7 @@ public class Mixin_PlayerInteractEvent_RightAction {
     @Shadow
     public LocalPlayer player;
 
-    @AllowInjector(reason = "This event hook must keep its place in the injector order on startUseItem so other mods' handlers there still see cancelled events the way they did.")
+    @AllowInjector.CancellableInject(reason = "Keeps its injector order on startUseItem so other mods' handlers see cancels as before")
     @Inject(
             method = "startUseItem",
             at = @At("HEAD"),

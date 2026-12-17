@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 // on its own so that nothing else in here failing to fit can take the save guard down with it
 public class Mixin_Toggle_MidnightSave {
 
-    @AllowInjector(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed build of the mod, so a @WrapMethod here would skip the check that keeps a mismatched build from failing its whole target class.")
+    @AllowInjector.CancellableInject(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed mod")
     @Inject(method = "write", at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$keepMaskOffDisk(String modid, CallbackInfo ci) {
         if (ModGates.blocksSave(modid)) ci.cancel();

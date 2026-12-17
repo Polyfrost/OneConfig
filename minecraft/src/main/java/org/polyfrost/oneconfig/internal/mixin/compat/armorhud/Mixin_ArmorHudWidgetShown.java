@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class Mixin_ArmorHudWidgetShown {
 
     @SuppressWarnings("EmptyCatch")
-    @AllowInjector(reason = "getWidgetShown returns an ArmorHud enum that is not on the compile classpath, so a @WrapMethod or @ModifyReturnValue handler cannot name its return type.")
+    @AllowInjector.CancellableInject(reason = "getWidgetShown returns an ArmorHud enum that is not on the compile classpath")
     @Inject(method = "getWidgetShown", at = @At("HEAD"), cancellable = true, require = 0)
     private void oneconfig$exampleWhileEditing(CallbackInfoReturnable cir) {
         try {

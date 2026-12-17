@@ -58,7 +58,7 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
     private KeyMapping oneconfig$target = null;
 
     //? if >=1.21.10 {
-    @AllowInjector(reason = "This hook must keep its place in the injector order on keyPressed so other mods' handlers there still see key presses taken for recording cancelled the way they did.")
+    @AllowInjector.CancellableInject(reason = "Keeps its injector order on keyPressed so other mods' handlers see cancels as before")
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void oneconfig$keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         if (!oneconfig$isOurs()) return;
@@ -71,7 +71,7 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
         cir.setReturnValue(true);
     }
     //?} else {
-    /*@AllowInjector(reason = "This hook must keep its place in the injector order on keyPressed so other mods' handlers there still see key presses taken for recording cancelled the way they did.")
+    /*@AllowInjector.CancellableInject(reason = "Keeps its injector order on keyPressed so other mods' handlers see cancels as before")
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     //? if > 1.8.9 {
     private void oneconfig$keyPressed(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
@@ -98,7 +98,7 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
     *///?}
 
     //? if >=1.21.10 {
-    @AllowInjector(reason = "This hook must keep its place in the injector order on mouseClicked so other mods' handlers there still see clicks taken for recording cancelled the way they did.")
+    @AllowInjector.CancellableInject(reason = "Keeps its injector order on mouseClicked so other mods' handlers see cancels as before")
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void oneconfig$mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         if (!oneconfig$isOurs()) return;
@@ -106,7 +106,7 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
         cir.setReturnValue(true);
     }
     //?} else {
-    /*@AllowInjector(reason = "This hook must keep its place in the injector order on mouseClicked so other mods' handlers there still see clicks taken for recording cancelled the way they did.")
+    /*@AllowInjector.CancellableInject(reason = "Keeps its injector order on mouseClicked so other mods' handlers see cancels as before")
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     //? if > 1.8.9 {
     private void oneconfig$mouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {

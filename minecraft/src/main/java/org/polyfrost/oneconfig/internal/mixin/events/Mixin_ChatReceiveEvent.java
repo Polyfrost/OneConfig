@@ -66,7 +66,7 @@ public abstract class Mixin_ChatReceiveEvent {
     //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component'
     @Unique private net.kyori.adventure.text.Component oneconfig$postedMessage;
 
-    @AllowInjector(reason = "This event hook must keep its place in the injector order on addMessage so other mods' handlers there still see cancelled and edited chat messages the way they did.")
+    @AllowInjector.CancellableInject(reason = "Keeps its injector order on addMessage so other mods' handlers see cancels as before")
     @Inject(
             //? if >= 26.1 {
             method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V",
