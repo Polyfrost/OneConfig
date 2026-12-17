@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalOneConfigUiApi::class)
+// keeps the deprecated UI kit working on top of design-ui
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.components
@@ -14,6 +15,7 @@ import org.polyfrost.design.ui.components.EmptyState as KitEmptyState
 
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.LoadState. This will be removed in a later release.", ReplaceWith("LoadState", "org.polyfrost.design.ui.components.LoadState"))
 @ExperimentalOneConfigUiApi
+// a sealed class keeps the old kit's API shape
 @Suppress("AbstractClassCanBeInterface")
 public sealed class LoadState {
     public data object Idle : LoadState()

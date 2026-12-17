@@ -36,6 +36,7 @@ EXTRA_TYPES = {"NotificationType": "notifications.v1", "PageText": "page"}
 LISTS = {"List", "Collection", "Iterable"}
 REMOVAL = "This will be removed in a later release."
 LEGACY = "Part of the old OneConfig UI kit. " + REMOVAL
+SUPPRESS_DEPRECATION = '// keeps the deprecated UI kit working on top of design-ui\n@file:Suppress("DEPRECATION")'
 
 
 def rename(s):
@@ -526,7 +527,7 @@ class FileGen:
         parts += self.members(d, newfull, "kit", True, live=True)
         sup = " : " + d.supers.strip() if d.supers.strip() else ""
         parts.insert(0, "internal constructor(kit: %s%s) : this(kit, Unit)" % (ref, d.type_params))
-        return "%s class %s%s private constructor(\n    internal val kit: %s%s,\n    @Suppress(\"UNUSED_PARAMETER\") marker: Unit,\n)%s %s" % (
+        return "%s class %s%s private constructor(\n    internal val kit: %s%s,\n    // the marker only tells this constructor apart from the public one\n    @Suppress(\"UNUSED_PARAMETER\") marker: Unit,\n)%s %s" % (
             self.head(d), d.name, d.type_params, ref, d.type_params, sup, self.body(parts))
 
     def render(self, decls, hand):
@@ -740,18 +741,18 @@ def main():
             fg.file_ann += [a for a in hfann if a not in fg.file_ann and not a.startswith("@file:Suppress")]
             hand_decls = [fg.deprecated(d, d.text) for d in hds]
         decls_out = fg.render(decls, hand_keys) + hand_decls
-        ann = fg.file_ann + ['@file:Suppress("DEPRECATION")']
+        ann = fg.file_ann + [SUPPRESS_DEPRECATION]
         write_file(os.path.join(base_old, *rel.split("/")), ann, pkg, fg.imports, decls_out)
         written.add(rel)
     imports, lines = conversions(g)
     lines = [('@Deprecated("%s")\n' % LEGACY + l) if re.match(r"(?:@[^\n]*\n)*public ", l) else l for l in lines]
     write_file(os.path.join(base_old, "internal", "compat", "Conversions.kt"),
-               ["@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)", '@file:Suppress("DEPRECATION")'],
+               ["@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)", SUPPRESS_DEPRECATION],
                COMPAT, imports | {OLD + ".ExperimentalOneConfigUiApi", NEW + ".ExperimentalDesignUiApi"}, lines)
     for rel, text in hand_files.items():
         path = os.path.join(out, *rel.split("/")) if rel.startswith("org/") else os.path.join(base_old, *rel.split("/"))
         hp, himps, hfann, hds = parse_file(text)
-        ann = [a for a in hfann if not a.startswith("@file:Suppress")] + ['@file:Suppress("DEPRECATION")']
+        ann = [a for a in hfann if not a.startswith("@file:Suppress")] + [SUPPRESS_DEPRECATION]
         write_file(path, ann, hp, set(himps), [deprecate_plain(d) for d in hds], shim_imports=False)
     r = g.report
     print("forwarded %d, kept %d, hand types %d, deprecated %d" % (r["forwarded"], len(r["kept"]), len(r["hand"]), r["deprecated"]))
