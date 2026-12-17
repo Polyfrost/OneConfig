@@ -21,7 +21,7 @@ public class Mixin_SkyblockerFancyStatusBarsStatic {
         SkyblockerCompat.initialize();
     }
 
-    @AllowInjector(reason = "Only Skyblocker builds without initStatic get this mixin and none of them is on the compile classpath, so the parameter list of their static extractRenderState cannot be checked for a @WrapMethod handler.")
+    @AllowInjector.CancellableInject(reason = "No Skyblocker build without initStatic is on the compile classpath to give the signature")
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, require = 0, expect = 0)
     private static void oneconfig$suppressWhileEditing(CallbackInfoReturnable<Boolean> cir) {
         if (CompatOverlayRenderer.oneConfigScreenOpen() && !SkyblockerCompat.isRedrawing() && SkyblockerCompat.isActive()) {

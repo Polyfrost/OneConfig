@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "dev.terminalmc.effecttimerplus.config.Config", remap = false)
 public class Mixin_Toggle_EffectTimerPlusSave {
 
-    @AllowInjector(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed build of the mod, so a @WrapMethod here would skip the check that keeps a mismatched build from failing its whole target class.")
+    @AllowInjector.CancellableInject(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed mod")
     @Inject(method = "save", at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$keepMaskOffDisk(CallbackInfo ci) {
         if (ModGates.blocksSave("effecttimerplus")) ci.cancel();

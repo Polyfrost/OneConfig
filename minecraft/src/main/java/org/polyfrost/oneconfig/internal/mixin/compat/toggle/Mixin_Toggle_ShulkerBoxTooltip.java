@@ -14,19 +14,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "com.misterpemodder.shulkerboxtooltip.ShulkerBoxTooltipClient", remap = false)
 public class Mixin_Toggle_ShulkerBoxTooltip {
 
-    @AllowInjector(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed build of the mod, so a @WrapMethod here would skip the check that keeps a mismatched build from failing its whole target class.")
+    @AllowInjector.CancellableInject(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed mod")
     @Inject(method = {"modifyStackTooltip"}, at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$skip1(CallbackInfo ci) {
         if (!ModToggles.isEnabled("shulkerboxtooltip")) ci.cancel();
     }
 
-    @AllowInjector(reason = "The mod's own method body must not run while it is switched off, which rules out @ModifyReturnValue, and ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks, so a @WrapMethod would go onto the installed build unchecked.")
+    @AllowInjector.CancellableInject(reason = "The mod's body must not run while off, and ToggleHooks can't fit-check a @WrapMethod")
     @Inject(method = "getProviderIfPreviewAvailable", at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$noPreview(CallbackInfoReturnable<Object> cir) {
         if (!ModToggles.isEnabled("shulkerboxtooltip")) cir.setReturnValue(null);
     }
 
-    @AllowInjector(reason = "The mod's own method body must not run while it is switched off, which rules out @ModifyReturnValue, and ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks, so a @WrapMethod would go onto the installed build unchecked.")
+    @AllowInjector.CancellableInject(reason = "The mod's body must not run while off, and ToggleHooks can't fit-check a @WrapMethod")
     @Inject(method = "isPreviewAvailable", at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$previewUnavailable(CallbackInfoReturnable<Boolean> cir) {
         if (!ModToggles.isEnabled("shulkerboxtooltip")) cir.setReturnValue(false);

@@ -15,7 +15,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 @Mixin(KeyMapping.class)
 public class Mixin_KeyMappingResetDetect {
-    @AllowInjector(reason = "This hook must keep its place in the injector order on setKey so other mods' setKey handlers still see a menu reset cancelled the way they did.")
+    @AllowInjector.CancellableInject(reason = "Keeps its injector order on setKey so other mods' handlers see cancels as before")
     //~ if = 1.8.9 'setKey' -> 'setKeyCode'
     @Inject(method = "setKey", at = @At("HEAD"), cancellable = true)
     //~ if = 1.8.9 'InputConstants.Key key' -> 'int keyCode'

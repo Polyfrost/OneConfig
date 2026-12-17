@@ -20,7 +20,7 @@ import net.minecraft.client.gui.Gui;
 //~ if >= 26.2 'Minecraft' -> 'Gui'
 @Mixin(Gui.class)
 public class Mixin_ScreenOpenEvent_Fabric {
-    @AllowInjector(reason = "This event hook must keep its place in the injector order on setScreen so other mods' handlers there still see cancelled events the way they did.")
+    @AllowInjector.CancellableInject(reason = "Keeps its injector order on setScreen so other mods' handlers see cancels as before")
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
     private void oneconfig$screenOpenCallback(Screen screen, CallbackInfo ci) {
         //? if = 1.8.9

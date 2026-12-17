@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "io.github.sjouwer.gammautils.GammaManager", remap = false)
 public class Mixin_Toggle_GammaUtilsGammaManager {
 
-    @AllowInjector(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed build of the mod, so a @WrapMethod here would skip the check that keeps a mismatched build from failing its whole target class.")
+    @AllowInjector.CancellableInject(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed mod")
     @Inject(method = {"setGamma(DZZZ)V"}, at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$skip1(CallbackInfo ci) {
         if (!ModToggles.isEnabled("gammautils")) ci.cancel();

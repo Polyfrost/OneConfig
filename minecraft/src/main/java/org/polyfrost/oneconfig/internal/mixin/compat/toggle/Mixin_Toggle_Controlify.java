@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 )
 public class Mixin_Toggle_Controlify {
 
-    @AllowInjector(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed build of the mod, so a @WrapMethod here would skip the check that keeps a mismatched build from failing its whole target class.")
+    @AllowInjector.CancellableInject(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed mod")
     @Inject(method = {"tick", "update"}, at = @At("HEAD"), cancellable = true, require = 0)
     private void oneconfig$noController(CallbackInfo ci) {
         if (ModToggles.isEnabled("controlify")) return;
