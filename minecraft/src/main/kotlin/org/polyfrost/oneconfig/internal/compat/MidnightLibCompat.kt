@@ -25,7 +25,8 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.internal.compat.CompatIds.componentKey
 import org.polyfrost.oneconfig.internal.compat.CompatIds.idPart
 import org.polyfrost.oneconfig.internal.compat.CompatIds.uniqueId
-import org.polyfrost.oneconfig.internal.mixin.compat.midnightlib.SliderButtonAccessor
+//? if < 1.21.11
+//import org.polyfrost.oneconfig.internal.mixin.compat.midnightlib.SliderButtonAccessor
 
 //? if >= 1.20.1 {
 import net.minecraft.resources.Identifier
@@ -177,10 +178,12 @@ object MidnightLibCompat {
     private fun widgetProperty(widget: AbstractWidget, title: String, id: String): Property<*>? {
         return when (widget) {
             is AbstractSliderButton -> {
-                val accessor = widget as SliderButtonAccessor
                 val property = Properties.functional(
-                    getter = { (accessor.`oneconfig$getValue`() * 100.0).toFloat() },
-                    setter = { v: Float -> runCatching { accessor.`oneconfig$setValue`(v / 100.0) } },
+                    getter = { (widget.value * 100.0).toFloat() },
+                    //? if >= 1.21.11 {
+                    setter = { v: Float -> runCatching { widget.setValue(v / 100.0) } },
+                    //?} else
+                    //setter = { v: Float -> runCatching { (widget as SliderButtonAccessor).`oneconfig$setValue`(v / 100.0) } },
                     id = id,
                     name = title,
                     type = Float::class.javaObjectType,
