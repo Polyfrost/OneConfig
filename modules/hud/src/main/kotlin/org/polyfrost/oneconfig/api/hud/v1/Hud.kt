@@ -1424,8 +1424,18 @@ public abstract class Hud(
     @get:ApiStatus.Experimental
     public val isCollapsed: Boolean get() = _collapsed.value && !HudManager.ignoreCollapse
 
+    @Transient
+    private var collapsedState: MutableState<Boolean>? = null
+    @Transient
+    private var collapsedWritten = false
+
+    // runs for every HUD each frame, so skip the snapshot read when nothing changed
     internal fun setCollapsed(collapsed: Boolean) {
-        _collapsed.put(collapsed)
+        val state = _collapsed
+        if (state === collapsedState && collapsed == collapsedWritten) return
+        collapsedState = state
+        collapsedWritten = collapsed
+        state.put(collapsed)
     }
 
     private var _groupPath: MutableState<String> = mutableStateOf("")
