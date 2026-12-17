@@ -5,6 +5,11 @@ All notable changes to OneConfig are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- YACL configs: changes made in the mod's own config screen now show in OneConfig (#1588)
+
 ## [1.12.1] - 2026-12-16
 
 ### Fixed
