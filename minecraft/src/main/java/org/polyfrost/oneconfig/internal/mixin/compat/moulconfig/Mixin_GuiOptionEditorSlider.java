@@ -5,7 +5,6 @@ import io.github.notenoughupdates.moulconfig.gui.editors.GuiOptionEditorSlider;
 import io.github.notenoughupdates.moulconfig.processor.ProcessedOption;
 import org.polyfrost.oneconfig.internal.compat.GuiOptionEditorSliderAccessor;
 import org.polyfrost.oneconfig.relocator.annotations.MoulConfig;
-import org.polyfrost.oneconfig.relocator.annotations.RelocatedMixin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
@@ -15,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
 @MoulConfig
-@RelocatedMixin
 @Mixin(value = GuiOptionEditorSlider.class, remap = false)
 public class Mixin_GuiOptionEditorSlider implements GuiOptionEditorSliderAccessor {
 
