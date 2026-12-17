@@ -20,8 +20,9 @@ repositories {
         filter { includeGroupAndSubgroups("org.polyfrost") }
     }
     exclusiveContent {
-        forRepository { maven("https://maven.kikugie.dev/releases") }
-        filter { includeGroup("dev.kikugie") }
+        // the snapshots repo hosts Fletching Table, which polyfrost-gradle depends on
+        forRepositories(maven("https://maven.kikugie.dev/releases"), maven("https://maven.kikugie.dev/snapshots"))
+        filter { includeGroupAndSubgroups("dev.kikugie") }
     }
     exclusiveContent {
         forRepositories(maven("https://maven.deftu.dev/releases"), maven("https://maven.deftu.dev/snapshots"))
