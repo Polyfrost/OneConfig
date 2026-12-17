@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- HUD editor: keyboard shortcuts like G (grid), V (vanilla outlines), Escape and the arrow keys work again after closing the search or the shortcuts sheet
+- HUD editor: keyboard shortcuts like G (grid), V (vanilla outlines), Escape and the arrow keys work again after closing the search, library or shortcuts sheet, clicking a HUD in the library, or coming back from the OneConfig menu
 
 ## [1.12.0] - 2026-12-15
 
