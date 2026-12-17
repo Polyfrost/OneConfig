@@ -20,6 +20,12 @@ classTweaker v1 official
 #accessible field net/minecraft/client/render/platform/GlStateManager TEXTURES [Lnet/minecraft/client/render/platform/GlStateManager$Texture;
 #accessible field net/minecraft/client/render/platform/GlStateManager shadeModel I
 #accessible field net/minecraft/client/render/platform/GlStateManager COLOR Lnet/minecraft/client/render/platform/GlStateManager$Color;
+#accessible field net/minecraft/client/gui/GameGui overlayMessage Ljava/lang/String;
+#accessible field net/minecraft/client/gui/GameGui overlayMessageCooldown I
+#accessible field net/minecraft/client/gui/GameGui overlayMessageTinted Z
+#accessible method net/minecraft/client/gui/GameGui renderBossBars ()V
+#accessible method net/minecraft/client/gui/GameGui renderScoreboardObjective (Lnet/minecraft/world/scores/Objective;Lnet/minecraft/client/render/Window;)V
+#accessible field net/minecraft/client/KeyMapping ALL Ljava/util/List;
 #transitive-inject-interface net/minecraft/client/Minecraft org/polyfrost/oneconfig/internal/legacy/compat/MinecraftCompat
 #transitive-inject-interface net/minecraft/client/KeyMapping org/polyfrost/oneconfig/internal/legacy/compat/KeyBindingCompat
 #transitive-inject-interface net/minecraft/world/HitResult org/polyfrost/oneconfig/internal/legacy/compat/HitResultCompat
@@ -65,4 +71,47 @@ accessible field net/minecraft/client/MouseHandler ypos D
 #? if > 1.8.9 {
 accessible class net/minecraft/client/Options$FieldAccess
 accessible class net/minecraft/client/Options$OptionAccess
+mutable field net/minecraft/client/Options keyMappings [Lnet/minecraft/client/KeyMapping;
+accessible field net/minecraft/client/KeyMapping key Lcom/mojang/blaze3d/platform/InputConstants$Key;
+accessible field net/minecraft/client/KeyMapping ALL Ljava/util/Map;
+accessible field net/minecraft/client/KeyMapping MAP Ljava/util/Map;
+accessible field net/minecraft/client/gui/components/BossHealthOverlay events Ljava/util/Map;
+accessible field net/minecraft/client/gui/screens/Screen minecraft Lnet/minecraft/client/Minecraft;
+mutable field net/minecraft/client/gui/screens/Screen minecraft Lnet/minecraft/client/Minecraft;
+#?}
+
+#? if > 1.8.9 && < 1.21.10 {
+#accessible field net/minecraft/client/KeyMapping CATEGORY_SORT_ORDER Ljava/util/Map;
+#?}
+
+#? if >= 26.2 {
+accessible field net/minecraft/client/gui/Hud bossOverlay Lnet/minecraft/client/gui/components/BossHealthOverlay;
+accessible field net/minecraft/client/gui/Hud overlayMessageString Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/Hud overlayMessageTime I
+accessible field net/minecraft/client/gui/Hud animateOverlayMessageColor Z
+accessible method net/minecraft/client/gui/Hud displayScoreboardSidebar (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V
+#?} elif > 1.8.9 {
+#accessible field net/minecraft/client/gui/Gui bossOverlay Lnet/minecraft/client/gui/components/BossHealthOverlay;
+#accessible field net/minecraft/client/gui/Gui overlayMessageString Lnet/minecraft/network/chat/Component;
+#accessible field net/minecraft/client/gui/Gui overlayMessageTime I
+#accessible field net/minecraft/client/gui/Gui animateOverlayMessageColor Z
+#?}
+
+#? if >= 26.4 {
+accessible method net/minecraft/client/gui/Hud extractBossOverlay (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+accessible method net/minecraft/client/gui/Hud extractOverlayMessage (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+#?} elif >= 26.2 {
+#accessible method net/minecraft/client/gui/Hud extractBossOverlay (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Hud extractOverlayMessage (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#?} elif >= 26.1 {
+#accessible method net/minecraft/client/gui/Gui extractBossOverlay (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Gui extractOverlayMessage (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Gui displayScoreboardSidebar (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V
+#?} elif > 1.8.9 {
+#accessible method net/minecraft/client/gui/Gui renderOverlayMessage (Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Gui displayScoreboardSidebar (Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/scores/Objective;)V
+#?}
+
+#? if >= 1.21.8 && < 26.1 {
+#accessible method net/minecraft/client/gui/Gui renderBossOverlay (Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V
 #?}
