@@ -38,7 +38,9 @@ import org.polyfrost.oneconfig.internal.ui.TestCompatibilityPlatform;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TreeConfigDataTest {
     private static void installed(String version) {
@@ -93,6 +95,17 @@ class TreeConfigDataTest {
         tree.addMetadata("mod_card_title", "Loot Beams");
 
         assertEquals("lootbeams", new TreeConfigData(tree, ConfigSource.OC, null).getModId());
+    }
+
+    @Test
+    void aHiddenRenamedTreeShowsNoCard() {
+        Tree tree = Tree.tree("huds/1234-lootbeams");
+        tree.setTitle("LootBeams");
+        tree.addMetadata("mod_card_title", "Loot Beams");
+        assertTrue(ConfigRegistry.INSTANCE.showsCard(tree));
+
+        tree.addMetadata("hidden", true);
+        assertFalse(ConfigRegistry.INSTANCE.showsCard(tree));
     }
 
     @Test

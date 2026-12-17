@@ -143,10 +143,12 @@ object ConfigRegistry {
         bumpRevision: Boolean = true
     ): Boolean {
         MinecraftKeybindRegistrar.scan(tree, force = bumpRevision)
-        if (tree.id == null || tree.title == null) return false
-        if (tree.getMetadata<Any?>("hidden").let { it != null && it != false }) return false
+        if (!showsCard(tree)) return false
         return upsert(TreeConfigData(tree, source, onOpen), bumpRevision)
     }
+
+    fun showsCard(tree: Tree): Boolean =
+        tree.id != null && tree.title != null && tree.getMetadata<Any?>("hidden").let { it == null || it == false }
 
     fun register(data: ConfigData) {
         upsert(data, true)
