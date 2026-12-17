@@ -11,10 +11,4 @@ public interface KeyMappingAccessor {
     @Accessor("key")
     InputConstants.Key oneconfig$getKey();
 }
-//?} else {
-/*import net.minecraft.SharedConstants;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(SharedConstants.class)
-public interface KeyMappingAccessor {}
-*///?}
+//?}
