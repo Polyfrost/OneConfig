@@ -18,7 +18,7 @@ public class Mixin_Toggle_LambdaBetterGrassMode {
     @Unique
     private static final ModToggle oneconfig$toggle = ModToggles.handle("lambdabettergrass");
 
-    @AllowInjector(reason = "The mod's own method body must not run while it is switched off, which rules out @ModifyReturnValue, and ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks, so a @WrapMethod would go onto the installed build unchecked.")
+    @AllowInjector.CancellableInject(reason = "The mod's body must not run while off, and ToggleHooks can't fit-check a @WrapMethod")
     @Inject(method = "getMode", at = @At("HEAD"), cancellable = true, require = 0)
     private void oneconfig$off(CallbackInfoReturnable<Object> cir) {
         if (oneconfig$toggle.isEnabled()) return;

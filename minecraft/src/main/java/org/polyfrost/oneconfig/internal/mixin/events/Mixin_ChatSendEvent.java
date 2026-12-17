@@ -26,7 +26,7 @@ public abstract class Mixin_ChatSendEvent {
     @Unique
     private ChatEvent.Send oneconfig$chatEvent;
 
-    @AllowInjector(reason = "This event hook must keep its place in the injector order on sendChat so other mods' handlers there still see cancelled and edited chat messages the way they did.")
+    @AllowInjector.CancellableInject(reason = "Keeps its injector order on sendChat so other mods' handlers see cancels as before")
     @Inject(
             method = "sendChat",
             at = @At("HEAD"),

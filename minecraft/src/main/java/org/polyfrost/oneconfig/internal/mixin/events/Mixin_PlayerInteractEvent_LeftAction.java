@@ -27,7 +27,7 @@ public abstract class Mixin_PlayerInteractEvent_LeftAction {
     @Unique
     private PlayerInteractEvent oneconfig$lastAttackEvent;
 
-    @AllowInjector(reason = "This event hook must keep its place in the injector order on startAttack so other mods' handlers there still see cancelled events the way they did.")
+    @AllowInjector.CancellableInject(reason = "Keeps its injector order on startAttack so other mods' handlers see cancels as before")
     @Inject(
             //~ if = 1.8.9 'startAttack' -> 'doAttack'
             method = "startAttack",
@@ -55,7 +55,7 @@ public abstract class Mixin_PlayerInteractEvent_LeftAction {
         }
     }
 
-    @AllowInjector(reason = "This event hook must keep its place in the injector order on continueAttack so other mods' handlers there still see cancelled events the way they did.")
+    @AllowInjector.CancellableInject(reason = "Keeps its injector order on continueAttack so other mods' handlers see cancels as before")
     @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
     private void oneconfig$onBlockClickPacketCallback(boolean leftClick, CallbackInfo ci) {
         if (oneconfig$lastAttackEvent != null && oneconfig$lastAttackEvent.getAction() == PlayerInteractEvent.Action.LEFT && oneconfig$lastAttackEvent.cancelled) {

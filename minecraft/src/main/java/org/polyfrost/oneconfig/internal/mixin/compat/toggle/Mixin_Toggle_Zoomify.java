@@ -19,7 +19,7 @@ public class Mixin_Toggle_Zoomify {
     @Unique
     private static final ModToggle oneconfig$toggle = ModToggles.handle("zoomify");
 
-    @AllowInjector(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed build of the mod, so a @WrapMethod here would skip the check that keeps a mismatched build from failing its whole target class.")
+    @AllowInjector.CancellableInject(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed mod")
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true, require = 0)
     private void oneconfig$stopZooming(CallbackInfo ci) {
         if (oneconfig$toggle.isEnabled()) return;
@@ -27,13 +27,13 @@ public class Mixin_Toggle_Zoomify {
         ci.cancel();
     }
 
-    @AllowInjector(reason = "The mod's own method body must not run while it is switched off, which rules out @ModifyReturnValue, and ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks, so a @WrapMethod would go onto the installed build unchecked.")
+    @AllowInjector.CancellableInject(reason = "The mod's body must not run while off, and ToggleHooks can't fit-check a @WrapMethod")
     @Inject(method = "getZoomDivisor", at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$noZoom(CallbackInfoReturnable<Float> cir) {
         if (!oneconfig$toggle.isEnabled()) cir.setReturnValue(1.0F);
     }
 
-    @AllowInjector(reason = "The mod's own method body must not run while it is switched off, which rules out @ModifyReturnValue, and ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks, so a @WrapMethod would go onto the installed build unchecked.")
+    @AllowInjector.CancellableInject(reason = "The mod's body must not run while off, and ToggleHooks can't fit-check a @WrapMethod")
     @Inject(method = "shouldRenderOverlay", at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$vanillaSpyglass(CallbackInfoReturnable<Boolean> cir, @Local(argsOnly = true) boolean scoping) {
         if (!oneconfig$toggle.isEnabled()) cir.setReturnValue(scoping);

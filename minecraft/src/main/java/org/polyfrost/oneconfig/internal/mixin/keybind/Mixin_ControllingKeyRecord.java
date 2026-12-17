@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public interface Mixin_ControllingKeyRecord {
     //? if >=1.21.10 {
     @Inject(method = "handleKeyPress", at = @At("HEAD"), cancellable = true, remap = false)
-    @AllowInjector(reason = "Controlling's screen type is not on the compile classpath, so the screen parameter needs @Coerce, which @WrapMethod does not support.")
+    @AllowInjector.CancellableInject(reason = "Controlling's screen type needs @Coerce, which @WrapMethod does not support")
     private void oneconfig$recordKeys(@Coerce Object screen, Options options, KeyEvent event, CallbackInfo ci) {
         if (!(screen instanceof OneConfigKeybindRecorder rec) || !rec.oneconfig$isOurs()) return;
         if (event.isEscape()) rec.oneconfig$recordEscape();

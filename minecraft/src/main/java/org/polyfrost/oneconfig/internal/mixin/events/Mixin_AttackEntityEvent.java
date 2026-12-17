@@ -22,7 +22,7 @@ import net.minecraft.entity.living.player.PlayerEntity;
 //? if > 1.8.9 {
 @Mixin(MultiPlayerGameMode.class)
 public class Mixin_AttackEntityEvent {
-    @AllowInjector(reason = "This event hook must keep its place in the injector order on attack so other mods' handlers there still see cancelled events the way they did.")
+    @AllowInjector.CancellableInject(reason = "Keeps its injector order on attack so other mods' handlers see cancels as before")
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void oneconfig$onAttack(Player player, Entity target, CallbackInfo ci) {
         AttackEntityEvent event = new AttackEntityEvent(player, target);
@@ -35,7 +35,7 @@ public class Mixin_AttackEntityEvent {
 //?} else {
 /*@Mixin(ClientPlayerInteractionManager.class)
 public class Mixin_AttackEntityEvent {
-    @AllowInjector(reason = "This event hook must keep its place in the injector order on attackEntity so other mods' handlers there still see cancelled events the way they did.")
+    @AllowInjector.CancellableInject(reason = "Keeps its injector order on attackEntity so other mods' handlers see cancels as before")
     @Inject(method = "attackEntity", at = @At("HEAD"), cancellable = true)
     private void oneconfig$onAttack(PlayerEntity player, Entity target, CallbackInfo ci) {
         AttackEntityEvent event = new AttackEntityEvent(player, target);
