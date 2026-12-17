@@ -16,9 +16,12 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
-import org.polyfrost.oneconfig.internal.mixin.render.BossHealthOverlayAccessor;
-import org.polyfrost.oneconfig.internal.mixin.render.HudSampleAccessor;
 import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint;
+
+//? if >= 26.2 {
+import net.minecraft.client.gui.Hud;
+//?} else
+//import net.minecraft.client.gui.Gui;
 
 //? if >= 26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -43,14 +46,15 @@ public final class VanillaHudSampler {
     private VanillaHudSampler() {
     }
 
-    public static void sample(Object hud) {
+    //~ if < 26.2 'Hud hud' -> 'Gui hud'
+    public static void sample(Hud hud) {
         if (!HudManager.INSTANCE.isEditorOpen()) {
             VanillaHudFootprint.clearSamples();
             return;
         }
         if (frame++ % SAMPLE_INTERVAL != 0) return;
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null || !(hud instanceof HudSampleAccessor accessor)) return;
+        if (minecraft.level == null) return;
         //? if >= 26.1 {
         GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(minecraft, new GuiRenderState(), -1, -1);
         //?} else if >= 1.21.11 {
@@ -66,11 +70,11 @@ public final class VanillaHudSampler {
         HudManager.isSamplingVanilla = true;
         try {
             //? if >= 1.21.8 {
-            run(() -> sampleBossBar(accessor, graphics, deltaTracker));
+            run(() -> sampleBossBar(hud, graphics, deltaTracker));
             //?} else
-            //run(() -> sampleBossBar(accessor, graphics));
-            run(() -> sampleSidebar(accessor, graphics, minecraft));
-            run(() -> sampleActionBar(accessor, graphics, deltaTracker));
+            //run(() -> sampleBossBar(hud, graphics));
+            run(() -> sampleSidebar(hud, graphics, minecraft));
+            run(() -> sampleActionBar(hud, graphics, deltaTracker));
         } finally {
             HudManager.isSamplingVanilla = false;
             VanillaHudFootprint.end(HudManager.guiScreenWidth, HudManager.guiScreenHeight);
@@ -88,36 +92,43 @@ public final class VanillaHudSampler {
         }
     }
 
-    //? if >= 26.1 {
-    private static void sampleBossBar(HudSampleAccessor accessor, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
-        //?} else if >= 1.21.8 {
-        /*private static void sampleBossBar(HudSampleAccessor accessor, GuiGraphics graphics, DeltaTracker deltaTracker) {
+    //? if >= 26.2 {
+    // only 26.4 draws this without the delta tracker
+    private static void sampleBossBar(Hud hud, GuiGraphicsExtractor graphics, @SuppressWarnings("UnusedVariable") DeltaTracker deltaTracker) {
+        //?} else if >= 26.1 {
+        /*private static void sampleBossBar(Gui hud, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+        *///?} else if >= 1.21.8 {
+        /*private static void sampleBossBar(Gui hud, GuiGraphics graphics, DeltaTracker deltaTracker) {
         *///?} else {
-    /*private static void sampleBossBar(HudSampleAccessor accessor, GuiGraphics graphics) {
+    /*private static void sampleBossBar(Gui hud, GuiGraphics graphics) {
     *///?}
-        Map<UUID, LerpingBossEvent> events = ((BossHealthOverlayAccessor) accessor.oneconfig$bossOverlay()).oneconfig$events();
+        Map<UUID, LerpingBossEvent> events = hud.bossOverlay.events;
         if (!events.isEmpty()) return;
         events.put(SAMPLE_BOSS, new LerpingBossEvent(
                 SAMPLE_BOSS, Component.literal("Boss bar"), 1f,
                 BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS, false, false, false
         ));
         try {
-            //? if >= 1.21.8 {
+            //? if >= 26.1 {
             //~ if >= 26.4 '(graphics, deltaTracker)' -> '(graphics)'
-            accessor.oneconfig$drawBossOverlay(graphics);
-            //?} else
-            //accessor.oneconfig$bossOverlay().render(graphics);
+            hud.extractBossOverlay(graphics);
+            //?} else if >= 1.21.8 {
+            /*hud.renderBossOverlay(graphics, deltaTracker);
+            *///?} else
+            //hud.bossOverlay.render(graphics);
         } finally {
             events.remove(SAMPLE_BOSS);
         }
     }
 
-    //? if >= 26.1 {
-    private static void sampleSidebar(HudSampleAccessor accessor, GuiGraphicsExtractor graphics, Minecraft minecraft) {
-    //?} else
-    //private static void sampleSidebar(HudSampleAccessor accessor, GuiGraphics graphics, Minecraft minecraft) {
+    //? if >= 26.2 {
+    private static void sampleSidebar(Hud hud, GuiGraphicsExtractor graphics, Minecraft minecraft) {
+        //?} else if >= 26.1 {
+    /*private static void sampleSidebar(Gui hud, GuiGraphicsExtractor graphics, Minecraft minecraft) {
+    *///?} else
+    //private static void sampleSidebar(Gui hud, GuiGraphics graphics, Minecraft minecraft) {
         if (minecraft.level.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR) != null) return;
-        accessor.oneconfig$drawSidebar(graphics, sampleObjective());
+        hud.displayScoreboardSidebar(graphics, sampleObjective());
     }
 
     private static Objective sampleObjective() {
@@ -134,24 +145,30 @@ public final class VanillaHudSampler {
         return objective;
     }
 
-    //? if >= 26.1 {
-    private static void sampleActionBar(HudSampleAccessor accessor, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
-    //?} else
-    //private static void sampleActionBar(HudSampleAccessor accessor, GuiGraphics graphics, DeltaTracker deltaTracker) {
-        if (accessor.oneconfig$overlayMessageTime() > 0) return;
-        Component message = accessor.oneconfig$overlayMessage();
-        int time = accessor.oneconfig$overlayMessageTime();
-        boolean animate = accessor.oneconfig$animateOverlayMessage();
-        accessor.oneconfig$setOverlayMessage(Component.literal("Action bar message"));
-        accessor.oneconfig$setOverlayMessageTime(60);
-        accessor.oneconfig$setAnimateOverlayMessage(false);
+    //? if >= 26.2 {
+    // only 26.4 draws this without the delta tracker
+    private static void sampleActionBar(Hud hud, GuiGraphicsExtractor graphics, @SuppressWarnings("UnusedVariable") DeltaTracker deltaTracker) {
+        //?} else if >= 26.1 {
+    /*private static void sampleActionBar(Gui hud, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    *///?} else
+    //private static void sampleActionBar(Gui hud, GuiGraphics graphics, DeltaTracker deltaTracker) {
+        int time = hud.overlayMessageTime;
+        if (time > 0) return;
+        Component message = hud.overlayMessageString;
+        boolean animate = hud.animateOverlayMessageColor;
+        hud.overlayMessageString = Component.literal("Action bar message");
+        hud.overlayMessageTime = 60;
+        hud.animateOverlayMessageColor = false;
         try {
+            //? if >= 26.1 {
             //~ if >= 26.4 '(graphics, deltaTracker)' -> '(graphics)'
-            accessor.oneconfig$drawOverlayMessage(graphics);
+            hud.extractOverlayMessage(graphics);
+            //?} else
+            //hud.renderOverlayMessage(graphics, deltaTracker);
         } finally {
-            accessor.oneconfig$setOverlayMessage(message);
-            accessor.oneconfig$setOverlayMessageTime(time);
-            accessor.oneconfig$setAnimateOverlayMessage(animate);
+            hud.overlayMessageString = message;
+            hud.overlayMessageTime = time;
+            hud.animateOverlayMessageColor = animate;
         }
     }
 }

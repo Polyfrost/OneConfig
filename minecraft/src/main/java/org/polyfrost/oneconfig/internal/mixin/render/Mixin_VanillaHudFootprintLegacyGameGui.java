@@ -16,7 +16,7 @@ public abstract class Mixin_VanillaHudFootprintLegacyGameGui {
         at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/GameGui;overlayMessageCooldown:I", opcode = Opcodes.GETFIELD, ordinal = 0)
     )
     private void oneconfig$beginActionBarSample(float tickDelta, CallbackInfo ci) {
-        LegacyVanillaHudSampler.beginInlineActionBar(this);
+        LegacyVanillaHudSampler.beginInlineActionBar((GameGui) (Object) this);
     }
 
     @Inject(
@@ -24,7 +24,7 @@ public abstract class Mixin_VanillaHudFootprintLegacyGameGui {
         at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/GameGui;titleTime:I", opcode = Opcodes.GETFIELD, ordinal = 0)
     )
     private void oneconfig$endActionBarSample(float tickDelta, CallbackInfo ci) {
-        LegacyVanillaHudSampler.endInlineActionBar(this);
+        LegacyVanillaHudSampler.endInlineActionBar((GameGui) (Object) this);
     }
 
     @Inject(
@@ -32,7 +32,7 @@ public abstract class Mixin_VanillaHudFootprintLegacyGameGui {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getScoreboard()Lnet/minecraft/world/scores/Scoreboard;", ordinal = 0)
     )
     private void oneconfig$endInlineSample(float tickDelta, CallbackInfo ci) {
-        LegacyVanillaHudSampler.endInline(this);
+        LegacyVanillaHudSampler.endInline((GameGui) (Object) this);
     }
 }
 *///?}
