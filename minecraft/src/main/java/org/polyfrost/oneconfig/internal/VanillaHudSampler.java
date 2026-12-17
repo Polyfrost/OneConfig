@@ -123,7 +123,7 @@ public final class VanillaHudSampler {
 
     //? if >= 26.2 {
     private static void sampleSidebar(Hud hud, GuiGraphicsExtractor graphics, Minecraft minecraft) {
-    //?} else if >= 26.1 {
+        //?} else if >= 26.1 {
     /*private static void sampleSidebar(Gui hud, GuiGraphicsExtractor graphics, Minecraft minecraft) {
     *///?} else
     //private static void sampleSidebar(Gui hud, GuiGraphics graphics, Minecraft minecraft) {
@@ -148,7 +148,7 @@ public final class VanillaHudSampler {
     //? if >= 26.2 {
     // only 26.4 draws this without the delta tracker
     private static void sampleActionBar(Hud hud, GuiGraphicsExtractor graphics, @SuppressWarnings("UnusedVariable") DeltaTracker deltaTracker) {
-    //?} else if >= 26.1 {
+        //?} else if >= 26.1 {
     /*private static void sampleActionBar(Gui hud, GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
     *///?} else
     //private static void sampleActionBar(Gui hud, GuiGraphics graphics, DeltaTracker deltaTracker) {
