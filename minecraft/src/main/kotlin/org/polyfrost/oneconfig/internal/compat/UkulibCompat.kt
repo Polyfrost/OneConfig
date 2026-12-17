@@ -35,7 +35,6 @@ import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.internal.compat.CompatIds.idPart
 import org.polyfrost.oneconfig.internal.compat.CompatIds.uniqueId
-import org.polyfrost.oneconfig.internal.mixin.compat.ukulib.ScreenAccessor
 
 /**
  * Compat for ukulib (https://github.com/uku3lig/ukulib)
@@ -406,8 +405,7 @@ object UkulibCompat {
 
     private fun press(creator: Any, host: Any) {
         val action = readField(creator, "action") as? Button.OnPress ?: return
-        (host as? ScreenAccessor)?.takeIf { it.`oneconfig$getMinecraft`() == null }
-            ?.`oneconfig$setMinecraft`(Minecraft.getInstance())
+        (host as? Screen)?.takeIf { it.minecraft == null }?.minecraft = Minecraft.getInstance()
         pressingHost.set(host)
         try {
             // the action is handed the button that owns it, which ukulib options never read, so a throwaway is enough

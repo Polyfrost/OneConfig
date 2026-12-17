@@ -17,9 +17,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindMetadata
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec
 
-//? if > 1.8.9 {
-import org.polyfrost.oneconfig.internal.mixin.keybind.KeyMappingAccessor
-//?} else
+//? if = 1.8.9
 //import org.polyfrost.oneconfig.internal.legacy.KeyCodes
 
 object VanillaKeyMappingProperties {
@@ -119,7 +117,7 @@ object VanillaKeyMappingProperties {
 
     private fun read(mapping: KeyMapping): OneConfigKeybind {
         //? if > 1.8.9 {
-        val key = (mapping as KeyMappingAccessor).`oneconfig$getKey`()
+        val key = mapping.key
         //?} else
         //val key = KeyCodes.fromLegacy(mapping.keyCode)
         return toKeybind(key)
