@@ -25,6 +25,40 @@ import org.polyfrost.design.ui.components.rememberColorPickerModel as kitRemembe
 import org.polyfrost.design.ui.components.toPolyColor as kitToPolyColor
 import org.polyfrost.design.ui.internal.components.ColorPickerPanel as KitColorPickerPanel
 
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ColorPickerModel. This will be removed in a later release.", ReplaceWith("ColorPickerModel", "org.polyfrost.design.ui.components.ColorPickerModel"))
+@ExperimentalOneConfigUiApi
+public open class ColorPickerModel private constructor(
+    private val delegate: KitColorPickerModel?,
+    // the marker only tells this constructor apart from the protected one
+    @Suppress("UNUSED_PARAMETER") marker: Unit,
+) {
+    protected constructor() : this(null, Unit)
+
+    internal constructor(kit: KitColorPickerModel) : this(kit, Unit)
+
+    public constructor(initialColor: Color, hasAlpha: Boolean) : this(KitColorPickerModel(initialColor, hasAlpha), Unit)
+
+    public constructor(initialColor: Color) : this(initialColor, true)
+
+    public open val color: Color get() = requireNotNull(delegate).color
+
+    public open val chroma: Boolean get() = requireNotNull(delegate).chroma
+
+    public open val chromaSpeed: Float get() = requireNotNull(delegate).chromaSpeed
+
+    public open val gradient: Color? get() = requireNotNull(delegate).gradient
+
+    public open fun set(color: Color) {
+        requireNotNull(delegate).set(color)
+    }
+
+    @InternalOneConfigUiApi
+    public val implementation: ColorPickerModel get() = this
+
+    internal fun kitModel(): KitColorPickerModel =
+        delegate?.takeUnless { overridesModel.get(javaClass) } ?: KitCompat.kit(this) { OldColorPickerModel(this) }
+}
+
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.rememberColorPickerModel. This will be removed in a later release.", ReplaceWith("rememberColorPickerModel(initial = initial, hasAlpha = hasAlpha)", "org.polyfrost.design.ui.components.rememberColorPickerModel"))
 @ExperimentalOneConfigUiApi
 @Composable
@@ -108,42 +142,25 @@ public fun colorSwatchMenu(
     color: Color = model.color,
 ): List<MenuEntry> = kitColorSwatchMenu(model = model.toKit(), hasAlpha = hasAlpha, onPaste = onPaste, onReset = onReset, color = color).map { it.toOld() }
 
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+@ExperimentalOneConfigUiApi
+@Composable
+public fun ColorPickerPopup(model: ColorPickerModel, onColorChanged: (Color) -> Unit, onClose: () -> Unit) {
+    KitColorPickerPanel(model.kitModel(), onColorChanged, onClose, Modifier, true, false)
+}
+
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+@ExperimentalOneConfigUiApi
+@Composable
+public fun ColorPickerPopup(model: ColorPickerModel, onColorChanged: (Color) -> Unit, onClose: () -> Unit, chromaCapable: Boolean) {
+    KitColorPickerPanel(model.kitModel(), onColorChanged, onClose, Modifier, chromaCapable, false)
+}
+
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.colorToHex. This will be removed in a later release.", ReplaceWith("colorToHex(color = color)", "org.polyfrost.design.ui.components.colorToHex"))
 @ExperimentalOneConfigUiApi
 public fun colorToHex(
     color: Color,
 ): String = kitColorToHex(color = color)
-
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ColorPickerModel. This will be removed in a later release.", ReplaceWith("ColorPickerModel", "org.polyfrost.design.ui.components.ColorPickerModel"))
-@ExperimentalOneConfigUiApi
-// the marker only tells this constructor apart from the public one
-public open class ColorPickerModel private constructor(private val delegate: KitColorPickerModel?, @Suppress("UNUSED_PARAMETER") marker: Unit) {
-    protected constructor() : this(null, Unit)
-
-    internal constructor(kit: KitColorPickerModel) : this(kit, Unit)
-
-    public constructor(initialColor: Color, hasAlpha: Boolean) : this(KitColorPickerModel(initialColor, hasAlpha), Unit)
-
-    public constructor(initialColor: Color) : this(initialColor, true)
-
-    public open val color: Color get() = requireNotNull(delegate).color
-
-    public open val chroma: Boolean get() = requireNotNull(delegate).chroma
-
-    public open val chromaSpeed: Float get() = requireNotNull(delegate).chromaSpeed
-
-    public open val gradient: Color? get() = requireNotNull(delegate).gradient
-
-    public open fun set(color: Color) {
-        requireNotNull(delegate).set(color)
-    }
-
-    @InternalOneConfigUiApi
-    public val implementation: ColorPickerModel get() = this
-
-    internal fun kitModel(): KitColorPickerModel =
-        delegate?.takeUnless { overridesModel.get(javaClass) } ?: KitCompat.kit(this) { OldColorPickerModel(this) }
-}
 
 private val modelMembers = setOf("getColor", "getChroma", "getChromaSpeed", "getGradient", "set")
 
@@ -166,18 +183,4 @@ private class OldColorPickerModel(private val old: ColorPickerModel) : KitColorP
     override fun set(color: Color) {
         old.set(color)
     }
-}
-
-@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
-@ExperimentalOneConfigUiApi
-@Composable
-public fun ColorPickerPopup(model: ColorPickerModel, onColorChanged: (Color) -> Unit, onClose: () -> Unit) {
-    KitColorPickerPanel(model.kitModel(), onColorChanged, onClose, Modifier, true, false)
-}
-
-@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
-@ExperimentalOneConfigUiApi
-@Composable
-public fun ColorPickerPopup(model: ColorPickerModel, onColorChanged: (Color) -> Unit, onClose: () -> Unit, chromaCapable: Boolean) {
-    KitColorPickerPanel(model.kitModel(), onColorChanged, onClose, Modifier, chromaCapable, false)
 }

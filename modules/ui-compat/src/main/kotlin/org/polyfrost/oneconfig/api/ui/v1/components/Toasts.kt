@@ -18,6 +18,23 @@ import org.polyfrost.design.ui.components.ToastHandle as KitToastHandle
 import org.polyfrost.design.ui.components.ToastHost as KitToastHost
 import org.polyfrost.design.ui.components.Toasts as KitToasts
 
+@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Toasts. This will be removed in a later release.", ReplaceWith("Toasts", "org.polyfrost.design.ui.components.Toasts"))
+@ExperimentalOneConfigUiApi
+public object Toasts {
+    @JvmStatic
+    public fun show(text: String, type: NotificationType = NotificationType.INFO, durationMillis: Long = 4000L): ToastHandle =
+        show(text, type, durationMillis, null)
+
+    @JvmStatic
+    public fun show(text: String, type: NotificationType = NotificationType.INFO, durationMillis: Long = 4000L, style: ToastStyle?): ToastHandle =
+        KitToasts.show(text, type.toKit(), durationMillis, style?.toKit()).toOld()
+
+    @JvmStatic
+    public fun dismissAll() {
+        KitToasts.dismissAll()
+    }
+}
+
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToastHandle. This will be removed in a later release.", ReplaceWith("ToastHandle", "org.polyfrost.design.ui.components.ToastHandle"))
 @ExperimentalOneConfigUiApi
 public class ToastHandle private constructor(
@@ -76,21 +93,4 @@ public fun ToastHost(
     margin: Dp = ToastDefaults.margin,
 ) {
     KitToastHost(modifier = modifier, alignment = alignment, inPlace = inPlace, margin = margin)
-}
-
-@Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.Toasts. This will be removed in a later release.", ReplaceWith("Toasts", "org.polyfrost.design.ui.components.Toasts"))
-@ExperimentalOneConfigUiApi
-public object Toasts {
-    @JvmStatic
-    public fun show(text: String, type: NotificationType = NotificationType.INFO, durationMillis: Long = 4000L): ToastHandle =
-        show(text, type, durationMillis, null)
-
-    @JvmStatic
-    public fun show(text: String, type: NotificationType = NotificationType.INFO, durationMillis: Long = 4000L, style: ToastStyle?): ToastHandle =
-        KitToasts.show(text, type.toKit(), durationMillis, style?.toKit()).toOld()
-
-    @JvmStatic
-    public fun dismissAll() {
-        KitToasts.dismissAll()
-    }
 }
