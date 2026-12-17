@@ -79,10 +79,4 @@ public class Mixin_HudPrepareEvent {
     }
     *///? }
 }
-//?} else {
-/*import net.minecraft.SharedConstants;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(SharedConstants.class)
-public class Mixin_HudPrepareEvent {}
-*///?}
+//?}
