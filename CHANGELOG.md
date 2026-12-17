@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Moved the code checks and release tasks to the shared Polyfrost Gradle plugin and fixed the problems those checks found
+- HUD elements, entity rendering, incoming packets and keybind conflict checks no longer allocate on every call when Polydium is installed
 
 ## [1.12.0] - 2026-12-15
 
