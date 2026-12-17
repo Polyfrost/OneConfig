@@ -4,6 +4,7 @@ package org.polyfrost.oneconfig.internal.mixin.compat.skyblocker;
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import de.hysky.skyblocker.skyblock.fancybars.FancyStatusBars;
+import dev.kikugie.fletching_table.mixin.MixinIgnore;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.oneconfig.internal.compat.SkyblockerCompat;
@@ -14,6 +15,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+// OneConfigMixinInit picks the one of these that fits the installed Skyblocker
+@MixinIgnore
 @Pseudo
 @Mixin(FancyStatusBars.class)
 public class Mixin_SkyblockerFancyStatusBarsInstance {

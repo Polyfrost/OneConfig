@@ -61,6 +61,7 @@ dependencies {
     implementation(plugin(ornithe.plugins.ploceus))
 
     implementation("dev.kikugie.stonecutter:dev.kikugie.stonecutter.gradle.plugin:0.10.1")
+    implementation("dev.kikugie.fletching-table:fletching-table.mixin:0.2.0-beta.3")
     implementation("me.modmuss50.mod-publish-plugin:me.modmuss50.mod-publish-plugin.gradle.plugin:2.2.0")
 }
 

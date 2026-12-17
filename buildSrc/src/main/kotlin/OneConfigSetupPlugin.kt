@@ -1,4 +1,6 @@
 import com.google.devtools.ksp.gradle.KspExtension
+import dev.kikugie.fletching_table.FTBaseExtension
+import dev.kikugie.fletching_table.FTMixinExtension
 import dev.kikugie.stonecutter.build.StonecutterBuildExtension
 import gg.essential.gradle.util.RelocationTransform.Companion.registerRelocationAttribute
 import gg.essential.gradle.util.prebundle
@@ -11,10 +13,12 @@ import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.ExternalModuleDependency
 import org.gradle.api.artifacts.ExternalModuleDependencyBundle
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.plugins.ExtensionAware
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.api.tasks.SourceSet
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.bundling.Jar
 import org.gradle.api.tasks.compile.JavaCompile
@@ -85,6 +89,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
                 usingSourceSet(sourceSets.create("oneConfigModules"))
             }
         }
+        registerMixins(sourceSets.getByName("main"))
 
         val stonecutter = project.extensions.getByName("stonecutter") as StonecutterBuildExtension
         val isOrnithe = stonecutter.current.project.substringAfterLast("-") == "ornithe"
@@ -402,6 +407,31 @@ class OneConfigSetupPlugin : Plugin<Project> {
 
         tasks.withType<Jar>().configureEach {
             exclude("org/polyfrost/oneconfig/test/**")
+        }
+    }
+}
+
+/**
+ * Lets Fletching Table register every compiled `@Mixin` class into the config whose package it is in.
+ */
+private fun Project.registerMixins(main: SourceSet) {
+    pluginManager.apply("dev.kikugie.fletching-table.mixin")
+    val fletchingTable = extensions.getByType<FTBaseExtension>() as ExtensionAware
+    val mixins = fletchingTable.extensions.getByType<FTMixinExtension>()
+    mixins.backend.set(FTMixinExtension.MixinBackend.JAVA)
+    val ownRepositories = repositories.toList()
+    // this has to run while the plugin is applied: the first mixin() call adds dependencies, which Loom resolves soon after
+    mixins.configure(main) {
+        // OneConfig is a client-only mod, so its mixins keep going into the client array
+        mixin("mixins.oneconfigv1.json", "mixins.oneconfigv1.json") { env("CLIENT") }
+        mixin("mixins.oneconfigv1.init.json", "mixins.oneconfigv1.init.json")
+    }
+    // Fletching Table adds an unfiltered mavenLocal() and its snapshot repo
+    repositories.removeIf { it !in ownRepositories }
+    repositories {
+        exclusiveContent {
+            forRepository { maven("https://maven.kikugie.dev/snapshots") }
+            filter { includeGroup("dev.kikugie.fletching-table") }
         }
     }
 }
