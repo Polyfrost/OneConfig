@@ -78,12 +78,17 @@ accessible field net/minecraft/client/KeyMapping key Lcom/mojang/blaze3d/platfor
 accessible field net/minecraft/client/KeyMapping ALL Ljava/util/Map;
 accessible field net/minecraft/client/KeyMapping MAP Ljava/util/Map;
 accessible field net/minecraft/client/gui/components/BossHealthOverlay events Ljava/util/Map;
+accessible field net/minecraft/client/gui/components/AbstractSliderButton value D
 accessible field net/minecraft/client/gui/screens/Screen minecraft Lnet/minecraft/client/Minecraft;
 mutable field net/minecraft/client/gui/screens/Screen minecraft Lnet/minecraft/client/Minecraft;
 #?}
 
 #? if > 1.8.9 && < 1.21.10 {
 #accessible field net/minecraft/client/KeyMapping CATEGORY_SORT_ORDER Ljava/util/Map;
+#?}
+
+#? if >= 1.21.11 {
+accessible method net/minecraft/client/gui/components/AbstractSliderButton setValue (D)V
 #?}
 
 #? if >= 26.2 {
