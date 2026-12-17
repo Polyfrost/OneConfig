@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalOneConfigUiApi::class, InternalOneConfigUiApi::class)
+// keeps the deprecated UI kit working on top of design-ui
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.components
@@ -115,6 +116,7 @@ public fun colorToHex(
 
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ColorPickerModel. This will be removed in a later release.", ReplaceWith("ColorPickerModel", "org.polyfrost.design.ui.components.ColorPickerModel"))
 @ExperimentalOneConfigUiApi
+// the marker only tells this constructor apart from the public one
 public open class ColorPickerModel private constructor(private val delegate: KitColorPickerModel?, @Suppress("UNUSED_PARAMETER") marker: Unit) {
     protected constructor() : this(null, Unit)
 
