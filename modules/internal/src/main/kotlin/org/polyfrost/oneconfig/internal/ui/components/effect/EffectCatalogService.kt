@@ -3,7 +3,7 @@ package org.polyfrost.oneconfig.internal.ui.components.effect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import org.polyfrost.compose.render.PolyBitmap
-import org.polyfrost.oneconfig.internal.ui.components.picker.PickerEntry
+import org.polyfrost.oneconfig.api.ui.v1.components.PickerEntry
 import org.polyfrost.oneconfig.internal.ui.components.picker.normalizeIds
 import java.util.Locale
 import java.util.ServiceLoader

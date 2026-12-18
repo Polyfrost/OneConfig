@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.design.ui.internal.components.Icon
 import org.polyfrost.design.ui.internal.themes.LocalTheme
-import org.polyfrost.oneconfig.internal.ui.components.picker.PickerTileIcon
+import org.polyfrost.oneconfig.api.ui.v1.components.PickerTileIcon
 
 val ItemIconShape @Composable get() = LocalTheme.current.checkBoxShape
 
