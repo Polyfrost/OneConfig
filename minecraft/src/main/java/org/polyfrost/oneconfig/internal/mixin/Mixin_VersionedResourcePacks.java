@@ -3,6 +3,8 @@ package org.polyfrost.oneconfig.internal.mixin;
 //? if > 1.8.9 {
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -10,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
@@ -56,7 +59,7 @@ public class Mixin_VersionedResourcePacks {
             if (resourcePacks.contains(id)) continue;
             Pack pack = repository.getPack(id);
             if (pack == null && !id.startsWith("file/")) pack = repository.getPack("file/" + id);
-            if (pack != null && !pack.getCompatibility().isCompatible()) oneconfig$heldPacks.add(id);
+            if (pack != null ? !pack.getCompatibility().isCompatible() : oneconfig$packFileExists(id)) oneconfig$heldPacks.add(id);
         }
         oneconfig$compatibleHerePacks.clear();
         for (String id : oneconfig$loadedIncompatiblePacks) {
@@ -88,10 +91,13 @@ public class Mixin_VersionedResourcePacks {
             List<String> withHeld = oneconfig$withHeldPacks(resourcePacks);
             result = original.call(access, name, withHeld, reader, writer);
             if (result == withHeld) result = value;
-        } else if (name.equals("incompatibleResourcePacks") && !oneconfig$compatibleHerePacks.isEmpty()) {
+        } else if (name.equals("incompatibleResourcePacks") && !(oneconfig$compatibleHerePacks.isEmpty() && oneconfig$heldPacks.isEmpty())) {
             List<String> withCompatibleHere = new ArrayList<>(incompatibleResourcePacks);
             for (String id : oneconfig$compatibleHerePacks) {
                 if (resourcePacks.contains(id) && !withCompatibleHere.contains(id)) withCompatibleHere.add(id);
+            }
+            for (String id : oneconfig$heldPacks) {
+                if (oneconfig$loadedIncompatiblePacks.contains(id) && !withCompatibleHere.contains(id)) withCompatibleHere.add(id);
             }
             result = original.call(access, name, withCompatibleHere, reader, writer);
             if (result == withCompatibleHere) result = value;
@@ -122,6 +128,15 @@ public class Mixin_VersionedResourcePacks {
             merged.add(at, id);
         }
         return merged;
+    }
+
+    @Unique
+    private static boolean oneconfig$packFileExists(String id) {
+        try {
+            return Files.exists(Minecraft.getInstance().getResourcePackDirectory().resolve(id.startsWith("file/") ? id.substring("file/".length()) : id));
+        } catch (InvalidPathException e) {
+            return false;
+        }
     }
 
     @Unique
