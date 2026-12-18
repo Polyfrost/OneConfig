@@ -6,7 +6,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.hud.v1.LocalHud
-import org.polyfrost.oneconfig.internal.ui.components.picker.PickerEntry
+import org.polyfrost.oneconfig.api.ui.v1.components.PickerEntry
 import java.util.ServiceLoader
 
 /** A stable item registry ID and the localized name shown to the user */
