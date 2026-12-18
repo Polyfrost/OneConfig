@@ -20,7 +20,11 @@ public interface ItemIconHandle : AutoCloseable {
     override fun close()
 }
 
-/** The items the running game knows about. Empty on platforms that cannot list them. */
+/**
+ * The items the running game knows about. Empty on platforms that cannot list them.
+ *
+ * The list is read from the registry on first use and kept, so do not call this before the game has started.
+ */
 @ExperimentalOneConfigUiApi
 public object ItemCatalog {
     public fun items(): List<ItemDescriptor> = catalogBridge().items()

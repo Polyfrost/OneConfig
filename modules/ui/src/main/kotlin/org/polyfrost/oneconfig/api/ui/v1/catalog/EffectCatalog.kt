@@ -19,7 +19,11 @@ public data class EffectDescriptor(
     val category: EffectCategory,
 ) : PickerEntry
 
-/** The status effects the running game knows about. Empty on platforms that cannot list them. */
+/**
+ * The status effects the running game knows about. Empty on platforms that cannot list them.
+ *
+ * The list is read from the registry on first use and kept, so do not call this before the game has started.
+ */
 @ExperimentalOneConfigUiApi
 public object EffectCatalog {
     public fun effects(): List<EffectDescriptor> = catalogBridge().effects()
