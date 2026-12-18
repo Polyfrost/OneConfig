@@ -40,7 +40,10 @@ fun SliderOption(data: SliderOptionData, enabled: Boolean) {
         Slider(
             value = shown,
             onValueChange = ::update,
-            modifier = Modifier.width(LocalOptionWidth.current),
+            modifier = Modifier
+                // the number field beside the track outgrows narrow columns like the HUD editor's
+                .weight(1f, fill = false)
+                .width(LocalOptionWidth.current),
             range = data.min..data.max,
             step = data.step,
             enabled = enabled,
