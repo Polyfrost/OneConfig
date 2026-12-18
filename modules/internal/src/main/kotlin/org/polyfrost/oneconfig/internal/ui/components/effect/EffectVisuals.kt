@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import org.polyfrost.compose.backend.asComposeImageBitmap
 import org.polyfrost.design.ui.internal.components.Icon
 import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.oneconfig.api.ui.v1.catalog.EffectDescriptor
 import org.polyfrost.oneconfig.api.ui.v1.components.PickerTileIcon
 
 /** The catalog deduplicated and sorted by display name so grid positions never jump */
