@@ -28,6 +28,9 @@ public typealias PickerTileIcon<T> = @Composable (entry: T, modifier: Modifier, 
  * a radio group. The [modifier] supplies the surrounding chrome, minus [gutter] of side padding, so the
  * picker fits a dropdown, a panel or a whole screen.
  *
+ * [entries] is filtered again only when a different list is passed, so pass a new list instead of
+ * mutating the old one.
+ *
  * The `*Key` strings are translation keys. A string that is not a known key is shown as it is.
  * [header] replaces the default title row.
  */
@@ -64,6 +67,8 @@ public fun <T : PickerEntry> TilePicker(
 @ExperimentalOneConfigUiApi
 public fun toggleEntry(selected: List<String>, id: String, maxEntries: Int): List<String> {
     val current = selected.map(String::trim).filter(String::isNotEmpty).distinct()
+    val id = id.trim()
+    if (id.isEmpty()) return current
     if (id in current) return current - id
     if (maxEntries == 1) return listOf(id)
     if (maxEntries > 0 && current.size >= maxEntries) return current
