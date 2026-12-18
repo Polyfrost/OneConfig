@@ -119,7 +119,16 @@ object ViaCompat {
     }
 
     private fun viaFabricPlusTree(): Tree? {
-        val api = Class.forName(VFP_API).getMethod("api").invoke(null) ?: return null
+        val main = runCatching { Class.forName(VFP_API) }.getOrNull()
+        return when {
+            main == null -> legacyViaFabricPlusTree()
+            main.methods.any { it.name == "api" } -> modernViaFabricPlusTree(main)
+            else -> implViaFabricPlusTree(main)
+        }
+    }
+
+    private fun modernViaFabricPlusTree(main: Class<*>): Tree? {
+        val api = main.getMethod("api").invoke(null) ?: return null
         val loader = api.javaClass.classLoader
         val apiClass = Class.forName("com.viaversion.viafabricplus.api.ViaFabricPlusAPI", false, loader)
         val settings = apiClass.getMethod("settings").invoke(api) ?: return null
@@ -132,19 +141,140 @@ object ViaCompat {
         val versionedClass = Class.forName(VFP_BASE + "VersionedBooleanSetting", false, loader)
         val enumClass = Class.forName(VFP_BASE + "EnumSetting", false, loader)
         val enumValueClass = Class.forName(VFP_BASE + "EnumSetting\$EnumValue", false, loader)
+        val setTarget = apiClass.getMethods().first { it.name == "setTargetVersion" && it.parameterCount == 1 }
 
+        return buildViaFabricPlusTree(
+            groups, loader,
+            { apiClass.getMethod("targetVersion").invoke(api) },
+            { setTarget.invoke(api, it) },
+            groupClass.getMethod("name"), groupClass.getMethod("settings"), settingClass.getMethod("name"),
+        ) { setting, id, name, category ->
+            when {
+                versionedClass.isInstance(setting) -> switch(
+                    id, name, versionedClass.getMethod("versionRange").invoke(setting)?.toString(),
+                    { versionedClass.getMethod("value").invoke(setting) as Boolean },
+                    { booleanClass.getMethod("setActive", Boolean::class.javaPrimitiveType).invoke(setting, it) },
+                    category,
+                )
+                booleanClass.isInstance(setting) -> switch(
+                    id, name, null,
+                    { booleanClass.getMethod("isActive").invoke(setting) as Boolean },
+                    { booleanClass.getMethod("setActive", Boolean::class.javaPrimitiveType).invoke(setting, it) },
+                    category,
+                )
+                enumClass.isInstance(setting) -> {
+                    val values = (enumClass.getMethod("values").invoke(setting) as Array<*>).toList()
+                    val labels = values.map { value ->
+                        (enumValueClass.getMethod("component").invoke(value) as? Component)?.string ?: value.toString()
+                    }
+                    val setValue = enumClass.getMethod("setValue", enumValueClass)
+                    dropdown(
+                        id, name, labels,
+                        { values.indexOf(enumClass.getMethod("value").invoke(setting)).coerceAtLeast(0) },
+                        { index -> values.getOrNull(index)?.let { setValue.invoke(setting, it) } },
+                        category,
+                    )
+                }
+                else -> null
+            }
+        }
+    }
+
+    private fun implViaFabricPlusTree(main: Class<*>): Tree? {
+        val impl = main.getMethod("getImpl").invoke(null) ?: return null
+        val loader = impl.javaClass.classLoader
+        val base = Class.forName("com.viaversion.viafabricplus.api.ViaFabricPlusBase", false, loader)
+        val protocolVersion = Class.forName(PROTOCOL_VERSION, false, loader)
+        return legacySettingsTree(
+            base.getMethod("getSettingGroups").invoke(impl) as? List<*> ?: return null, loader,
+            "com.viaversion.viafabricplus.api.settings.", "com.viaversion.viafabricplus.api.settings.type.",
+            { base.getMethod("getTargetVersion").invoke(impl) },
+            { base.getMethod("setTargetVersion", protocolVersion).invoke(impl, it) },
+        )
+    }
+
+    private fun legacyViaFabricPlusTree(): Tree? {
+        val main = Class.forName("de.florianmichael.viafabricplus.ViaFabricPlus")
+        val loader = main.classLoader
+        val manager = main.getMethod("getSettingsManager").invoke(main.getMethod("global").invoke(null)) ?: return null
+        val translator = Class.forName("de.florianmichael.viafabricplus.protocoltranslator.ProtocolTranslator", false, loader)
+        val protocolVersion = Class.forName(PROTOCOL_VERSION, false, loader)
+        val settingsPackage = "de.florianmichael.viafabricplus.settings.base."
+        return legacySettingsTree(
+            manager.javaClass.getMethod("getGroups").invoke(manager) as? List<*> ?: return null, loader,
+            settingsPackage, settingsPackage,
+            { translator.getMethod("getTargetVersion").invoke(null) },
+            { translator.getMethod("setTargetVersion", protocolVersion).invoke(null, it) },
+        )
+    }
+
+    private fun legacySettingsTree(
+        groups: List<*>,
+        loader: ClassLoader,
+        settingsPackage: String,
+        typePackage: String,
+        getTarget: () -> Any?,
+        setTarget: (Any) -> Unit,
+    ): Tree? {
+        val groupClass = Class.forName(settingsPackage + "SettingGroup", false, loader)
+        val settingClass = Class.forName(settingsPackage + "AbstractSetting", false, loader)
+        val booleanClass = Class.forName(typePackage + "BooleanSetting", false, loader)
+        val versionedClass = Class.forName(typePackage + "VersionedBooleanSetting", false, loader)
+        val modeClass = Class.forName(typePackage + "ModeSetting", false, loader)
+        val getValue = settingClass.methods.firstOrNull { it.name == "getCurrentValue" } ?: settingClass.getMethod("getValue")
+        val setValue = settingClass.getMethod("setValue", Any::class.java)
+        val toggleLabels = listOf("on" to "On", "off" to "Off", "auto" to "Auto").map { (key, fallback) ->
+            translate("base.viafabricplus.$key") ?: fallback
+        }
+
+        return buildViaFabricPlusTree(
+            groups, loader, getTarget, setTarget,
+            groupClass.getMethod("getName"), groupClass.getMethod("getSettings"), settingClass.getMethod("getName"),
+        ) { setting, id, name, category ->
+            when {
+                versionedClass.isInstance(setting) -> dropdown(
+                    id, name, toggleLabels,
+                    { getValue.invoke(setting) as Int },
+                    { setValue.invoke(setting, it) },
+                    category,
+                    versionedClass.getMethod("getProtocolRange").invoke(setting)?.toString(),
+                )
+                booleanClass.isInstance(setting) -> switch(
+                    id, name, null,
+                    { getValue.invoke(setting) as Boolean },
+                    { setValue.invoke(setting, it) },
+                    category,
+                )
+                modeClass.isInstance(setting) -> dropdown(
+                    id, name,
+                    (modeClass.getMethod("getOptions").invoke(setting) as Array<*>).map { (it as Component).string },
+                    { modeClass.getMethod("getIndex").invoke(setting) as Int },
+                    { modeClass.getMethod("setValue", Int::class.javaPrimitiveType).invoke(setting, it) },
+                    category,
+                )
+                else -> null
+            }
+        }
+    }
+
+    private fun buildViaFabricPlusTree(
+        groups: List<*>,
+        loader: ClassLoader,
+        getTarget: () -> Any?,
+        setTarget: (Any) -> Unit,
+        groupName: Method,
+        groupSettings: Method,
+        settingName: Method,
+        property: (setting: Any, id: String, name: String, category: String) -> Property<*>?,
+    ): Tree? {
         val tree = createTree(VIAFABRICPLUS)
         val usedIds = HashSet<String>()
         var added = false
 
         val firstCategory = groups.firstNotNullOfOrNull { group ->
-            (group?.let { groupClass.getMethod("name").invoke(it) } as? Component)?.string
+            (group?.let { groupName.invoke(it) } as? Component)?.string
         } ?: "General"
 
-        val getTarget = apiClass.getMethod("targetVersion")
-        val setTarget = apiClass.getMethods().first {
-            it.name == "setTargetVersion" && it.parameterCount == 1
-        }
         val versions = specialsFirst(protocolVersions(loader))
         if (versions.isNotEmpty()) {
             val targetName = translate("base.viafabricplus.target_version", "")?.trimEnd(' ', ':')
@@ -152,8 +282,8 @@ object ViaCompat {
                 uniqueId(usedIds, "target_version"),
                 targetName?.takeIf { it.isNotBlank() } ?: "Target version",
                 versions.map(::protocolName),
-                { versions.indexOf(getTarget.invoke(api)).coerceAtLeast(0) },
-                { index -> versions.getOrNull(index)?.let { setTarget.invoke(api, it) } },
+                { versions.indexOf(getTarget()).coerceAtLeast(0) },
+                { index -> versions.getOrNull(index)?.let(setTarget) },
                 firstCategory,
             ))
             added = true
@@ -161,50 +291,18 @@ object ViaCompat {
 
         for (group in groups) {
             if (group == null) continue
-            val groupName = (groupClass.getMethod("name").invoke(group) as? Component) ?: continue
-            val category = groupName.string
-            val groupKey = componentKey(groupName)
+            val name = (groupName.invoke(group) as? Component) ?: continue
+            val category = name.string
+            val groupKey = componentKey(name)
             val groupPath = idPart(groupKey?.substringBefore('.') ?: category, "general")
-            val entries = groupClass.getMethod("settings").invoke(group) as? List<*> ?: continue
+            val entries = groupSettings.invoke(group) as? List<*> ?: continue
             for (setting in entries) {
                 if (setting == null) continue
                 runCatching {
-                    val name = settingClass.getMethod("name").invoke(setting) as Component
-                    val id = uniqueId(usedIds, "$groupPath/${idPart(componentKey(name)?.removePrefix("$groupKey.") ?: name.string, "option")}")
-                    val property = when {
-                        versionedClass.isInstance(setting) -> {
-                            val range = versionedClass.getMethod("versionRange").invoke(setting)?.toString()
-                            switch(
-                                id, name.string, range,
-                                { versionedClass.getMethod("value").invoke(setting) as Boolean },
-                                { booleanClass.getMethod("setActive", Boolean::class.javaPrimitiveType).invoke(setting, it) },
-                                category,
-                            )
-                        }
-                        booleanClass.isInstance(setting) -> switch(
-                            id, name.string, null,
-                            { booleanClass.getMethod("isActive").invoke(setting) as Boolean },
-                            { booleanClass.getMethod("setActive", Boolean::class.javaPrimitiveType).invoke(setting, it) },
-                            category,
-                        )
-                        enumClass.isInstance(setting) -> {
-                            val values = (enumClass.getMethod("values").invoke(setting) as Array<*>).toList()
-                            val labels = values.map { value ->
-                                (enumValueClass.getMethod("component").invoke(value) as? Component)?.string
-                                    ?: value.toString()
-                            }
-                            val setValue = enumClass.getMethod("setValue", enumValueClass)
-                            dropdown(
-                                id, name.string, labels,
-                                { values.indexOf(enumClass.getMethod("value").invoke(setting)).coerceAtLeast(0) },
-                                { index -> values.getOrNull(index)?.let { setValue.invoke(setting, it) } },
-                                category,
-                            )
-                        }
-                        else -> null
-                    }
-                    if (property != null) {
-                        tree.put(property)
+                    val settingLabel = settingName.invoke(setting) as Component
+                    val id = uniqueId(usedIds, "$groupPath/${idPart(componentKey(settingLabel)?.removePrefix("$groupKey.") ?: settingLabel.string, "option")}")
+                    property(setting, id, settingLabel.string, category)?.let {
+                        tree.put(it)
                         added = true
                     }
                 }.onFailure { LOGGER.warn("Failed to read a ViaFabricPlus setting", it) }
@@ -242,13 +340,14 @@ object ViaCompat {
         getter: () -> Int,
         setter: (Int) -> Unit,
         category: String,
+        description: String? = null,
     ): Property<Int> {
         val property = Properties.functional(
             { runCatching(getter).getOrDefault(0) },
             { value -> runCatching { setter(value) }.onFailure { LOGGER.warn("Failed to set {}", id, it) } },
             id,
             name,
-            null,
+            description,
             Int::class.javaObjectType,
         )
         property.addMetadata("visualizer", Visualizer.DropdownVisualizer::class.java)
