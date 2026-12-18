@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - HUD editor: keyboard shortcuts like G (grid), V (vanilla outlines), Escape and the arrow keys work again after closing the search, library or shortcuts sheet, clicking a HUD in the library, or coming back from the OneConfig menu
 
+## [1.12.1] - 2026-12-16
+
+### Fixed
+- Mods whose card was renamed (like LootBeams as "Loot Beams" with PolyPlus) no longer show a second card from Mod Menu
+- A hidden config (like a HUD) can no longer hide a mod's only Mod Menu card
+
 ## [1.12.0] - 2026-12-15
 
 ### Added
