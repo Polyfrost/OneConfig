@@ -453,6 +453,10 @@ public final class org/polyfrost/oneconfig/api/ui/v1/components/PlayerSkinLayers
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class org/polyfrost/oneconfig/api/ui/v1/components/PropertyOptionKt {
+	public static final fun PropertyOption (Lorg/polyfrost/oneconfig/api/config/v1/Property;Landroidx/compose/runtime/Composer;I)V
+}
+
 public final class org/polyfrost/oneconfig/api/ui/v1/config/PropertyStates {
 	public static final fun asFlow (Lorg/polyfrost/oneconfig/api/config/v1/Property;)Lkotlinx/coroutines/flow/Flow;
 	public static final fun collectAsState (Lorg/polyfrost/oneconfig/api/config/v1/Property;Landroidx/compose/runtime/Composer;I)Landroidx/compose/runtime/State;
