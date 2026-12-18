@@ -28,7 +28,8 @@ public typealias PickerTileIcon<T> = @Composable (entry: T, modifier: Modifier, 
  *
  * The picker holds no selection of its own: pass the current [selected] ids and update them from
  * [onToggle], for example with [toggleEntry]. [maxEntries] of `0` or less is unlimited and `1` behaves like
- * a radio group. The [modifier] supplies the surrounding chrome, minus [gutter] of side padding, so the
+ * a radio group. Selected ids missing from [entries] still count toward [maxEntries] but have no tile, so
+ * give players another way to remove them. The [modifier] supplies the surrounding chrome, minus [gutter] of side padding, so the
  * picker fits a dropdown, a panel or a whole screen.
  *
  * [entries] is filtered again only when a different list is passed, so pass a new list instead of
