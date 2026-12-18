@@ -6,6 +6,7 @@ import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.components.PickerEntry
 import org.polyfrost.oneconfig.api.ui.v1.internal.catalogBridge
+import java.util.Collections
 
 /** An item, identified by its registry ID such as `minecraft:golden_apple`, with the localized name players see. */
 @ExperimentalOneConfigUiApi
@@ -27,7 +28,8 @@ public interface ItemIconHandle : AutoCloseable {
  */
 @ExperimentalOneConfigUiApi
 public object ItemCatalog {
-    public fun items(): List<ItemDescriptor> = catalogBridge().items()
+    public fun items(): List<ItemDescriptor> =
+        Collections.unmodifiableList(catalogBridge().items())
 }
 
 /** The item catalog without duplicates, sorted by name so tiles keep their place between recompositions. */

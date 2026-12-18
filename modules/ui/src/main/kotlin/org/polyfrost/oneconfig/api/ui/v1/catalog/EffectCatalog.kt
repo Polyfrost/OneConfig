@@ -6,6 +6,7 @@ import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.components.PickerEntry
 import org.polyfrost.oneconfig.api.ui.v1.internal.catalogBridge
+import java.util.Collections
 import java.util.Locale
 
 @ExperimentalOneConfigUiApi
@@ -26,7 +27,8 @@ public data class EffectDescriptor(
  */
 @ExperimentalOneConfigUiApi
 public object EffectCatalog {
-    public fun effects(): List<EffectDescriptor> = catalogBridge().effects()
+    public fun effects(): List<EffectDescriptor> =
+        Collections.unmodifiableList(catalogBridge().effects())
 
     /** The icon for [id], or `null` when the effect is unknown or its icons are not loaded. */
     public fun icon(id: String): PolyBitmap? = catalogBridge().effectIcon(id)
