@@ -30,7 +30,10 @@ public object EffectCatalog {
     public fun effects(): List<EffectDescriptor> =
         Collections.unmodifiableList(catalogBridge().effects())
 
-    /** The icon for [id], or `null` when the effect is unknown or its icons are not loaded. */
+    /**
+     * The icon for [id], or `null` when the effect is unknown or its icons are not loaded.
+     * The bitmap is shared with OneConfig's icon cache, so copy its pixels before changing them.
+     */
     public fun icon(id: String): PolyBitmap? = catalogBridge().effectIcon(id)
 }
 
