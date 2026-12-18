@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.internal.compat
 
 import java.awt.Color
 import java.lang.reflect.Method
+import java.util.IdentityHashMap
 import java.util.function.BiConsumer
 import java.util.function.BiFunction
 import java.util.function.Consumer
@@ -34,9 +35,20 @@ object YACLCompat {
 
     private const val FLAG_SETTLE_FRAMES = 20
 
+    private val contextsByModId = HashMap<String, Ctx>()
+
+    /**
+     * The option a property reads and writes, which moves to the matching option of every newer screen.
+     */
+    private class Slot(var option: Any) {
+        var property: Property<*>? = null
+    }
+
     private class Ctx(val yacl: Any) {
         val usedIds = HashSet<String>()
         val properties = ArrayList<Property<*>>()
+        val slots = HashMap<String, Slot>()
+        val slotOf = IdentityHashMap<Any, Slot>()
 
         var cachedScreen: Any? = null
 
@@ -109,6 +121,12 @@ object YACLCompat {
     fun parseYACL(yaclInstance: Any) {
         runCatching {
             val mod = CompatLoader.findFirstMod()
+            mod?.let { contextsByModId[it.id] }?.let { ctx ->
+                // Mods build new options for every screen, and edits made there only reach the ones on it.
+                // A masked mod's new options hold the substitutes, so its properties keep the user's values.
+                if (!ModGates.isMasked(mod.id)) retarget(yaclInstance, ctx)
+                return
+            }
             if (CompatLoader.skipExtraction(mod?.id, yaclInstance) { parseYACL(yaclInstance) }) return
             LOGGER.info("Creating config wrapper for " + mod?.id)
             // the options were built from what the config held, which for a mod that is switched off is not
@@ -116,10 +134,13 @@ object YACLCompat {
             val masked = ModGates.isMasked(mod?.id)
             CompatSnapshots.withLiveValues(mod?.id) {
                 if (masked) forgetPendingValues(yaclInstance)
-                val tree = parseYACLInstance(yaclInstance, mod)
+                val ctx = Ctx(yaclInstance)
+                val tree = parseYACLInstance(yaclInstance, mod, ctx)
                 if (tree != null) {
+                    for (slot in ctx.slots.values) listenForExternalChanges(slot, ctx)
                     CompatSnapshots.register(tree)
                     CompatLoader.markFirstModAsSkip()
+                    mod?.let { contextsByModId[it.id] = ctx }
                 }
             }
         }.onFailure {
@@ -144,7 +165,19 @@ object YACLCompat {
         }
     }
 
-    private fun parseYACLInstance(yaclInstance: Any, mod: ModInfo?): Tree? {
+    private fun retarget(yaclInstance: Any, ctx: Ctx) {
+        val fresh = Ctx(yaclInstance)
+        parseYACLInstance(yaclInstance, null, fresh) ?: return
+        for ((id, slot) in fresh.slots) {
+            // the property's reflected methods only fit options of the class they were taken from
+            val held = ctx.slots[id]?.takeIf { it.option.javaClass == slot.option.javaClass } ?: continue
+            held.option = slot.option
+            listenForExternalChanges(held, ctx)
+        }
+        ctx.revaluateDisplays()
+    }
+
+    private fun parseYACLInstance(yaclInstance: Any, mod: ModInfo?, ctx: Ctx): Tree? {
         val yaclClass = yaclInstance::class.java
 
         val categoriesMethod = yaclClass.methods.firstOrNull {
@@ -161,8 +194,6 @@ object YACLCompat {
         val saveRunnable = saveMethod?.let {
             runCatching { it.invoke(yaclInstance) as? Runnable }.getOrNull()
         }
-
-        val ctx = Ctx(yaclInstance)
 
         val tree = Tree.tree()
         tree.id = mod?.id ?: yaclInstance::class.java.name
@@ -327,6 +358,7 @@ object YACLCompat {
     ) {
         val usedIds = ctx.usedIds
         val optionClass = option::class.java
+        val slot = Slot(option).also { ctx.slotOf[option] = it }
 
         val nameMethod = optionClass.methods.firstOrNull { it.name == "name" && it.parameterCount == 0 }
         val descMethod = optionClass.methods.firstOrNull { it.name == "description" && it.parameterCount == 0 }
@@ -377,10 +409,10 @@ object YACLCompat {
         val baseSetter: (Any?) -> Boolean
 
         if (pendingMethod != null && requestSetMethod != null) {
-            getter = { pendingMethod.invoke(option) }
+            getter = { pendingMethod.invoke(slot.option) }
             baseSetter = { value ->
-                requestSetMethod.invoke(option, value)
-                applyValueMethod?.let { it.invoke(option) as? Boolean } ?: true
+                requestSetMethod.invoke(slot.option, value)
+                applyValueMethod?.let { it.invoke(slot.option) as? Boolean } ?: true
             }
         } else if (binding != null) {
             val bindingClass = binding::class.java
@@ -398,13 +430,14 @@ object YACLCompat {
 
         val setter: (Any?) -> Unit = setter@{ value ->
             if (ctx.syncing) return@setter
+            val target = slot.option
             val outer = ctx.writing
-            ctx.writing = option
+            ctx.writing = target
             try {
                 val changed = runCatching { baseSetter(value) }
                     .onFailure { LOGGER.warn("Failed to write YACL option '$name'", it) }
                     .getOrDefault(false)
-                if (changed) ctx.pendFlags(filterFlags(resolveFlags(option), option))
+                if (changed) ctx.pendFlags(filterFlags(resolveFlags(target), target))
                 ctx.revaluateDisplays()
             } finally {
                 ctx.writing = outer
@@ -794,7 +827,9 @@ object YACLCompat {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun listenForExternalChanges(property: Property<*>, option: Any, ctx: Ctx) {
+    private fun listenForExternalChanges(slot: Slot, ctx: Ctx) {
+        val property = slot.property ?: return
+        val option = slot.option
         val addListener = option::class.java.methods.firstOrNull {
             it.name == "addListener" && it.parameterCount == 1 && it.parameterTypes[0] == BiConsumer::class.java
         }?.apply { isAccessible = true } ?: return
@@ -817,17 +852,17 @@ object YACLCompat {
             .onFailure { LOGGER.debug("Failed to listen to YACL option '${property.id}'", it) }
     }
 
-    private fun registerProperty(property: Property<*>, option: Any?, ctx: Ctx) {
+    private fun registerProperty(property: Property<*>, option: Any, ctx: Ctx) {
         ctx.properties.add(property)
-        if (option != null) listenForExternalChanges(property, option, ctx)
-        val availableMethod = option?.let {
-            it::class.java.methods.firstOrNull { m ->
-                m.name == "available" && m.parameterCount == 0 &&
-                    (m.returnType == Boolean::class.java || m.returnType == Boolean::class.javaPrimitiveType)
-            }
+        val slot = ctx.slotOf.getValue(option)
+        slot.property = property
+        property.id?.let { ctx.slots[it] = slot }
+        val availableMethod = option::class.java.methods.firstOrNull { m ->
+            m.name == "available" && m.parameterCount == 0 &&
+                (m.returnType == Boolean::class.java || m.returnType == Boolean::class.javaPrimitiveType)
         } ?: return
         property.addDisplayCondition {
-            val available = runCatching { availableMethod.invoke(option) as? Boolean }.getOrNull() ?: true
+            val available = runCatching { availableMethod.invoke(slot.option) as? Boolean }.getOrNull() ?: true
             if (available) Property.Display.SHOWN else Property.Display.DISABLED
         }
     }
