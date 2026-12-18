@@ -8,7 +8,10 @@ import androidx.compose.ui.unit.dp
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.internal.pickerBridge
 
-/** Something a [TilePicker] can show, identified by a stable [id] and searched by its [displayName] and [id]. */
+/**
+ * Something a [TilePicker] can show, identified by a stable [id] and searched by its [displayName] and [id].
+ * The [id] must not be blank or start or end with whitespace.
+ */
 @ExperimentalOneConfigUiApi
 public interface PickerEntry {
     public val id: String

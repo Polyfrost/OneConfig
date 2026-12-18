@@ -322,7 +322,7 @@ fun <T : PickerEntry> TilePicker(
     val theme = LocalTheme.current
     var query by remember { mutableStateOf("") }
     val filtered = remember(entries, query) { filterEntries(entries, query) }
-    val selected = remember(selected) { normalizeIds(selected) }
+    val selected = normalizeIds(selected)
 
     Column(
         modifier = modifier,
