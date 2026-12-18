@@ -38,6 +38,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Page search respects locked submenus, display changes and config scope
 - Keybinds changed by a config overwrite now update the matching Minecraft control
 
+### Fixed
+- Opening the keybind menu for the first time no longer stutters while the keyboard layout is detected
+
 ## [1.11.2] - 2026-12-08
 
 ### Added
