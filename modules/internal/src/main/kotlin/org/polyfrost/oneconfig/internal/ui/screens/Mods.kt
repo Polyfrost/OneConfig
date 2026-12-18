@@ -180,6 +180,8 @@ enum class ModCategory(
     }
 }
 
+private const val MODS_PAGE_KEY = "page:mods"
+
 @Composable
 fun Mods() {
     DecoratedModsPage(ModsPageDecorators.all(), 0)
@@ -193,7 +195,10 @@ private fun DecoratedModsPage(decorators: List<ModsPageDecorator>, index: Int) {
 
 @Composable
 private fun ModsPage() {
-    var activeCategory by remember { mutableStateOf(ModCategory.All) }
+    val navigation = LocalShell.current.navigation
+    val activeCategory = navigation.selectedCategory(MODS_PAGE_KEY)
+        ?.let { name -> ModCategory.entries.firstOrNull { it.name == name } }
+        ?: ModCategory.All
 
     Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
         val cards = ConfigRegistry.modCardConfigs
@@ -210,7 +215,7 @@ private fun ModsPage() {
             TabStrip(
                 tabs,
                 activeCategory,
-                { activeCategory = it },
+                { navigation.selectCategory(MODS_PAGE_KEY, it.name) },
                 Modifier.padding(horizontal = PageGutter),
             )
         }
