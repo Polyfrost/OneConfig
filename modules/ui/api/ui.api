@@ -390,6 +390,7 @@ public final class org/polyfrost/oneconfig/api/ui/v1/components/NotificationsCen
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/components/OptionWidthKt {
+	public static final fun ProvideOptionWidth-kHDZbjc (FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun getCurrentOptionWidth (Landroidx/compose/runtime/Composer;I)F
 	public static final fun getCurrentOptionWidthOrNull (Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/unit/Dp;
 }
