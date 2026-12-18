@@ -61,16 +61,11 @@ import org.polyfrost.design.ui.internal.components.wheelScroll
 import org.polyfrost.design.ui.internal.themes.Accent
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.design.ui.internal.themes.animateAccentColorAsState
+import org.polyfrost.oneconfig.api.ui.v1.components.PickerEntry
+import org.polyfrost.oneconfig.api.ui.v1.components.PickerTileIcon
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.localizedString
 import java.util.Locale
-
-interface PickerEntry {
-    val id: String
-    val displayName: String
-}
-
-typealias PickerTileIcon<T> = @Composable (entry: T, modifier: Modifier, alpha: Float) -> Unit
 
 val PickerTileShape @Composable get() = LocalTheme.current.shapes.field
 
@@ -444,14 +439,6 @@ object PickerStrings {
 /** Whether [id] can be picked where already-selected entries stay clickable so they can be deselected */
 fun canSelect(selected: List<String>, id: String, maxEntries: Int): Boolean =
     id in selected || maxEntries <= 0 || maxEntries == 1 || selected.size < maxEntries
-
-fun toggleEntry(selected: List<String>, id: String, maxEntries: Int): List<String> {
-    val current = normalizeIds(selected)
-    if (id in current) return current - id
-    if (maxEntries == 1) return listOf(id)
-    if (maxEntries > 0 && current.size >= maxEntries) return current
-    return current + id
-}
 
 fun normalizeIds(ids: Iterable<String>): List<String> = ids
     .map(String::trim)

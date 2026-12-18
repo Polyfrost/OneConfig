@@ -395,6 +395,11 @@ public final class org/polyfrost/oneconfig/api/ui/v1/components/OptionWidthKt {
 	public static final fun getCurrentOptionWidthOrNull (Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/unit/Dp;
 }
 
+public abstract interface class org/polyfrost/oneconfig/api/ui/v1/components/PickerEntry {
+	public abstract fun getDisplayName ()Ljava/lang/String;
+	public abstract fun getId ()Ljava/lang/String;
+}
+
 public final class org/polyfrost/oneconfig/api/ui/v1/components/PlayerHeadKt {
 	public static final fun PlayerHead-AjpBEmI (FLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
 	public static final fun PlayerHead-jfnsLPA (Ljava/util/UUID;FLandroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
@@ -455,6 +460,11 @@ public final class org/polyfrost/oneconfig/api/ui/v1/components/PlayerSkinLayers
 
 public final class org/polyfrost/oneconfig/api/ui/v1/components/PropertyOptionKt {
 	public static final fun PropertyOption (Lorg/polyfrost/oneconfig/api/config/v1/Property;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/components/TilePickerKt {
+	public static final fun TilePicker-9sO5GWs (Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function5;Landroidx/compose/ui/Modifier;ILkotlin/jvm/functions/Function0;ZFFFLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun toggleEntry (Ljava/util/List;Ljava/lang/String;I)Ljava/util/List;
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/config/PropertyStates {
