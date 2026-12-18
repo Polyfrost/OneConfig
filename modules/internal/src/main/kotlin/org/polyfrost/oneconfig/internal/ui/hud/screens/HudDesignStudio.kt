@@ -3127,12 +3127,11 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         focusCanvas()
     }
 
-    val canvasFocusLost = visible && !controllerMode && !rootHasFocus && !shortcutsOpen && tourStep == null
+    val canvasFocusLost = visible && !controllerMode && !rootHasFocus && !shortcutsOpen
     LaunchedEffect(canvasFocusLost, HudManager.editorOpenRevision.intValue) {
         if (!canvasFocusLost) return@LaunchedEffect
         withFrameNanos { }
-        while (TextInputFocus.isTyping) delay(250)
-        focusCanvas()
+        if (!rootHasFocus) focusCanvas()
     }
 
     LaunchedEffect(controllerMode) {
