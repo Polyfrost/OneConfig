@@ -43,6 +43,8 @@ class TilePickerSelectionTest {
             List.of("example:red_tag", "example:blue_tag"),
             org.polyfrost.oneconfig.api.ui.v1.components.TilePickerKt.toggleEntry(List.of(" example:red_tag ", "", " "), "example:blue_tag", 2)
         );
+        assertEquals(List.of("example:red_tag"), org.polyfrost.oneconfig.api.ui.v1.components.TilePickerKt.toggleEntry(List.of("example:red_tag"), " ", 1));
+        assertEquals(List.of(), org.polyfrost.oneconfig.api.ui.v1.components.TilePickerKt.toggleEntry(List.of("example:red_tag"), " example:red_tag ", 0));
     }
 
     @Test
