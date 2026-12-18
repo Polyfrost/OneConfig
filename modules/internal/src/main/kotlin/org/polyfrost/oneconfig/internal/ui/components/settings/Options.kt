@@ -196,9 +196,10 @@ fun Option(prop: Property<*>) {
     }
     val value = prop.shown()
     Text(
-        when (value) {
-            is Boolean -> AnnotatedString(if (value) translated("oneconfig.control.on", "On") else translated("oneconfig.control.off", "Off"))
-            null -> AnnotatedString("—")
+        when {
+            prop.getMetadata<Any?>("secure") == true -> AnnotatedString("••••••")
+            value is Boolean -> AnnotatedString(if (value) translated("oneconfig.control.on", "On") else translated("oneconfig.control.off", "Off"))
+            value == null -> AnnotatedString("—")
             else -> value.asStyledLabel()
         },
         color = LocalTheme.current.textColorSecondary,

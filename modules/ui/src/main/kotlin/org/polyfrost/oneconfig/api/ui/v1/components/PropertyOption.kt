@@ -12,7 +12,7 @@ import org.polyfrost.oneconfig.api.ui.v1.internal.optionBridge
  * look like in a config page. A property without a visualizer is drawn as a read-only value.
  * Resetting the property from OneConfig's menus redraws the control, and the control follows the
  * enabled state of the option row it is placed in. It is also disabled while the property's display
- * condition (such as `@DependsOn`) disables it.
+ * condition (such as `@DependsOn`) disables or hides it.
  */
 @ExperimentalOneConfigUiApi
 @Composable

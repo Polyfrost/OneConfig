@@ -10,7 +10,7 @@ import org.polyfrost.oneconfig.internal.ui.screens.rememberDisplay
 class OneConfigUIOptionBridgeImpl : OneConfigUIOptionBridge {
     @Composable
     override fun PropertyOption(property: Property<*>) {
-        val enabled = LocalOptionEnabled.current && rememberDisplay(property) != Property.Display.DISABLED
+        val enabled = LocalOptionEnabled.current && rememberDisplay(property) == Property.Display.SHOWN
         CompositionLocalProvider(LocalOptionEnabled provides enabled) { Option(property) }
     }
 }
