@@ -92,7 +92,7 @@ fun PickerLabel(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            entry?.id ?: localizedString(null, unavailableKey),
+            entry?.id ?: localizedString(unavailableKey, unavailableKey),
             color = idColor,
             fontSize = idSize,
             maxLines = 1,
@@ -285,7 +285,7 @@ fun PickerSearchField(
         value,
         onValueChange,
         modifier.fillMaxWidth(),
-        placeholder = localizedString(null, placeholderKey),
+        placeholder = localizedString(placeholderKey, placeholderKey),
         size = ControlSize.Regular,
         focusRequester = focusRequester,
     )
@@ -343,7 +343,7 @@ fun <T : PickerEntry> TilePicker(
                     Column(modifier = Modifier.weight(1f)) {
                         if (titleKey != null) {
                             Text(
-                                localizedString(null, titleKey),
+                                localizedString(titleKey, titleKey),
                                 theme.typography.heading,
                                 color = theme.textColor,
                             )
@@ -422,7 +422,7 @@ fun fittedGridHeight(count: Int, width: Int, cellSize: Int, spacing: Int, gutter
 fun PickerMessage(key: String, modifier: Modifier = Modifier, height: Dp = 120.dp) {
     Box(modifier = modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
         Text(
-            localizedString(null, key),
+            localizedString(key, key),
             color = LocalTheme.current.textColorSecondary,
             fontSize = LocalTheme.current.typography.small.fontSize,
         )
