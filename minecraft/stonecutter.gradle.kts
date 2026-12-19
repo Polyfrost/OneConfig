@@ -172,40 +172,12 @@ stonecutter {
                     "org.polyfrost.oneconfig.internal.legacy.chat.FormattedCharSink"
                 )
                 replace(
-                    "net.minecraft.client.gui.screens.ConnectScreen",
-                    "net.minecraft.client.gui.screen.menu.multiplayer.ConnectScreen"
-                )
-                replace(
-                    "net.minecraft.client.gui.screens.ProgressScreen",
-                    "net.minecraft.client.gui.screen.ProgressScreen"
-                )
-                replace(
                     "net.minecraft.server.packs.repository.RepositorySource",
                     "net.ornithemc.osl.resource.loader.api.resource.repository.ResourcePackRepository"
                 )
                 replace(
-                    "net.minecraft.world.phys.HitResult",
-                    "net.minecraft.world.HitResult"
-                )
-                replace(
-                    "import net.minecraft.network.protocol.Packet",
-                    "import net.minecraft.network.packet.Packet"
-                )
-                replace(
-                    "net.minecraft.client.resources.sounds.SoundInstance",
-                    "net.minecraft.client.sound.instance.SoundInstance"
-                )
-                replace(
-                    "net.minecraft.client.resources.sounds.AbstractTickableSoundInstance",
-                    "net.minecraft.client.sound.instance.AbstractTickableSoundInstance"
-                )
-                replace(
                     "net.minecraft.client.resources.language.I18n",
                     "net.ornithemc.osl.localization.api.L10n"
-                )
-                replace(
-                    "net.minecraft.sounds.SoundSource",
-                    "net.minecraft.client.sound.SoundCategory"
                 )
                 replace(
                     "net.minecraft.server.packs.resources.PreparableReloadListener",
@@ -224,16 +196,8 @@ stonecutter {
                     "net.ornithemc.osl.resource.loader.impl.resource.manager.SimpleReloadableResourceManager"
                 )
                 replace(
-                    "net.minecraft.core.Direction",
-                    "net.minecraft.util.math.Direction"
-                )
-                replace(
                     "net.minecraft.server.packs.resources.ReloadInstance",
                     "net.ornithemc.osl.resource.loader.api.resource.reload.ResourceReload"
-                )
-                replace(
-                    "net.minecraft.client.gui.components.DebugScreenOverlay",
-                    "net.minecraft.client.gui.overlay.DebugOverlay"
                 )
                 replace(
                     "net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents",

@@ -28,9 +28,9 @@ classTweaker v1 official
 #accessible field net/minecraft/client/KeyMapping ALL Ljava/util/List;
 #transitive-inject-interface net/minecraft/client/Minecraft org/polyfrost/oneconfig/internal/legacy/compat/MinecraftCompat
 #transitive-inject-interface net/minecraft/client/KeyMapping org/polyfrost/oneconfig/internal/legacy/compat/KeyBindingCompat
-#transitive-inject-interface net/minecraft/world/HitResult org/polyfrost/oneconfig/internal/legacy/compat/HitResultCompat
+#transitive-inject-interface net/minecraft/world/phys/HitResult org/polyfrost/oneconfig/internal/legacy/compat/HitResultCompat
 #transitive-inject-interface net/minecraft/client/renderer/texture/HttpTexture org/polyfrost/oneconfig/internal/legacy/compat/HttpTextureCompat
-#transitive-inject-interface net/minecraft/client/sound/instance/SoundInstance org/polyfrost/oneconfig/internal/legacy/compat/SoundInstanceCompat
+#transitive-inject-interface net/minecraft/client/resources/sounds/SoundInstance org/polyfrost/oneconfig/internal/legacy/compat/SoundInstanceCompat
 #transitive-inject-interface net/minecraft/client/Options org/polyfrost/oneconfig/internal/legacy/compat/GameOptionsCompat
 #transitive-inject-interface net/minecraft/client/entity/living/player/ClientPlayerEntity org/polyfrost/oneconfig/internal/legacy/compat/ClientPlayerCompat
 #transitive-inject-interface net/minecraft/client/resource/skin/SkinManager org/polyfrost/oneconfig/internal/legacy/compat/SkinManagerCompat
