@@ -20,18 +20,13 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 //? if >= 26.2 {
 import net.minecraft.client.gui.Hud;
-//?} elif > 1.8.9 {
-/*import net.minecraft.client.gui.Gui;
-*///?} else {
-/*import net.minecraft.client.gui.GameGui;
-*///?}
+//?} else
+//import net.minecraft.client.gui.Gui;
 
 //? if >= 26.2 {
 @Mixin(Hud.class)
-//?} elif > 1.8.9 {
-/*@Mixin(Gui.class)
-*///?} else
-//@Mixin(GameGui.class)
+//?} else
+//@Mixin(Gui.class)
 public class Mixin_HudBelowChat {
     //? if >= 26.4 {
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
@@ -66,8 +61,8 @@ public class Mixin_HudBelowChat {
     /*@Inject(
             method = "render(F)V",
             slice = @Slice(
-                    from = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GameGui;renderScoreboardObjective(Lnet/minecraft/world/scores/Objective;Lnet/minecraft/client/render/Window;)V"),
-                    to = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/chat/ChatGui;render(I)V")
+                    from = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;renderScoreboardObjective(Lnet/minecraft/world/scores/Objective;Lnet/minecraft/client/render/Window;)V"),
+                    to = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;render(I)V")
             ),
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;pushMatrix()V", ordinal = 0)
     )

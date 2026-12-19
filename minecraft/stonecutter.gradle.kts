@@ -60,17 +60,34 @@ stonecutter {
             string(eval(current.version, ">= 26.2"), "main_render_target") {
                 replace("mainRenderTarget", "gameRenderer.mainRenderTarget()")
             }
-            string(eval(current.version, "< 1.21.11", "> 1.8.9")) {
+            string(eval(current.version, "< 1.21.11")) {
                 replace(
                     "import net.minecraft.resources.Identifier\n",
                     "import net.minecraft.resources.ResourceLocation as Identifier\n",
                 )
             }
+            // 1.8.9 text goes through OneConfig's own chat classes, except in the files that implement or hook the vanilla ones
             string(eval(current.version, "= 1.8.9")) {
                 replace(
-                    "import net.minecraft.resources.Identifier\n",
-                    "import net.minecraft.resource.Identifier\n",
+                    "net.minecraft.network.chat.Component",
+                    "org.polyfrost.oneconfig.internal.legacy.chat.Component"
                 )
+                replace(
+                    "net.minecraft.network.chat.MutableComponent",
+                    "org.polyfrost.oneconfig.internal.legacy.chat.MutableComponent"
+                )
+                replace(
+                    "net.minecraft.network.chat.Style",
+                    "org.polyfrost.oneconfig.internal.legacy.chat.Style"
+                )
+                replace(
+                    "net.minecraft.ChatFormatting",
+                    "org.polyfrost.oneconfig.internal.legacy.chat.ChatFormatting"
+                )
+                exclude("org/polyfrost/oneconfig/internal/legacy/chat/**")
+                exclude("org/polyfrost/oneconfig/internal/legacy/FabricClientAudiences.java")
+                exclude("org/polyfrost/oneconfig/internal/mixin/events/Mixin_ChatReceiveEvent.java")
+                exclude("org/polyfrost/oneconfig/internal/utils/ComponentConverter.*")
             }
 
             string(eval(current.version, "< 1.21.2")) {
@@ -107,22 +124,6 @@ stonecutter {
                     "org.polyfrost.oneconfig.internal.legacy.SoundEvents"
                 )
                 replace(
-                    "net.minecraft.network.chat.Component",
-                    "org.polyfrost.oneconfig.internal.legacy.chat.Component"
-                )
-                replace(
-                    "net.minecraft.network.chat.MutableComponent",
-                    "org.polyfrost.oneconfig.internal.legacy.chat.MutableComponent"
-                )
-                replace(
-                    "net.minecraft.network.chat.Style",
-                    "org.polyfrost.oneconfig.internal.legacy.chat.Style"
-                )
-                replace(
-                    "net.minecraft.ChatFormatting",
-                    "org.polyfrost.oneconfig.internal.legacy.chat.ChatFormatting"
-                )
-                replace(
                     "net.minecraft.network.chat.FormattedText",
                     "org.polyfrost.oneconfig.internal.legacy.chat.FormattedText"
                 )
@@ -135,20 +136,8 @@ stonecutter {
                     "org.polyfrost.oneconfig.internal.legacy.chat.FormattedCharSink"
                 )
                 replace(
-                    "net.minecraft.server.Bootstrap",
-                    "net.minecraft.Bootstrap"
-                )
-                replace(
-                    "net.minecraft.client.gui.screens.Screen",
-                    "net.minecraft.client.gui.screen.Screen"
-                )
-                replace(
                     "net.minecraft.client.gui.screens.TitleScreen",
                     "net.minecraft.client.gui.screen.menu.TitleScreen"
-                )
-                replace(
-                    "net.minecraft.client.gui.screens.ChatScreen",
-                    "net.minecraft.client.gui.screen.game.ChatScreen"
                 )
                 replace(
                     "net.minecraft.client.gui.screens.ConnectScreen",
@@ -191,28 +180,8 @@ stonecutter {
                     "net.ornithemc.osl.localization.api.L10n"
                 )
                 replace(
-                    "net.minecraft.client.sounds.SoundManager",
-                    "net.minecraft.client.sound.system.SoundManager"
-                )
-                replace(
-                    "net.minecraft.client.sounds.SoundEngine",
-                    "net.minecraft.client.sound.system.SoundEngine"
-                )
-                replace(
                     "net.minecraft.sounds.SoundSource",
                     "net.minecraft.client.sound.SoundCategory"
-                )
-                replace(
-                    "net.minecraft.client.renderer.entity.LivingEntityRenderer",
-                    "net.minecraft.client.render.entity.LivingEntityRenderer"
-                )
-                replace(
-                    "net.minecraft.world.entity.LivingEntity",
-                    "net.minecraft.entity.living.LivingEntity"
-                )
-                replace(
-                    "net.minecraft.world.item",
-                    "net.minecraft.item"
                 )
                 replace(
                     "net.minecraft.server.packs.resources.PreparableReloadListener",
@@ -245,10 +214,6 @@ stonecutter {
                 replace(
                     "net.minecraft.client.renderer.texture.AbstractTexture",
                     "net.minecraft.client.render.texture.Texture"
-                )
-                replace(
-                    "net.minecraft.client.renderer.texture.DynamicTexture",
-                    "net.minecraft.client.render.texture.HttpTexture"
                 )
                 replace(
                     "net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents",

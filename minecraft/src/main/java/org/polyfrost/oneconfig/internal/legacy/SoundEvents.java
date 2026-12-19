@@ -1,10 +1,10 @@
 package org.polyfrost.oneconfig.internal.legacy;
 
 //? if = 1.8.9 {
-/*import net.minecraft.resource.Identifier;
+/*import net.minecraft.resources.ResourceLocation;
 
 public final class SoundEvents {
-    public static final Identifier UI_BUTTON_CLICK = new Identifier("gui.button.press");
-    public static final Identifier NOTE_BLOCK_BASS = new Identifier("note.bass");
+    public static final ResourceLocation UI_BUTTON_CLICK = new ResourceLocation("gui.button.press");
+    public static final ResourceLocation NOTE_BLOCK_BASS = new ResourceLocation("note.bass");
 }
 *///?}

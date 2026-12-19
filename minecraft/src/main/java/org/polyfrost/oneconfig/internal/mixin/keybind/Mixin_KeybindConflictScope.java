@@ -8,6 +8,8 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindBridge
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+// the shared Feather overrides leave this inner class under its Feather outer name on 1.8.9
+//~ if = 1.8.9 'screens.options.controls.KeyBindsList$KeyEntry' -> 'screen.menu.options.ControlsListWidget$KeyBindingEntry'
 @Mixin(targets = "net.minecraft.client.gui.screens.options.controls.KeyBindsList$KeyEntry")
 public class Mixin_KeybindConflictScope {
     @ModifyExpressionValue(

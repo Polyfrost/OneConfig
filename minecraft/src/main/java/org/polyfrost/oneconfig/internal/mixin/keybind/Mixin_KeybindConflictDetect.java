@@ -33,7 +33,7 @@ public class Mixin_KeybindConflictDetect {
     }
 }
 //?} else {
-/*@Mixin(targets = "net.minecraft.client.gui.screens.options.controls.KeyBindsList$KeyEntry")
+/*@Mixin(targets = "net.minecraft.client.gui.screen.menu.options.ControlsListWidget$KeyBindingEntry")
 public class Mixin_KeybindConflictDetect {
     @Final
     @Shadow
@@ -42,7 +42,7 @@ public class Mixin_KeybindConflictDetect {
     @Definition(id = "getKeyCode", method = "Lnet/minecraft/client/KeyMapping;getKeyCode()I")
     @Definition(
             id = "keyBinding",
-            field = "Lnet/minecraft/client/gui/screens/options/controls/KeyBindsList$KeyEntry;keyBinding:Lnet/minecraft/client/KeyMapping;"
+            field = "Lnet/minecraft/client/gui/screen/menu/options/ControlsListWidget$KeyBindingEntry;keyBinding:Lnet/minecraft/client/KeyMapping;"
     )
     @Expression("?.getKeyCode() == this.keyBinding.getKeyCode()")
     @ModifyExpressionValue(method = "render", at = @At("MIXINEXTRAS:EXPRESSION"))

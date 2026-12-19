@@ -2,8 +2,8 @@ package org.polyfrost.oneconfig.internal.legacy;
 
 //? if = 1.8.9 {
 /*import java.util.Map;
-import net.minecraft.util.Util;
-import net.minecraft.util.Util.OS;
+import net.minecraft.Util;
+import net.minecraft.Util.OS;
 import org.lwjgl.sdl.SDLKeyboard;
 
 public class InputQuirks {

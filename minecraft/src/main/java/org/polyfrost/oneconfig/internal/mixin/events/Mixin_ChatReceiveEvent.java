@@ -13,6 +13,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
 
 //? if >= 26.1 {
 import net.minecraft.client.multiplayer.chat.GuiMessageSource;
@@ -20,8 +22,6 @@ import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 //?}
 
 //? if > 1.8.9 {
-import net.minecraft.client.gui.components.ChatComponent;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
 //?}
 
@@ -29,13 +29,6 @@ import net.minecraft.network.chat.MessageSignature;
 /*import net.minecraft.client.GuiMessageTag;
 *///?}
 
-//? if = 1.8.9 {
-/*import net.kyori.adventure.text.Component;
-import net.minecraft.client.gui.chat.ChatGui;
-import net.minecraft.text.Text;
-*///?}
-
-//~ if = 1.8.9 'ChatComponent' -> 'ChatGui'
 @Mixin(ChatComponent.class)
 public abstract class Mixin_ChatReceiveEvent {
     @Unique
@@ -44,9 +37,7 @@ public abstract class Mixin_ChatReceiveEvent {
     private ChatEvent.Receive oneconfig$chatEvent;
     @Unique
     private boolean oneconfig$readOnly;
-    //~ if = 1.8.9 'Component' -> 'Text'
     @Unique private Component oneconfig$nativeMessage;
-    //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component'
     @Unique private net.kyori.adventure.text.Component oneconfig$postedMessage;
 
     @AllowInjector.CancellableInject(reason = "Keeps its injector order on addMessage so other mods' handlers see cancels as before")
@@ -56,7 +47,7 @@ public abstract class Mixin_ChatReceiveEvent {
             //?} elif > 1.8.9 {
             /*method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V",
             *///?} else
-            //method = "addMessage(Lnet/minecraft/text/Text;I)V",
+            //method = "addMessage(Lnet/minecraft/network/chat/Component;I)V",
             at = @At("HEAD"),
             cancellable = true
     )
@@ -65,7 +56,7 @@ public abstract class Mixin_ChatReceiveEvent {
         //?} elif > 1.8.9 {
     /*public void oneconfig$chatReceiveCallback(Component message, MessageSignature signature, GuiMessageTag tag, CallbackInfo ci) {
     *///?} else
-    //private void oneconfig$chatReceiveCallback(Text message, int id, CallbackInfo ci) {
+    //private void oneconfig$chatReceiveCallback(Component message, int id, CallbackInfo ci) {
         if (oneconfig$post(message)) {
             ci.cancel();
         }
@@ -77,18 +68,16 @@ public abstract class Mixin_ChatReceiveEvent {
             //?} elif > 1.8.9 {
             /*method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V",
             *///?} else
-            //method = "addMessage(Lnet/minecraft/text/Text;I)V",
+            //method = "addMessage(Lnet/minecraft/network/chat/Component;I)V",
             at = @At("HEAD"),
             ordinal = 0,
             argsOnly = true
     )
-    //~ if = 1.8.9 'Component' -> 'Text'
     public Component oneconfig$modifyMessage(Component message) {
         return oneconfig$consume(message);
     }
 
     @Unique
-    //~ if = 1.8.9 'Component' -> 'Text'
     private boolean oneconfig$post(Component message) {
         oneconfig$chatEvent = null;
         oneconfig$readOnly = false;
@@ -99,7 +88,6 @@ public abstract class Mixin_ChatReceiveEvent {
             return false;
         }
 
-        //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component'
         net.kyori.adventure.text.Component adventure;
         try {
             adventure = oneconfig$toAdventure(message);
@@ -126,12 +114,9 @@ public abstract class Mixin_ChatReceiveEvent {
     @Unique
     // an unchanged message is the same instance the event got
     @SuppressWarnings("ReferenceEquality")
-    //~ if = 1.8.9 'Component' -> 'Text'
     private Component oneconfig$consume(Component message) {
         ChatEvent.Receive event = oneconfig$chatEvent;
-        //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component'
         net.kyori.adventure.text.Component posted = oneconfig$postedMessage;
-        //~ if = 1.8.9 'Component' -> 'Text'
         Component original = oneconfig$nativeMessage;
         oneconfig$chatEvent = null;
         boolean readOnly = oneconfig$readOnly;
@@ -140,7 +125,6 @@ public abstract class Mixin_ChatReceiveEvent {
         oneconfig$readOnly = false;
 
         if (event == null) return message;
-        //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component'
         net.kyori.adventure.text.Component result = event.getMessage();
         if (result == posted || result.equals(posted)) return original != null ? original : message;
         if (readOnly) {
@@ -156,7 +140,6 @@ public abstract class Mixin_ChatReceiveEvent {
     }
 
     @Unique
-    //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component', 'Component message' -> 'Text message'
     private net.kyori.adventure.text.Component oneconfig$toAdventure(Component message) {
         //? if > 1.8.9 {
         try {

@@ -81,11 +81,9 @@ class MixinAuditTest {
                 "Error handler resolved to a different class than the test uses, failures would go unrecorded");
 
         try {
-            //? if > 1.8.9 {
+            //? if > 1.8.9
             SharedConstants.tryDetectVersion();
             Bootstrap.bootStrap();
-            //?} else
-            //Bootstrap.init();
         } catch (Throwable t) {
             System.out.println("[mixin-audit] Minecraft bootstrap did not complete, continuing anyway:");
             t.printStackTrace(System.out);

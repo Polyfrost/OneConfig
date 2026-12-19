@@ -1,3 +1,5 @@
+import org.polyfrost.gradle.FeatherOverrides
+
 plugins {
     id("net.fabricmc.fabric-loom-remap")
     id("ploceus")
@@ -29,7 +31,7 @@ dependencies {
     // since Loom doesn't order the generation of nested layered mappings
     mappings(ploceus.layeredMappings {
         mappings("net.ornithemc:feather-gen2:${versionedCatalog.versions["minecraft"].requiredVersion}+build.${versionedCatalog.versions["feather.build"].requiredVersion}:v2")
-        mappings(rootProject.file("mappings/feather-overrides.tiny"))
+        mappings(FeatherOverrides.file(project))
     })
     ploceus.dependOsl(versionedCatalog.versions["osl"].requiredVersion)
 

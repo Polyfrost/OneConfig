@@ -27,6 +27,7 @@
 package org.polyfrost.oneconfig.internal;
 
 import net.minecraft.client.Minecraft;
+//~ if = 1.8.9 'LevelLoadingScreen' -> 'ReceivingLevelScreen'
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
@@ -137,6 +138,7 @@ public final class MainMenuFpsSampler {
             elapsedNanos = 0L;
             gap = 0L;
         }
+        //~ if = 1.8.9 'LevelLoadingScreen' -> 'ReceivingLevelScreen'
         boolean representative = !OneConfigUIScreen.warmBusy() && !hasOverlay() && !(screen instanceof LevelLoadingScreen)
                 && (!(screen instanceof ComposeScreen) || screen.getClass().getName().startsWith(POLYPLUS_PACKAGE));
         setSampling(representative);
