@@ -54,8 +54,10 @@ public abstract class Mixin_ChatReceiveEvent {
     private static volatile boolean oneconfig$warned;
     @Unique
     private ChatEvent.Receive oneconfig$chatEvent;
-    @Unique private Component oneconfig$nativeMessage;
-    @Unique private net.kyori.adventure.text.Component oneconfig$postedMessage;
+    @Unique
+    private Component oneconfig$nativeMessage;
+    @Unique
+    private net.kyori.adventure.text.Component oneconfig$postedMessage;
 
     @AllowInjector.CancellableInject(reason = "Keeps its injector order on addMessage so other mods' handlers see cancels as before")
     @Inject(
