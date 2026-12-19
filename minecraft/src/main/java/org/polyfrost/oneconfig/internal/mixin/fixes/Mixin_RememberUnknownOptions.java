@@ -51,7 +51,7 @@ public abstract class Mixin_RememberUnknownOptions {
     private static final String oneconfig$LEGACY_PACKS_PREFIX = "oneconfig_legacy_";
 
     @Shadow
-    private File file;
+    private File optionsFile;
 
     @Shadow
     public KeyMapping[] keyMappings;
@@ -77,9 +77,9 @@ public abstract class Mixin_RememberUnknownOptions {
         oneconfig$rejectedKeys.clear();
         oneconfig$legacyPackKeys.clear();
         oneconfig$dataVersion = 0;
-        if (file == null || !file.exists()) return;
+        if (optionsFile == null || !optionsFile.exists()) return;
         // vanilla 1.8.9 reads and writes options.txt in the platform charset
-        try (BufferedReader reader = new BufferedReader(new FileReader(file, Charset.defaultCharset()))) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(optionsFile, Charset.defaultCharset()))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 oneconfig$loadedLines.add(line);
@@ -123,12 +123,12 @@ public abstract class Mixin_RememberUnknownOptions {
                 exclusiveLine = i;
             }
         }
-        if (MacExclusiveFullscreenReset.pending(file)) {
+        if (MacExclusiveFullscreenReset.pending(optionsFile)) {
             if (Boolean.TRUE.equals(exclusive)) {
                 exclusive = false;
                 oneconfig$loadedLines.set(exclusiveLine, "exclusiveFullscreen:false");
             }
-            MacExclusiveFullscreenReset.reset(file);
+            MacExclusiveFullscreenReset.reset(optionsFile);
         }
         DisplaySdl display = DisplaySdl.instance();
         if (size != null) display.setFullscreenDisplayMode(new DisplayMode(size[0], size[1], 0, size[2]));
@@ -178,10 +178,10 @@ public abstract class Mixin_RememberUnknownOptions {
 
     @Inject(method = "save", at = @At("RETURN"))
     private void oneconfig$writeRememberedLines(CallbackInfo ci) {
-        if (oneconfig$loadedLines.isEmpty() || file == null || !file.exists()) return;
+        if (oneconfig$loadedLines.isEmpty() || optionsFile == null || !optionsFile.exists()) return;
 
         Map<String, String> saved = new LinkedHashMap<>();
-        try (BufferedReader reader = new BufferedReader(new FileReader(file, Charset.defaultCharset()))) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(optionsFile, Charset.defaultCharset()))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 String key = oneconfig$keyOf(line);
@@ -223,7 +223,7 @@ public abstract class Mixin_RememberUnknownOptions {
 
         merged.addAll(saved.values());
 
-        File temp = new File(file.getParentFile(), file.getName() + ".ocfg-tmp");
+        File temp = new File(optionsFile.getParentFile(), optionsFile.getName() + ".ocfg-tmp");
         try (PrintWriter writer = new PrintWriter(new FileWriter(temp, Charset.defaultCharset()))) {
             for (String line : merged) {
                 writer.println(line);
@@ -233,7 +233,7 @@ public abstract class Mixin_RememberUnknownOptions {
             return;
         }
         try {
-            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            Files.move(temp.toPath(), optionsFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             temp.delete();
         }
