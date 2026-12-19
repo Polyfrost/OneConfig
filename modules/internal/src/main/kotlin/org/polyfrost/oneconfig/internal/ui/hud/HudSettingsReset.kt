@@ -44,6 +44,7 @@ import org.polyfrost.oneconfig.internal.ui.components.isEmptyText
 import org.polyfrost.oneconfig.internal.ui.components.localizedDescription
 import org.polyfrost.oneconfig.internal.ui.components.settings.asStyledLabel
 import org.polyfrost.oneconfig.internal.ui.components.settings.identitySet
+import org.polyfrost.oneconfig.internal.ui.components.settings.keybindsChanged
 import org.polyfrost.oneconfig.internal.ui.components.settings.optionContextMenu
 import org.polyfrost.oneconfig.internal.ui.components.settings.optionHasDefault
 import org.polyfrost.oneconfig.internal.ui.components.settings.rememberOptionMenu
@@ -72,6 +73,7 @@ fun hudUiEpoch(hud: Hud): Int = hudUiEpochs[hud] ?: 0
 
 internal fun bumpHudUiEpoch(hud: Hud) {
     hudUiEpochs[hud] = (hudUiEpochs[hud] ?: 0) + 1
+    keybindsChanged()
     // removed HUDs would otherwise stay reachable here, along with their trees, for the whole session
     hudUiEpochs.keys.retainAll { it === hud || it in HudManager.activeInstances }
 }
