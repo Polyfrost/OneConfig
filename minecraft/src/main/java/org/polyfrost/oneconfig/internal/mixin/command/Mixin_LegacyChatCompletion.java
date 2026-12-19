@@ -83,7 +83,7 @@ public abstract class Mixin_LegacyChatCompletion {
             if (cursor != requested.length() || !input.getValue().startsWith(requested)) return;
             if (throwable != null) clientSuggestions = new String[0];
             original.call((Object) ClientCommandInternals.mergeSuggestions(serverSuggestions, clientSuggestions));
-        }, Minecraft.getInstance()::executeTask);
+        }, Minecraft.getInstance()::execute);
     }
 }
 *///?}
