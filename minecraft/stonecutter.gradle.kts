@@ -4,6 +4,43 @@ plugins {
 }
 
 stonecutter active "26.4-fabric"
+
+repositories {
+    mavenCentral()
+}
+
+val nodes = stonecutter.versions.map { it.project }
+val nodesParent = path
+val collectedVersion = version
+
+// Sync rather than Copy because node build/dist keeps jars of previously built versions
+tasks.register<Sync>("buildAndCollect") {
+    group = "build"
+    description = "Builds every OneConfig Minecraft node and collects the production jars into build/libs."
+
+    // task paths rather than task providers so the nodes aren't all configured with this project
+    dependsOn(nodes.map { "$nodesParent:$it:bundleJar" })
+
+    // version filter skips stale jars from earlier project versions
+    from(nodes.map { layout.projectDirectory.dir("versions/$it/build/dist") }) {
+        include("*-$collectedVersion.jar")
+    }
+    into(rootDir.resolve("build/libs"))
+
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    val noMinecraftNodes = nodes.isEmpty()
+    doFirst {
+        if (noMinecraftNodes) {
+            throw GradleException("No Minecraft nodes were registered — check the stonecutter tree in settings.gradle.kts.")
+        }
+    }
+
+    doLast {
+        val target = destinationDir
+        logger.lifecycle("Collected ${target.listFiles { f -> f.extension == "jar" }?.size ?: 0} jars into $target")
+    }
+}
 stonecutter handlers {
     inherit("aw", "classtweaker")
 }
@@ -16,7 +53,7 @@ stonecutter {
                 "fabric",
                 "ornithe"
             )
-            val catalogue = rootProject.getForwardingVersionCatalog(current)
+            val catalogue = getForwardingVersionCatalog(current)
 
             this["sdl"] = eval(current.version, ">= 26.3") || eval(current.version, "= 1.8.9")
 

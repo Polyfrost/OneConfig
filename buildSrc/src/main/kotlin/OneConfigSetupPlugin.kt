@@ -55,6 +55,9 @@ class OneConfigSetupPlugin : Plugin<Project> {
                 content { for (group in groups) includeGroupAndSubgroups(group) }
             }
 
+            mavenCentral()
+            maven("https://maven.fabricmc.net/releases")
+            maven("https://maven.ornithemc.net/releases")
             scopedMaven("https://repo.polyfrost.org/releases", "org.polyfrost")
             scopedMaven("https://repo.polyfrost.org/snapshots", "org.polyfrost")
             scopedMaven("https://repo.hypixel.net/repository/Hypixel/", "net.hypixel")
@@ -76,7 +79,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
         }
         pluginManager.apply(OneConfigLintPlugin::class.java)
 
-        evaluationDependsOn(":modules")
         val polyComposeVersion = versionedCatalog.versions["polycompose"].requiredVersion
 
         // nested into the jar shipped to players by OneConfigDistributionPlugin
@@ -281,12 +283,14 @@ class OneConfigSetupPlugin : Plugin<Project> {
                 "ksp"(project(":modules:relocator"))
             }
 
-            for (project in rootProject.project(":modules").subprojects) {
-                if ("relocator" in project.path) {
-                    "compileOnly"(project(project.path))
+            val modules = rootDir.resolve("modules").listFiles { file -> file.resolve("build.gradle.kts").isFile }.orEmpty()
+            for (module in modules) {
+                val path = ":modules:${module.name}"
+                if (module.name == "relocator") {
+                    "compileOnly"(project(path))
                 } else {
-                    "api"(project(project.path))
-                    "bundle"(project(project.path))
+                    "api"(project(path))
+                    "bundle"(project(path))
                 }
             }
         }
@@ -301,9 +305,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
             }
         }
 
-        group = rootProject.group
-        version = rootProject.version
-
         Standalone.extension(this).publishing {
             mavenRepositories("releases", "snapshots")
         }
@@ -313,7 +314,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
                 publications {
                     create<MavenPublication>("mavenJava") {
                         from(components["java"])
-                        groupId = rootProject.group.toString()
+                        groupId = project.group.toString()
                         artifactId = project.name
                         suppressAllPomMetadataWarnings()
                     }
