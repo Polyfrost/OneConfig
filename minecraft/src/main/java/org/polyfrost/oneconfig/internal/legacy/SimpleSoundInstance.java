@@ -3,7 +3,7 @@ package org.polyfrost.oneconfig.internal.legacy;
 //? if = 1.8.9 {
 /*import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.sound.instance.AbstractSoundInstance;
+import net.minecraft.client.resources.sounds.AbstractSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.ResourceLocation;
 

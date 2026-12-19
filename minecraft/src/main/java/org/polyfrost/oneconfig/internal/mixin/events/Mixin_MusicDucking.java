@@ -2,7 +2,6 @@ package org.polyfrost.oneconfig.internal.mixin.events;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
-//~ if = 1.8.9 'sounds.SoundEngine' -> 'sound.system.SoundEngine'
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.sounds.SoundSource;
 import org.polyfrost.oneconfig.internal.ui.sound.UiSoundDucking;
