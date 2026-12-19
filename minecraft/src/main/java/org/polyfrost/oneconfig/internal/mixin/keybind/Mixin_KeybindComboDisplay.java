@@ -36,7 +36,7 @@ public class Mixin_KeybindComboDisplay {
     }
 }
 //?} else {
-/*@Mixin(targets = "net.minecraft.client.gui.screen.menu.options.ControlsListWidget$KeyBindingEntry")
+/*@Mixin(targets = "net.minecraft.client.gui.screens.options.controls.KeyBindsList$KeyBindingEntry")
 public class Mixin_KeybindComboDisplay {
     @Shadow
     private KeyMapping keyBinding;
