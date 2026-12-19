@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `TilePicker`, `PickerEntry` and `toggleEntry`, a searchable grid of icon tiles for picking entries such as items or effects. They are experimental
 - API: `EffectCatalog`, `ItemCatalog`, `EffectIcon`, `ItemIcon`, `ItemIconHandle` and the `rememberEffectCatalog`, `rememberItemCatalog` and `rememberItemIconHandle` helpers, for listing effects and items and drawing their icons. They are experimental
 
+### Fixed
+- Mods using other config libraries no longer re-save on every launch
+
 ## [1.12.1] - 2026-12-16
 
 ### Fixed
