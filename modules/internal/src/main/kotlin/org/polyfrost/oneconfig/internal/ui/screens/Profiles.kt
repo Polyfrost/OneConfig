@@ -72,7 +72,6 @@ import org.polyfrost.design.ui.components.ModalDialog
 import org.polyfrost.design.ui.components.MoreButton
 import org.polyfrost.design.ui.components.ProgressBar
 import org.polyfrost.design.ui.components.ScrollContainer
-import org.polyfrost.design.ui.components.Switch
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.TextField
@@ -102,6 +101,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.ui.api.settings.KeybindOptionData
 import org.polyfrost.oneconfig.internal.ui.components.HeaderMenu
 import org.polyfrost.oneconfig.internal.ui.components.StripTab
+import org.polyfrost.oneconfig.internal.ui.components.Switch
 import org.polyfrost.oneconfig.internal.ui.components.TabStrip
 import org.polyfrost.oneconfig.internal.ui.components.scrollFade
 import org.polyfrost.oneconfig.internal.ui.components.settings.KeybindOption
