@@ -15,11 +15,11 @@ public class Mixin_KeybindConflictScope {
     @ModifyExpressionValue(
         //~ if = 1.8.9 'refreshEntry' -> 'render'
         method = "refreshEntry",
-        at = @At(
-            value = "FIELD",
-            target = "Lnet/minecraft/client/Options;keyMappings:[Lnet/minecraft/client/KeyMapping;",
-            opcode = Opcodes.GETFIELD
-        )
+            at = @At(
+                    value = "FIELD",
+                    target = "Lnet/minecraft/client/Options;keyMappings:[Lnet/minecraft/client/KeyMapping;",
+                    opcode = Opcodes.GETFIELD
+            )
     )
     private KeyMapping[] oneconfig$includeOurMappings(KeyMapping[] original) {
         MinecraftKeybindBridgeImpl bridge = MinecraftKeybindBridgeImpl.instance();

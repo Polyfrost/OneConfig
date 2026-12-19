@@ -8,6 +8,7 @@ import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component.Serializer;
 
 import java.util.Map;
 
@@ -35,10 +36,10 @@ public final class FabricClientAudiences {
     public net.minecraft.network.chat.Component toNative(Component component) {
         JsonElement json = LEGACY_JSON.serializeToTree(component);
         try {
-            return net.minecraft.network.chat.Component.Serializer.fromJson(json.toString());
+            return Serializer.fromJson(json.toString());
         } catch (JsonParseException e) {
             removeUnparsableHovers(json);
-            return net.minecraft.network.chat.Component.Serializer.fromJson(json.toString());
+            return Serializer.fromJson(json.toString());
         }
     }
 
@@ -55,7 +56,7 @@ public final class FabricClientAudiences {
             JsonElement hover = object.get("hoverEvent");
             if (hover != null && hover.isJsonObject() && hover.getAsJsonObject().has("value")) {
                 try {
-                    net.minecraft.network.chat.Component.Serializer.fromJson(hover.getAsJsonObject().get("value").toString());
+                    Serializer.fromJson(hover.getAsJsonObject().get("value").toString());
                 } catch (JsonParseException e) {
                     object.remove("hoverEvent");
                 }
@@ -67,7 +68,7 @@ public final class FabricClientAudiences {
         if (component instanceof org.polyfrost.oneconfig.internal.legacy.chat.Component minecraftComponent) {
             return minecraftComponent.asComponent();
         }
-        return LEGACY_JSON.deserialize(net.minecraft.network.chat.Component.Serializer.toJson(component));
+        return LEGACY_JSON.deserialize(Serializer.toJson(component));
     }
 }
 *///?}
