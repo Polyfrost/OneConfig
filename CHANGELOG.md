@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `PropertyOption`, which draws the control OneConfig uses for a property so custom layouts can reuse it. It is experimental
 - API: `TilePicker`, `PickerEntry` and `toggleEntry`, a searchable grid of icon tiles for picking entries such as items or effects. They are experimental
 - API: `EffectCatalog`, `ItemCatalog`, `EffectIcon`, `ItemIcon`, `ItemIconHandle` and the `rememberEffectCatalog`, `rememberItemCatalog` and `rememberItemIconHandle` helpers, for listing effects and items and drawing their icons. They are experimental
+- API: `Hud.supportsSizeLimits`, `minW`, `maxW`, `minH`, `maxH`, `fitContent`, `sizeConstraints`, `isFixedW`, `isFixedH` and `hasSizeLimits`, which size a HUD by a range instead of one fixed size. `TextHud` opts in, and other HUDs keep `staticWidth`, `staticW` and `staticH`. They are experimental
+
+### Changed
+- Text HUDs take a minimum and maximum width and height in the HUD editor, with an option to scale the content down to fit. Shift-dragging a text HUD's corner moves those limits
+- A text HUD saved with a fixed size loads with its width and height limited to that size
+- On a text HUD, `staticW` and `staticH` read the fixed size, and writing one while that axis is fixed resizes it
 
 ## [1.12.1] - 2026-12-16
 
