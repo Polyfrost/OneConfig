@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(Connection.class)
 public class Mixin_ReceivePacketEvent {
-    //~ if = 1.8.9 'protocol/Packet' -> 'packet/Packet'
     @WrapMethod(method = "channelRead0(Lio/netty/channel/ChannelHandlerContext;Lnet/minecraft/network/protocol/Packet;)V")
     private void oneconfig$inline$packetReceiveCallback(ChannelHandlerContext ctx, Packet<?> packet, Operation<Void> original) {
         if (EventManager.INSTANCE.hasListeners(PacketEvent.Receive.class)) {

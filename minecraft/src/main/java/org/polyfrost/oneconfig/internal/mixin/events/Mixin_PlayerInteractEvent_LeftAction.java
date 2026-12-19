@@ -29,7 +29,6 @@ public abstract class Mixin_PlayerInteractEvent_LeftAction {
 
     @AllowInjector.CancellableInject(reason = "Keeps its injector order on startAttack so other mods' handlers see cancels as before")
     @Inject(
-            //~ if = 1.8.9 'startAttack' -> 'doAttack'
             method = "startAttack",
             at = @At("HEAD"),
             cancellable = true

@@ -33,25 +33,25 @@ public class Mixin_KeybindConflictDetect {
     }
 }
 //?} else {
-/*@Mixin(targets = "net.minecraft.client.gui.screens.options.controls.KeyBindsList$KeyBindingEntry")
+/*@Mixin(targets = "net.minecraft.client.gui.screens.options.controls.KeyBindsList$KeyEntry")
 public class Mixin_KeybindConflictDetect {
     @Final
     @Shadow
-    private KeyMapping keyBinding;
+    private KeyMapping key;
 
     @Definition(id = "getKeyCode", method = "Lnet/minecraft/client/KeyMapping;getKeyCode()I")
     @Definition(
-            id = "keyBinding",
-            field = "Lnet/minecraft/client/gui/screens/options/controls/KeyBindsList$KeyBindingEntry;keyBinding:Lnet/minecraft/client/KeyMapping;"
+            id = "key",
+            field = "Lnet/minecraft/client/gui/screens/options/controls/KeyBindsList$KeyEntry;key:Lnet/minecraft/client/KeyMapping;"
     )
-    @Expression("?.getKeyCode() == this.keyBinding.getKeyCode()")
+    @Expression("?.getKeyCode() == this.key.getKeyCode()")
     @ModifyExpressionValue(method = "render", at = @At("MIXINEXTRAS:EXPRESSION"))
     private boolean oneconfig$conflict(boolean original, @Local KeyMapping other) {
         MinecraftKeybindBridgeImpl bridge = MinecraftKeybindBridgeImpl.instance();
-        if (bridge == null || (bridge.bindFor(this.keyBinding) == null && bridge.bindFor(other) == null)) {
+        if (bridge == null || (bridge.bindFor(this.key) == null && bridge.bindFor(other) == null)) {
             return original;
         }
-        return bridge.menuConflict(this.keyBinding, other);
+        return bridge.menuConflict(this.key, other);
     }
 }
 *///?}
