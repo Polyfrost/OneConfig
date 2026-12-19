@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to OneConfig are documented in this file.
+All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Moved the code checks and release tasks to the shared Polyfrost Gradle plugin and fixed the problems those checks found
 - HUD elements, entity rendering, incoming packets and keybind conflict checks no longer allocate on every call when Polydium is installed
 
-## [1.12.1] - 2026-12-16
+## [1.12.1] - 2026-12-17
 
 ### Fixed
 - Mods whose card was renamed (like LootBeams as "Loot Beams" with PolyPlus) no longer show a second card from Mod Menu
@@ -51,7 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Page search respects locked submenus, display changes and config scope
 - Keybinds changed by a config overwrite now update the matching Minecraft control
 
-## [1.11.2] - 2026-12-08
+## [1.11.2] - 2026-12-09
 
 ### Added
 - Support for Minecraft 26.4
@@ -274,7 +274,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New HUD item icons now show on their first frame
 - Sprites from protected server resource packs now load
 
-## [1.9.1] - 2026-11-22
+## [1.9.1] - 2026-11-21
 
 ### Added
 - HUD groups: group HUDs in the HUD editor so they move, scale and lock together. A HUD locked inside a group stays put within it but still moves with the group
@@ -297,7 +297,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed the `/oneconfig delete` command, which only printed a message and did nothing
 - API: Removed `EscapeStack` from the UI module
 
-## [1.8.0] - 2026-11-14
+## [1.8.0] - 2026-11-17
 
 ### Added
 - New Quick Search UI, toggled by clicking `\` in-game
@@ -450,7 +450,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.6.0] - 2026-10-30
 
 ### Changed
-- Waypoints options that a server has switched off are now shown locked
+- wWaypoints options that a server has switched off are now shown locked
 - API: This release introduces ABI-breaking changes. Please review any uses of Compose or Skia/Skiko APIs in your mods and adjust them accordingly.
 
 ### Removed
@@ -673,7 +673,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed audio ducking when switching between the PolyGlass and Minecraft themes
 - Fixed audio ducking when switching between the HUD editor and the OneConfig screen
 
-## [1.2.14] - 2026-10-03
+## [1.2.14] - 2026-10-02
 
 ### Added
 - Added scrollbar and mod icon rounding values to themes, bringing the Minecraft theme closer to its intended look
@@ -682,6 +682,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mod category chips can now be deselected, and only categories that have mods are shown
 
 ### Fixed
+- 1.8.9: Fixed FPS regression for mesa drivers
 - Fixed Poppins text spacing, newlines and alignment in HUDs
 - Fixed scrollbar shape not re-applying
 - Fixed audio ducking when switching between the PolyGlass and Minecraft themes
@@ -724,7 +725,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - pause text input while a cached Compose screen is closed
 - fix out of main thread config watcher updates
 
-## [1.2.8] - 2026-10-01
+## [1.2.8] - 2026-09-29
 
 ### Added
 - Added proper compatibility for Meowdding HUDs rather than detecting them all as SkyCubed HUDs
@@ -787,7 +788,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fixed duplicate padding on accordion options
 - fixed SkyCubed HUD placement before overlay bounds are available
 
-## [1.2.1] - 2026-09-18
+## [1.2.1] - 2026-09-17
 
 ### Removed
 - remove ui scaling config
@@ -1150,12 +1151,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix crash when F3 + T in UI
 - Fix window padding not working on small GUI scales
 
-## [1.0.2] - 2026-07-20
+## [1.0.2] - 2026-07-19
 
 ### Changed
 - Optimize layout performance further
 
 ### Fixed
+- Fix compatibility layers not parsing on the first time
 - Fix YACL config compat not working half the time
 
 ## [1.0.1] - 2026-07-17
@@ -1323,3 +1325,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Initial release
+
+## [0.2.2] - 2023-02-05
+
+### Added
+- Add 1.12.2
+
+### Changed
+- Update wrapper
