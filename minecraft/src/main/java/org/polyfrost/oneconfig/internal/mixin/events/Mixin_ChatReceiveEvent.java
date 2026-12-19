@@ -55,7 +55,7 @@ public abstract class Mixin_ChatReceiveEvent {
     )
     //? if >= 26.1 {
     public void oneconfig$chatReceiveCallback(Component message, MessageSignature signature, GuiMessageSource source, GuiMessageTag tag, CallbackInfo ci) {
-        //?} elif > 1.8.9 {
+    //?} elif > 1.8.9 {
     /*public void oneconfig$chatReceiveCallback(Component message, MessageSignature signature, GuiMessageTag tag, CallbackInfo ci) {
     *///?} else
     //private void oneconfig$chatReceiveCallback(Component message, int id, CallbackInfo ci) {
