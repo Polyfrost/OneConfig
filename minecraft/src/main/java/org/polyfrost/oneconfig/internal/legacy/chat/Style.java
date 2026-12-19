@@ -2,9 +2,8 @@ package org.polyfrost.oneconfig.internal.legacy.chat;
 
 //? if = 1.8.9 {
 /*import java.util.Objects;
-import net.minecraft.text.Formatting;
 
-public class Style extends net.minecraft.text.Style {
+public class Style extends net.minecraft.network.chat.Style {
     public static final Style EMPTY = new Style(
             null,
             null,
@@ -224,7 +223,7 @@ public class Style extends net.minecraft.text.Style {
     }
 
     @Override
-    public Style setParent(final net.minecraft.text.Style parent) {
+    public Style setParent(final net.minecraft.network.chat.Style parent) {
         return new Style(
                 parent instanceof Style modernParent ? modernParent : fromLegacy(parent),
                 this.color,
@@ -239,7 +238,7 @@ public class Style extends net.minecraft.text.Style {
     }
 
     @Override
-    public Style setColor(final Formatting color) {
+    public Style setColor(final net.minecraft.ChatFormatting color) {
         return this.withColor(fromLegacy(color));
     }
 
@@ -287,14 +286,14 @@ public class Style extends net.minecraft.text.Style {
     public String asString() {
         StringBuilder builder = new StringBuilder();
 
-        Formatting color = this.getColor();
+        net.minecraft.ChatFormatting color = this.getColor();
         if (color != null) builder.append(color);
 
-        if (this.isBold()) builder.append(Formatting.BOLD);
-        if (this.isItalic()) builder.append(Formatting.ITALIC);
-        if (this.isUnderlined()) builder.append(Formatting.UNDERLINE);
-        if (this.isStrikethrough()) builder.append(Formatting.STRIKETHROUGH);
-        if (this.isObfuscated()) builder.append(Formatting.OBFUSCATED);
+        if (this.isBold()) builder.append(net.minecraft.ChatFormatting.BOLD);
+        if (this.isItalic()) builder.append(net.minecraft.ChatFormatting.ITALIC);
+        if (this.isUnderlined()) builder.append(net.minecraft.ChatFormatting.UNDERLINE);
+        if (this.isStrikethrough()) builder.append(net.minecraft.ChatFormatting.STRIKETHROUGH);
+        if (this.isObfuscated()) builder.append(net.minecraft.ChatFormatting.OBFUSCATED);
 
         return builder.toString();
     }
@@ -313,7 +312,7 @@ public class Style extends net.minecraft.text.Style {
     }
 
     @Override
-    public Formatting getColor() {
+    public net.minecraft.ChatFormatting getColor() {
         if (this.color != null) {
             return toLegacy(this.color);
         }
@@ -383,7 +382,7 @@ public class Style extends net.minecraft.text.Style {
         return this.parent == null ? null : this.parent.getInsertion();
     }
 
-    public static Style fromLegacy(final net.minecraft.text.Style style) {
+    public static Style fromLegacy(final net.minecraft.network.chat.Style style) {
         if (style == null) {
             return EMPTY;
         }
@@ -434,11 +433,11 @@ public class Style extends net.minecraft.text.Style {
         };
     }
 
-    private static Formatting toLegacy(final ChatFormatting formatting) {
-        return formatting == null ? null : Formatting.valueOf(formatting.name());
+    private static net.minecraft.ChatFormatting toLegacy(final ChatFormatting formatting) {
+        return formatting == null ? null : net.minecraft.ChatFormatting.valueOf(formatting.name());
     }
 
-    private static ChatFormatting fromLegacy(final Formatting formatting) {
+    private static ChatFormatting fromLegacy(final net.minecraft.ChatFormatting formatting) {
         return formatting == null ? null : ChatFormatting.valueOf(formatting.name());
     }
 

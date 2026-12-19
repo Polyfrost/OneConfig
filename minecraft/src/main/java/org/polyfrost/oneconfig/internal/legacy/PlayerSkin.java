@@ -1,12 +1,12 @@
 package org.polyfrost.oneconfig.internal.legacy;
 
 //? if = 1.8.9 {
-/*import net.minecraft.resource.Identifier;
+/*import net.minecraft.resources.ResourceLocation;
 
 public final class PlayerSkin {
-    private final Identifier texture;
+    private final ResourceLocation texture;
 
-    public PlayerSkin(Identifier texture) {
+    public PlayerSkin(ResourceLocation texture) {
         this.texture = texture;
     }
 
@@ -14,11 +14,11 @@ public final class PlayerSkin {
         return this;
     }
 
-    public Identifier texture() {
+    public ResourceLocation texture() {
         return texture;
     }
 
-    public Identifier texturePath() {
+    public ResourceLocation texturePath() {
         return texture;
     }
 }

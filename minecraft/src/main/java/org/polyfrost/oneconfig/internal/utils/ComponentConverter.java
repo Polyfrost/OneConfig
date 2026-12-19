@@ -1,5 +1,7 @@
 package org.polyfrost.oneconfig.internal.utils;
 
+import net.minecraft.network.chat.Component;
+
 //? if >= 26.1 {
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -24,7 +26,6 @@ import java.util.function.Predicate;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import net.minecraft.network.chat.ClickEvent;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -33,11 +34,6 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 
 //? if < 1.21.4 {
 /*import net.kyori.adventure.platform.fabric.FabricClientAudiences;
-*///?}
-
-//? if = 1.8.9 {
-/*import net.kyori.adventure.text.Component;
-import net.minecraft.text.Text;
 *///?}
 
 /**
@@ -52,7 +48,6 @@ public final class ComponentConverter {
     private ComponentConverter() {
     }
 
-    //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component', 'Component component' -> 'Text component'
     public static net.kyori.adventure.text.Component toAdventure(Component component) {
         //? if > 1.8.9 {
         return asAdventure(component);
@@ -70,7 +65,6 @@ public final class ComponentConverter {
     }
     //?}
 
-    //~ if = 1.8.9 'static Component' -> 'static Text', 'net.kyori.adventure.text.Component' -> 'Component'
     public static Component toNative(net.kyori.adventure.text.Component component) {
         //? if > 1.8.9 {
         return asNative(component);

@@ -239,7 +239,7 @@ public class OneConfig implements ClientModInitializer {
         if (!minecraft.isLocalServer()) return true;
 
         Scoreboard scoreboard = minecraft.level.getScoreboard();
-        //~ if = 1.8.9 'player.connection.getListedOnlinePlayers' -> 'getNetworkHandler().getOnlinePlayers'
+        //~ if = 1.8.9 'player.connection.getListedOnlinePlayers' -> 'getConnection().getOnlinePlayers'
         return minecraft.player.connection.getListedOnlinePlayers().size() > 1
                 //~ if = 1.8.9 'DisplaySlot.LIST' -> '0'
                 || scoreboard.getDisplayObjective(DisplaySlot.LIST) != null;

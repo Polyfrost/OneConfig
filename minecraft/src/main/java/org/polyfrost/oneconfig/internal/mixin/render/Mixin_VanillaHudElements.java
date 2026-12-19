@@ -276,15 +276,15 @@ public abstract class Mixin_VanillaHudElements {
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.minecraft.client.gui.GameGui;
+import net.minecraft.client.gui.Gui;
 import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudElement;
 import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudHooks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(GameGui.class)
+@Mixin(Gui.class)
 public abstract class Mixin_VanillaHudElements {
-    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GameGui;hasCrosshair()Z"))
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;hasCrosshair()Z"))
     private boolean oneconfig$crosshair(boolean original) {
         if (!original) {
             VanillaHudHooks.interceptHidden(VanillaHudElement.CROSSHAIR, null);
