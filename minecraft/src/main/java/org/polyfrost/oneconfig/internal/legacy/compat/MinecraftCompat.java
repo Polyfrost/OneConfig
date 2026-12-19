@@ -105,7 +105,7 @@ public interface MinecraftCompat {
         }
 
         CompletableFuture<T> future = new CompletableFuture<>();
-        minecraft.executeTask(() -> {
+        minecraft.execute(() -> {
             try {
                 future.complete(task.get());
             } catch (Throwable throwable) {
