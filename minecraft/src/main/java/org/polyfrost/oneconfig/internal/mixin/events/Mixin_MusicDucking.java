@@ -15,13 +15,12 @@ import net.minecraft.client.sound.Sound;
 
 @Mixin(SoundEngine.class)
 public class Mixin_MusicDucking {
-    //~ if = 1.8.9 'calculateVolume(FLnet/minecraft/sounds/SoundSource;)F' -> 'getVolume(Lnet/minecraft/client/sound/instance/SoundInstance;Lnet/minecraft/client/sound/Sound;Lnet/minecraft/client/sound/SoundCategory;)F'
+    //~ if = 1.8.9 'calculateVolume(FLnet/minecraft/sounds/SoundSource;)F' -> 'getVolume(Lnet/minecraft/client/resources/sounds/SoundInstance;Lnet/minecraft/client/sound/Sound;Lnet/minecraft/sounds/SoundSource;)F'
     @ModifyReturnValue(method = "calculateVolume(FLnet/minecraft/sounds/SoundSource;)F", at = @At("RETURN"))
     //? if = 1.8.9 {
-    /*private float oneconfig$duckMusic(float original, SoundInstance instance, Sound sound, SoundCategory source) {
+    /*private float oneconfig$duckMusic(float original, SoundInstance instance, Sound sound, SoundSource source) {
     *///?} else
     private float oneconfig$duckMusic(float original, float volume, SoundSource source) {
-        //~ if = 1.8.9 'SoundSource.MUSIC' -> 'SoundCategory.MUSIC'
         if (source != SoundSource.MUSIC) return original;
         float multiplier = UiSoundDucking.musicVolumeMultiplier();
         if (multiplier < 1f) {

@@ -36,10 +36,10 @@ public class Mixin_KeybindComboDisplay {
     }
 }
 //?} else {
-/*@Mixin(targets = "net.minecraft.client.gui.screens.options.controls.KeyBindsList$KeyBindingEntry")
+/*@Mixin(targets = "net.minecraft.client.gui.screens.options.controls.KeyBindsList$KeyEntry")
 public class Mixin_KeybindComboDisplay {
     @Shadow
-    private KeyMapping keyBinding;
+    private KeyMapping key;
 
     @ModifyExpressionValue(
             method = "render",
@@ -51,7 +51,7 @@ public class Mixin_KeybindComboDisplay {
     private String oneconfig$showCombo(String original) {
         MinecraftKeybindBridgeImpl bridge = MinecraftKeybindBridgeImpl.instance();
         if (bridge == null) return original;
-        KeyMapping self = this.keyBinding;
+        KeyMapping self = this.key;
         OneConfigKeybind bind = bridge.bindFor(self);
         if (bind == null) return original;
         // while recording show the live combo as keys are added
