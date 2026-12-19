@@ -1,6 +1,7 @@
 import org.jetbrains.kotlin.gradle.plugin.KotlinApiPlugin
 
 plugins {
+    id("oneconfig-module")
     kotlin("jvm")
 }
 

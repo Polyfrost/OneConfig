@@ -25,6 +25,7 @@
  */
 
 plugins {
+    id("oneconfig-module")
     id("org.jetbrains.kotlin.plugin.compose")
     alias(libs.plugins.kotlin.serialization)
 }
