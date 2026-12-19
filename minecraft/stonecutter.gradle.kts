@@ -172,20 +172,12 @@ stonecutter {
                     "org.polyfrost.oneconfig.internal.legacy.chat.FormattedCharSink"
                 )
                 replace(
-                    "net.minecraft.client.gui.screens.TitleScreen",
-                    "net.minecraft.client.gui.screen.menu.TitleScreen"
-                )
-                replace(
                     "net.minecraft.client.gui.screens.ConnectScreen",
                     "net.minecraft.client.gui.screen.menu.multiplayer.ConnectScreen"
                 )
                 replace(
                     "net.minecraft.client.gui.screens.ProgressScreen",
                     "net.minecraft.client.gui.screen.ProgressScreen"
-                )
-                replace(
-                    "com.mojang.blaze3d.platform.GlStateManager",
-                    "net.minecraft.client.render.platform.GlStateManager"
                 )
                 replace(
                     "net.minecraft.server.packs.repository.RepositorySource",
@@ -242,10 +234,6 @@ stonecutter {
                 replace(
                     "net.minecraft.client.gui.components.DebugScreenOverlay",
                     "net.minecraft.client.gui.overlay.DebugOverlay"
-                )
-                replace(
-                    "net.minecraft.client.renderer.texture.AbstractTexture",
-                    "net.minecraft.client.render.texture.Texture"
                 )
                 replace(
                     "net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents",

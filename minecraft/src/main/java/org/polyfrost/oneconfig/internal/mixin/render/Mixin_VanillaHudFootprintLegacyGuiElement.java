@@ -4,7 +4,7 @@ package org.polyfrost.oneconfig.internal.mixin.render;
 /*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.gui.GuiElement;
-import net.minecraft.client.renderer.texture.AbstractTextureAtlasSprite;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
 import org.polyfrost.oneconfig.internal.LegacyVanillaHudSampler;
 import org.spongepowered.asm.mixin.Mixin;
 
