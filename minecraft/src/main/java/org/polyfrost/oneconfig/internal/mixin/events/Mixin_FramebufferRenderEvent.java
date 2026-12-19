@@ -18,12 +18,12 @@ public class Mixin_FramebufferRenderEvent {
     //@Inject(method = "updateDisplay", at = @At(value = "INVOKE",
             //? if >= 26.2 {
             target = "Lcom/mojang/renderpearl/api/device/GpuSurface;present()V"
-    //?} elif 26.1 {
-    /*target = "Lcom/mojang/blaze3d/systems/RenderSystem;flipFrame(Lcom/mojang/blaze3d/TracyFrameCapture;)V"
-    *///?} elif >= 1.21.4 {
-    /*target = "Lcom/mojang/blaze3d/platform/Window;updateDisplay(Lcom/mojang/blaze3d/TracyFrameCapture;)V"
-    *///?} elif > 1.8.9 {
-    /*target = "Lcom/mojang/blaze3d/platform/Window;updateDisplay()V"
+            //?} elif 26.1 {
+            /*target = "Lcom/mojang/blaze3d/systems/RenderSystem;flipFrame(Lcom/mojang/blaze3d/TracyFrameCapture;)V"
+            *///?} elif >= 1.21.4 {
+            /*target = "Lcom/mojang/blaze3d/platform/Window;updateDisplay(Lcom/mojang/blaze3d/TracyFrameCapture;)V"
+            *///?} elif > 1.8.9 {
+            /*target = "Lcom/mojang/blaze3d/platform/Window;updateDisplay()V"
             *///?} else
             //target = "Lorg/lwjgl/opengl/Display;update()V"
     ))

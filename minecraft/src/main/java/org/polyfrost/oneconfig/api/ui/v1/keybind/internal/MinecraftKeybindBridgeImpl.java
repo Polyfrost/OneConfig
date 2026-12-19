@@ -121,8 +121,8 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
                 defKey,
                 //? if > 1.8.9 {
                 () -> new KeyMapping(bind.getName(), defKey.getType(), defKey.getValue(), categoryFor(bind.getCategory()))
-            //?} else
-            //() -> new KeyMapping(bind.getName(), KeyCodes.toLegacy(defKey), categoryFor(bind.getCategory()))
+                //?} else
+                //() -> new KeyMapping(bind.getName(), KeyCodes.toLegacy(defKey), categoryFor(bind.getCategory()))
         );
         applyKeyTo(mapping, bind);
         mappings.put(bind, mapping);

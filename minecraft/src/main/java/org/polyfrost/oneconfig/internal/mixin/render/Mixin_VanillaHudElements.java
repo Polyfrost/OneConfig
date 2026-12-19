@@ -73,33 +73,33 @@ public abstract class Mixin_VanillaHudElements {
     private static final String BLIT_SPRITE =
             //? if >= 26.4 {
             "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
-    //?} else if >= 26.3 {
-    /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
-    *///?} else if >= 1.21.11 {
-    /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
-    *///?} else {
-    /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIII)V";
-        *///?}
+            //?} else if >= 26.3 {
+            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
+            *///?} else if >= 1.21.11 {
+            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
+            *///?} else {
+            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIII)V";
+            *///?}
 
     @Unique
     private static final String BLIT_SPRITE_REGION =
             //? if >= 26.4 {
             "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V";
-    //?} else if >= 26.3 {
-    /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V";
-    *///?} else if >= 1.21.11 {
-    /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V";
-    *///?} else {
-    /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIIIIIII)V";
-        *///?}
+            //?} else if >= 26.3 {
+            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V";
+            *///?} else if >= 1.21.11 {
+            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V";
+            *///?} else {
+            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIIIIIII)V";
+            *///?}
 
     @Unique
     private static final int BLIT_X =
             //? if >= 1.21.4 {
             2;
-    //?} else {
-    /*1;
-        *///?}
+            //?} else {
+            /*1;
+            *///?}
 
     @Unique
     private static final int BLIT_Y = BLIT_X + 1;
@@ -117,30 +117,30 @@ public abstract class Mixin_VanillaHudElements {
     private static final String EFFECTS_DRAW_START =
             //? if >= 1.21.4 {
             "Lcom/google/common/collect/Ordering;natural()Lcom/google/common/collect/Ordering;";
-    //?} else {
-    /*"Lcom/mojang/blaze3d/systems/RenderSystem;enableBlend()V";
-        *///?}
+            //?} else {
+            /*"Lcom/mojang/blaze3d/systems/RenderSystem;enableBlend()V";
+            *///?}
 
     @Unique
     private static final String DISPLAY_SCOREBOARD_SIDEBAR =
             //? if >= 26.2 {
             "Lnet/minecraft/client/gui/Hud;displayScoreboardSidebar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V";
-    //?} else {
-    /*"Lnet/minecraft/client/gui/Gui;displayScoreboardSidebar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V";
-        *///?}
+            //?} else {
+            /*"Lnet/minecraft/client/gui/Gui;displayScoreboardSidebar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V";
+            *///?}
 
     @WrapWithCondition(method = CROSSHAIR, at = @At(value = "INVOKE", target = BLIT_SPRITE, ordinal = 0))
     private boolean oneconfig$crosshair(
             GuiGraphicsExtractor graphics,
-            //? if >= 1.21.6 {
+        //? if >= 1.21.6 {
         //~ if >= 26.4 'RenderPipeline' -> 'GuiPipeline'
         GuiPipeline pipeline,
         //?}
-        //? if >= 1.21.11 {
+            //? if >= 1.21.11 {
             Identifier sprite,
             //?} else {
             /*ResourceLocation sprite,
-        *///?}
+            *///?}
         int x, int y, int width, int height
     ) {
         oneconfig$crosshairReached = true;
@@ -153,15 +153,15 @@ public abstract class Mixin_VanillaHudElements {
     })
     private boolean oneconfig$attackIndicator(
             GuiGraphicsExtractor graphics,
-            //? if >= 1.21.6 {
+        //? if >= 1.21.6 {
         //~ if >= 26.4 'RenderPipeline' -> 'GuiPipeline'
         GuiPipeline pipeline,
         //?}
-        //? if >= 1.21.11 {
+            //? if >= 1.21.11 {
             Identifier sprite,
             //?} else {
             /*ResourceLocation sprite,
-        *///?}
+            *///?}
         int x, int y, int width, int height
     ) {
         oneconfig$attackIndicatorReached = true;
@@ -172,15 +172,15 @@ public abstract class Mixin_VanillaHudElements {
     @WrapWithCondition(method = CROSSHAIR, at = @At(value = "INVOKE", target = BLIT_SPRITE_REGION))
     private boolean oneconfig$attackIndicatorProgress(
             GuiGraphicsExtractor graphics,
-            //? if >= 1.21.6 {
+        //? if >= 1.21.6 {
         //~ if >= 26.4 'RenderPipeline' -> 'GuiPipeline'
         GuiPipeline pipeline,
         //?}
-        //? if >= 1.21.11 {
+            //? if >= 1.21.11 {
             Identifier sprite,
             //?} else {
             /*ResourceLocation sprite,
-        *///?}
+            *///?}
         int spriteWidth, int spriteHeight, int u, int v, int x, int y, int width, int height
     ) {
         return oneconfig$attackIndicatorVanilla;
