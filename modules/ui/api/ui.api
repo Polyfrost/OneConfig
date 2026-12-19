@@ -478,8 +478,10 @@ public abstract interface class org/polyfrost/oneconfig/api/ui/v1/components/Pic
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/components/PlayerHeadKt {
-	public static final fun PlayerHead-AjpBEmI (FLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
-	public static final fun PlayerHead-jfnsLPA (Ljava/util/UUID;FLandroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun PlayerHead-1Nfyk00 (Ljava/util/UUID;FLandroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;ZZLandroidx/compose/ui/graphics/Color;FLandroidx/compose/runtime/Composer;II)V
+	public static final synthetic fun PlayerHead-AjpBEmI (FLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun PlayerHead-IpYmZw4 (FLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;ZLandroidx/compose/ui/graphics/Color;FLandroidx/compose/runtime/Composer;II)V
+	public static final synthetic fun PlayerHead-jfnsLPA (Ljava/util/UUID;FLandroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
 	public static final synthetic fun PlayerHead-rAjV9yQ (Ljava/util/UUID;FLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public static final synthetic fun PlayerHead-uFdPcIQ (Ljava/util/UUID;FLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;I)V
 	public static final fun PlayerHeadStack-DzVHIIc (Ljava/util/List;FLandroidx/compose/ui/Modifier;ILandroidx/compose/runtime/Composer;II)V
