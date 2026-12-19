@@ -41,7 +41,7 @@ public class Mixin_MouseInputEvent {
     private void oneconfig$mouseMoveCallback(long handle, double x, double y, double xrel, double yrel, CallbackInfo ci) {
         //? if >= 26.2 {
         if (Minecraft.getInstance().gui.screen() != null) {
-            //?} else {
+        //?} else {
         /*if (Minecraft.getInstance().screen != null) {
         *///?}
             MouseInputEvent.Moved.post((float) x, (float) y);

@@ -31,7 +31,7 @@ enum class VanillaHudElement {
     val isSupported: Boolean
         //? if > 1.8.9 {
         get() = true
-    //?} else {
+        //?} else {
         /*get() = this == CROSSHAIR
         *///?}
 }
