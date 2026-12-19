@@ -117,7 +117,6 @@ import org.polyfrost.oneconfig.internal.compat.ModMenuShimLoader;
 import org.polyfrost.oneconfig.internal.compat.WWaypointsCompat;
 //?}
 
-
 public class OneConfig implements ClientModInitializer {
     public static final OneConfig INSTANCE = new OneConfig();
     private static final Logger LOGGER = LogManager.getLogger("OneConfig");

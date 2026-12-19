@@ -66,8 +66,8 @@ public abstract class Mixin_VanillaHudElements {
 
     @Unique
     private static final String CROSSHAIR =
-        //~ if >= 26.1 'renderCrosshair' -> 'extractCrosshair'
-        "extractCrosshair";
+            //~ if >= 26.1 'renderCrosshair' -> 'extractCrosshair'
+            "extractCrosshair";
 
     @Unique
     private static final String BLIT_SPRITE =
@@ -132,16 +132,16 @@ public abstract class Mixin_VanillaHudElements {
     @WrapWithCondition(method = CROSSHAIR, at = @At(value = "INVOKE", target = BLIT_SPRITE, ordinal = 0))
     private boolean oneconfig$crosshair(
             GuiGraphicsExtractor graphics,
-        //? if >= 1.21.6 {
-        //~ if >= 26.4 'RenderPipeline' -> 'GuiPipeline'
-        GuiPipeline pipeline,
-        //?}
+            //? if >= 1.21.6 {
+            //~ if >= 26.4 'RenderPipeline' -> 'GuiPipeline'
+            GuiPipeline pipeline,
+            //?}
             //? if >= 1.21.11 {
             Identifier sprite,
             //?} else {
             /*ResourceLocation sprite,
             *///?}
-        int x, int y, int width, int height
+            int x, int y, int width, int height
     ) {
         oneconfig$crosshairReached = true;
         return !VanillaHudHooks.intercept(VanillaHudElement.CROSSHAIR, graphics);
@@ -153,16 +153,16 @@ public abstract class Mixin_VanillaHudElements {
     })
     private boolean oneconfig$attackIndicator(
             GuiGraphicsExtractor graphics,
-        //? if >= 1.21.6 {
-        //~ if >= 26.4 'RenderPipeline' -> 'GuiPipeline'
-        GuiPipeline pipeline,
-        //?}
+            //? if >= 1.21.6 {
+            //~ if >= 26.4 'RenderPipeline' -> 'GuiPipeline'
+            GuiPipeline pipeline,
+            //?}
             //? if >= 1.21.11 {
             Identifier sprite,
             //?} else {
             /*ResourceLocation sprite,
             *///?}
-        int x, int y, int width, int height
+            int x, int y, int width, int height
     ) {
         oneconfig$attackIndicatorReached = true;
         oneconfig$attackIndicatorVanilla = !VanillaHudHooks.intercept(VanillaHudElement.ATTACK_INDICATOR, graphics);
@@ -172,16 +172,16 @@ public abstract class Mixin_VanillaHudElements {
     @WrapWithCondition(method = CROSSHAIR, at = @At(value = "INVOKE", target = BLIT_SPRITE_REGION))
     private boolean oneconfig$attackIndicatorProgress(
             GuiGraphicsExtractor graphics,
-        //? if >= 1.21.6 {
-        //~ if >= 26.4 'RenderPipeline' -> 'GuiPipeline'
-        GuiPipeline pipeline,
-        //?}
+            //? if >= 1.21.6 {
+            //~ if >= 26.4 'RenderPipeline' -> 'GuiPipeline'
+            GuiPipeline pipeline,
+            //?}
             //? if >= 1.21.11 {
             Identifier sprite,
             //?} else {
             /*ResourceLocation sprite,
             *///?}
-        int spriteWidth, int spriteHeight, int u, int v, int x, int y, int width, int height
+            int spriteWidth, int spriteHeight, int u, int v, int x, int y, int width, int height
     ) {
         return oneconfig$attackIndicatorVanilla;
     }
