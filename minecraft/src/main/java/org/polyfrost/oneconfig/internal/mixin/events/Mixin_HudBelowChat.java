@@ -64,7 +64,7 @@ public class Mixin_HudBelowChat {
                     from = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;renderScoreboardObjective(Lnet/minecraft/world/scores/Objective;Lnet/minecraft/client/render/Window;)V"),
                     to = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;render(I)V")
             ),
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;pushMatrix()V", ordinal = 0)
+            at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;pushMatrix()V", ordinal = 0)
     )
     private void submitHudBelowChat(float tickDelta, CallbackInfo ci) {
         OneConfig.submitHudBelowChat();
