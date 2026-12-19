@@ -71,10 +71,10 @@ public fun <T : PickerEntry> TilePicker(
 @ExperimentalOneConfigUiApi
 public fun toggleEntry(selected: List<String>, id: String, maxEntries: Int): List<String> {
     val current = selected.map(String::trim).filter(String::isNotEmpty).distinct()
-    val id = id.trim()
-    if (id.isEmpty()) return current
-    if (id in current) return current - id
-    if (maxEntries == 1) return listOf(id)
+    val trimmed = id.trim()
+    if (trimmed.isEmpty()) return current
+    if (trimmed in current) return current - trimmed
+    if (maxEntries == 1) return listOf(trimmed)
     if (maxEntries > 0 && current.size >= maxEntries) return current
-    return current + id
+    return current + trimmed
 }

@@ -323,7 +323,7 @@ fun <T : PickerEntry> TilePicker(
     val theme = LocalTheme.current
     var query by remember { mutableStateOf("") }
     val filtered = remember(entries, query) { filterEntries(entries, query) }
-    val selected = normalizeIds(selected)
+    val selectedIds = normalizeIds(selected)
 
     Column(
         modifier = modifier,
@@ -351,7 +351,7 @@ fun <T : PickerEntry> TilePicker(
                         }
                         if (maxEntries > 0) {
                             Text(
-                                "${selected.size}/$maxEntries",
+                                "${selectedIds.size}/$maxEntries",
                                 color = theme.textColorSecondary,
                                 fontSize = 10.sp,
                             )
@@ -392,8 +392,8 @@ fun <T : PickerEntry> TilePicker(
                     TileGrid(
                         entries = filtered,
                         icon = icon,
-                        selected = { it.id in selected },
-                        enabled = { canSelect(selected, it.id, maxEntries) },
+                        selected = { it.id in selectedIds },
+                        enabled = { canSelect(selectedIds, it.id, maxEntries) },
                         modifier = Modifier.fillMaxSize(),
                         cellSize = cellSize,
                         maxHeight = gridMaxHeight,
