@@ -349,6 +349,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
                             if (isOrnithe) {
                                 put("pylon", ">=0.2.4")
                                 put("osl-core", ">=0.10.0")
+                                put("osl-executors", ">=0.1.0")
                                 put("osl-config", ">=0.6.2")
                                 put("osl-localization", ">=0.1.1")
                                 put("osl-networking", ">=0.10.0")
