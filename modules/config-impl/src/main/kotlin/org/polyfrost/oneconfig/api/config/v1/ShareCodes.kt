@@ -167,6 +167,7 @@ private fun applyTree(
     }
 }
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 private fun applyValue(prop: Property<*>, raw: Any?): Boolean = try {
     val current = prop.get()
@@ -178,7 +179,7 @@ private fun applyValue(prop: Property<*>, raw: Any?): Boolean = try {
         value is OneConfigKeybind && current is OneConfigKeybind -> applyKeybind(prop as Property<Any?>, current, value)
         else -> !(prop as Property<Any?>).set(clampToRange(prop, value))
     }
-} catch (e: Exception) {
+} catch (ignored: Exception) {
     false
 }
 
@@ -266,10 +267,12 @@ private fun decodeElement(element: Class<*>, item: Any?): Any? {
     return WrappingUtils.richCast(item, element)
 }
 
+// adapters are keyed by their target class, so the one found fits the type
 @Suppress("UNCHECKED_CAST")
 private fun adapterFor(type: Class<*>): Adapter<Any?, Any?>? =
     ObjectSerializer.INSTANCE.getAdapter(type as Class<Any?>) as Adapter<Any?, Any?>?
 
+// serialized config data is untyped
 @Suppress("UNCHECKED_CAST")
 private fun classTagged(plain: Any): Map<String, Any?>? =
     (plain as? Map<String, Any?>)?.takeIf { it["class"] is String }

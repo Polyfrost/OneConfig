@@ -433,6 +433,7 @@ internal object SharedProperties {
      * [onWrite] runs once they all have
      */
     @JvmStatic
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     fun proxy(shared: SharedProperty, onWrite: () -> Unit = {}): Property<Any?> {
         val first = shared.props.first() as Property<Any?>

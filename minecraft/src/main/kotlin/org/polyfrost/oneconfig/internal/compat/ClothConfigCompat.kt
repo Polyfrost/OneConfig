@@ -4,7 +4,7 @@ package org.polyfrost.oneconfig.internal.compat
 import com.mojang.blaze3d.platform.InputConstants
 import java.awt.Color
 import java.lang.reflect.Field
-import java.util.*
+import java.util.Optional
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.Consumer
@@ -51,9 +51,12 @@ object ClothConfigCompat {
     private val suppressScreens = AtomicInteger()
 
     init {
-        EventManager.register(ScreenOpenEvent::class.java, Consumer<ScreenOpenEvent> {
-            if (suppressScreens.get() > 0 && it.getScreen<Any>() != null) it.cancelled = true
-        })
+        EventManager.register(
+            ScreenOpenEvent::class.java,
+            Consumer<ScreenOpenEvent> {
+                if (suppressScreens.get() > 0 && it.getScreen<Any>() != null) it.cancelled = true
+            }
+        )
     }
 
     private fun runSave(save: Runnable) {
@@ -102,11 +105,18 @@ object ClothConfigCompat {
         }
     }
 
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     private fun captureSaves(slot: Slot) {
         val field = findField(slot.entry.javaClass, "saveCallback")?.apply { isAccessible = true } ?: return
         val original = field.get(slot.entry) as? Consumer<Any?> ?: return
-        field.set(slot.entry, Consumer<Any?> { v -> slot.cached = v; original.accept(v) })
+        field.set(
+            slot.entry,
+            Consumer<Any?> { v ->
+                slot.cached = v
+                original.accept(v)
+            }
+        )
     }
 
     private fun savingRunnable(builder: Any): Runnable? = invokeNoArg(builder, "getSavingRunnable") as? Runnable
@@ -153,6 +163,7 @@ object ClothConfigCompat {
             val categoryName = cleanName(rawCategoryName, "General")
             val categoryId = idPart(componentKey(categoryKey) ?: rawCategoryName, "general")
 
+            // reflection only hands out Object
             @Suppress("UNCHECKED_CAST")
             val entries = runCatching {
                 category.javaClass.getMethod("getEntries").invoke(category) as? Collection<*>
@@ -169,6 +180,8 @@ object ClothConfigCompat {
         return if (added) tree else null
     }
 
+    // one branch per option type of the mod's config library
+    @Suppress("CyclomaticComplexMethod")
     private fun parseEntry(
         entry: Any,
         categoryName: String,
@@ -266,24 +279,30 @@ object ClothConfigCompat {
             else -> return false
         }
         val keyed = visualizer == Visualizer.DropdownVisualizer::class.java && currentValue !is String && currentValue !is Enum<*>
-        val ownKeys = if (keyed) distinctKeys(choices!!, ::ownString) else null
+        val ownKeys = if (keyed) distinctKeys(checkNotNull(choices), ::ownString) else null
         val keyOf: (Any?) -> String? = if (ownKeys == null && label != null) label else ::ownString
-        val keys = if (keyed) ownKeys ?: label?.let { distinctKeys(choices!!, it) } else null
+        val keys = if (keyed) ownKeys ?: label?.let { distinctKeys(checkNotNull(choices), it) } else null
         val indexed = keyed && keys == null
         val unstable = keyed && ownKeys == null
 
         val read: (Any?) -> Any? = when {
             isKeybind -> { v -> keybindOf(v) }
+
             isItem -> { v -> ArrayList(listOfNotNull(CompatItems.id(v))) }
-            keys != null -> { v -> choices!!.indexOf(v).let { if (it >= 0) keys[it] else keyOf(v).orEmpty() } }
-            indexed -> { v -> choices!!.indexOf(v) }
+
+            keys != null -> { v ->
+                checkNotNull(choices).indexOf(v).let { if (it >= 0) keys[it] else keyOf(v).orEmpty() }
+            }
+
+            indexed -> { v -> checkNotNull(choices).indexOf(v) }
+
             else -> { v -> v }
         }
         val write: (Any?) -> Any? = when {
             isKeybind -> { v -> modifierKeyCodeOf(entry, v) }
             isItem -> { v -> (v as? List<*>)?.firstOrNull()?.let(CompatItems::byId) }
-            keys != null -> { v -> keys.indexOf(v as? String).takeIf { it >= 0 }?.let { choices!![it] } }
-            indexed -> { v -> (v as? Int)?.let { choices!!.getOrNull(it) } }
+            keys != null -> { v -> keys.indexOf(v as? String).takeIf { it >= 0 }?.let { checkNotNull(choices)[it] } }
+            indexed -> { v -> (v as? Int)?.let { checkNotNull(choices).getOrNull(it) } }
             else -> { v -> v }
         }
         val type: Class<*>? = when {
@@ -302,22 +321,28 @@ object ClothConfigCompat {
 
         when {
             isColor -> if (readField(entry, "alpha") == false) property.addMetadata("noAlpha", true)
+
             isKeybind -> if (invokeNoArg(entry, "isAllowModifiers") == false) property.addMetadata("singleKey", true)
+
             isItem -> property.addMetadata("maxEntries", 1)
+
             currentValue is Enum<*> -> {
                 val values = choices ?: currentValue::class.java.enumConstants?.toList() ?: emptyList()
                 property.addMetadata("options", values.map { it.toString() })
                 if (choices != null) property.addMetadata("optionValues", choices)
                 if (label != null) property.addMetadata("optionLabels", values.map { label(it) ?: it.toString() })
             }
+
             choices != null -> {
                 property.addMetadata("options", choices.map { (label?.invoke(it)) ?: it.toString() })
                 (keys ?: choices.takeIf { currentValue is String }?.map { it.toString() })?.let { property.addMetadata("optionValues", it) }
             }
+
             isSlider -> {
                 property.addMetadata("min", readNumberField(entry, "minimum") ?: 0f)
                 property.addMetadata("max", readNumberField(entry, "maximum") ?: 100f)
             }
+
             isNumber -> {
                 readNumberField(entry, "minimum")?.let { property.addMetadata("min", it) }
                 readNumberField(entry, "maximum")?.let { property.addMetadata("max", it) }
@@ -347,7 +372,13 @@ object ClothConfigCompat {
             ArrayList((v as? List<*> ?: emptyList<Any?>()).map { if (numeric) it as? Number ?: 0 else it?.toString() ?: "" })
         }
         val property = bindProperty(
-            entry, currentValue, id, name, conditioned, List::class.java, read,
+            entry,
+            currentValue,
+            id,
+            name,
+            conditioned,
+            List::class.java,
+            read,
             write = { v -> (v as? List<*>)?.mapTo(ArrayList()) { if (numeric) coerceNumber(it, element) else it?.toString() ?: "" } },
         )
 
@@ -365,6 +396,7 @@ object ClothConfigCompat {
         return true
     }
 
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     private fun bindProperty(
         entry: Any,
@@ -445,14 +477,17 @@ object ClothConfigCompat {
         runCatching {
             when {
                 entryClassMatches(entry, "BooleanListEntry") -> (readField(entry, "bool") as? AtomicBoolean)?.set(value as Boolean)
+
                 entryClassMatches(entry, "SelectionListEntry") -> {
                     val index = (readField(entry, "values") as? List<*>)?.indexOf(value) ?: -1
                     if (index >= 0) (readField(entry, "index") as? AtomicInteger)?.set(index)
                 }
+
                 entryClassMatches(entry, "DropdownBoxEntry") -> {
                     val top = invokeNoArg(entry, "getSelectionElement")?.let { invokeNoArg(it, "getTopRenderer") } ?: return
                     top.javaClass.methods.firstOrNull { it.name == "setValue" && it.parameterCount == 1 }?.invoke(top, value)
                 }
+
                 else -> {
                     val setters = entry.javaClass.methods.filter { it.name == "setValue" && it.parameterCount == 1 }
                     val typed = setters.firstOrNull {
@@ -460,6 +495,7 @@ object ClothConfigCompat {
                     }
                     when {
                         typed != null -> typed.invoke(entry, value)
+
                         value is String || value is Number ->
                             setters.firstOrNull { it.parameterTypes[0] == String::class.java }?.invoke(entry, value.toString())
                     }
@@ -471,22 +507,29 @@ object ClothConfigCompat {
     private fun choices(entry: Any): List<Any?>? {
         val values = when {
             entryClassMatches(entry, "SelectionListEntry") -> readField(entry, "values")
+
             entryClassMatches(entry, "DropdownBoxEntry") ->
                 if (invokeNoArg(entry, "isSuggestionMode") != false) null else invokeNoArg(entry, "getSelections")
+
             else -> null
         }
         return (values as? List<*>)?.takeIf { it.isNotEmpty() }
     }
 
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     private fun choiceLabel(entry: Any): ((Any?) -> String?)? {
-        val fn = (when {
-            entryClassMatches(entry, "SelectionListEntry") -> readField(entry, "nameProvider")
-            entryClassMatches(entry, "DropdownBoxEntry") -> invokeNoArg(entry, "getSelectionElement")
-                ?.let { invokeNoArg(it, "getTopRenderer") }
-                ?.let { runCatching { readField(it, "toTextFunction") }.getOrNull() }
-            else -> null
-        }) as? Function<Any?, Any?> ?: return null
+        val fn = (
+            when {
+                entryClassMatches(entry, "SelectionListEntry") -> readField(entry, "nameProvider")
+
+                entryClassMatches(entry, "DropdownBoxEntry") -> invokeNoArg(entry, "getSelectionElement")
+                    ?.let { invokeNoArg(it, "getTopRenderer") }
+                    ?.let { runCatching { readField(it, "toTextFunction") }.getOrNull() }
+
+                else -> null
+            }
+            ) as? Function<Any?, Any?> ?: return null
         return { v -> runCatching { resolveComponent(fn.apply(v)) }.getOrNull()?.takeIf { it.isNotBlank() } }
     }
 

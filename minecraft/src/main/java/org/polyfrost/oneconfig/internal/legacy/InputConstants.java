@@ -256,6 +256,7 @@ public class InputConstants {
             };
         }
 
+        @Override
         public boolean equals(final Object o) {
             if (this == o) {
                 return true;
@@ -267,15 +268,19 @@ public class InputConstants {
             }
         }
 
+        @Override
         public int hashCode() {
             return Objects.hash(new Object[]{this.type, this.value});
         }
 
+        @Override
         public String toString() {
             return this.name;
         }
     }
 
+    // keys are created on demand, as in vanilla's InputConstants.Type
+    @SuppressWarnings("ImmutableEnumChecker")
     public enum Type {
         KEYBOARD(
                 "key.keyboard",
@@ -299,7 +304,6 @@ public class InputConstants {
         ),
         MOUSE("key.mouse", (value, name) -> L10n.has(name) ? Component.translatable(name) : Component.translatable("key.mouse", value));
 
-        private static final String KEY_KEYBOARD_UNKNOWN = "key.keyboard.unknown";
         private final Int2ObjectMap<InputConstants.Key> map = new Int2ObjectOpenHashMap<>();
         private final String defaultPrefix;
         private final BiFunction<Integer, String, Component> displayTextSupplier;

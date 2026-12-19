@@ -16,22 +16,26 @@ public class PlaceBlockEvent implements Event {
         this.state = state;
     }
 
-    @SuppressWarnings("unchecked")
+    // the event is shared by every Minecraft version, so the caller names the type
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getPlayer() {
         return (T) player;
     }
 
-    @SuppressWarnings("unchecked")
+    // the event is shared by every Minecraft version, so the caller names the type
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getLevel() {
         return (T) level;
     }
 
-    @SuppressWarnings("unchecked")
+    // the event is shared by every Minecraft version, so the caller names the type
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getPos() {
         return (T) pos;
     }
 
-    @SuppressWarnings("unchecked")
+    // the event is shared by every Minecraft version, so the caller names the type
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getState() {
         return (T) state;
     }

@@ -23,8 +23,6 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.MinecraftKeybindBridge;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind;
-import org.polyfrost.oneconfig.internal.mixin.keybind.KeyMappingRegistryAccessor;
-import org.polyfrost.oneconfig.internal.mixin.keybind.OptionsAccessor;
 
 //? if >= 1.21.11 {
 import net.minecraft.resources.Identifier;
@@ -33,16 +31,9 @@ import net.minecraft.resources.Identifier;
 //? if >= 1.21.10 {
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 //?}
-
-//? if > 1.8.9 {
-import org.polyfrost.oneconfig.internal.mixin.keybind.KeyMappingAccessor;
-//?}
-
-//? if < 1.21.10 && > 1.8.9 {
-/*import org.polyfrost.oneconfig.internal.mixin.keybind.KeyMappingCategoryAccessor;
-*///?}
 
 //? if = 1.8.9 {
 /*import org.polyfrost.oneconfig.internal.legacy.KeyCodes;
@@ -71,7 +62,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
     }
 
     private String uniquePath(String name) {
-        String base = name.toLowerCase().replaceAll("[^a-z0-9/._-]", "_");
+        String base = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9/._-]", "_");
         if (base.isEmpty()) base = "keybinds";
         String path = base;
         for (int i = 2; !usedPaths.add(path); i++) path = base + "_" + i;
@@ -85,7 +76,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
     /*private String categoryFor(String name) {
         String label = (name == null || name.isBlank()) ? "OneConfig" : name;
         //? if > 1.8.9 {
-        Map<String, Integer> order = KeyMappingCategoryAccessor.oneconfig$categorySortOrder();
+        Map<String, Integer> order = KeyMapping.CATEGORY_SORT_ORDER;
         if (!order.containsKey(label)) order.put(label, order.size());
         //?} else
         //KeyMapping.getCategories().add(label);
@@ -126,12 +117,12 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         OneConfigKeybind defSrc = def != null ? def : bind;
         InputConstants.Key defKey = keyFor(defSrc);
         KeyMapping mapping = detached(
-            bind.getName(),
-            defKey,
-            //? if > 1.8.9 {
-            () -> new KeyMapping(bind.getName(), defKey.getType(), defKey.getValue(), categoryFor(bind.getCategory()))
-            //?} else
-            //() -> new KeyMapping(bind.getName(), KeyCodes.toLegacy(defKey), categoryFor(bind.getCategory()))
+                bind.getName(),
+                defKey,
+                //? if > 1.8.9 {
+                () -> new KeyMapping(bind.getName(), defKey.getType(), defKey.getValue(), categoryFor(bind.getCategory()))
+                //?} else
+                //() -> new KeyMapping(bind.getName(), KeyCodes.toLegacy(defKey), categoryFor(bind.getCategory()))
         );
         applyKeyTo(mapping, bind);
         mappings.put(bind, mapping);
@@ -151,11 +142,11 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         rebuilt.addAll(mappings.values());
         spliced.clear();
         spliced.addAll(mappings.values());
-        ((OptionsAccessor) (Object) mc.options)
-            .oneconfig$setKeyMappings(rebuilt.toArray(new KeyMapping[0]));
+        mc.options.keyMappings = rebuilt.toArray(new KeyMapping[0]);
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
+    // MAP's value type differs by version, so the registries are raw; mappings compare by identity; 1.8.9 needs no default key
+    @SuppressWarnings({"rawtypes", "unchecked", "UnusedVariable", "ReferenceEquality"})
     private static KeyMapping detached(String name, InputConstants.Key defaultKey, Supplier<KeyMapping> constructor) {
         //? if > 1.8.9 {
         Map all;
@@ -163,8 +154,8 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         Object priorNamed;
         Object priorBound;
         try {
-            all = KeyMappingRegistryAccessor.oneconfig$all();
-            map = KeyMappingRegistryAccessor.oneconfig$map();
+            all = KeyMapping.ALL;
+            map = KeyMapping.MAP;
             priorNamed = all.get(name);
             priorBound = map.get(defaultKey);
         } catch (Throwable t) {
@@ -182,9 +173,9 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
             if (bound == mapping) {
                 if (priorBound != null) map.put(defaultKey, priorBound);
                 else map.remove(defaultKey);
-            } else if (bound instanceof List) {
-                ((List) bound).remove(mapping);
-                if (((List) bound).isEmpty()) map.remove(defaultKey);
+            } else if (bound instanceof List list) {
+                list.remove(mapping);
+                if (list.isEmpty()) map.remove(defaultKey);
             }
         } catch (Throwable t) {
             LOGGER.warn("Failed to detach the mirror of '{}' from Minecraft's keybind registries", name, t);
@@ -193,7 +184,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         //?} else {
         /*List all;
         try {
-            all = KeyMappingRegistryAccessor.oneconfig$all();
+            all = KeyMapping.ALL;
         } catch (Throwable t) {
             LOGGER.warn("Cannot reach Minecraft's keybind registries; OneConfig keybinds may shadow Minecraft ones", t);
             return constructor.get();
@@ -258,6 +249,8 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
     private static final long MOUSE_TAG = 1L << 40;
     private static final long MODS_TAG = 2L << 40;
 
+    // key mappings compare by identity
+    @SuppressWarnings("ReferenceEquality")
     public synchronized boolean menuConflict(KeyMapping self, KeyMapping other) {
         if (self == other) return false;
         long[] a = combo(self);
@@ -265,6 +258,8 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         return a != null && b != null && Arrays.equals(a, b);
     }
 
+    // InputConstants.UNKNOWN is a shared sentinel
+    @SuppressWarnings("ReferenceEquality")
     private long[] combo(KeyMapping mapping) {
         TreeSet<Long> set = new TreeSet<>();
         OneConfigKeybind bind = reverse.get(mapping);
@@ -277,7 +272,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
             set.add(MODS_TAG | (bind.getMods() & 0xFFL));
         } else {
             //? if > 1.8.9 {
-            InputConstants.Key key = ((KeyMappingAccessor) mapping).oneconfig$getKey();
+            InputConstants.Key key = mapping.key;
             //?} else
             //InputConstants.Key key = KeyCodes.fromLegacy(mapping.getKeyCode());
             int v = key.getValue();
@@ -319,6 +314,8 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         previewText = null;
     }
 
+    // key mappings compare by identity
+    @SuppressWarnings("ReferenceEquality")
     public synchronized Component previewFor(KeyMapping mapping) {
         return mapping == previewMapping && previewText != null ? Component.literal(previewText) : null;
     }
@@ -412,10 +409,12 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         if (!bind.isBound()) return InputConstants.UNKNOWN;
 
         return bind.isMousePrimary()
-            ? MinecraftKeybindCodec.mouse(bind.getBoundCode())
-            : MinecraftKeybindCodec.keysym(bind.getBoundCode());
+                ? MinecraftKeybindCodec.mouse(bind.getBoundCode())
+                : MinecraftKeybindCodec.keysym(bind.getBoundCode());
     }
 
+    // InputConstants.UNKNOWN is a shared sentinel
+    @SuppressWarnings("ReferenceEquality")
     public void reconcile() {
         syncOptionsArray();
         List<Runnable> pending = new ArrayList<>();
@@ -423,7 +422,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
             for (Map.Entry<OneConfigKeybind, KeyMapping> e : mappings.entrySet()) {
                 OneConfigKeybind bind = e.getKey();
                 //? if > 1.8.9 {
-                InputConstants.Key actual = ((KeyMappingAccessor) e.getValue()).oneconfig$getKey();
+                InputConstants.Key actual = e.getValue().key;
                 //?} else
                 //InputConstants.Key actual = KeyCodes.fromLegacy(e.getValue().getKeyCode());
                 int actualValue = actual.getValue();

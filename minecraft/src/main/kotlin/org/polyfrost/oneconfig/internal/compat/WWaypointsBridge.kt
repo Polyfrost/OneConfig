@@ -46,13 +46,13 @@ internal object WWaypointsBridge {
 
     private fun method(owner: String, name: String, vararg params: Class<*>): Method? =
         methods.getOrPut("$owner#$name/${params.size}") {
-            runCatching { cls(owner)!!.getMethod(name, *params).apply { isAccessible = true } }
+            runCatching { checkNotNull(cls(owner)).getMethod(name, *params).apply { isAccessible = true } }
                 .onFailure { LOGGER.warn("wWaypoints method '{}#{}' not found", owner, name) }
                 .getOrNull()
         }
 
     private fun configField(name: String): Field? = fields.getOrPut(name) {
-        runCatching { cls(CONFIG)!!.getField(name).apply { isAccessible = true } }
+        runCatching { checkNotNull(cls(CONFIG)).getField(name).apply { isAccessible = true } }
             .onFailure { LOGGER.warn("wWaypoints config field '{}' not found", name) }
             .getOrNull()
     }
@@ -69,6 +69,7 @@ internal object WWaypointsBridge {
 
     fun <T> get(name: String): T? {
         val cfg = config() ?: return null
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         return runCatching { configField(name)?.get(cfg) as T? }.getOrNull()
     }
@@ -80,7 +81,7 @@ internal object WWaypointsBridge {
     }
 
     private val pristineConfig: Any? by lazy {
-        runCatching { cls(CONFIG)!!.getDeclaredConstructor().apply { isAccessible = true }.newInstance() }
+        runCatching { checkNotNull(cls(CONFIG)).getDeclaredConstructor().apply { isAccessible = true }.newInstance() }
             .onFailure { LOGGER.warn("Could not construct a pristine wWaypoints config", it) }
             .getOrNull()
     }
@@ -182,7 +183,7 @@ internal object WWaypointsBridge {
 
     fun syncDeathWaypointsHiddenStateAfterToggle(enabled: Boolean) {
         runCatching {
-            method(CLIENT, "syncDeathWaypointsHiddenStateAfterToggle", Boolean::class.javaPrimitiveType!!)
+            method(CLIENT, "syncDeathWaypointsHiddenStateAfterToggle", Boolean::class.java)
                 ?.invoke(null, enabled)
         }.onFailure { LOGGER.warn("wWaypoints death waypoint sync failed", it) }
     }
@@ -230,12 +231,12 @@ internal object WWaypointsBridge {
 
     /** runs a cycle through the mod's own normalizer which owns every invariant the editor must respect */
     fun normalizedCycle(raw: IntArray?): IntArray = runCatching {
-        method(HIDE_CYCLE, "normalize", IntArray::class.java, Int::class.javaPrimitiveType!!)
+        method(HIDE_CYCLE, "normalize", IntArray::class.java, Int::class.java)
             ?.invoke(null, raw, legacyThreshold()) as? IntArray
     }.getOrNull() ?: raw ?: intArrayOf(-1, 0)
 
     fun nextCycleThreshold(current: IntArray): Int = runCatching {
-        val next = method(HIDE_CYCLE, "addNextThreshold", IntArray::class.java, Int::class.javaPrimitiveType!!)
+        val next = method(HIDE_CYCLE, "addNextThreshold", IntArray::class.java, Int::class.java)
             ?.invoke(null, current, legacyThreshold()) as? IntArray ?: return@runCatching null
         // addNextThreshold returns the whole cycle in its own canonical order so the new entry is found by
         // difference rather than by position
@@ -248,7 +249,7 @@ internal object WWaypointsBridge {
 
     fun cycleLabel(value: Int): String {
         val label = runCatching {
-            method(HIDE_CYCLE, "label", Int::class.javaPrimitiveType!!)?.invoke(null, value) as? String
+            method(HIDE_CYCLE, "label", Int::class.java)?.invoke(null, value) as? String
         }.getOrNull() ?: value.toString()
         return if (value > 0) label + CYCLE_UNIT else label
     }
@@ -261,19 +262,19 @@ internal object WWaypointsBridge {
     private fun internalMethod(owner: String, name: String, vararg params: Class<*>): Method? =
         methods.getOrPut("$owner#$name/${params.size}") {
             runCatching {
-                cls(owner)!!.getDeclaredMethod(name, *params).apply { isAccessible = true }
+                checkNotNull(cls(owner)).getDeclaredMethod(name, *params).apply { isAccessible = true }
             }.onFailure { LOGGER.warn("wWaypoints method '{}#{}' not found", owner, name) }.getOrNull()
         }
 
     /** the `.wsettings` payload with settings and defaults and pinned icons and label presets */
     fun settingsJson(): String? = runCatching {
-        method(CONFIG_STORAGE, "toSettingsJson", cls(CONFIG)!!)?.invoke(null, config()) as? String
+        method(CONFIG_STORAGE, "toSettingsJson", checkNotNull(cls(CONFIG)))?.invoke(null, config()) as? String
     }.onFailure { LOGGER.warn("Failed to serialize wWaypoints settings", it) }.getOrNull()
 
     /** applies a `.wsettings` payload and note the mod's parser also replaces the stored label presets */
     fun applySettingsJson(json: String): Boolean = runCatching {
         val parsed = method(CONFIG_STORAGE, "fromJson", String::class.java)?.invoke(null, json) ?: return false
-        method(CLIENT, "applyConfig", cls(CONFIG)!!)?.invoke(null, parsed)
+        method(CLIENT, "applyConfig", checkNotNull(cls(CONFIG)))?.invoke(null, parsed)
         true
     }.onFailure { LOGGER.warn("Failed to apply wWaypoints settings", it) }.getOrDefault(false)
 

@@ -66,6 +66,8 @@ public final class MinecraftKeybindCodec implements KeybindCodec {
     }
 
     @Override
+    // MAX_KEY is Integer.MAX_VALUE on SDL, and InputConstants.UNKNOWN is a shared sentinel
+    @SuppressWarnings({"ComparisonOutOfRange", "ReferenceEquality"})
     public @Nullable String keyName(int code) {
         //? if sdl {
         if (code < 0 || code > MAX_KEY) return null;
@@ -83,6 +85,8 @@ public final class MinecraftKeybindCodec implements KeybindCodec {
     }
 
     @Override
+    // InputConstants.UNKNOWN is a shared sentinel
+    @SuppressWarnings("ReferenceEquality")
     public @Nullable Integer keyCode(String name) {
         //? if sdl {
         InputConstants.Key key = lookup(name);
@@ -97,6 +101,8 @@ public final class MinecraftKeybindCodec implements KeybindCodec {
     }
 
     @Override
+    // InputConstants.UNKNOWN is a shared sentinel
+    @SuppressWarnings("ReferenceEquality")
     public @Nullable String mouseName(int button) {
         //? if sdl {
         InputConstants.Key key = mouse(button);
@@ -120,6 +126,8 @@ public final class MinecraftKeybindCodec implements KeybindCodec {
     }
 
     //? if sdl {
+    // MAX_KEY is Integer.MAX_VALUE on SDL
+    @SuppressWarnings("ComparisonOutOfRange")
     private static @Nullable InputConstants.Key lookup(String name) {
         int dot = name.lastIndexOf('.');
         if (dot >= 0) {
@@ -131,6 +139,7 @@ public final class MinecraftKeybindCodec implements KeybindCodec {
                     return null;
                 }
             } catch (NumberFormatException ignored) {
+                // no numeric suffix, so there is no range to check
             }
         }
 

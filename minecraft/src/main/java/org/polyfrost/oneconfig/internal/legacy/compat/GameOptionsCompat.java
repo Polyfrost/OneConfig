@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.function.Supplier;
 
 public interface GameOptionsCompat {
-    default float getSoundSourceVolume(SoundCategory source) {
+    default float getSoundSourceVolume(SoundSource source) {
         return ((Options) (Object) this).getSoundCategoryVolume(source);
     }
 

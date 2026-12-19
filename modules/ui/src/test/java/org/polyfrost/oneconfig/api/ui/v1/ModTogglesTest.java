@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
@@ -45,7 +46,7 @@ class ModTogglesTest {
     void handleFollowsEveryStateChange() {
         String id = "mt-handle-" + UUID.randomUUID();
         ModToggle handle = ModToggles.handle(id);
-        assertSame(handle, ModToggles.handle(id.toUpperCase() + ".json"));
+        assertSame(handle, ModToggles.handle(id.toUpperCase(Locale.ROOT) + ".json"));
         assertTrue(handle.isEnabled());
 
         ModToggles.setEnabled(id, false);

@@ -98,6 +98,7 @@ public final class NetworkUtils {
 
     @Nullable
     @ApiStatus.Experimental
+    // the replacement goes through URI, which rejects URLs that callers can currently pass
     @SuppressWarnings("deprecation")
     public static String post(String url, byte[] body, String contentType, Map<String, String> headers, int timeoutMillis) {
         HttpURLConnection connection = null;
@@ -211,7 +212,8 @@ public final class NetworkUtils {
             LOGGER.error("Failed to download file from {}", url, e);
             try {
                 Files.deleteIfExists(part);
-            } catch (IOException ignored) {
+            } catch (IOException ex) {
+                LOGGER.debug("Failed to delete partial download {}", part, ex);
             }
             return false;
         }

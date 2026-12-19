@@ -6,11 +6,10 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.text.Text;
 import net.ornithemc.osl.text.impl.Locale;
 import org.jspecify.annotations.Nullable;
 
-// getSiblings is a List<Text> on Text, whereas every sibling here is known to be a Component
+// getSiblings is a list of vanilla components, whereas every sibling here is known to be one of these
 @SuppressWarnings({"rawtypes", "unchecked"})
 public final class MutableComponent implements Component {
     private final ComponentContents contents;
@@ -46,7 +45,7 @@ public final class MutableComponent implements Component {
     }
 
     @Override
-    public MutableComponent setStyle(final net.minecraft.text.Style style) {
+    public MutableComponent setStyle(final net.minecraft.network.chat.Style style) {
         this.style = Style.fromLegacy(style);
         return this;
     }
@@ -56,6 +55,7 @@ public final class MutableComponent implements Component {
         return this.style;
     }
 
+    @Override
     public MutableComponent append(final String text) {
         return text.isEmpty() ? this : this.append(Component.literal(text));
     }
@@ -66,7 +66,7 @@ public final class MutableComponent implements Component {
     }
 
     @Override
-    public MutableComponent append(final Text text) {
+    public MutableComponent append(final net.minecraft.network.chat.Component text) {
         if (text instanceof Component component) {
             return this.append(component);
         }
@@ -85,6 +85,8 @@ public final class MutableComponent implements Component {
     }
 
     @Override
+    // the locale instance says which language the text was split for
+    @SuppressWarnings("ReferenceEquality")
     public FormattedCharSequence getVisualOrderText() {
         Locale currentLocale = Locale.find();
         if (this.decomposedWith != currentLocale) {
@@ -119,8 +121,8 @@ public final class MutableComponent implements Component {
 
     // vanilla consumers such as chat line wrapping read each part's own style, so inherited styles must already be applied
     @Override
-    public Iterator<Text> iterator() {
-        List<Text> parts = new ArrayList<>();
+    public Iterator<net.minecraft.network.chat.Component> iterator() {
+        List<net.minecraft.network.chat.Component> parts = new ArrayList<>();
         this.visit((style, contents) -> {
             parts.add(Component.literal(contents).setStyle(style));
             return Optional.empty();
@@ -128,12 +130,14 @@ public final class MutableComponent implements Component {
         return parts.iterator();
     }
 
+    @Override
     public boolean equals(final Object o) {
         return this == o
                 ? true
                 : o instanceof MutableComponent that && this.contents.equals(that.contents) && this.style.equals(that.style) && this.siblings.equals(that.siblings);
     }
 
+    @Override
     public int hashCode() {
         int result = 1;
         result = 31 * result + this.contents.hashCode();
@@ -141,6 +145,7 @@ public final class MutableComponent implements Component {
         return 31 * result + this.siblings.hashCode();
     }
 
+    @Override
     public String toString() {
         StringBuilder result = new StringBuilder(this.contents.toString());
         boolean hasStyle = !this.style.isEmpty();

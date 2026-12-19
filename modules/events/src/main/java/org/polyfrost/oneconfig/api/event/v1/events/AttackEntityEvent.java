@@ -12,12 +12,14 @@ public class AttackEntityEvent extends Event.Cancellable {
         this.target = target;
     }
 
-    @SuppressWarnings("unchecked")
+    // the event is shared by every Minecraft version, so the caller names the type
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getPlayer() {
         return (T) player;
     }
 
-    @SuppressWarnings("unchecked")
+    // the event is shared by every Minecraft version, so the caller names the type
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getTarget() {
         return (T) target;
     }

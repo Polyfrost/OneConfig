@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.skyhanni;
 
 //? if skyblock {
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.oneconfig.internal.compat.SkyHanniHudCompat;
 import org.polyfrost.oneconfig.internal.ui.hud.CompatOverlayRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "at.hannibal2.skyhanni.data.RenderData", remap = false)
 public class Mixin_SkyHanniRenderData {
 
+    @AllowInjector.CancellableInject(reason = "SkyHanni is off the compile classpath, so postRenderOverlay's parameters are unknown")
     @Inject(method = "postRenderOverlay", at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$hudCompat(CallbackInfo ci) {
         SkyHanniHudCompat.ensureRegistered();

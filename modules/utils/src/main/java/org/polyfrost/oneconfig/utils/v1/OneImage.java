@@ -31,11 +31,20 @@ import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
 
 import javax.imageio.ImageIO;
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Paint;
+import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
-import java.io.*;
+import java.io.BufferedOutputStream;
+import java.io.BufferedWriter;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
@@ -48,6 +57,7 @@ import java.util.Base64;
 /**
  * An Image wrapper class that is used by the OneConfig system
  */
+// public API that mods already use, so it keeps its shape
 @SuppressWarnings("unused")
 @ApiStatus.Experimental
 public final class OneImage {
@@ -103,7 +113,7 @@ public final class OneImage {
     }
 
     /**
-     * @return the graphics object associated with the image
+     * Returns the graphics object associated with the image.
      */
     public Graphics2D getG2D() {
         if (graphics == null) {
@@ -112,7 +122,6 @@ public final class OneImage {
         }
         return graphics;
     }
-
 
     /**
      * Dispose of the graphics object
@@ -178,8 +187,8 @@ public final class OneImage {
             con.connect();
             ByteArrayOutputStream byteOut = new ByteArrayOutputStream();
             ImageIO.write(image, "png", byteOut);
-            String encoded = URLEncoder.encode("image", "UTF-8") + "=" + URLEncoder.encode(Base64.getEncoder().encodeToString(byteOut.toByteArray()), "UTF-8");
-            try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(con.getOutputStream()))) {
+            String encoded = URLEncoder.encode("image", StandardCharsets.UTF_8) + "=" + URLEncoder.encode(Base64.getEncoder().encodeToString(byteOut.toByteArray()), StandardCharsets.UTF_8);
+            try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(con.getOutputStream(), StandardCharsets.UTF_8))) {
                 writer.write(encoded);
             }
             if (con.getResponseCode() != 200) {
@@ -225,7 +234,6 @@ public final class OneImage {
         g2d.fillRect(0, 0, width, height);
         dispose();
     }
-
 
     /**
      * Return a new OneImage with the image scaled by the given factor

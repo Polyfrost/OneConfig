@@ -87,5 +87,5 @@ private fun formatDecimal(value: Double): String {
 
 private fun colorHex(color: PolyColor): String {
     val argb = color.rawArgb
-    return if (argb ushr 24 == 0xFF) "#%06X".format(argb and 0xFFFFFF) else "#%08X".format(argb.toLong() and 0xFFFFFFFFL)
+    return if (argb ushr 24 == 0xFF) "#%06X".format(Locale.ROOT, argb and 0xFFFFFF) else "#%08X".format(Locale.ROOT, argb.toLong() and 0xFFFFFFFFL)
 }

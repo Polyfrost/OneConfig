@@ -23,7 +23,8 @@ public abstract class PacketEvent extends Event.Cancellable {
      * This is a Duck method because Minecraft versions differ
      * <br> It returns the {@code Packet} of the running Minecraft version
      */
-    @SuppressWarnings("unchecked")
+    // the event is shared by every Minecraft version, so the caller names the type
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getPacket() {
         return (T) packet;
     }

@@ -160,7 +160,8 @@ public final class EventManager {
         if (!registeredSomething) {
             throw new IllegalArgumentException("Didn't find any valid event handlers in " +
                     object.getClass()
-                            .getName() + "! Make sure you are passing an instance, and that you have a method annotated with @Subscribe or that your custom collector is registered before you call register.");
+                            .getName()
+                    + "! Make sure you are passing an instance, and that you have a method annotated with @Subscribe or that your custom collector is registered before you call register.");
         }
     }
 
@@ -238,7 +239,8 @@ public final class EventManager {
      *
      * @param event The event to post
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    // handlers are stored per event class, so they all take this event, and the list is copy-on-write
+    @SuppressWarnings({"unchecked", "rawtypes", "ModifyCollectionInEnhancedForLoop"})
     public <E extends Event> void post(E event) {
         if (event == null) {
             return;
@@ -247,7 +249,7 @@ public final class EventManager {
         if (handles == null || handles.isEmpty()) {
             return;
         }
-        Event.Cancellable evc = event instanceof Event.Cancellable ? (Event.Cancellable) event : null;
+        Event.Cancellable evc = event instanceof Event.Cancellable cancellable ? cancellable : null;
         for (EventHandler<E> handler : handles) {
             if (evc != null && evc.cancelled) {
                 return;
@@ -266,7 +268,8 @@ public final class EventManager {
                 if (Platform.compatibility().isDevelopment()) {
                     throw new EventException(
                             "Event handler " + handler.getClass()
-                                    .getName() + " for " + handler.getEventClass().getName() + " failed", throwable);
+                                    .getName() + " for " + handler.getEventClass().getName() + " failed",
+                            throwable);
                 }
                 if (handler.onError()) {
                     LOGGER.error(
@@ -288,6 +291,5 @@ public final class EventManager {
             }
         }
     }
-
 
 }

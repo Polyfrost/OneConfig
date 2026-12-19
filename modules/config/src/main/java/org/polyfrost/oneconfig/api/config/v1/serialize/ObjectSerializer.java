@@ -38,11 +38,24 @@ import org.polyfrost.oneconfig.utils.v1.MHUtils;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
-import static org.polyfrost.oneconfig.utils.v1.WrappingUtils.*;
+import static org.polyfrost.oneconfig.utils.v1.WrappingUtils.getWrapped;
+import static org.polyfrost.oneconfig.utils.v1.WrappingUtils.isSimpleClass;
+import static org.polyfrost.oneconfig.utils.v1.WrappingUtils.isSimpleObject;
+import static org.polyfrost.oneconfig.utils.v1.WrappingUtils.richCast;
 
 public class ObjectSerializer {
     public static final ObjectSerializer INSTANCE = new ObjectSerializer();
@@ -139,6 +152,7 @@ public class ObjectSerializer {
         }
     }
 
+    // adapters are keyed by their target class, so the one found fits the type
     @SuppressWarnings("unchecked")
     public void registerTypeAdapter(Adapter<?, ?> adapter) {
         if (this.adapters.put(adapter.getTargetClass(), (Adapter<Object, Object>) adapter) != null) {
@@ -160,6 +174,7 @@ public class ObjectSerializer {
         return serialize(in, useLists, false);
     }
 
+    // adapters are keyed by their target class, so the one found fits the type
     @SuppressWarnings("unchecked")
     public <T> Adapter<T, ?> getAdapter(Class<T> cls) {
         Class<?> cl = cls;
@@ -180,6 +195,7 @@ public class ObjectSerializer {
      * @return the source object in a simple form
      * @see Adapter#serialize(Object)
      */
+    // adapters are keyed by their target class, so the one found fits the type
     @SuppressWarnings("unchecked")
     public Object serialize(Object in, boolean useLists, boolean boxArrays) {
         if (in == null) return null;
@@ -191,22 +207,21 @@ public class ObjectSerializer {
         }
 
         // instanceof rather than cls.isEnum() so constants with a class body are still packed
-        if (in instanceof Enum) {
+        if (in instanceof Enum<?> enumValue) {
             Map<String, Object> enumMap = new HashMap<>(2, 1f);
-            enumMap.put("class", savedName.apply(((Enum<?>) in).getDeclaringClass()));
-            enumMap.put("value", ((Enum<?>) in).name());
+            enumMap.put("class", savedName.apply(enumValue.getDeclaringClass()));
+            enumMap.put("value", enumValue.name());
             return enumMap;
         }
 
         if (cls.isArray()) {
             return _serializeArray(in, cls.getComponentType(), useLists, boxArrays);
         }
-        if (in instanceof Collection) {
-            return _serializeCollection((Collection<?>) in, useLists, boxArrays);
+        if (in instanceof Collection<?> collection) {
+            return _serializeCollection(collection, useLists, boxArrays);
         }
 
-        if (in instanceof Map) {
-            Map<?, ?> m = (Map<?, ?>) in;
+        if (in instanceof Map<?, ?> m) {
             if (m.isEmpty()) return Collections.emptyMap();
             Iterator<? extends Map.Entry<?, ?>> iter = m.entrySet().iterator();
             Map.Entry<?, ?> first = iter.next();
@@ -322,6 +337,8 @@ public class ObjectSerializer {
      * <br>
      * Serializes the non-synthetic and non-transient and non-static fields of the object and its parent classes
      */
+    // a field still holding its default instance is skipped
+    @SuppressWarnings("ReferenceEquality")
     private void _serialize(Class<?> cls, Object value, Map<String, Object> cfg, boolean useLists, boolean boxArrays) {
         for (Field f : cls.getDeclaredFields()) {
             if ((f.getModifiers() & FIELD_SKIP_MODIFIERS) != 0) continue;
@@ -329,7 +346,7 @@ public class ObjectSerializer {
                 Object o = MHUtils.setAccessible(f).get(value);
                 if (o == value) continue;
                 if (o == null) continue;
-                if (o instanceof Number && ((Number) o).doubleValue() == 0.0) continue;
+                if (o instanceof Number number && number.doubleValue() == 0.0) continue;
                 Object s = serialize(o, useLists, boxArrays);
                 // null means unserializable or a cycle we broke so do not write it out
                 if (s == null) continue;
@@ -371,6 +388,7 @@ public class ObjectSerializer {
      * that has to look at that class first
      */
     @ApiStatus.Internal
+    // adapters are keyed by their target class, so the one found fits the type
     @SuppressWarnings("unchecked")
     public Object deserialize(Map<String, Object> in, Class<?> cls) {
         try {
@@ -392,6 +410,7 @@ public class ObjectSerializer {
         return _deserialize(in, cls);
     }
 
+    // serialized config data is untyped, and enum classes found at runtime are raw
     @SuppressWarnings({"unchecked", "rawtypes"})
     private Object _deserialize(Map<String, Object> in, Class<?> cls) {
         if (cls.isArray()) {
@@ -408,6 +427,7 @@ public class ObjectSerializer {
         return _deserialize(in, o, (Class) cls);
     }
 
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     private <T> T _deserialize(Map<String, Object> in, @NotNull T theObject, Class<T> cls) {
         // asm: much faster to iterate every field and look it up in the map than the other way around
@@ -439,8 +459,8 @@ public class ObjectSerializer {
         return theObject;
     }
 
-
-    @SuppressWarnings("unchecked")
+    // serialized config data is untyped, and overwriting a value with itself is skipped by identity
+    @SuppressWarnings({"unchecked", "ReferenceEquality"})
     public static <T> T overwrite(T self, T input) {
         if (self == null) return null;
         if (input == null) return self;

@@ -16,8 +16,8 @@ private fun Property<*>.holdsSecure(syntheticSeen: MutableSet<Class<*>>, liveSee
     }
     val type = list.entryType()
     if (!syntheticSeen.add(type)) return false
-    return try {
-        hasSecure(list.sampleSchema(), syntheticSeen, liveSeen)
+    try {
+        return hasSecure(list.sampleSchema(), syntheticSeen, liveSeen)
     } finally {
         syntheticSeen.remove(type)
     }

@@ -5,6 +5,7 @@ package org.polyfrost.oneconfig.internal;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.BossBar;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.render.Window;
 import net.minecraft.scoreboard.criterion.ScoreboardCriterion;
 import net.minecraft.world.scores.Objective;
@@ -13,7 +14,6 @@ import net.minecraft.world.scores.Scoreboard;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
-import org.polyfrost.oneconfig.internal.mixin.render.LegacyHudSampleAccessor;
 import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,7 +43,7 @@ public final class LegacyVanillaHudSampler {
     }
 
     public static boolean isMeasuring() {
-        return inlineRecording || VanillaHudFootprint.isCapturing() && HudManager.INSTANCE.isEditorOpen();
+        return inlineRecording || (VanillaHudFootprint.isCapturing() && HudManager.INSTANCE.isEditorOpen());
     }
 
     public static boolean record(float x1, float y1, float x2, float y2) {
@@ -78,49 +78,48 @@ public final class LegacyVanillaHudSampler {
         inlineCount++;
     }
 
-    public static void beginInlineActionBar(Object gameGui) {
-        LegacyHudSampleAccessor accessor = (LegacyHudSampleAccessor) gameGui;
-        restoreInline(accessor);
+    public static void beginInlineActionBar(Gui gameGui) {
+        restoreInline(gameGui);
         inlineCount = 0;
         inlineArmed = HudManager.INSTANCE.isEditorOpen() && frame % SAMPLE_INTERVAL == 0;
-        if (!inlineArmed || accessor.oneconfig$overlayMessageCooldown() > 0) return;
-        savedOverlayMessage = accessor.oneconfig$overlayMessage();
-        savedOverlayCooldown = accessor.oneconfig$overlayMessageCooldown();
-        savedOverlayTinted = accessor.oneconfig$overlayMessageTinted();
-        accessor.oneconfig$setOverlayMessage("Action bar message");
-        accessor.oneconfig$setOverlayMessageCooldown(60);
-        accessor.oneconfig$setOverlayMessageTinted(false);
+        if (!inlineArmed || gameGui.overlayMessageCooldown > 0) return;
+        savedOverlayMessage = gameGui.overlayMessage;
+        savedOverlayCooldown = gameGui.overlayMessageCooldown;
+        savedOverlayTinted = gameGui.overlayMessageTinted;
+        gameGui.overlayMessage = "Action bar message";
+        gameGui.overlayMessageCooldown = 60;
+        gameGui.overlayMessageTinted = false;
         actionBarFaked = true;
         inlineRecording = true;
         HudManager.isSamplingVanilla = true;
     }
 
-    public static void endInlineActionBar(Object gameGui) {
-        restoreActionBar((LegacyHudSampleAccessor) gameGui);
+    public static void endInlineActionBar(Gui gameGui) {
+        restoreActionBar(gameGui);
         inlineRecording = false;
         HudManager.isSamplingVanilla = false;
     }
 
-    public static void endInline(Object gameGui) {
-        restoreInline((LegacyHudSampleAccessor) gameGui);
+    public static void endInline(Gui gameGui) {
+        restoreInline(gameGui);
     }
 
-    private static void restoreInline(LegacyHudSampleAccessor accessor) {
+    private static void restoreInline(Gui gameGui) {
         inlineRecording = false;
         HudManager.isSamplingVanilla = false;
-        restoreActionBar(accessor);
+        restoreActionBar(gameGui);
     }
 
-    private static void restoreActionBar(LegacyHudSampleAccessor accessor) {
+    private static void restoreActionBar(Gui gameGui) {
         if (!actionBarFaked) return;
         actionBarFaked = false;
-        accessor.oneconfig$setOverlayMessage(savedOverlayMessage);
-        accessor.oneconfig$setOverlayMessageCooldown(savedOverlayCooldown);
-        accessor.oneconfig$setOverlayMessageTinted(savedOverlayTinted);
+        gameGui.overlayMessage = savedOverlayMessage;
+        gameGui.overlayMessageCooldown = savedOverlayCooldown;
+        gameGui.overlayMessageTinted = savedOverlayTinted;
         savedOverlayMessage = null;
     }
 
-    public static void sample(Object gameGui) {
+    public static void sample(Gui gameGui) {
         if (!HudManager.INSTANCE.isEditorOpen()) {
             inlineCount = 0;
             VanillaHudFootprint.clearSamples();
@@ -128,9 +127,8 @@ public final class LegacyVanillaHudSampler {
         }
         if (frame++ % SAMPLE_INTERVAL != 0) return;
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null || minecraft.player == null || !(gameGui instanceof LegacyHudSampleAccessor)) return;
-        final LegacyHudSampleAccessor accessor = (LegacyHudSampleAccessor) gameGui;
-        restoreInline(accessor);
+        if (minecraft.level == null || minecraft.player == null) return;
+        restoreInline(gameGui);
         VanillaHudFootprint.begin(true);
         HudManager.isSamplingVanilla = true;
         try {
@@ -140,8 +138,8 @@ public final class LegacyVanillaHudSampler {
                     VanillaHudFootprint.add(inlineRects[i], inlineRects[i + 1], inlineRects[i + 2], inlineRects[i + 3]);
                 }
             }
-            run(() -> sampleBossBar(accessor));
-            run(() -> sampleSidebar(accessor, minecraft));
+            run(() -> sampleBossBar(gameGui));
+            run(() -> sampleSidebar(gameGui, minecraft));
         } finally {
             HudManager.isSamplingVanilla = false;
             inlineArmed = false;
@@ -161,7 +159,7 @@ public final class LegacyVanillaHudSampler {
         }
     }
 
-    private static void sampleBossBar(LegacyHudSampleAccessor accessor) {
+    private static void sampleBossBar(Gui gameGui) {
         String name = BossBar.name;
         float health = BossBar.health;
         int timer = BossBar.timer;
@@ -170,7 +168,7 @@ public final class LegacyVanillaHudSampler {
         BossBar.health = 1f;
         BossBar.timer = 100;
         try {
-            accessor.oneconfig$renderBossBars();
+            gameGui.renderBossBars();
         } finally {
             BossBar.name = name;
             BossBar.health = health;
@@ -178,7 +176,7 @@ public final class LegacyVanillaHudSampler {
         }
     }
 
-    private static void sampleSidebar(LegacyHudSampleAccessor accessor, Minecraft minecraft) {
+    private static void sampleSidebar(Gui gameGui, Minecraft minecraft) {
         Scoreboard scoreboard = minecraft.level.getScoreboard();
         if (scoreboard.getDisplayObjective(1) != null) return;
         PlayerTeam team = scoreboard.getTeamOfMember(minecraft.player.getName());
@@ -186,7 +184,7 @@ public final class LegacyVanillaHudSampler {
             int color = team.getColor().getId();
             if (color >= 0 && scoreboard.getDisplayObjective(3 + color) != null) return;
         }
-        accessor.oneconfig$renderScoreboardObjective(sampleObjective(), new Window(minecraft));
+        gameGui.renderScoreboardObjective(sampleObjective(), new Window(minecraft));
     }
 
     private static Objective sampleObjective() {

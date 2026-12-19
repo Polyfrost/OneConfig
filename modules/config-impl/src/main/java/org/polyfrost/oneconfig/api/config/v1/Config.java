@@ -230,15 +230,14 @@ public abstract class Config {
 
     public static void restoreCapturedDefaults(Tree tree, boolean silent) {
         for (Node node : tree.map.values()) {
-            if (node instanceof Property) {
-                Property<?> property = (Property<?>) node;
+            if (node instanceof Property<?> property) {
                 Object value = property.getMetadata("default");
                 if (value == null) continue;
                 Object restored = copyDefault(property.type, value);
                 if (silent) property.setAsSilently(restored);
                 else property.setAsReferential(restored);
-            } else if (node instanceof Tree) {
-                restoreCapturedDefaults((Tree) node, silent);
+            } else if (node instanceof Tree subtree) {
+                restoreCapturedDefaults(subtree, silent);
             }
         }
     }
@@ -246,8 +245,7 @@ public abstract class Config {
     private static void captureDefaults(Tree tree, String prefix, Map<String, Object> out) {
         for (Map.Entry<String, Node> entry : tree.map.entrySet()) {
             Node node = entry.getValue();
-            if (node instanceof Property) {
-                Property<?> p = (Property<?>) node;
+            if (node instanceof Property<?> p) {
                 if (hasNoValue(p)) continue;
                 Object value = p.get();
                 if (value == null) {
@@ -257,8 +255,8 @@ public abstract class Config {
                 }
                 Object def = p.getOrPutMetadata("default", () -> copyDefault(p.type, value));
                 if (out != null) out.put(prefix + entry.getKey(), def);
-            } else if (node instanceof Tree) {
-                captureDefaults((Tree) node, out == null ? null : prefix + entry.getKey() + ".", out);
+            } else if (node instanceof Tree subtree) {
+                captureDefaults(subtree, out == null ? null : prefix + entry.getKey() + ".", out);
             }
         }
     }
@@ -266,8 +264,7 @@ public abstract class Config {
     private static void applyDefaultSnapshot(Tree tree, String prefix, Map<String, Object> snapshot) {
         for (Map.Entry<String, Node> entry : tree.map.entrySet()) {
             Node node = entry.getValue();
-            if (node instanceof Property) {
-                Property<?> p = (Property<?>) node;
+            if (node instanceof Property<?> p) {
                 if (hasNoValue(p)) continue;
                 String key = prefix + entry.getKey();
                 Object def = snapshot.get(key);
@@ -276,8 +273,8 @@ public abstract class Config {
                     continue;
                 }
                 p.addMetadata("default", copyDefault(p.type, def));
-            } else if (node instanceof Tree) {
-                applyDefaultSnapshot((Tree) node, prefix + entry.getKey() + ".", snapshot);
+            } else if (node instanceof Tree subtree) {
+                applyDefaultSnapshot(subtree, prefix + entry.getKey() + ".", snapshot);
             }
         }
     }
@@ -287,6 +284,7 @@ public abstract class Config {
     }
 
     @ApiStatus.Internal
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     public static Object copyDefault(Class<?> type, Object value) {
         if (WrappingUtils.isSimpleClass(type)) return value;
@@ -304,7 +302,8 @@ public abstract class Config {
         return value;
     }
 
-    @SuppressWarnings("unchecked")
+    // serialized config data is untyped, and an entry copied onto itself is skipped by identity
+    @SuppressWarnings({"unchecked", "ReferenceEquality"})
     private static @Nullable Object copyContainer(@Nullable Object value) {
         if (value == null) return null;
         Class<?> cls = value.getClass();
@@ -345,6 +344,7 @@ public abstract class Config {
         return null;
     }
 
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     private static @Nullable Object shallowCopy(Object value, Class<?> cls) {
         try {
@@ -389,10 +389,12 @@ public abstract class Config {
         });
     }
 
+    // an option must not depend on itself
+    @SuppressWarnings("ReferenceEquality")
     private static void watchAll(Tree tree, Property<?> dependent) {
         tree.onAll((id, node) -> {
-            if (node instanceof Tree) watchAll((Tree) node, dependent);
-            else if (node instanceof Property && node != dependent) ((Property<?>) node).addDependent(dependent);
+            if (node instanceof Tree subtree) watchAll(subtree, dependent);
+            else if (node instanceof Property<?> prop && node != dependent) prop.addDependent(dependent);
         });
     }
 
@@ -443,6 +445,7 @@ public abstract class Config {
      * @param option    the option to add the dependency to
      * @param condition the <b>boolean option</b> which provides the dependency
      */
+    // the option's value type is only known at runtime
     @SuppressWarnings("unchecked")
     protected void addDependency(String option, String condition, boolean hide) {
         whenInitialized(() -> {
@@ -459,6 +462,7 @@ public abstract class Config {
      * <br>
      * Safe to call from the constructor
      */
+    // the option's value type is only known at runtime
     @SuppressWarnings("unchecked")
     protected void disableAllUnless(String toggleOption) {
         whenInitialized(() -> {
@@ -468,10 +472,12 @@ public abstract class Config {
         });
     }
 
+    // an option must not depend on itself
+    @SuppressWarnings("ReferenceEquality")
     private static void disableAllUnless(Tree tree, Property<Boolean> toggle) {
         tree.onAll((id, node) -> {
-            if (node instanceof Tree) disableAllUnless((Tree) node, toggle);
-            else if (node instanceof Property && node != toggle) ((Property<?>) node).addDisplayCondition(toggle, false);
+            if (node instanceof Tree subtree) disableAllUnless(subtree, toggle);
+            else if (node instanceof Property<?> prop && node != toggle) prop.addDisplayCondition(toggle, false);
         });
     }
 
@@ -480,6 +486,7 @@ public abstract class Config {
      * <br>
      * The name of the option should be the name of the field
      */
+    // the option's value type is only known at runtime
     @SuppressWarnings("unchecked")
     @OverloadResolutionByLambdaReturnType
     protected <T> void addCallback(String option, Predicate<T> callback) {
@@ -599,6 +606,8 @@ public abstract class Config {
      * They are also subject to change at any time
      * </br>
      */
+    // categories are equal by name, which hashCode also uses
+    @SuppressWarnings("EqualsHashCode")
     public static final class Category {
         public static final Category COMBAT = new Category("oneconfig.combat", 1);
         public static final Category QOL = new Category("oneconfig.qol", 2);

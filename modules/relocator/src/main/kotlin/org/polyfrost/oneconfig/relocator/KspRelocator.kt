@@ -1,23 +1,19 @@
 package org.polyfrost.oneconfig.relocator
 
-import com.google.devtools.ksp.KspExperimental
-import com.google.devtools.ksp.isAnnotationPresent
-import com.google.devtools.ksp.processing.*
+import com.google.devtools.ksp.processing.Dependencies
+import com.google.devtools.ksp.processing.KSPLogger
+import com.google.devtools.ksp.processing.Resolver
+import com.google.devtools.ksp.processing.SymbolProcessor
+import com.google.devtools.ksp.processing.SymbolProcessorEnvironment
+import com.google.devtools.ksp.processing.SymbolProcessorProvider
 import com.google.devtools.ksp.symbol.FileLocation
 import com.google.devtools.ksp.symbol.KSAnnotated
 import com.google.devtools.ksp.symbol.KSDeclaration
-import com.google.devtools.ksp.symbol.KSFile
-import me.owdding.kotlinpoet.*
-import me.owdding.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
-import me.owdding.kotlinpoet.ksp.writeTo
 import org.polyfrost.oneconfig.relocator.SourceFileHelper.replacePatterns
-import org.polyfrost.oneconfig.relocator.annotations.RelocatedMixin
 import java.io.OutputStream
 import kotlin.io.path.Path
 import kotlin.io.path.extension
 import kotlin.io.path.readText
-
-internal const val mainMixinPath = "org.polyfrost.oneconfig.internal.mixin"
 
 
 /**
@@ -33,23 +29,18 @@ internal class KspRelocator : SymbolProcessorProvider, SymbolProcessor {
         return this
     }
 
-    @OptIn(KspExperimental::class)
     override fun process(resolver: Resolver): List<KSAnnotated> {
         if (hasRun) return emptyList()
         hasRun = true
-        val mixinPaths = mutableListOf<String>()
-        val allSources = mutableSetOf<KSFile>()
         Locations.relocations.forEach { (annotation, relocations) ->
-            val symbols = resolver.getSymbolsWithAnnotation(annotation.qualifiedName!!)
+            val symbols = resolver.getSymbolsWithAnnotation(checkNotNull(annotation.qualifiedName))
                 .filterIsInstance<KSDeclaration>().toList()
             val sources = symbols.mapNotNull { it.containingFile }
-            allSources += sources
             // copies reference each other by their relocated names, so each one depends on every annotated file
             // aggregating also makes incremental KSP hand us all of those files again rather than only the dirty ones
             val dependencies = Dependencies(true, *sources.toTypedArray())
             val files = mutableMapOf<String, MutableList<Relocation>>()
             symbols.forEach { symbol ->
-                val relocateMixin = symbol.isAnnotationPresent(RelocatedMixin::class)
                 val location = Path((symbol.location as FileLocation).filePath)
                 val content = location.readText()
                 val sourcePackage = relocations.sourcePackage
@@ -60,9 +51,6 @@ internal class KspRelocator : SymbolProcessorProvider, SymbolProcessor {
                 }.forEach { (target, targetPackage) ->
                     val newName = originName + "_" + target
                     val packageName = symbol.packageName.asString()
-                    if (relocateMixin) {
-                        mixinPaths.add(packageName.removePrefix(mainMixinPath).removePrefix(".").let { "$it.$newName" })
-                    }
                     val meow = environment.codeGenerator.createNewFile(
                         dependencies,
                         packageName.replace(".", "/"),
@@ -86,7 +74,7 @@ internal class KspRelocator : SymbolProcessorProvider, SymbolProcessor {
                 files.forEach { (stream, content) ->
                     var content =
                         content.replace("@${annotation.simpleName}", "@Generated(\"@${annotation.simpleName}\")")
-                            .replace(annotation.qualifiedName!!, "javax.annotation.processing.Generated")
+                            .replace(checkNotNull(annotation.qualifiedName), "javax.annotation.processing.Generated")
                     files.forEach { (_, _, name, origin) ->
                         content = content.replace(origin, name)
                     }
@@ -94,43 +82,6 @@ internal class KspRelocator : SymbolProcessorProvider, SymbolProcessor {
                 }
             }
         }
-
-        FileSpec.builder("org.polyfrost.oneconfig.internal.generated", "RelocatedMixins")
-            .indent("    ")
-            .addType(
-                TypeSpec.objectBuilder("RelocatedMixins")
-                    .addModifiers(KModifier.INTERNAL)
-                    .addProperty(
-                        PropertySpec.builder(
-                            "mixins",
-                            List::class.asTypeName().parameterizedBy(String::class.asTypeName()),
-                            KModifier.PRIVATE
-                        ).apply {
-                            addAnnotation(AnnotationSpec.builder(ClassName("javax.annotation.processing", "Generated"))
-                                .addMember("\"@RelocatedMixins\"").build())
-                            if (mixinPaths.isEmpty()) {
-                                initializer("emptyList()")
-                            } else {
-                                initializer("listOf(\n${mixinPaths.joinToString(",\n") { "    \"$it\"" }}\n)")
-                            }
-                        }.build()
-                    ).addFunction(
-                        FunSpec.builder("register")
-                            // KotlinPoet always spells out the redundant public
-                            .addAnnotation(AnnotationSpec.builder(Suppress::class).addMember("%S", "REDUNDANT_VISIBILITY_MODIFIER").build())
-                            .addParameter(
-                                ParameterSpec.builder(
-                                    "init",
-                                    LambdaTypeName.get(
-                                        receiver = String::class.asTypeName(),
-                                        returnType = Unit::class.asTypeName()
-                                    )
-                                ).build()
-                            ).addCode("mixins.forEach { mixin -> mixin.init() }")
-                            .build()
-                    )
-                    .build()
-            ).build().writeTo(environment.codeGenerator, Dependencies(true, *allSources.toTypedArray()))
 
         return emptyList()
     }

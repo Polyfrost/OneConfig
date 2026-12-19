@@ -57,8 +57,8 @@ class EffectListTest {
     @Test
     void rejectsAListWithTheWrongElementType() {
         RuntimeException exception = assertThrows(
-            RuntimeException.class,
-            () -> new OneConfigCollector().collect(new InvalidElementConfig())
+                RuntimeException.class,
+                () -> new OneConfigCollector().collect(new InvalidElementConfig())
         );
         assertTrue(hasMessage(exception, "@EffectList field 'invalid' must be a String[] or List<String>"));
     }
@@ -66,8 +66,8 @@ class EffectListTest {
     @Test
     void rejectsNegativeLimits() {
         RuntimeException exception = assertThrows(
-            RuntimeException.class,
-            () -> new OneConfigCollector().collect(new InvalidLimitConfig())
+                RuntimeException.class,
+                () -> new OneConfigCollector().collect(new InvalidLimitConfig())
         );
         assertTrue(hasMessage(exception, "@EffectList field 'invalid' has a negative maxEntries"));
     }
@@ -79,6 +79,8 @@ class EffectListTest {
         return false;
     }
 
+    // the options are read through reflection by the config system
+    @SuppressWarnings("UnusedVariable")
     private static final class ValidEffectListConfig extends Config {
         @EffectList(title = "Effects")
         private String[] multiple = {"minecraft:speed"};
@@ -91,6 +93,8 @@ class EffectListTest {
         }
     }
 
+    // the options are read through reflection by the config system
+    @SuppressWarnings("UnusedVariable")
     private static final class InvalidElementConfig extends Config {
         @EffectList(title = "Invalid")
         private List<Integer> invalid = List.of(1);
@@ -100,6 +104,8 @@ class EffectListTest {
         }
     }
 
+    // the options are read through reflection by the config system
+    @SuppressWarnings("UnusedVariable")
     private static final class InvalidLimitConfig extends Config {
         @EffectList(title = "Invalid", maxEntries = -1)
         private String[] invalid = {};

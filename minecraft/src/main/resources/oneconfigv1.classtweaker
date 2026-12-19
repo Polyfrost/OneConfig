@@ -2,33 +2,39 @@ classTweaker v1 official
 
 #? if = 1.8.9 {
 #accessible field net/minecraft/client/Minecraft tasks Ljava/util/Queue;
-#accessible field net/minecraft/client/render/texture/HttpTexture image Ljava/awt/image/BufferedImage;
-#accessible field net/minecraft/client/render/texture/HttpTexture uploaded Z
-#accessible method net/minecraft/client/gui/screen/menu/TitleScreen drawBackground (IIF)V
-#accessible class net/minecraft/client/render/platform/GlStateManager$GlState
-#accessible class net/minecraft/client/render/platform/GlStateManager$Alpha
-#accessible class net/minecraft/client/render/platform/GlStateManager$Blend
-#accessible class net/minecraft/client/render/platform/GlStateManager$Depth
-#accessible class net/minecraft/client/render/platform/GlStateManager$Texture
-#accessible class net/minecraft/client/render/platform/GlStateManager$Color
-#accessible field net/minecraft/client/render/platform/GlStateManager$GlState enabled Z
-#accessible field net/minecraft/client/render/platform/GlStateManager ALPHA_TEST Lnet/minecraft/client/render/platform/GlStateManager$Alpha;
-#accessible field net/minecraft/client/render/platform/GlStateManager LIGHTING Lnet/minecraft/client/render/platform/GlStateManager$GlState;
-#accessible field net/minecraft/client/render/platform/GlStateManager BLEND Lnet/minecraft/client/render/platform/GlStateManager$Blend;
-#accessible field net/minecraft/client/render/platform/GlStateManager DEPTH Lnet/minecraft/client/render/platform/GlStateManager$Depth;
-#accessible field net/minecraft/client/render/platform/GlStateManager texture I
-#accessible field net/minecraft/client/render/platform/GlStateManager TEXTURES [Lnet/minecraft/client/render/platform/GlStateManager$Texture;
-#accessible field net/minecraft/client/render/platform/GlStateManager shadeModel I
-#accessible field net/minecraft/client/render/platform/GlStateManager COLOR Lnet/minecraft/client/render/platform/GlStateManager$Color;
+#accessible field net/minecraft/client/renderer/texture/HttpTexture image Ljava/awt/image/BufferedImage;
+#accessible field net/minecraft/client/renderer/texture/HttpTexture uploaded Z
+#accessible method net/minecraft/client/gui/screens/TitleScreen drawBackground (IIF)V
+#accessible class com/mojang/blaze3d/platform/GlStateManager$GlState
+#accessible class com/mojang/blaze3d/platform/GlStateManager$Alpha
+#accessible class com/mojang/blaze3d/platform/GlStateManager$Blend
+#accessible class com/mojang/blaze3d/platform/GlStateManager$Depth
+#accessible class com/mojang/blaze3d/platform/GlStateManager$Texture
+#accessible class com/mojang/blaze3d/platform/GlStateManager$Color
+#accessible field com/mojang/blaze3d/platform/GlStateManager$GlState enabled Z
+#accessible field com/mojang/blaze3d/platform/GlStateManager ALPHA_TEST Lcom/mojang/blaze3d/platform/GlStateManager$Alpha;
+#accessible field com/mojang/blaze3d/platform/GlStateManager LIGHTING Lcom/mojang/blaze3d/platform/GlStateManager$GlState;
+#accessible field com/mojang/blaze3d/platform/GlStateManager BLEND Lcom/mojang/blaze3d/platform/GlStateManager$Blend;
+#accessible field com/mojang/blaze3d/platform/GlStateManager DEPTH Lcom/mojang/blaze3d/platform/GlStateManager$Depth;
+#accessible field com/mojang/blaze3d/platform/GlStateManager texture I
+#accessible field com/mojang/blaze3d/platform/GlStateManager TEXTURES [Lcom/mojang/blaze3d/platform/GlStateManager$Texture;
+#accessible field com/mojang/blaze3d/platform/GlStateManager shadeModel I
+#accessible field com/mojang/blaze3d/platform/GlStateManager COLOR Lcom/mojang/blaze3d/platform/GlStateManager$Color;
+#accessible field net/minecraft/client/gui/Gui overlayMessage Ljava/lang/String;
+#accessible field net/minecraft/client/gui/Gui overlayMessageCooldown I
+#accessible field net/minecraft/client/gui/Gui overlayMessageTinted Z
+#accessible method net/minecraft/client/gui/Gui renderBossBars ()V
+#accessible method net/minecraft/client/gui/Gui renderScoreboardObjective (Lnet/minecraft/world/scores/Objective;Lnet/minecraft/client/render/Window;)V
+#accessible field net/minecraft/client/KeyMapping ALL Ljava/util/List;
 #transitive-inject-interface net/minecraft/client/Minecraft org/polyfrost/oneconfig/internal/legacy/compat/MinecraftCompat
 #transitive-inject-interface net/minecraft/client/KeyMapping org/polyfrost/oneconfig/internal/legacy/compat/KeyBindingCompat
-#transitive-inject-interface net/minecraft/world/HitResult org/polyfrost/oneconfig/internal/legacy/compat/HitResultCompat
-#transitive-inject-interface net/minecraft/client/render/texture/HttpTexture org/polyfrost/oneconfig/internal/legacy/compat/HttpTextureCompat
-#transitive-inject-interface net/minecraft/client/sound/instance/SoundInstance org/polyfrost/oneconfig/internal/legacy/compat/SoundInstanceCompat
+#transitive-inject-interface net/minecraft/world/phys/HitResult org/polyfrost/oneconfig/internal/legacy/compat/HitResultCompat
+#transitive-inject-interface net/minecraft/client/renderer/texture/HttpTexture org/polyfrost/oneconfig/internal/legacy/compat/HttpTextureCompat
+#transitive-inject-interface net/minecraft/client/resources/sounds/SoundInstance org/polyfrost/oneconfig/internal/legacy/compat/SoundInstanceCompat
 #transitive-inject-interface net/minecraft/client/Options org/polyfrost/oneconfig/internal/legacy/compat/GameOptionsCompat
 #transitive-inject-interface net/minecraft/client/entity/living/player/ClientPlayerEntity org/polyfrost/oneconfig/internal/legacy/compat/ClientPlayerCompat
 #transitive-inject-interface net/minecraft/client/resource/skin/SkinManager org/polyfrost/oneconfig/internal/legacy/compat/SkinManagerCompat
-#transitive-inject-interface net/minecraft/item/ItemStack org/polyfrost/oneconfig/internal/legacy/compat/ItemStackCompat
+#transitive-inject-interface net/minecraft/world/item/ItemStack org/polyfrost/oneconfig/internal/legacy/compat/ItemStackCompat
 #?}
 
 #? if < 1.21.8 && > 1.8.9 {
@@ -62,7 +68,57 @@ accessible field net/minecraft/client/MouseHandler xpos D
 accessible field net/minecraft/client/MouseHandler ypos D
 #?}
 
+inject-interface net/minecraft/client/gui/screens/options/controls/KeyBindsScreen org/polyfrost/oneconfig/internal/ui/keybind/OneConfigKeybindRecorder
+
 #? if > 1.8.9 {
 accessible class net/minecraft/client/Options$FieldAccess
 accessible class net/minecraft/client/Options$OptionAccess
+mutable field net/minecraft/client/Options keyMappings [Lnet/minecraft/client/KeyMapping;
+accessible field net/minecraft/client/KeyMapping key Lcom/mojang/blaze3d/platform/InputConstants$Key;
+accessible field net/minecraft/client/KeyMapping ALL Ljava/util/Map;
+accessible field net/minecraft/client/KeyMapping MAP Ljava/util/Map;
+accessible field net/minecraft/client/gui/components/BossHealthOverlay events Ljava/util/Map;
+accessible field net/minecraft/client/gui/components/AbstractSliderButton value D
+accessible field net/minecraft/client/gui/screens/Screen minecraft Lnet/minecraft/client/Minecraft;
+mutable field net/minecraft/client/gui/screens/Screen minecraft Lnet/minecraft/client/Minecraft;
+#?}
+
+#? if > 1.8.9 && < 1.21.10 {
+#accessible field net/minecraft/client/KeyMapping CATEGORY_SORT_ORDER Ljava/util/Map;
+#?}
+
+#? if >= 1.21.11 {
+accessible method net/minecraft/client/gui/components/AbstractSliderButton setValue (D)V
+#?}
+
+#? if >= 26.2 {
+accessible field net/minecraft/client/gui/Hud bossOverlay Lnet/minecraft/client/gui/components/BossHealthOverlay;
+accessible field net/minecraft/client/gui/Hud overlayMessageString Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/Hud overlayMessageTime I
+accessible field net/minecraft/client/gui/Hud animateOverlayMessageColor Z
+accessible method net/minecraft/client/gui/Hud displayScoreboardSidebar (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V
+#?} elif > 1.8.9 {
+#accessible field net/minecraft/client/gui/Gui bossOverlay Lnet/minecraft/client/gui/components/BossHealthOverlay;
+#accessible field net/minecraft/client/gui/Gui overlayMessageString Lnet/minecraft/network/chat/Component;
+#accessible field net/minecraft/client/gui/Gui overlayMessageTime I
+#accessible field net/minecraft/client/gui/Gui animateOverlayMessageColor Z
+#?}
+
+#? if >= 26.4 {
+accessible method net/minecraft/client/gui/Hud extractBossOverlay (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+accessible method net/minecraft/client/gui/Hud extractOverlayMessage (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+#?} elif >= 26.2 {
+#accessible method net/minecraft/client/gui/Hud extractBossOverlay (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Hud extractOverlayMessage (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#?} elif >= 26.1 {
+#accessible method net/minecraft/client/gui/Gui extractBossOverlay (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Gui extractOverlayMessage (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Gui displayScoreboardSidebar (Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V
+#?} elif > 1.8.9 {
+#accessible method net/minecraft/client/gui/Gui renderOverlayMessage (Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V
+#accessible method net/minecraft/client/gui/Gui displayScoreboardSidebar (Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/scores/Objective;)V
+#?}
+
+#? if >= 1.21.8 && < 26.1 {
+#accessible method net/minecraft/client/gui/Gui renderBossOverlay (Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V
 #?}

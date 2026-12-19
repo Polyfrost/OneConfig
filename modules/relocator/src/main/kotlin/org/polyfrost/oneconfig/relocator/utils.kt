@@ -12,11 +12,11 @@ internal enum class SourceKind(val fileExtension: String) {
 }
 
 internal fun convertStringToIntVersion(version: String): Int {
-    val version = if (version.substringBefore('.') != "1") {
+    val cleaned = if (version.substringBefore('.') != "1") {
         version.substringBefore("-")
     } else version
 
-    return version.let { if (it.count { char -> char == '.' } == 1) "$it.0" else it }.split(".")
+    return cleaned.let { if (it.count { char -> char == '.' } == 1) "$it.0" else it }.split(".")
         .joinToString("") { it.padStart(2, '0') }.toInt()
 }
 

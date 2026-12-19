@@ -9,6 +9,7 @@ internal object CompatHudToggle {
         val boolean = properties.filter { it.type == Boolean::class.javaPrimitiveType || it.type == Boolean::class.javaObjectType }
         for (name in NAMES) {
             val match = boolean.firstOrNull { key(it) == name } ?: continue
+            // the option's value type is only known at runtime
             @Suppress("UNCHECKED_CAST")
             return match as Property<Boolean>
         }

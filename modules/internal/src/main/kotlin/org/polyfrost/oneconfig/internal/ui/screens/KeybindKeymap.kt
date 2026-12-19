@@ -290,8 +290,6 @@ private fun blockSets(layout: KeyboardLayout): List<List<KeyBlock>> {
     return listOf(listOf(main, NAV_BLOCK, NUMPAD_BLOCK), listOf(main, NAV_BLOCK), listOf(main))
 }
 
-private fun allKeys(layout: KeyboardLayout): List<KeySpec> = mainBlock(layout).keys + NAV_BLOCK.keys + NUMPAD_BLOCK.keys
-
 private fun List<KeyBlock>.totalWidth(): Float = sumOf { it.width.toDouble() }.toFloat() + BLOCK_GAP * (size - 1)
 
 private class KeymapIndex(val keys: Map<Int, List<KeyBinding>>, val mouse: Map<Int, List<KeyBinding>>)
@@ -374,6 +372,8 @@ fun KeybindKeymap(groups: List<KeybindGroup>, allGroups: List<KeybindGroup>, mod
                         .padding(CASE_PADDING)
                         .size(unit * chosen.totalWidth(), unit * KEYBOARD_HEIGHT - KEY_GAP),
                 ) {
+                    // a plain running offset while laying out one frame of keys
+                    @Suppress("VarsWithoutStateBacking")
                     var left = 0f
                     for (block in chosen) {
                         for (spec in block.keys) {
@@ -485,7 +485,7 @@ private fun PlacedKey(spec: KeySpec, target: KeyTarget, state: KeyState, unit: D
                 ArrowKey(spec.arrow, click, size = width, tint = tint)
             } else {
                 KeyCap(click, width = width, height = height, tint = tint) {
-                    KeyLegend(spec, target.label, state)
+                    KeyLegend(target.label, state)
                 }
             }
         }
@@ -506,7 +506,7 @@ private fun SelectionRing(width: Dp, height: Dp) {
 }
 
 @Composable
-private fun KeyLegend(spec: KeySpec, label: String, state: KeyState) {
+private fun KeyLegend(label: String, state: KeyState) {
     val theme = PolyTheme.current
     val word = label.length > 1
     val base = theme.typography.captionMedium
@@ -537,7 +537,6 @@ private fun KeyTooltip(target: KeyTarget, state: KeyState, enabled: Boolean = tr
     TooltipBox(tooltip = { KeyTooltipCard(target, state) }, maxWidth = 360.dp, content = content)
 }
 
-@Composable
 private fun stateText(target: KeyTarget, state: KeyState): String = when (state) {
     KeyState.Unavailable -> translated("oneconfig.keymap.unavailable", "Minecraft can't use this key")
     KeyState.Unbound -> translated("oneconfig.keymap.unbound", "Nothing uses this key yet")

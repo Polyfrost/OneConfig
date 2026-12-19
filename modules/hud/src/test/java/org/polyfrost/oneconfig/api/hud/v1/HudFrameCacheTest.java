@@ -23,28 +23,36 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HudFrameCacheTest {
     static class CacheHud extends TextHud {
         CacheHud() { super("cache-hud", "Cache Hud", Hud.Category.getINFO(), "", ""); }
-        @Override public String getText() { return "hi"; }
+        @Override
+        public String getText() { return "hi"; }
     }
 
     static class ExternalHud extends TextHud {
         float externalX = 10f;
         float externalY = 10f;
         ExternalHud() { super("external-hud", "External Hud", Hud.Category.getINFO(), "", ""); }
-        @Override public String getText() { return "ext"; }
-        @Override public float getX() { return externalX; }
-        @Override public float getY() { return externalY; }
+        @Override
+        public String getText() { return "ext"; }
+        @Override
+        public float getX() { return externalX; }
+        @Override
+        public float getY() { return externalY; }
     }
 
     static class StaticSizeHud extends TextHud {
         float side = 40f;
         StaticSizeHud() { super("static-size-hud", "Static Size Hud", Hud.Category.getINFO(), "", ""); }
-        @Override public String getText() { return "size"; }
-        @Override public float getStaticW() { return side; }
-        @Override public float getStaticH() { return side; }
+        @Override
+        public String getText() { return "size"; }
+        @Override
+        public float getStaticW() { return side; }
+        @Override
+        public float getStaticH() { return side; }
     }
 
     static class LayoutFailsWhileCollapsedHud extends StaticSizeHud {
-        @Override public float getStaticW() {
+        @Override
+        public float getStaticW() {
             if (isCollapsed()) throw new IllegalStateException("content not available");
             return side;
         }
@@ -312,6 +320,8 @@ class HudFrameCacheTest {
     }
 
     @Test
+    // the test checks that the same instance is kept
+    @SuppressWarnings("ReferenceEquality")
     void releasedHudDoesNotDragHudItTouchedWhileStale() throws Exception {
         ConfigManager.active();
         HudManager.guiScreenWidth = 960f;
@@ -352,6 +362,8 @@ class HudFrameCacheTest {
     }
 
     @Test
+    // the test checks that the same instance is kept
+    @SuppressWarnings("ReferenceEquality")
     void mergedChildFollowsCollapsedParentAndKeepsItsStoredPlace() throws Exception {
         ConfigManager.active();
         HudManager.guiScreenWidth = 960f;

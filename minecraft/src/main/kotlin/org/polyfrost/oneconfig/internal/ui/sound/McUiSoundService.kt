@@ -70,16 +70,23 @@ class McUiSoundService : UiSoundService {
     private fun playMinecraft(event: UiSoundEvent, volume: Float) {
         when (event) {
             UiSoundEvent.CLICK -> playVanilla(SoundEvents.UI_BUTTON_CLICK, 1f, 0.5f * volume)
+
             UiSoundEvent.OPEN -> playModernSound("ui.open", 1f, volume)
+
             UiSoundEvent.CLOSE -> playModernSound("ui.close", 1f, volume)
+
             UiSoundEvent.SLIDER_TICK -> {
                 val steps = floatArrayOf(1.334840f, 1.414214f, 1.498307f, 1.587401f, 1.681793f, 1.781797f)
                 val pitch = steps[sliderTick.getAndIncrement().mod(steps.size)]
                 playVanilla(SoundEvents.NOTE_BLOCK_BASS, pitch, 0.3f * volume)
             }
+
             UiSoundEvent.HUD_SELECT -> playVanilla(SoundEvents.UI_BUTTON_CLICK, 1f, 0.3f * volume)
+
             UiSoundEvent.HUD_DRAG_END -> playVanilla(SoundEvents.UI_BUTTON_CLICK, 1f, 0.3f * volume)
+
             UiSoundEvent.HUD_RESIZE_END -> playVanilla(SoundEvents.UI_BUTTON_CLICK, 1f, 0.3f * volume)
+
             else -> { }
         }
     }
@@ -91,6 +98,7 @@ class McUiSoundService : UiSoundService {
     }
 
     //? if > 1.8.9 {
+    // SoundEvents only hands out holders on some versions
     @Suppress("unused")
     private fun playVanilla(holder: Holder<SoundEvent>, pitch: Float, volume: Float) =
         playVanilla(holder.value(), pitch, volume)
@@ -139,6 +147,7 @@ class McUiSoundService : UiSoundService {
 
     private fun ambienceSoundIds(theme: UiSoundTheme): List<String> = when (theme) {
         UiSoundTheme.MODERN -> listOf("ui.pad_loop")
+
         UiSoundTheme.MINECRAFT -> listOf(
             "ui.mc_ambient.trees",
             "ui.mc_ambient.moog_1",
@@ -226,7 +235,6 @@ class McUiSoundService : UiSoundService {
     private fun willPause(): Boolean {
         if (mc.isPaused) return true
         val screen = Platform.screen().current<Screen>() ?: return false
-        //~ if = 1.8.9 'singleplayerServer' -> 'server'
         val integrated = mc.singleplayerServer ?: return false
         return mc.isLocalServer && screen.isPauseScreen && !integrated.isPublished
     }
@@ -247,8 +255,7 @@ class McUiSoundService : UiSoundService {
                             //? if >= 1.21.11 {
                             mc.soundManager.refreshCategoryVolume(SoundSource.MUSIC)
                             //? } else {
-                            /*//~ if = 1.8.9 'SoundSource' -> 'SoundCategory'
-                            mc.soundManager.updateSourceVolume(SoundSource.MUSIC, mc.options.getSoundSourceVolume(SoundSource.MUSIC))
+                            /*mc.soundManager.updateSourceVolume(SoundSource.MUSIC, mc.options.getSoundSourceVolume(SoundSource.MUSIC))
                             *///? }
                         } catch (_: Throwable) {
                         }
@@ -273,7 +280,7 @@ class McUiSoundService : UiSoundService {
         val theme: UiSoundTheme,
         private val nativeLoop: Boolean,
         fadeIn: Boolean,
-        //~ if = 1.8.9 '(event, source, RandomSource.create())' -> '(event)'
+    //~ if = 1.8.9 '(event, source, RandomSource.create())' -> '(event)'
     ) : AbstractTickableSoundInstance(event, source, RandomSource.create()) {
 
         @Volatile

@@ -26,7 +26,11 @@
 
 package org.polyfrost.oneconfig.api.config.v1.serialize.impl;
 
-import com.electronwill.nightconfig.core.*;
+import com.electronwill.nightconfig.core.AbstractConfig;
+import com.electronwill.nightconfig.core.Config;
+import com.electronwill.nightconfig.core.ConfigFormat;
+import com.electronwill.nightconfig.core.InMemoryFormat;
+import com.electronwill.nightconfig.core.NullObject;
 import com.electronwill.nightconfig.core.io.ConfigParser;
 import com.electronwill.nightconfig.core.io.ConfigWriter;
 import com.electronwill.nightconfig.json.JsonFormat;
@@ -63,6 +67,8 @@ public class NightConfigSerializer implements FileSerializer<String> {
     }
 
     public static final FileSerializer<String> YAML = new NightConfigSerializer(new YamlWriter(YAML_DUMPER_OPTIONS), new YamlParser(YamlFormat.defaultInstance()), ".yaml", ".yml");       // 1.2MB
+    // public API that mods already use, so it keeps its shape
+    @SuppressWarnings("MutablePublicArray")
     public static final FileSerializer<?>[] ALL = {TOML, JSON, YAML};
 
     final ConfigWriter writer;
@@ -75,12 +81,12 @@ public class NightConfigSerializer implements FileSerializer<String> {
         this.formats = formats;
     }
 
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     private static void write(Tree c, Config cfg) {
         for (Map.Entry<String, Node> e : c.map.entrySet()) {
             Node n = e.getValue();
-            if (n instanceof Property<?>) {
-                Property<?> p = (Property<?>) n;
+            if (n instanceof Property<?> p) {
                 if (p.type == Void.class) continue;
                 Object unapplied = p.getUnappliedStoredValue();
                 Object o = unapplied != null ? unapplied : p.get();
@@ -100,19 +106,20 @@ public class NightConfigSerializer implements FileSerializer<String> {
         }
     }
 
+    // NightConfig marks null values with its NULL_OBJECT singleton
+    @SuppressWarnings("ReferenceEquality")
     private static Tree read(Config cfg, Tree b) {
         for (Config.Entry e : cfg.entrySet()) {
             Object v = e.getRawValue();
-            if (v instanceof Config) {
-                Config c = (Config) v;
+            if (v instanceof Config c) {
                 if (c.get("class") != null) {
                     b.put(Properties.simple(
                             e.getKey(), null, null,
                             ObjectSerializer.INSTANCE.deserialize(configsToMaps(c))
                     ));
                 } else b.put(read(c, tree(e.getKey())));
-            } else if (v instanceof List) {
-                b.put(Properties.simple(e.getKey(), null, null, readList((List<?>) v)));
+            } else if (v instanceof List<?> list) {
+                b.put(Properties.simple(e.getKey(), null, null, readList(list)));
             } else {
                 b.put(Properties.simple(e.getKey(), null, null, v == NullObject.NULL_OBJECT ? null : v));
             }
@@ -122,13 +129,14 @@ public class NightConfigSerializer implements FileSerializer<String> {
 
     // objects in lists stay plain maps: the file's "class" field doesn't get to pick what is created, the property
     // reading them knows its own type (see TreeList)
+    @SuppressWarnings("ReferenceEquality")
     private static List<Object> readList(List<?> list) {
         List<Object> out = new ArrayList<>(list.size());
         for (Object v : list) {
-            if (v instanceof Config) {
-                out.add(configsToMaps((Config) v));
-            } else if (v instanceof List) {
-                out.add(readList((List<?>) v));
+            if (v instanceof Config sub) {
+                out.add(configsToMaps(sub));
+            } else if (v instanceof List<?> nested) {
+                out.add(readList(nested));
             } else {
                 out.add(v == NullObject.NULL_OBJECT ? null : v);
             }
@@ -136,11 +144,11 @@ public class NightConfigSerializer implements FileSerializer<String> {
         return out;
     }
 
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     private static Object toConfigValue(Object value) {
         if (value instanceof Map) return mapsToConfigs((Map<String, Object>) value);
-        if (value instanceof List) {
-            List<?> list = (List<?>) value;
+        if (value instanceof List<?> list) {
             List<Object> out = new ArrayList<>(list.size());
             for (Object v : list) out.add(toConfigValue(v));
             return out;
@@ -162,9 +170,8 @@ public class NightConfigSerializer implements FileSerializer<String> {
     }
 
     private static Object fromConfigValue(Object value) {
-        if (value instanceof Config) return configsToMaps((Config) value);
-        if (value instanceof List) {
-            List<?> list = (List<?>) value;
+        if (value instanceof Config config) return configsToMaps(config);
+        if (value instanceof List<?> list) {
             List<Object> out = new ArrayList<>(list.size());
             for (Object v : list) out.add(fromConfigValue(v));
             return out;

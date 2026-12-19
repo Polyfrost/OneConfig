@@ -1,5 +1,7 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.toggle;
 
+import org.polyfrost.lint.annotations.AllowInjector;
+
 import org.polyfrost.oneconfig.api.toggle.v1.ModToggle;
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles;
 import org.polyfrost.oneconfig.internal.compat.toggle.ModGates;
@@ -16,16 +18,19 @@ public class Mixin_Toggle_BetterHurtCam {
     @Unique
     private static final ModToggle oneconfig$toggle = ModToggles.handle("betterhurtcam");
 
+    @AllowInjector.CancellableInject(reason = "The mod's body must not run while off, and ToggleHooks can't fit-check a @WrapMethod")
     @Inject(method = {"isEnabled", "isHeartBlinkEnabled"}, at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$force1(CallbackInfoReturnable<Boolean> cir) {
         if (!oneconfig$toggle.isEnabled()) cir.setReturnValue(true);
     }
 
+    @AllowInjector.CancellableInject(reason = "The mod's body must not run while off, and ToggleHooks can't fit-check a @WrapMethod")
     @Inject(method = "getMultiplier", at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$fullTilt(CallbackInfoReturnable<Double> cir) {
         if (!oneconfig$toggle.isEnabled()) cir.setReturnValue(1.0);
     }
 
+    @AllowInjector.CancellableInject(reason = "The mod's body must not run while off, and ToggleHooks can't fit-check a @WrapMethod")
     @Inject(method = "getType", at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$vanillaTilt(CallbackInfoReturnable<Object> cir) {
         if (oneconfig$toggle.isEnabled()) return;

@@ -31,9 +31,11 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class OneImageTest {
     private static final int TL = 0xFFFF0000, TR = 0xFF00FF00, BL = 0xFF0000FF, BR = 0xFFFFFFFF;
@@ -92,6 +94,6 @@ public class OneImageTest {
 
     @Test
     void rejectsNonImages() {
-        assertThrows(IOException.class, () -> new OneImage(new ByteArrayInputStream("not an image".getBytes())));
+        assertThrows(IOException.class, () -> new OneImage(new ByteArrayInputStream("not an image".getBytes(StandardCharsets.UTF_8))));
     }
 }

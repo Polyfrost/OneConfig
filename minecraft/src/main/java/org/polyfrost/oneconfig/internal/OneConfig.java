@@ -117,7 +117,6 @@ import org.polyfrost.oneconfig.internal.compat.ModMenuShimLoader;
 import org.polyfrost.oneconfig.internal.compat.WWaypointsCompat;
 //?}
 
-
 public class OneConfig implements ClientModInitializer {
     public static final OneConfig INSTANCE = new OneConfig();
     private static final Logger LOGGER = LogManager.getLogger("OneConfig");
@@ -237,7 +236,7 @@ public class OneConfig implements ClientModInitializer {
         if (!minecraft.isLocalServer()) return true;
 
         Scoreboard scoreboard = minecraft.level.getScoreboard();
-        //~ if = 1.8.9 'player.connection.getListedOnlinePlayers' -> 'getNetworkHandler().getOnlinePlayers'
+        //~ if = 1.8.9 'player.connection.getListedOnlinePlayers' -> 'getConnection().getOnlinePlayers'
         return minecraft.player.connection.getListedOnlinePlayers().size() > 1
                 //~ if = 1.8.9 'DisplaySlot.LIST' -> '0'
                 || scoreboard.getDisplayObjective(DisplaySlot.LIST) != null;
@@ -250,7 +249,6 @@ public class OneConfig implements ClientModInitializer {
         //?}
         return minecraft.getDebugOverlay().showDebugScreen();
     }
-
 
     public static void render(
             //? if > 1.8.9
@@ -610,7 +608,7 @@ public class OneConfig implements ClientModInitializer {
             try {
                 TestMod_Test.initialize();
             } catch (Throwable e) {
-                e.printStackTrace();
+                LOGGER.error("Failed to initialize the OneConfig test mod", e);
             }
         }
 

@@ -90,7 +90,6 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private const val GLOW_RADIUS = 500f
 private const val GLOW_EXTENT = 1400f
 
 private val glowProfile = floatArrayOf(0f, .2f, .4f, .5f, .6f, .7f, .8f, 1f) to
@@ -238,8 +237,6 @@ internal val PageGutter = 25.dp
 
 @Composable
 fun Shell(
-    windowWidth: Float,
-    windowHeight: Float,
     backdrop: DrawScope.(Offset) -> Unit = {}
 ) {
     var windowOffset by remember { mutableStateOf(Offset.Zero) }

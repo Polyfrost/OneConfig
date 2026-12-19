@@ -55,6 +55,8 @@ class HudPartialFileTest {
     private final List<String> errors = new CopyOnWriteArrayList<>();
     private final AbstractAppender appender = new AbstractAppender("HudPartialFileTest", null, null, true, Property.EMPTY_ARRAY) {
         @Override
+        // log4j levels are singletons
+        @SuppressWarnings("ReferenceEquality")
         public void append(LogEvent event) {
             if (event.getLevel() == Level.ERROR || event.getLevel() == Level.FATAL) errors.add(event.getMessage().getFormattedMessage());
         }

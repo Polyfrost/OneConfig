@@ -72,7 +72,8 @@ public class TestScreenPlatform implements ScreenPlatform {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
+    // the caller names the screen type it expects
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T current() {
         return (T) current;
     }

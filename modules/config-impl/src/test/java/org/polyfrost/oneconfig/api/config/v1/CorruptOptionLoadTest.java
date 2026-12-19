@@ -38,7 +38,13 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Regression test for issue #706 where an incompatible value stored where a {@link PolyColor}
@@ -53,6 +59,7 @@ public class CorruptOptionLoadTest {
         public boolean flag = false;
     }
 
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     private static FileBackend backend(Path dir) {
         return new FileBackend(dir, (FileSerializer<String>[]) NightConfigSerializer.ALL);
@@ -131,6 +138,7 @@ public class CorruptOptionLoadTest {
         ModeHolder h = new ModeHolder();
         Tree code = Tree.tree("706enum.json");
         code.put(Properties.field("mode", null, ModeHolder.class.getDeclaredField("mode"), h));
+        // the option's value type is only known at runtime
         @SuppressWarnings("unchecked")
         Property<Mode> mode = (Property<Mode>) code.getProp("mode");
         AtomicBoolean cancel = new AtomicBoolean(true);

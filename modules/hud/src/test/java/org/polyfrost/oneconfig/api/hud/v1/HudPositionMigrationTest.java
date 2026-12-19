@@ -22,16 +22,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HudPositionMigrationTest {
     static class MigHud extends TextHud {
         MigHud() { super("mig-hud", "Mig Hud", Hud.Category.getINFO(), "", ""); }
-        @Override public boolean showByDefault() { return true; }
-        @Override public String getText() { return "hi"; }
+        @Override
+        public boolean showByDefault() { return true; }
+        @Override
+        public String getText() { return "hi"; }
     }
 
     static class AnchorHud extends TextHud {
         static float extraMinW = 0f;
         AnchorHud() { super("anchor-hud", "Anchor Hud", Hud.Category.getINFO(), "", ""); }
-        @Override public boolean showByDefault() { return true; }
-        @Override public String getText() { return "target"; }
-        @Override public Pair<Float, Float> minimumSize() {
+        @Override
+        public boolean showByDefault() { return true; }
+        @Override
+        public String getText() { return "target"; }
+        @Override
+        public Pair<Float, Float> minimumSize() {
             Pair<Float, Float> base = super.minimumSize();
             return new Pair<>(base.getFirst() + extraMinW, base.getSecond());
         }
@@ -85,7 +90,11 @@ class HudPositionMigrationTest {
 
     private static Field findField(Class<?> cls, String name) throws Exception {
         for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
-            try { return c.getDeclaredField(name); } catch (NoSuchFieldException ignored) { }
+            try {
+                return c.getDeclaredField(name);
+            } catch (NoSuchFieldException ignored) {
+                // keep looking in the superclass
+            }
         }
         throw new NoSuchFieldException(name + " not found on " + cls);
     }

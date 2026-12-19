@@ -41,6 +41,7 @@ class RangeOptionDataTest {
     }
 
     @Test
+    // Properties.simple types a list option by its runtime class, so it has to be cast raw
     @SuppressWarnings({"unchecked", "rawtypes"})
     void boxedAndLongStorageRoundsRatherThanTruncates() {
         Property<List<Integer>> boxed = bounded((Property) Properties.simple("boxed", "Boxed", null, new ArrayList<>(List.of(0, 0)), List.class));

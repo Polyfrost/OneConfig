@@ -8,7 +8,7 @@ import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component.Serializer;
 
 import java.util.Map;
 
@@ -33,13 +33,13 @@ public final class FabricClientAudiences {
         return this.audience;
     }
 
-    public Text toNative(Component component) {
+    public net.minecraft.network.chat.Component toNative(Component component) {
         JsonElement json = LEGACY_JSON.serializeToTree(component);
         try {
-            return Text.Serializer.fromJson(json.toString());
+            return Serializer.fromJson(json.toString());
         } catch (JsonParseException e) {
             removeUnparsableHovers(json);
-            return Text.Serializer.fromJson(json.toString());
+            return Serializer.fromJson(json.toString());
         }
     }
 
@@ -56,7 +56,7 @@ public final class FabricClientAudiences {
             JsonElement hover = object.get("hoverEvent");
             if (hover != null && hover.isJsonObject() && hover.getAsJsonObject().has("value")) {
                 try {
-                    Text.Serializer.fromJson(hover.getAsJsonObject().get("value").toString());
+                    Serializer.fromJson(hover.getAsJsonObject().get("value").toString());
                 } catch (JsonParseException e) {
                     object.remove("hoverEvent");
                 }
@@ -64,11 +64,11 @@ public final class FabricClientAudiences {
         }
     }
 
-    public Component asAdventure(Text component) {
-        if (component instanceof net.minecraft.network.chat.Component) {
-            return ((net.minecraft.network.chat.Component) component).asComponent();
+    public Component asAdventure(net.minecraft.network.chat.Component component) {
+        if (component instanceof org.polyfrost.oneconfig.internal.legacy.chat.Component minecraftComponent) {
+            return minecraftComponent.asComponent();
         }
-        return LEGACY_JSON.deserialize(Text.Serializer.toJson(component));
+        return LEGACY_JSON.deserialize(Serializer.toJson(component));
     }
 }
 *///?}

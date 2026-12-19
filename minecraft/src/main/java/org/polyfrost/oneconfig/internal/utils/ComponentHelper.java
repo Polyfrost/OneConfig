@@ -45,6 +45,7 @@ public class ComponentHelper {
                     .append(baselineIndent)
                     .append(baselineIndent)
                     .append("color: ")
+                    //~ if = 1.8.9 '.serialize()' -> '.getName()'
                     .append(style.getColor() != null ? style.getColor().serialize() : "null")
                     .append("\n");
 

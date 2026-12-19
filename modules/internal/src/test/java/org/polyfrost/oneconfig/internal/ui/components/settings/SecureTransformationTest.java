@@ -9,6 +9,7 @@ import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+// tests the VisualTransformation that TextOption still uses
 @SuppressWarnings("deprecation")
 class SecureTransformationTest {
     private static final String GRINNING = "😀";

@@ -1,7 +1,7 @@
 package org.polyfrost.oneconfig.internal.legacy.compat;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.renderer.texture.DynamicTexture;
+/*import net.minecraft.client.renderer.texture.HttpTexture;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import org.lwjgl.opengl.GL11;

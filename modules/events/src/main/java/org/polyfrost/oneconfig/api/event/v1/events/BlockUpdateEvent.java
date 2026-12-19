@@ -12,12 +12,14 @@ public class BlockUpdateEvent implements Event {
         this.state = state;
     }
 
-    @SuppressWarnings("unchecked")
+    // the event is shared by every Minecraft version, so the caller names the type
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getPos() {
         return (T) pos;
     }
 
-    @SuppressWarnings("unchecked")
+    // the event is shared by every Minecraft version, so the caller names the type
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public <T> T getState() {
         return (T) state;
     }

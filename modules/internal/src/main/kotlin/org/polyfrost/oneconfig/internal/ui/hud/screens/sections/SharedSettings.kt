@@ -47,6 +47,7 @@ import org.polyfrost.oneconfig.internal.ui.search.SettingNode
 import org.polyfrost.oneconfig.internal.ui.search.SubcategoryGroup
 import org.polyfrost.oneconfig.internal.ui.search.nodeGroup
 import org.polyfrost.oneconfig.internal.ui.themes.UiFonts
+import java.util.Locale
 import java.util.function.Consumer
 
 /** Counts edits so rows read the HUDs again after one, since plain HUD fields cannot tell compose they changed */
@@ -154,7 +155,7 @@ private fun PositionAndScale(huds: List<Hud>, query: String, group: HudGroup?) {
         if (scalable && !locked) {
             val scale = HudGroups.scaleOf(movable)
             if (!HudGroups.hasUniformScale(movable)) {
-                GroupRow("Set every HUD to %.2fx".format(scale), "align") { HudGroups.matchScale(movable, scale) }
+                GroupRow("Set every HUD to %.2fx".format(Locale.getDefault(Locale.Category.FORMAT), scale), "align") { HudGroups.matchScale(movable, scale) }
             }
         }
     }
@@ -183,7 +184,7 @@ private fun SharedCard(section: SharedSection, huds: List<Hud>, query: String, e
         val cells = ArrayList<SharedOption>()
 
         @Composable
-        fun flush() {
+        fun FlushCells() {
             for (row in cells.chunked(3)) {
                 GridRow(
                     col1,
@@ -208,7 +209,7 @@ private fun SharedCard(section: SharedSection, huds: List<Hud>, query: String, e
             if (singleBackground && option.id == "borderEnabled" && huds.none { it.borderEnabled }) continue
             when {
                 option is SharedToggle -> {
-                    flush()
+                    FlushCells()
                     key(option.id) {
                         val value = option.resolve(huds)
                         SwitchRow(option.label, value.isOn(), value.isMixed()) {
@@ -218,13 +219,13 @@ private fun SharedCard(section: SharedSection, huds: List<Hud>, query: String, e
                     }
                 }
                 option is SharedChoice<*> && option.segmented -> {
-                    flush()
+                    FlushCells()
                     GridRow(col1, wide = { SharedCell(option, huds, edits, col1 + GridGap + GridCol2) })
                 }
                 else -> cells += option
             }
         }
-        flush()
+        FlushCells()
     }
 }
 
@@ -320,11 +321,11 @@ private fun SharedCell(option: SharedOption, huds: List<Hud>, edits: SharedEdits
                     ColorSwatch(
                         Color(color),
                         chroma = chroma, chromaSpeed = speed,
-                        onColorChanged = {
+                        onColorChange = {
                             option.apply(huds, it.toArgb())
                             edits.bump()
                         },
-                        onChromaChanged = { enabled, chromaSpeed ->
+                        onChromaChange = { enabled, chromaSpeed ->
                             option.applyChroma(huds, enabled, chromaSpeed)
                             edits.bump()
                         },

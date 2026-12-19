@@ -1,4 +1,6 @@
 import com.google.devtools.ksp.gradle.KspExtension
+import dev.kikugie.fletching_table.FTBaseExtension
+import dev.kikugie.fletching_table.FTMixinExtension
 import dev.kikugie.stonecutter.build.StonecutterBuildExtension
 import gg.essential.gradle.util.RelocationTransform.Companion.registerRelocationAttribute
 import gg.essential.gradle.util.prebundle
@@ -11,14 +13,15 @@ import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.ExternalModuleDependency
 import org.gradle.api.artifacts.ExternalModuleDependencyBundle
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.plugins.ExtensionAware
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.api.tasks.SourceSet
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.bundling.Jar
 import org.gradle.api.tasks.compile.JavaCompile
-import org.gradle.authentication.http.BasicAuthentication
 import org.gradle.kotlin.dsl.apply
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.create
@@ -37,6 +40,7 @@ import org.gradle.plugins.signing.SigningExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import org.polyfrost.gradle.Standalone
 
 class OneConfigSetupPlugin : Plugin<Project> {
     override fun apply(target: Project): Unit = with(target) {
@@ -45,13 +49,15 @@ class OneConfigSetupPlugin : Plugin<Project> {
         pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
         pluginManager.apply("com.google.devtools.ksp")
         pluginManager.apply("maven-publish")
-        pluginManager.apply(OneConfigLintPlugin::class.java)
 
         repositories {
             fun scopedMaven(url: String, vararg groups: String) = maven(url) {
                 content { for (group in groups) includeGroupAndSubgroups(group) }
             }
 
+            mavenCentral()
+            maven("https://maven.fabricmc.net/releases")
+            maven("https://maven.ornithemc.net/releases")
             scopedMaven("https://repo.polyfrost.org/releases", "org.polyfrost")
             scopedMaven("https://repo.polyfrost.org/snapshots", "org.polyfrost")
             scopedMaven("https://repo.hypixel.net/repository/Hypixel/", "net.hypixel")
@@ -71,8 +77,8 @@ class OneConfigSetupPlugin : Plugin<Project> {
             google()
             mavenLocal()
         }
+        pluginManager.apply(OneConfigLintPlugin::class.java)
 
-        evaluationDependsOn(":modules")
         val polyComposeVersion = versionedCatalog.versions["polycompose"].requiredVersion
 
         // nested into the jar shipped to players by OneConfigDistributionPlugin
@@ -85,6 +91,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
                 usingSourceSet(sourceSets.create("oneConfigModules"))
             }
         }
+        registerMixins(sourceSets.getByName("main"))
 
         val stonecutter = project.extensions.getByName("stonecutter") as StonecutterBuildExtension
         val isOrnithe = stonecutter.current.project.substringAfterLast("-") == "ornithe"
@@ -272,12 +279,14 @@ class OneConfigSetupPlugin : Plugin<Project> {
                 "ksp"(project(":modules:relocator"))
             }
 
-            for (project in rootProject.project(":modules").subprojects) {
-                if ("relocator" in project.path) {
-                    "compileOnly"(project(project.path))
+            val modules = rootDir.resolve("modules").listFiles { file -> file.resolve("build.gradle.kts").isFile }.orEmpty()
+            for (module in modules) {
+                val path = ":modules:${module.name}"
+                if (module.name == "relocator") {
+                    "compileOnly"(project(path))
                 } else {
-                    "api"(project(project.path))
-                    "bundle"(project(project.path))
+                    "api"(project(path))
+                    "bundle"(project(path))
                 }
             }
         }
@@ -292,29 +301,16 @@ class OneConfigSetupPlugin : Plugin<Project> {
             }
         }
 
-        group = rootProject.group
-        version = rootProject.version
+        Standalone.extension(this).publishing {
+            mavenRepositories("releases", "snapshots")
+        }
 
         afterEvaluate {
             configure<PublishingExtension> {
-                repositories {
-                    listOf("releases", "snapshots").forEach { type ->
-                        maven {
-                            name = type
-                            url = uri("https://repo.polyfrost.org/$type")
-                            credentials {
-                                username = providers.gradleProperty("polyfrostRepoUsername").orNull
-                                password = providers.gradleProperty("polyfrostRepoToken").orNull
-                            }
-                            authentication { create<BasicAuthentication>("basic") }
-                        }
-                    }
-                }
-
                 publications {
                     create<MavenPublication>("mavenJava") {
                         from(components["java"])
-                        groupId = rootProject.group.toString()
+                        groupId = project.group.toString()
                         artifactId = project.name
                         suppressAllPomMetadataWarnings()
                     }
@@ -353,6 +349,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
                             if (isOrnithe) {
                                 put("pylon", ">=0.2.4")
                                 put("osl-core", ">=0.10.0")
+                                put("osl-executors", ">=0.1.0")
                                 put("osl-config", ">=0.6.2")
                                 put("osl-localization", ">=0.1.1")
                                 put("osl-networking", ">=0.10.0")
@@ -403,15 +400,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
             jvmToolchain(javaVersion)
         }
 
-        val inCI = providers.environmentVariable("CI").map { it.toBoolean() }.orElse(false).get()
-
-        tasks.withType<JavaCompile>().configureEach {
-            if (inCI) return@configureEach
-            // standalone compile tasks like compileModMenuApiShimJava have no checkstyle task
-            val sourceSet = sourceSets.find { it.compileJavaTaskName == name } ?: return@configureEach
-            finalizedBy("checkstyle${sourceSet.name.replaceFirstChar(Char::uppercaseChar)}")
-        }
-
         tasks.withType<KotlinCompile>().configureEach {
             returnValueCheckerMode.set(ReturnValueCheckerMode.Disabled)
             // FixedScrollConfig relies on Compose internals, for which there is no public alternative
@@ -421,6 +409,31 @@ class OneConfigSetupPlugin : Plugin<Project> {
 
         tasks.withType<Jar>().configureEach {
             exclude("org/polyfrost/oneconfig/test/**")
+        }
+    }
+}
+
+/**
+ * Lets Fletching Table register every compiled `@Mixin` class into the config whose package it is in.
+ */
+private fun Project.registerMixins(main: SourceSet) {
+    pluginManager.apply("dev.kikugie.fletching-table.mixin")
+    val fletchingTable = extensions.getByType<FTBaseExtension>() as ExtensionAware
+    val mixins = fletchingTable.extensions.getByType<FTMixinExtension>()
+    mixins.backend.set(FTMixinExtension.MixinBackend.JAVA)
+    val ownRepositories = repositories.toList()
+    // this has to run while the plugin is applied: the first mixin() call adds dependencies, which Loom resolves soon after
+    mixins.configure(main) {
+        // OneConfig is a client-only mod, so its mixins keep going into the client array
+        mixin("mixins.oneconfigv1.json", "mixins.oneconfigv1.json") { env("CLIENT") }
+        mixin("mixins.oneconfigv1.init.json", "mixins.oneconfigv1.init.json")
+    }
+    // Fletching Table adds an unfiltered mavenLocal() and its snapshot repo
+    repositories.removeIf { it !in ownRepositories }
+    repositories {
+        exclusiveContent {
+            forRepository { maven("https://maven.kikugie.dev/snapshots") }
+            filter { includeGroup("dev.kikugie.fletching-table") }
         }
     }
 }

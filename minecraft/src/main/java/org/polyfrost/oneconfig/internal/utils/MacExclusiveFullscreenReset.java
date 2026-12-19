@@ -41,6 +41,7 @@ public final class MacExclusiveFullscreenReset {
             Files.createDirectories(marker.getParent());
             if (!Files.exists(marker)) Files.createFile(marker);
         } catch (IOException ignored) {
+            // the reset is retried on the next launch
         }
     }
 

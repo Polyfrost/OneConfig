@@ -35,8 +35,7 @@ fun RadioButtonOption(data: RadioButtonOptionData, enabled: Boolean) {
             enumClass != null -> values.mapIndexed { index, value ->
                 data.options?.getOrNull(index) ?: (value as Enum<*>).name
             }
-            data.options != null -> data.options!!
-            else -> emptyList()
+            else -> data.options ?: emptyList()
         }
     }
 
@@ -47,6 +46,7 @@ fun RadioButtonOption(data: RadioButtonOptionData, enabled: Boolean) {
 
     val select: (Int) -> Unit = { index ->
         selectedIdx = index
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         if (enumClass != null) {
             (data.prop as Property<Any>).set(values[index])

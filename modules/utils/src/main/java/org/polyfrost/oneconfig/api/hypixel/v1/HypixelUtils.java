@@ -47,7 +47,11 @@ import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jetbrains.annotations.Unmodifiable;
 import org.polyfrost.oneconfig.api.hypixel.v1.internal.HypixelApiInternals;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Optional;
+import java.util.ServiceLoader;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -88,11 +92,17 @@ public final class HypixelUtils {
     }
 
     public static PlayerInfo getPlayerInfo() {
-        return INSTANCE.info == null ? INSTANCE.info = new PlayerInfo() : INSTANCE.info;
+        if (INSTANCE.info == null) {
+            INSTANCE.info = new PlayerInfo();
+        }
+        return INSTANCE.info;
     }
 
     public static PartyInfo getPartyInfo() {
-        return INSTANCE.partyInfo == null ? INSTANCE.partyInfo = new PartyInfo() : INSTANCE.partyInfo;
+        if (INSTANCE.partyInfo == null) {
+            INSTANCE.partyInfo = new PartyInfo();
+        }
+        return INSTANCE.partyInfo;
     }
 
     public static Location getLocation() {
@@ -150,7 +160,6 @@ public final class HypixelUtils {
 
         protected abstract Class<T> getPacketClass();
     }
-
 
     public static final class PartyInfo extends InfoBase<ClientboundPartyInfoPacket> {
 

@@ -1,49 +1,48 @@
 package org.polyfrost.oneconfig.internal.mixin.render;
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.gui.GuiElement;
-import net.minecraft.client.renderer.texture.AbstractTextureAtlasSprite;
+/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import net.minecraft.client.gui.GuiElement;
+import net.minecraft.client.render.texture.TextureAtlasSprite;
 import org.polyfrost.oneconfig.internal.LegacyVanillaHudSampler;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GuiElement.class)
 public abstract class Mixin_VanillaHudFootprintLegacyGuiElement {
-    @Inject(method = "fill", at = @At("HEAD"), cancellable = true)
-    private static void oneconfig$measureFill(int x1, int y1, int x2, int y2, int color, CallbackInfo ci) {
-        if (LegacyVanillaHudSampler.isMeasuring() && LegacyVanillaHudSampler.record(x1, y1, x2, y2)) ci.cancel();
+    @WrapMethod(method = "fill")
+    private static void oneconfig$inline$measureFill(int x1, int y1, int x2, int y2, int color, Operation<Void> original) {
+        if (!LegacyVanillaHudSampler.isMeasuring() || !LegacyVanillaHudSampler.record(x1, y1, x2, y2)) original.call(x1, y1, x2, y2, color);
     }
 
-    @Inject(method = "fillGradient", at = @At("HEAD"), cancellable = true)
-    private void oneconfig$measureGradient(int x1, int y1, int x2, int y2, int color1, int color2, CallbackInfo ci) {
-        if (LegacyVanillaHudSampler.isMeasuring() && LegacyVanillaHudSampler.record(x1, y1, x2, y2)) ci.cancel();
+    @WrapMethod(method = "fillGradient")
+    private void oneconfig$inline$measureGradient(int x1, int y1, int x2, int y2, int color1, int color2, Operation<Void> original) {
+        if (!LegacyVanillaHudSampler.isMeasuring() || !LegacyVanillaHudSampler.record(x1, y1, x2, y2)) original.call(x1, y1, x2, y2, color1, color2);
     }
 
-    @Inject(method = "drawTexture(IIIIII)V", at = @At("HEAD"), cancellable = true)
-    private void oneconfig$measureTexture(int x, int y, int u, int v, int width, int height, CallbackInfo ci) {
-        if (LegacyVanillaHudSampler.isMeasuring() && LegacyVanillaHudSampler.record(x, y, x + width, y + height)) ci.cancel();
+    @WrapMethod(method = "drawTexture(IIIIII)V")
+    private void oneconfig$inline$measureTexture(int x, int y, int u, int v, int width, int height, Operation<Void> original) {
+        if (!LegacyVanillaHudSampler.isMeasuring() || !LegacyVanillaHudSampler.record(x, y, x + width, y + height)) original.call(x, y, u, v, width, height);
     }
 
-    @Inject(method = "drawTexture(FFIIII)V", at = @At("HEAD"), cancellable = true)
-    private void oneconfig$measureTextureFloat(float x, float y, int u, int v, int width, int height, CallbackInfo ci) {
-        if (LegacyVanillaHudSampler.isMeasuring() && LegacyVanillaHudSampler.record(x, y, x + width, y + height)) ci.cancel();
+    @WrapMethod(method = "drawTexture(FFIIII)V")
+    private void oneconfig$inline$measureTextureFloat(float x, float y, int u, int v, int width, int height, Operation<Void> original) {
+        if (!LegacyVanillaHudSampler.isMeasuring() || !LegacyVanillaHudSampler.record(x, y, x + width, y + height)) original.call(x, y, u, v, width, height);
     }
 
-    @Inject(method = "drawSprite", at = @At("HEAD"), cancellable = true)
-    private void oneconfig$measureSprite(int x, int y, TextureAtlasSprite sprite, int width, int height, CallbackInfo ci) {
-        if (LegacyVanillaHudSampler.isMeasuring() && LegacyVanillaHudSampler.record(x, y, x + width, y + height)) ci.cancel();
+    @WrapMethod(method = "drawSprite")
+    private void oneconfig$inline$measureSprite(int x, int y, TextureAtlasSprite sprite, int width, int height, Operation<Void> original) {
+        if (!LegacyVanillaHudSampler.isMeasuring() || !LegacyVanillaHudSampler.record(x, y, x + width, y + height)) original.call(x, y, sprite, width, height);
     }
 
-    @Inject(method = "drawTexture(IIFFIIFF)V", at = @At("HEAD"), cancellable = true)
-    private static void oneconfig$measureScaledTexture(int x, int y, float u, float v, int width, int height, float scaleU, float scaleV, CallbackInfo ci) {
-        if (LegacyVanillaHudSampler.isMeasuring() && LegacyVanillaHudSampler.record(x, y, x + width, y + height)) ci.cancel();
+    @WrapMethod(method = "drawTexture(IIFFIIFF)V")
+    private static void oneconfig$inline$measureScaledTexture(int x, int y, float u, float v, int width, int height, float scaleU, float scaleV, Operation<Void> original) {
+        if (!LegacyVanillaHudSampler.isMeasuring() || !LegacyVanillaHudSampler.record(x, y, x + width, y + height)) original.call(x, y, u, v, width, height, scaleU, scaleV);
     }
 
-    @Inject(method = "drawTexture(IIFFIIIIFF)V", at = @At("HEAD"), cancellable = true)
-    private static void oneconfig$measureRegionTexture(int x, int y, float u, float v, int textureWidth, int textureHeight, int width, int height, float scaleU, float scaleV, CallbackInfo ci) {
-        if (LegacyVanillaHudSampler.isMeasuring() && LegacyVanillaHudSampler.record(x, y, x + width, y + height)) ci.cancel();
+    @WrapMethod(method = "drawTexture(IIFFIIIIFF)V")
+    private static void oneconfig$inline$measureRegionTexture(int x, int y, float u, float v, int textureWidth, int textureHeight, int width, int height, float scaleU, float scaleV, Operation<Void> original) {
+        if (!LegacyVanillaHudSampler.isMeasuring() || !LegacyVanillaHudSampler.record(x, y, x + width, y + height)) original.call(x, y, u, v, textureWidth, textureHeight, width, height, scaleU, scaleV);
     }
 }
 *///?}

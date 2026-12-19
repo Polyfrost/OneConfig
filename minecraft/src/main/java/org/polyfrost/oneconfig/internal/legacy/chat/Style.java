@@ -2,9 +2,8 @@ package org.polyfrost.oneconfig.internal.legacy.chat;
 
 //? if = 1.8.9 {
 /*import java.util.Objects;
-import net.minecraft.text.Formatting;
 
-public class Style extends net.minecraft.text.Style {
+public class Style extends net.minecraft.network.chat.Style {
     public static final Style EMPTY = new Style(
             null,
             null,
@@ -53,6 +52,8 @@ public class Style extends net.minecraft.text.Style {
         this.insertion = insertion;
     }
 
+    // EMPTY is a shared sentinel
+    @SuppressWarnings("ReferenceEquality")
     public Style applyTo(final Style base) {
         if (this == EMPTY) {
             return base;
@@ -133,24 +134,15 @@ public class Style extends net.minecraft.text.Style {
         Boolean obfuscated = this.obfuscated;
 
         switch (format) {
-            case OBFUSCATED:
-                obfuscated = true;
-                break;
-            case BOLD:
-                bold = true;
-                break;
-            case STRIKETHROUGH:
-                strikethrough = true;
-                break;
-            case UNDERLINE:
-                underlined = true;
-                break;
-            case ITALIC:
-                italic = true;
-                break;
-            case RESET:
+            case OBFUSCATED -> obfuscated = true;
+            case BOLD -> bold = true;
+            case STRIKETHROUGH -> strikethrough = true;
+            case UNDERLINE -> underlined = true;
+            case ITALIC -> italic = true;
+            case RESET -> {
                 return EMPTY;
-            default:
+            }
+            default -> {
                 obfuscated = false;
                 bold = false;
                 italic = false;
@@ -158,6 +150,7 @@ public class Style extends net.minecraft.text.Style {
                 strikethrough = false;
                 color = format;
                 rgbColor = getColor(format);
+            }
         }
 
         return new Style(
@@ -230,9 +223,9 @@ public class Style extends net.minecraft.text.Style {
     }
 
     @Override
-    public Style setParent(final net.minecraft.text.Style parent) {
+    public Style setParent(final net.minecraft.network.chat.Style parent) {
         return new Style(
-                parent instanceof Style ? (Style) parent : fromLegacy(parent),
+                parent instanceof Style modernParent ? modernParent : fromLegacy(parent),
                 this.color,
                 this.rgbColor,
                 this.bold,
@@ -245,7 +238,7 @@ public class Style extends net.minecraft.text.Style {
     }
 
     @Override
-    public Style setColor(final Formatting color) {
+    public Style setColor(final net.minecraft.ChatFormatting color) {
         return this.withColor(fromLegacy(color));
     }
 
@@ -293,14 +286,14 @@ public class Style extends net.minecraft.text.Style {
     public String asString() {
         StringBuilder builder = new StringBuilder();
 
-        Formatting color = this.getColor();
+        net.minecraft.ChatFormatting color = this.getColor();
         if (color != null) builder.append(color);
 
-        if (this.isBold()) builder.append(Formatting.BOLD);
-        if (this.isItalic()) builder.append(Formatting.ITALIC);
-        if (this.isUnderlined()) builder.append(Formatting.UNDERLINE);
-        if (this.isStrikethrough()) builder.append(Formatting.STRIKETHROUGH);
-        if (this.isObfuscated()) builder.append(Formatting.OBFUSCATED);
+        if (this.isBold()) builder.append(net.minecraft.ChatFormatting.BOLD);
+        if (this.isItalic()) builder.append(net.minecraft.ChatFormatting.ITALIC);
+        if (this.isUnderlined()) builder.append(net.minecraft.ChatFormatting.UNDERLINE);
+        if (this.isStrikethrough()) builder.append(net.minecraft.ChatFormatting.STRIKETHROUGH);
+        if (this.isObfuscated()) builder.append(net.minecraft.ChatFormatting.OBFUSCATED);
 
         return builder.toString();
     }
@@ -319,7 +312,7 @@ public class Style extends net.minecraft.text.Style {
     }
 
     @Override
-    public Formatting getColor() {
+    public net.minecraft.ChatFormatting getColor() {
         if (this.color != null) {
             return toLegacy(this.color);
         }
@@ -389,13 +382,13 @@ public class Style extends net.minecraft.text.Style {
         return this.parent == null ? null : this.parent.getInsertion();
     }
 
-    public static Style fromLegacy(final net.minecraft.text.Style style) {
+    public static Style fromLegacy(final net.minecraft.network.chat.Style style) {
         if (style == null) {
             return EMPTY;
         }
 
-        if (style instanceof Style) {
-            return (Style) style;
+        if (style instanceof Style modernStyle) {
+            return modernStyle;
         }
 
         return EMPTY
@@ -408,6 +401,8 @@ public class Style extends net.minecraft.text.Style {
                 .withInsertion(style.getInsertion());
     }
 
+    // colors come first in ChatFormatting, as in vanilla
+    @SuppressWarnings("EnumOrdinal")
     private static boolean isColor(final ChatFormatting formatting) {
         return formatting != null && formatting.ordinal() <= ChatFormatting.WHITE.ordinal();
     }
@@ -438,11 +433,11 @@ public class Style extends net.minecraft.text.Style {
         };
     }
 
-    private static Formatting toLegacy(final ChatFormatting formatting) {
-        return formatting == null ? null : Formatting.valueOf(formatting.name());
+    private static net.minecraft.ChatFormatting toLegacy(final ChatFormatting formatting) {
+        return formatting == null ? null : net.minecraft.ChatFormatting.valueOf(formatting.name());
     }
 
-    private static ChatFormatting fromLegacy(final Formatting formatting) {
+    private static ChatFormatting fromLegacy(final net.minecraft.ChatFormatting formatting) {
         return formatting == null ? null : ChatFormatting.valueOf(formatting.name());
     }
 
@@ -452,11 +447,10 @@ public class Style extends net.minecraft.text.Style {
             return true;
         }
 
-        if (!(obj instanceof Style)) {
+        if (!(obj instanceof Style other)) {
             return false;
         }
 
-        final Style other = (Style) obj;
         return Objects.equals(this.parent, other.parent)
                 && this.color == other.color
                 && Objects.equals(this.rgbColor, other.rgbColor)

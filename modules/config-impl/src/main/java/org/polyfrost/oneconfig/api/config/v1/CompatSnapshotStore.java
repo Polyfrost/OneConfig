@@ -265,6 +265,7 @@ public final class CompatSnapshotStore {
         if (pending != null) pending.cancel(false);
     }
 
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     private Map<String, Map<String, Object>> readFromDisk(String profile) {
         Map<String, Map<String, Object>> out = new ConcurrentHashMap<>();
@@ -301,6 +302,8 @@ public final class CompatSnapshotStore {
     }
 
     private static final class MalformedSnapshotException extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
         MalformedSnapshotException(String message, Throwable cause) {
             super(message, cause);
         }
@@ -314,6 +317,7 @@ public final class CompatSnapshotStore {
         return new BackedConfig(backing);
     }
 
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     private static Object toStorable(Object value) {
         if (value instanceof Map) return toConfig((Map<String, Object>) value);
@@ -340,9 +344,10 @@ public final class CompatSnapshotStore {
         return out;
     }
 
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     private static Object fromStorable(Object value) {
-        if (value instanceof Config) return fromConfig((Config) value);
+        if (value instanceof Config c) return fromConfig(c);
         if (value instanceof List) {
             List<Object> in = (List<Object>) value;
             ArrayList<Object> out = new ArrayList<>(in.size());
@@ -369,7 +374,8 @@ public final class CompatSnapshotStore {
         }
 
         @Override
-        @SuppressWarnings("unchecked")
+        // the caller names the type it stored under this path
+        @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
         public <T> T set(List<String> path, Object value) {
             String key = path.size() == 1 ? path.get(0) : String.join(".", path);
             return (T) valueMap().put(key, value);

@@ -50,7 +50,12 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class WatcherUpdateThreadTest {
 
@@ -71,14 +76,24 @@ public class WatcherUpdateThreadTest {
             TASKS.add(action);
         }
 
-        @Override public int viewportWidth() { return 0; }
-        @Override public int viewportHeight() { return 0; }
-        @Override public int windowWidth() { return 0; }
-        @Override public int windowHeight() { return 0; }
-        @Override public int guiWidth() { return 0; }
-        @Override public int guiHeight() { return 0; }
-        @Override public void display(@Nullable Object screen, int frames) {}
-        @Override public <T> T current() { return null; }
+        @Override
+        public int viewportWidth() { return 0; }
+        @Override
+        public int viewportHeight() { return 0; }
+        @Override
+        public int windowWidth() { return 0; }
+        @Override
+        public int windowHeight() { return 0; }
+        @Override
+        public int guiWidth() { return 0; }
+        @Override
+        public int guiHeight() { return 0; }
+        @Override
+        public void display(@Nullable Object screen, int frames) {}
+        @Override
+        // implements ScreenPlatform.current(), which has this signature
+        @SuppressWarnings("TypeParameterUnusedInFormals")
+        public <T> T current() { return null; }
     }
 
     static class Holder {
@@ -86,6 +101,7 @@ public class WatcherUpdateThreadTest {
     }
 
     @Test
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     void requestUpdateAppliesOnUiThread() throws Exception {
         Path dir = tempDir;
@@ -116,6 +132,7 @@ public class WatcherUpdateThreadTest {
     }
 
     @Test
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     void closedWatcherCannotOverwriteReboundProfile() throws Exception {
         Path oldDir = Files.createDirectory(tempDir.resolve("old"));
@@ -149,6 +166,7 @@ public class WatcherUpdateThreadTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"tree", "id", "all"})
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     void newerSaveInvalidatesQueuedUpdate(String saveMethod) throws Exception {
         Path file = tempDir.resolve("watch.json");
@@ -175,7 +193,7 @@ public class WatcherUpdateThreadTest {
         staleUpdate.run();
         assertFalse(flag.get(), "queued reload must not undo a newer local save");
         assertEquals(0, callbacks[0], "discarded reload must not fire callbacks");
-        assertEquals(Boolean.FALSE, backend.load("watch.json").getProp("flag").get());
+        assertEquals(false, backend.load("watch.json").getProp("flag").get());
 
         Files.writeString(file, "{ \"flag\": true }");
         backend.requestUpdate("watch.json");
@@ -188,6 +206,7 @@ public class WatcherUpdateThreadTest {
     }
 
     @Test
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     void closedWatcherCannotRestoreDeletedFile() throws Exception {
         Path file = tempDir.resolve("watch.json");
@@ -210,6 +229,7 @@ public class WatcherUpdateThreadTest {
     }
 
     @Test
+    // every NightConfig serializer writes strings
     @SuppressWarnings("unchecked")
     void watcherSkipsSubFoldersUiOnlyTreesAndUnchangedContent() throws Exception {
         Path watched = tempDir.resolve("watch.json");

@@ -2,13 +2,12 @@ package org.polyfrost.oneconfig.internal.legacy;
 
 //? if = 1.8.9 {
 /*import java.util.Map;
-import net.minecraft.util.Util;
-import net.minecraft.util.Util.OS;
+import net.minecraft.Util;
+import net.minecraft.Util.OS;
 import org.lwjgl.sdl.SDLKeyboard;
 
 public class InputQuirks {
     private static final OS PLATFORM = Util.getPlatform();
-    private static final boolean ON_WINDOWS = PLATFORM == OS.WINDOWS;
     private static final boolean ON_OSX = PLATFORM == OS.OSX;
     public static final boolean REPLACE_CTRL_KEY_WITH_CMD_KEY = ON_OSX;
     public static final int EDIT_SHORTCUT_KEY_MODIFIER = REPLACE_CTRL_KEY_WITH_CMD_KEY ? 3072 : 192;

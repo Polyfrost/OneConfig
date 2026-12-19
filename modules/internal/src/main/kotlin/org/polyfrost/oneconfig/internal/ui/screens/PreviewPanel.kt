@@ -460,8 +460,9 @@ internal fun PreviewPanel(callback: Any, tree: Tree, id: String) {
                 label,
                 dotColor,
                 hoverShape,
-                Modifier.size(PreviewTabButton)
-            ) { state.hidden = !state.hidden }
+                onClick = { state.hidden = !state.hidden },
+                modifier = Modifier.size(PreviewTabButton),
+            )
             Box(
                 Modifier
                     .size(gripWidth, PreviewTabHeight)
@@ -475,9 +476,10 @@ internal fun PreviewPanel(callback: Any, tree: Tree, id: String) {
                 sizeLabel,
                 dotColor.copy(alpha = dotColor.alpha * (1f - collapse.value)),
                 hoverShape,
-                Modifier.size(sizeButtonWidth, PreviewTabButton),
-                enabled = !state.hidden
-            ) { toggleSize() }
+                onClick = { toggleSize() },
+                modifier = Modifier.size(sizeButtonWidth, PreviewTabButton),
+                enabled = !state.hidden,
+            )
         }
     }
 }
@@ -488,9 +490,9 @@ private fun TabButton(
     label: String,
     tint: Color,
     shape: Shape,
-    modifier: Modifier,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    onClick: () -> Unit
 ) {
     val hover = remember { MutableInteractionSource() }
     val press = remember { MutableInteractionSource() }

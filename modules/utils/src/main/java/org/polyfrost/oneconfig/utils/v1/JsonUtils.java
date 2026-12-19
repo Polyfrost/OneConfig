@@ -80,6 +80,8 @@ public final class JsonUtils {
         if (res != null) action.accept(res);
     }
 
+    // the result goes to the callback, so the future is not needed
+    @SuppressWarnings("FutureReturnValueIgnored")
     public static void parseFromUrlAsync(String url, Consumer<@NotNull JsonElement> action) {
         Multithreading.submit(() -> parseFromUrl(url, action));
     }

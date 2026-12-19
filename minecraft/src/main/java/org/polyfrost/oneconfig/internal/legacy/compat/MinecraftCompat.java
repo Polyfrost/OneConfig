@@ -51,6 +51,8 @@ public interface MinecraftCompat {
         private SessionCache() {
         }
 
+        // the session instance says whether the user was swapped
+        @SuppressWarnings("ReferenceEquality")
         static void refresh(Minecraft minecraft) {
             Object current = minecraft.getSession();
             if (user != null && current == session) return;
@@ -94,6 +96,8 @@ public interface MinecraftCompat {
         tell(task);
     }
 
+    // the returned future is completed from the task, so the executor's own is not needed
+    @SuppressWarnings("FutureReturnValueIgnored")
     default <T> CompletableFuture<T> submit(Supplier<T> task) {
         Minecraft minecraft = (Minecraft) (Object) this;
         if (minecraft.isSameThread()) {
@@ -101,7 +105,7 @@ public interface MinecraftCompat {
         }
 
         CompletableFuture<T> future = new CompletableFuture<>();
-        minecraft.executeTask(() -> {
+        minecraft.execute(() -> {
             try {
                 future.complete(task.get());
             } catch (Throwable throwable) {

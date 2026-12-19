@@ -128,6 +128,8 @@ public final class ClientCommandInternals {
      * @param type the exception type
      * @return true if ignored, false otherwise
      ^/
+    // Brigadier's built-in exception types are singletons
+    @SuppressWarnings("ReferenceEquality")
     private static boolean isIgnoredException(CommandExceptionType type) {
         BuiltInExceptionProvider builtins = CommandSyntaxException.BUILT_IN_EXCEPTIONS;
 

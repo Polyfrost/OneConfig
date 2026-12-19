@@ -55,7 +55,6 @@ object ArmorHudCompat {
 
     private var restoreFailed = false
 
-
     private class Slot(val anchor: Any, val side: Any, val x: Float, val y: Float, val w: Float, val h: Float)
 
     @Volatile
@@ -72,12 +71,15 @@ object ArmorHudCompat {
                 if (config() == null) error("armor hud config is unavailable")
                 ArmorHudWrapper().register()
                 CompatOverlayRenderer.register(::onOverlay)
-                EventManager.register(HudEditorToggleEvent::class.java, Consumer { event ->
-                    if (!event.open) {
-                        dragging = false
-                        flush()
+                EventManager.register(
+                    HudEditorToggleEvent::class.java,
+                    Consumer { event ->
+                        if (!event.open) {
+                            dragging = false
+                            flush()
+                        }
                     }
-                })
+                )
                 LOGGER.info("Registered uku's Armor HUD into the OneConfig HUD editor")
             }.onFailure { LOGGER.warn("Failed to load uku's Armor HUD compat", it) }
         }
@@ -184,6 +186,7 @@ object ArmorHudCompat {
 
         val x = offsetX * sideMultiplier + when (anchor) {
             "TOP_CENTER" -> screenWidth / 2 - width / 2
+
             "HOTBAR" ->
                 screenWidth / 2 +
                     (LEGACY_HOTBAR_OFFSET + legacyHotbarOffset(config, player)) * sideMultiplier +
@@ -303,7 +306,6 @@ object ArmorHudCompat {
                 field.type == Int::class.javaPrimitiveType -> intProperty(name, id)
                 field.type == Double::class.javaPrimitiveType -> decimalProperty(name, id, wide = true)
                 field.type == Float::class.javaPrimitiveType -> decimalProperty(name, id, wide = false)
-
                 else -> null
             } ?: continue
             labelKey(name)?.let { property.addMetadata("titleKey", it) }
@@ -428,7 +430,6 @@ object ArmorHudCompat {
         } == true
     }
 
-
     private fun manager(): Any? = callStatic("getManager")
 
     private fun config(): Any? = manager()?.let { call(it, "getConfig") }
@@ -444,7 +445,7 @@ object ArmorHudCompat {
     private fun method(cls: Class<*>, name: String, params: Int): Method? =
         methodCache.computeIfAbsent("${cls.name}#$name/$params") {
             Optional.ofNullable(
-                cls.methods.firstOrNull { it.name == name && it.parameterCount == params }
+                cls.methods.firstOrNull { m -> m.name == name && m.parameterCount == params }
                     ?.apply { isAccessible = true },
             )
         }.orElse(null)

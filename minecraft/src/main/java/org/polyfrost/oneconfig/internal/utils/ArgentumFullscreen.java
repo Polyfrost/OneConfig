@@ -16,6 +16,7 @@ public final class ArgentumFullscreen {
             get = lookup.findStatic(api, "isExclusive", MethodType.methodType(boolean.class));
             set = lookup.findStatic(api, "setExclusive", MethodType.methodType(void.class, boolean.class));
         } catch (ReflectiveOperationException | LinkageError ignored) {
+            // Argentum is not installed or has no fullscreen API
         }
         IS_EXCLUSIVE = get;
         SET_EXCLUSIVE = set;
@@ -37,6 +38,7 @@ public final class ArgentumFullscreen {
         try {
             SET_EXCLUSIVE.invokeExact(exclusive);
         } catch (Throwable ignored) {
+            // the setting stays as Argentum has it
         }
     }
 }

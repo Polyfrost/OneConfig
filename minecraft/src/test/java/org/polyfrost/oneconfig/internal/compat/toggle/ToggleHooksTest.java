@@ -38,6 +38,7 @@ class ToggleHooksTest {
         assertFalse(ToggleHooks.fits(Target.class.getName(), OneOfTwoFits.class.getName()));
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class Target {
         static boolean isEnabled() {
@@ -48,52 +49,58 @@ class ToggleHooksTest {
         }
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class Fitting {
-        @Inject(method = "isEnabled", at = @At("HEAD"), cancellable = true, require = 0)
+        @Inject(method = "isEnabled", at = @At("HEAD"), require = 0)
         private static void enabled(CallbackInfoReturnable<Boolean> cir) {
         }
 
-        @Inject(method = {"tick", "update"}, at = @At("HEAD"), cancellable = true, require = 0)
+        @Inject(method = {"tick", "update"}, at = @At("HEAD"), require = 0)
         private void tick(CallbackInfo ci) {
         }
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class FindsNothing {
-        @Inject(method = "renamed", at = @At("HEAD"), cancellable = true, require = 0)
+        @Inject(method = "renamed", at = @At("HEAD"), require = 0)
         private void renamed(CallbackInfo ci) {
         }
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class InstanceOntoStatic {
-        @Inject(method = "isEnabled", at = @At("HEAD"), cancellable = true, require = 0)
+        @Inject(method = "isEnabled", at = @At("HEAD"), require = 0)
         private void enabled(CallbackInfoReturnable<Boolean> cir) {
         }
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class WrongReturnType {
-        @Inject(method = "isEnabled", at = @At("HEAD"), cancellable = true, require = 0)
+        @Inject(method = "isEnabled", at = @At("HEAD"), require = 0)
         private static void enabled(CallbackInfoReturnable<Float> cir) {
         }
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class ReturnsNothing {
-        @Inject(method = "tick", at = @At("HEAD"), cancellable = true, require = 0)
+        @Inject(method = "tick", at = @At("HEAD"), require = 0)
         private void tick(CallbackInfoReturnable<Boolean> cir) {
         }
     }
 
+    // only read as bytecode by ToggleHooks
     @SuppressWarnings("unused")
     static class OneOfTwoFits {
-        @Inject(method = "tick", at = @At("HEAD"), cancellable = true, require = 0)
+        @Inject(method = "tick", at = @At("HEAD"), require = 0)
         private void tick(CallbackInfo ci) {
         }
 
-        @Inject(method = "isEnabled", at = @At("HEAD"), cancellable = true, require = 0)
+        @Inject(method = "isEnabled", at = @At("HEAD"), require = 0)
         private void enabled(CallbackInfoReturnable<Boolean> cir) {
         }
     }

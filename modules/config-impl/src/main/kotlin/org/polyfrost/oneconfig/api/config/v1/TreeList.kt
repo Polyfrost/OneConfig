@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils
 import java.util.ArrayDeque
 import java.util.IdentityHashMap
+import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.BiFunction
@@ -136,7 +137,7 @@ public class TreeList<T> private constructor(
         if (key != null && i18n.hasTranslation(key)) return i18n.translateString(key, number)
         if (key == null && i18n.hasTranslation(DEFAULT_TITLE_KEY)) return i18n.translateString(DEFAULT_TITLE_KEY, number)
         val pattern = key ?: DEFAULT_TITLE
-        return runCatching { pattern.format(number) }.getOrDefault(pattern)
+        return runCatching { pattern.format(Locale.getDefault(Locale.Category.FORMAT), number) }.getOrDefault(pattern)
     }
 
     public fun toggleOf(entry: T): Property<Boolean>? = treeOf(entry)?.let(::entryToggle)
@@ -204,6 +205,7 @@ public class TreeList<T> private constructor(
      * read back by [coerce]
      */
     @ApiStatus.Internal
+    // the list holds entries of this TreeList's type
     @Suppress("UNCHECKED_CAST")
     public fun encode(entries: Any): Any? {
         val list = entries as? List<*> ?: return null
@@ -221,6 +223,7 @@ public class TreeList<T> private constructor(
      * those values the way any config loads, so the file never picks a class to create. Its tree keeps the defaults
      * [newEntry] made and is reused once the list holds the entry
      */
+    // serialized config data is untyped
     @Suppress("UNCHECKED_CAST")
     private fun coerce(value: List<T>?): List<T>? {
         if (value == null || value.none(::isFileData)) return value
@@ -266,6 +269,7 @@ public class TreeList<T> private constructor(
     }
 
     /** [saved] as a tree of plain properties for [live] to overwrite itself with, objects read as their setting's type */
+    // serialized config data is untyped
     @Suppress("UNCHECKED_CAST")
     private fun stored(live: Tree, saved: Map<*, *>): Tree {
         val out = Tree.tree(live.id)
@@ -325,6 +329,7 @@ public class TreeList<T> private constructor(
          */
         @JvmStatic
         @JvmOverloads
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         public fun <T> property(
             id: String,

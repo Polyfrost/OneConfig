@@ -17,9 +17,12 @@ import java.nio.file.Files;
 
 @Mixin(Minecraft.class)
 public class Mixin_KeepExclusiveFullscreen {
-    @Shadow @Final public Options options;
+    @Shadow
+    @Final
+    public Options options;
 
-    @Unique private Boolean oneconfig$savedExclusive;
+    @Unique
+    private Boolean oneconfig$savedExclusive;
 
     @Inject(method = "<init>", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;options:Lnet/minecraft/client/Options;", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER))
     private void oneconfig$rememberExclusive(CallbackInfo ci) {
@@ -27,7 +30,9 @@ public class Mixin_KeepExclusiveFullscreen {
             if (Files.readString(options.getFile().toPath()).lines().anyMatch(line -> line.startsWith("exclusiveFullscreen:"))) {
                 oneconfig$savedExclusive = options.exclusiveFullscreen().get();
             }
-        } catch (IOException ignored) {}
+        } catch (IOException ignored) {
+            // without a readable options file there is no saved value to keep
+        }
     }
 
     @Inject(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Options;save()V", ordinal = 0))

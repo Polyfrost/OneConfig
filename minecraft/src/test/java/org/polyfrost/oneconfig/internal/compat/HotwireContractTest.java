@@ -40,6 +40,8 @@ class HotwireContractTest {
     private static final String EVENT = "org.polyfrost.oneconfig.api.event.v1.";
 
     @Test
+    // each lookup only has to not throw
+    @SuppressWarnings("ReturnValueIgnored")
     void modPages() throws Exception {
         fields(type(CONFIG + "ConfigManager"), "initializedConfigs");
         fields(type(CONFIG + "Config"), "tree", "id");
@@ -50,6 +52,8 @@ class HotwireContractTest {
     }
 
     @Test
+    // each lookup only has to not throw
+    @SuppressWarnings("ReturnValueIgnored")
     void events() throws Exception {
         Class<?> manager = type(EVENT + "EventManager");
         Class<?> handler = type(EVENT + "invoke.EventHandler");

@@ -10,7 +10,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TreeListTest {
     public static class Layer {
@@ -27,6 +31,7 @@ class TreeListTest {
                 () -> new ArrayList<>(List.of(new Layer())));
         prop.addMetadata("min", min);
         prop.addMetadata("max", max);
+        // the property holds a list of layers
         @SuppressWarnings("unchecked")
         TreeList<Layer> list = (TreeList<Layer>) TreeList.of(prop);
         return list;

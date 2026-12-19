@@ -48,7 +48,7 @@ class CompatSnapshotsTest {
     @Test
     void blankProfileDefaultsPreferPropertyMetadataOverTheLiveValue() throws Exception {
         Property<Boolean> property = Properties.simple("enabled", "Enabled", "", true);
-        property.addMetadata("default", Boolean.FALSE);
+        property.addMetadata("default", false);
         Tree tree = Tree.tree(TREE_ID).put(property);
 
         Method capture = CompatSnapshots.class.getDeclaredMethod("captureDefaults", Tree.class);
@@ -60,7 +60,7 @@ class CompatSnapshotsTest {
             property.setAs(true);
             restore.invoke(CompatSnapshots.INSTANCE, tree);
 
-            assertEquals(Boolean.FALSE, property.get(),
+            assertEquals(false, property.get(),
                     "a blank profile must use the compat adapter's declared default");
         } finally {
             defaults().remove(TREE_ID);
@@ -82,9 +82,10 @@ class CompatSnapshotsTest {
         try {
             second.set(false);
         } catch (Throwable ignored) {
+            // a callback may throw, and the dirty mark is checked either way
         }
 
-        assertEquals(Boolean.TRUE, secondTree.getMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA),
+        assertEquals(true, secondTree.getMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA),
                 "an option equal to one already wired must still mark its own tree dirty");
     }
 
@@ -107,7 +108,7 @@ class CompatSnapshotsTest {
             restore.invoke(CompatSnapshots.INSTANCE, tree);
 
             assertTrue(reset[0], "the mod's own reset hook must be used when it declares one");
-            assertEquals(Boolean.FALSE, property.get(), "the captured default must not overwrite the mod's reset");
+            assertEquals(false, property.get(), "the captured default must not overwrite the mod's reset");
         } finally {
             defaults().remove(TREE_ID);
         }
@@ -116,7 +117,7 @@ class CompatSnapshotsTest {
     @Test
     void isApplyingOnlyReportsTrueWhileTheSnapshotIsWriting() throws Exception {
         Property<Boolean> property = Properties.simple("enabled", "Enabled", "", true);
-        property.addMetadata("default", Boolean.FALSE);
+        property.addMetadata("default", false);
         Tree tree = Tree.tree(TREE_ID).put(property);
         boolean[] applyingDuringWrite = {false};
         property.addCallback(value -> {
@@ -141,6 +142,7 @@ class CompatSnapshotsTest {
         }
     }
 
+    // reflection only hands out Object
     @SuppressWarnings("unchecked")
     private static Map<String, Map<String, Object>> defaults() throws Exception {
         Field field = CompatSnapshots.class.getDeclaredField("defaults");

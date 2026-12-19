@@ -177,8 +177,14 @@ object WWaypointsCompat {
                 description = "All enables full UI motion. Reduced stays non-disruptive and avoids motion that " +
                     "slows you down. None snaps UI changes.",
                 tags = listOf(
-                    "less animations", "reduced motion", "no motion", "disable animations",
-                    "instant", "snap", "snappy", "motion",
+                    "less animations",
+                    "reduced motion",
+                    "no motion",
+                    "disable animations",
+                    "instant",
+                    "snap",
+                    "snappy",
+                    "motion",
                 ),
             ).apply { subcategory = "UI" }
         )
@@ -364,6 +370,7 @@ object WWaypointsCompat {
      * `outlineThickness` on the defaults is a boxed `Float` where `null` means inherit so this property is
      * nullable and carries no explicit sentinel because writing null hands the value back to the global
      */
+    // a class literal can't say the type is nullable
     @Suppress("UNCHECKED_CAST")
     private fun inheritableThickness(): Property<Float?> {
         val prop = Properties.functional(
@@ -653,9 +660,12 @@ object WWaypointsCompat {
         // index 0 is always "Show All" and the mod refuses to move edit or drop it
         prop.addMetadata("lockedLeading", 1)
         prop.addMetadata("entryLabel", Function<Number, String> { WWaypointsBridge.cycleLabel(it.toInt()) })
-        prop.addMetadata("nextValue", Function<List<Number>, Number> { current ->
-            WWaypointsBridge.nextCycleThreshold(current.map { it.toInt() }.toIntArray())
-        })
+        prop.addMetadata(
+            "nextValue",
+            Function<List<Number>, Number> { current ->
+                WWaypointsBridge.nextCycleThreshold(current.map { it.toInt() }.toIntArray())
+            }
+        )
         prop.category = "Controls"
         prop.subcategory = "Hide Waypoints"
         prop.addMetadata("searchTags", HIDE_TAGS)
@@ -859,7 +869,10 @@ object WWaypointsCompat {
                 text = "Open",
                 tags = listOf("preset", "presets", "library", "label", "stylist", "composer", "appearance"),
             ) { WWaypointsBridge.screen(WWaypointsBridge.PRESET_LIBRARY_SCREEN, currentScreen()) }
-                .apply { category = "Presets"; subcategory = "Presets" }
+                .apply {
+                    category = "Presets"
+                    subcategory = "Presets"
+                }
         )
         tree.put(
             linkOut(
@@ -869,7 +882,10 @@ object WWaypointsCompat {
                 text = "Open",
                 tags = listOf("template", "templates", "layout", "group", "structure"),
             ) { WWaypointsBridge.settingsScreen(currentScreen(), page = "TEMPLATES") }
-                .apply { category = "Presets"; subcategory = "Templates" }
+                .apply {
+                    category = "Presets"
+                    subcategory = "Templates"
+                }
         )
         tree.put(
             action(
@@ -879,7 +895,10 @@ object WWaypointsCompat {
                 text = "Open",
                 tags = TRANSFER_TAGS + listOf("template", "templates", "layout", "structure"),
             ) { importTemplate() }
-                .apply { category = "Presets"; subcategory = "Templates" }
+                .apply {
+                    category = "Presets"
+                    subcategory = "Templates"
+                }
         )
     }
 
@@ -971,6 +990,8 @@ object WWaypointsCompat {
             ?: error("wWaypoints enum ModConfig.$enumName is missing")
         val fallbackConstant = WWaypointsBridge.enumConstant(enumName, fallback)
             ?: error("wWaypoints enum constant ModConfig.$enumName.$fallback is missing")
+
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         val prop = Properties.functional(
             Supplier { WWaypointsBridge.get<Any>(field) ?: fallbackConstant },
@@ -1093,9 +1114,11 @@ object WWaypointsCompat {
             //~ if !sdl 'Type.KEYBOARD' -> 'Type.KEYSYM'
             InputConstants.Type.KEYBOARD if key.value > 0 ->
                 OneConfigKeybind(intArrayOf(key.value), null, KeyModifiers.NONE, 0L) { true }
+
             //~ if !sdl 'key.value > 0' -> 'key.value >= 0'
             InputConstants.Type.MOUSE if key.value > 0 ->
                 OneConfigKeybind(null, intArrayOf(key.value), KeyModifiers.NONE, 0L) { true }
+
             else -> OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { true }
         }
     }
@@ -1140,12 +1163,14 @@ object WWaypointsCompat {
      * stored value
      */
     private fun <T> Property<T>.lockedByServer(feature: String, shownOff: Boolean = false): Property<T> = apply {
-        addDisplayCondition(Supplier {
-            val locked = WWaypointsBridge.disabledByServer(feature)
-            // kept in step here because display listeners are only told after every condition was evaluated
-            if (shownOff) if (locked) addMetadata(HELD_VALUE, HeldValue(false)) else removeMetadata(HELD_VALUE)
-            if (locked) Property.Display.DISABLED else Property.Display.SHOWN
-        })
+        addDisplayCondition(
+            Supplier {
+                val locked = WWaypointsBridge.disabledByServer(feature)
+                // kept in step here because display listeners are only told after every condition was evaluated
+                if (shownOff) if (locked) addMetadata(HELD_VALUE, HeldValue(false)) else removeMetadata(HELD_VALUE)
+                if (locked) Property.Display.DISABLED else Property.Display.SHOWN
+            }
+        )
     }
 
     /** Greys the row out rather than hiding it while [condition] is off matching the first-party screen */
@@ -1161,11 +1186,23 @@ object WWaypointsCompat {
     private val HOPLITE_TAGS = listOf("hoplite", "uhc", "event", "server", "integration")
 
     private val SNEAK_TAGS = listOf(
-        "shift", "crouch", "crouching", "sneak", "sneaking", "toggle sneak", "hold sneak",
+        "shift",
+        "crouch",
+        "crouching",
+        "sneak",
+        "sneaking",
+        "toggle sneak",
+        "hold sneak",
     )
 
     private val SIGN_TAGS = listOf(
-        "sign", "signs", "sign popup", "sign editor", "edit sign", "placing signs", "pop up",
+        "sign",
+        "signs",
+        "sign popup",
+        "sign editor",
+        "edit sign",
+        "placing signs",
+        "pop up",
     )
 
     private val HIDE_TAGS = listOf(

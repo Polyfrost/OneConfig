@@ -36,7 +36,10 @@ import org.polyfrost.oneconfig.api.config.v1.Node;
 import org.polyfrost.oneconfig.api.config.v1.Tree;
 import org.polyfrost.oneconfig.api.platform.v1.Platform;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 
@@ -249,8 +252,8 @@ public abstract class Backend {
         try {
             Object customSave = tree.getMetadata("custom_save");
             if (customSave != null) {
-                if (customSave instanceof Runnable) {
-                    runCustomSave(tree, (Runnable) customSave);
+                if (customSave instanceof Runnable runnable) {
+                    runCustomSave(tree, runnable);
                 }
                 return true;
             }
@@ -330,6 +333,8 @@ public abstract class Backend {
         requestUpdate(id, () -> true);
     }
 
+    // trees are compared by identity to spot a replaced one
+    @SuppressWarnings("ReferenceEquality")
     protected void requestUpdate(String id, BooleanSupplier isActive) {
         if (id == null) throw new NullPointerException("id cannot be null");
         if (!isActive.getAsBoolean()) return;
@@ -344,7 +349,8 @@ public abstract class Backend {
         if (loaded == null) return;
         Platform.screen().runOnUiThread(() -> {
             if (isActive.getAsBoolean() && trees.get(id) == tree
-                    && saveGenerations.getOrDefault(id, 0L) == saveGeneration) apply(tree, loaded);
+                    && saveGenerations.getOrDefault(id, 0L) == saveGeneration)
+                apply(tree, loaded);
         });
     }
 
@@ -366,6 +372,8 @@ public abstract class Backend {
 
     protected abstract boolean corrupt0(Tree t);
 
+    // trees are compared by identity to spot a replaced one
+    @SuppressWarnings("ReferenceEquality")
     protected void putSafe(Tree in) {
         // the tree must either be new or be the exact same instance as the one already stored
         // anything else means the backend has desynced

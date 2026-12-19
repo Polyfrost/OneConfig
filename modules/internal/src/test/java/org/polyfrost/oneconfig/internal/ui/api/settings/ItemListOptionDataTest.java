@@ -16,11 +16,11 @@ class ItemListOptionDataTest {
     @Test
     void normalizesAndPreservesArrayStorage() {
         Property<String[]> property = Properties.simple(
-            "items",
-            "Items",
-            null,
-            new String[]{" minecraft:diamond ", "", "minecraft:diamond", "example:missing"},
-            String[].class
+                "items",
+                "Items",
+                null,
+                new String[]{" minecraft:diamond ", "", "minecraft:diamond", "example:missing"},
+                String[].class
         );
         ItemListOptionData data = new ItemListOptionData(property);
 
@@ -31,14 +31,15 @@ class ItemListOptionDataTest {
     }
 
     @Test
+    // Properties.simple types a list option by its runtime class, so it has to be cast raw
     @SuppressWarnings({"unchecked", "rawtypes"})
     void normalizesAndPreservesListStorage() {
         Property<List<String>> property = (Property) Properties.simple(
-            "items",
-            "Items",
-            null,
-            new ArrayList<>(List.of("minecraft:apple")),
-            List.class
+                "items",
+                "Items",
+                null,
+                new ArrayList<>(List.of("minecraft:apple")),
+                List.class
         );
         ItemListOptionData data = new ItemListOptionData(property);
 
@@ -52,10 +53,10 @@ class ItemListOptionDataTest {
     void preservesAConcreteListFieldType() throws NoSuchFieldException {
         ConcreteListHolder holder = new ConcreteListHolder();
         Property<?> property = Properties.field(
-            null,
-            null,
-            ConcreteListHolder.class.getDeclaredField("items"),
-            holder
+                null,
+                null,
+                ConcreteListHolder.class.getDeclaredField("items"),
+                holder
         );
         ItemListOptionData data = new ItemListOptionData(property);
 
@@ -66,6 +67,8 @@ class ItemListOptionDataTest {
     }
 
     private static final class ConcreteListHolder {
+        // the test needs a list type the option has to convert
+        @SuppressWarnings("JdkObsolete")
         private LinkedList<String> items = new LinkedList<>(List.of("minecraft:stone"));
     }
 }

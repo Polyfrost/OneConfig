@@ -1,5 +1,7 @@
 package org.polyfrost.oneconfig.internal.mixin.events;
 
+import org.polyfrost.lint.annotations.AllowInjector;
+
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.ChatEvent;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,24 +23,26 @@ import org.polyfrost.oneconfig.internal.legacy.command.ClientCommandInternals;
 //~ if = 1.8.9 'ClientPacketListener' -> 'LocalPlayer'
 @Mixin(ClientPacketListener.class)
 public abstract class Mixin_ChatSendEvent {
-    @Unique private ChatEvent.Send ocfg$chatEvent;
+    @Unique
+    private ChatEvent.Send oneconfig$chatEvent;
 
+    @AllowInjector.CancellableInject(reason = "Keeps its injector order on sendChat so other mods' handlers see cancels as before")
     @Inject(
             method = "sendChat",
             at = @At("HEAD"),
             cancellable = true
     )
-    public void chatCallback(String message, CallbackInfo ci) {
-        ocfg$chatEvent = new ChatEvent.Send(message);
-        EventManager.INSTANCE.post(ocfg$chatEvent);
+    public void oneconfig$chatCallback(String message, CallbackInfo ci) {
+        oneconfig$chatEvent = new ChatEvent.Send(message);
+        EventManager.INSTANCE.post(oneconfig$chatEvent);
 
-        if (ocfg$chatEvent.cancelled) {
+        if (oneconfig$chatEvent.cancelled) {
             ci.cancel();
             return;
         }
 
         //? if = 1.8.9 {
-        /*String commandMessage = ocfg$chatEvent.message;
+        /*String commandMessage = oneconfig$chatEvent.message;
         if (commandMessage.startsWith("/") && ClientCommandInternals.executeCommand(commandMessage.substring(1))) {
             ci.cancel();
         }
@@ -51,7 +55,7 @@ public abstract class Mixin_ChatSendEvent {
             ordinal = 0,
             argsOnly = true
     )
-    public String modifyMessage(String message) {
-        return ocfg$chatEvent != null ? ocfg$chatEvent.message : message;
+    public String oneconfig$modifyMessage(String message) {
+        return oneconfig$chatEvent != null ? oneconfig$chatEvent.message : message;
     }
 }

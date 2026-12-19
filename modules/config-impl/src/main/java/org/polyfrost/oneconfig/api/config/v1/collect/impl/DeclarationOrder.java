@@ -24,7 +24,6 @@
  * <https://polyfrost.org/legal/oneconfig/additional-terms>
  */
 
-
 package org.polyfrost.oneconfig.api.config.v1.collect.impl;
 
 import java.io.DataInputStream;
@@ -33,7 +32,6 @@ import java.io.InputStream;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
-import java.util.Map;
 
 /**
  * Orders classes by their first source line, as reflection returns inner classes in reverse declaration order
@@ -43,7 +41,7 @@ final class DeclarationOrder {
     }
 
     static Class<?>[] sort(Class<?>[] classes) {
-        Map<Class<?>, Integer> lines = new IdentityHashMap<>();
+        IdentityHashMap<Class<?>, Integer> lines = new IdentityHashMap<>();
         for (Class<?> cls : classes) lines.put(cls, firstLine(cls));
         Class<?>[] sorted = classes.clone();
         Arrays.sort(sorted, Comparator.comparingInt(lines::get));

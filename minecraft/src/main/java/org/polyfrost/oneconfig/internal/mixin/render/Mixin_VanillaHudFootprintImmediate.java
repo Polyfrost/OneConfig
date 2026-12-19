@@ -1,7 +1,9 @@
 package org.polyfrost.oneconfig.internal.mixin.render;
 
 //? if > 1.8.9 && < 1.21.8 {
-/*import com.mojang.blaze3d.vertex.PoseStack;
+/*import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -17,10 +19,6 @@ import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(GuiGraphics.class)
 public abstract class Mixin_VanillaHudFootprintImmediate {
@@ -55,44 +53,47 @@ public abstract class Mixin_VanillaHudFootprintImmediate {
         return VanillaHudFootprint.isSampling();
     }
 
-    @Inject(method = "innerBlit(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFF)V", at = @At("HEAD"), cancellable = true)
-    private void oneconfig$blit(ResourceLocation atlas, int x1, int x2, int y1, int y2, int z, float minU, float maxU, float minV, float maxV, CallbackInfo ci) {
-        if (oneconfig$measure(x1, y1, x2, y2)) ci.cancel();
+    @WrapMethod(method = "innerBlit(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFF)V")
+    private void oneconfig$inline$blit(ResourceLocation atlas, int x1, int x2, int y1, int y2, int z, float minU, float maxU, float minV, float maxV, Operation<Void> original) {
+        if (!oneconfig$measure(x1, y1, x2, y2)) original.call(atlas, x1, x2, y1, y2, z, minU, maxU, minV, maxV);
     }
 
-    @Inject(method = "innerBlit(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFFFFFF)V", at = @At("HEAD"), cancellable = true)
-    private void oneconfig$tintedBlit(ResourceLocation atlas, int x1, int x2, int y1, int y2, int z, float minU, float maxU, float minV, float maxV, float red, float green, float blue, float alpha, CallbackInfo ci) {
-        if (oneconfig$measure(x1, y1, x2, y2)) ci.cancel();
+    @WrapMethod(method = "innerBlit(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFFFFFF)V")
+    private void oneconfig$inline$tintedBlit(ResourceLocation atlas, int x1, int x2, int y1, int y2, int z, float minU, float maxU, float minV, float maxV, float red, float green, float blue, float alpha, Operation<Void> original) {
+        if (!oneconfig$measure(x1, y1, x2, y2)) original.call(atlas, x1, x2, y1, y2, z, minU, maxU, minV, maxV, red, green, blue, alpha);
     }
 
-    @Inject(method = "fill(Lnet/minecraft/client/renderer/RenderType;IIIIII)V", at = @At("HEAD"), cancellable = true)
-    private void oneconfig$fill(RenderType renderType, int x1, int y1, int x2, int y2, int z, int color, CallbackInfo ci) {
-        if (oneconfig$measure(x1, y1, x2, y2)) ci.cancel();
+    @WrapMethod(method = "fill(Lnet/minecraft/client/renderer/RenderType;IIIIII)V")
+    private void oneconfig$inline$fill(RenderType renderType, int x1, int y1, int x2, int y2, int z, int color, Operation<Void> original) {
+        if (!oneconfig$measure(x1, y1, x2, y2)) original.call(renderType, x1, y1, x2, y2, z, color);
     }
 
-    @Inject(method = "fillGradient(Lcom/mojang/blaze3d/vertex/VertexConsumer;IIIIIII)V", at = @At("HEAD"), cancellable = true)
-    private void oneconfig$fillGradient(VertexConsumer consumer, int x1, int y1, int x2, int y2, int z, int colorFrom, int colorTo, CallbackInfo ci) {
-        if (oneconfig$measure(x1, y1, x2, y2)) ci.cancel();
+    @WrapMethod(method = "fillGradient(Lcom/mojang/blaze3d/vertex/VertexConsumer;IIIIIII)V")
+    private void oneconfig$inline$fillGradient(VertexConsumer consumer, int x1, int y1, int x2, int y2, int z, int colorFrom, int colorTo, Operation<Void> original) {
+        if (!oneconfig$measure(x1, y1, x2, y2)) original.call(consumer, x1, y1, x2, y2, z, colorFrom, colorTo);
     }
 
-    @Inject(method = "drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)I", at = @At("HEAD"), cancellable = true)
-    private void oneconfig$string(Font font, String text, int x, int y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
-        if (text == null || !VanillaHudFootprint.isCapturing()) return;
-        int width = font.width(text);
-        if (oneconfig$measure(x, y, x + width, y + font.lineHeight)) cir.setReturnValue(x + width);
+    @WrapMethod(method = "drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)I")
+    private int oneconfig$inline$string(Font font, String text, int x, int y, int color, boolean shadow, Operation<Integer> original) {
+        if (text != null && VanillaHudFootprint.isCapturing()) {
+            int width = font.width(text);
+            if (oneconfig$measure(x, y, x + width, y + font.lineHeight)) return x + width;
+        }
+        return original.call(font, text, x, y, color, shadow);
     }
 
-    @Inject(method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I", at = @At("HEAD"), cancellable = true)
-    private void oneconfig$sequence(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, CallbackInfoReturnable<Integer> cir) {
-        if (text == null || !VanillaHudFootprint.isCapturing()) return;
-        int width = font.width(text);
-        if (oneconfig$measure(x, y, x + width, y + font.lineHeight)) cir.setReturnValue(x + width);
+    @WrapMethod(method = "drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)I")
+    private int oneconfig$inline$sequence(Font font, FormattedCharSequence text, int x, int y, int color, boolean shadow, Operation<Integer> original) {
+        if (text != null && VanillaHudFootprint.isCapturing()) {
+            int width = font.width(text);
+            if (oneconfig$measure(x, y, x + width, y + font.lineHeight)) return x + width;
+        }
+        return original.call(font, text, x, y, color, shadow);
     }
 
-    @Inject(method = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;IIII)V", at = @At("HEAD"), cancellable = true)
-    private void oneconfig$item(LivingEntity entity, Level level, ItemStack stack, int x, int y, int seed, int guiOffset, CallbackInfo ci) {
-        if (stack.isEmpty()) return;
-        if (oneconfig$measure(x, y, x + 16, y + 16)) ci.cancel();
+    @WrapMethod(method = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;IIII)V")
+    private void oneconfig$inline$item(LivingEntity entity, Level level, ItemStack stack, int x, int y, int seed, int guiOffset, Operation<Void> original) {
+        if (stack.isEmpty() || !oneconfig$measure(x, y, x + 16, y + 16)) original.call(entity, level, stack, x, y, seed, guiOffset);
     }
 }
 *///?}

@@ -15,6 +15,7 @@ public class ConstructorSetupDeferralTest {
 
     private static final String ID = "ctor_setup_deferral.json";
 
+    // the options are read through reflection by the config system
     @SuppressWarnings("unused")
     public static final class EagerInstanceConfig extends Config {
         public static final EagerInstanceConfig INSTANCE = new EagerInstanceConfig();
@@ -43,8 +44,8 @@ public class ConstructorSetupDeferralTest {
             config.preload();
 
             Property<?> cleaner = config.getProperty("cleaner");
-            assertEquals(Boolean.TRUE, cleaner.getMetadata("default"), "code default must survive the constructor");
-            assertEquals(Boolean.FALSE, config.getProperty("disable").getMetadata("default"));
+            assertEquals(true, cleaner.getMetadata("default"), "code default must survive the constructor");
+            assertEquals(false, config.getProperty("disable").getMetadata("default"));
 
             assertTrue(EagerInstanceConfig.disable);
             assertFalse(EagerInstanceConfig.cleaner);

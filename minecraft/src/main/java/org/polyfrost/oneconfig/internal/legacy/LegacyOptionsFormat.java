@@ -216,6 +216,7 @@ public final class LegacyOptionsFormat {
                 return LegacyVideoModeFormat.OPTION_PREFIX + LegacyVideoModeFormat.toJson(line.substring(LegacyVideoModeFormat.OPTION_PREFIX.length()));
             }
         } catch (NumberFormatException ignored) {
+            // a malformed value is passed on unchanged
         }
         return line;
     }

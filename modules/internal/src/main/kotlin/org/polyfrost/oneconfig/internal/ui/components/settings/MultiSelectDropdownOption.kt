@@ -19,6 +19,7 @@ fun MultiSelectDropdownOption(data: MultiSelectDropdownOptionData) {
     MultiSelectDropdownOption(data, true)
 }
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 @Composable
 fun MultiSelectDropdownOption(data: MultiSelectDropdownOptionData, enabled: Boolean) {

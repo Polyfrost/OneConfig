@@ -22,25 +22,19 @@ import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?}
 
-//? if < 26.2 && > 1.8.9 {
+//? if < 26.2 {
 /*import net.minecraft.client.gui.Gui;
-*///?}
-
-//? if = 1.8.9 {
-/*import net.minecraft.client.gui.GameGui;
 *///?}
 
 //? if >= 26.2 {
 @Mixin(Hud.class)
-//?} elif > 1.8.9 {
-/*@Mixin(Gui.class)
-*///?} else
-//@Mixin(GameGui.class)
+//?} else
+//@Mixin(Gui.class)
 public class Mixin_HudRenderEvent {
 
     //~ if >= 26.1 'render' -> 'extractRenderState'
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void beginVanillaFootprint(
+    private void oneconfig$beginVanillaFootprint(
             //? if > 1.8.9 {
             GuiGraphicsExtractor ctx,
             //? if < 26.4
@@ -55,7 +49,7 @@ public class Mixin_HudRenderEvent {
     //~ if >= 26.1 'render' -> 'extractRenderState'
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     //~ if = 1.8.9 '(GuiGraphics ctx, DeltaTracker deltaTracker' -> '(float partialTicks'
-    private void renderHudCallback(
+    private void oneconfig$renderHudCallback(
             //? if > 1.8.9 {
             GuiGraphicsExtractor ctx,
             //? if < 26.4
@@ -67,7 +61,7 @@ public class Mixin_HudRenderEvent {
         VanillaHudFootprint.end(HudManager.guiScreenWidth, HudManager.guiScreenHeight);
         // newer versions submit from Mixin_HudBelowChat or Mixin_HudPrepareEvent, after HUD caching mods like Gnetum composite their output
         //? if = 1.8.9 {
-        /*LegacyVanillaHudSampler.sample(this);
+        /*LegacyVanillaHudSampler.sample((Gui) (Object) this);
         OneConfig.renderAfterVanilla();
         *///?}
     }

@@ -39,7 +39,11 @@ import org.polyfrost.oneconfig.utils.v1.WrappingUtils;
 
 import java.io.Serializable;
 import java.lang.ref.WeakReference;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -50,7 +54,8 @@ import java.util.function.Supplier;
  * <br>
  * <b>to actually create a property see the {@link Properties} class</b>
  */
-@SuppressWarnings("unused")
+// public members are used by mods outside OneConfig
+@SuppressWarnings({"unused", "serial"})
 public abstract class Property<T> extends Node implements Serializable {
     /**
      * This is the type of the property and is used for casting
@@ -73,6 +78,7 @@ public abstract class Property<T> extends Node implements Serializable {
         this.type = WrappingUtils.getUnwrapped(type);
     }
 
+    // the option's value type is only known at runtime
     @SuppressWarnings("unchecked")
     public static <T> Property<T> recast(@NotNull Property<?> prop) {
         return (Property<T>) prop;
@@ -144,7 +150,6 @@ public abstract class Property<T> extends Node implements Serializable {
         return this;
     }
 
-
     @SafeVarargs
     public final Property<T> addDisplayCondition(@NotNull Supplier<Display>... conditions) {
         return addDisplayCondition(Arrays.asList(conditions));
@@ -193,6 +198,8 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     @ApiStatus.Experimental
+    // dependents are tracked by identity
+    @SuppressWarnings("ReferenceEquality")
     public final void addDependent(@NotNull Property<?> dependent) {
         if (dependents == null) dependents = new ArrayList<>(2);
         for (WeakReference<Property<?>> ref : dependents) {
@@ -202,6 +209,8 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     @ApiStatus.Experimental
+    // dependents are tracked by identity
+    @SuppressWarnings("ReferenceEquality")
     public final boolean removeDependent(@NotNull Property<?> dependent) {
         return dependents != null && dependents.removeIf(ref -> {
             Property<?> p = ref.get();
@@ -272,9 +281,10 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     @Override
+    // the other node is an option of the same type, so its callbacks fit
     @SuppressWarnings({"unchecked", "rawtypes"})
     public void overwrite(Node with, boolean preserveMissingOptions, boolean skipOverwritten, @Nullable Tree root) {
-        if (!(with instanceof Property)) throw new IllegalArgumentException("Cannot overwrite a property with a non-property");
+        if (!(with instanceof Property<?> that)) throw new IllegalArgumentException("Cannot overwrite a property with a non-property");
         if (!Objects.equals(this.getID(), with.getID())) throw new IllegalArgumentException("ID should be the same for overwrite");
         if (skipOverwritten && root == null) {
             throw new IllegalArgumentException("Cannot mark overwritten without a root tree!");
@@ -286,14 +296,13 @@ public abstract class Property<T> extends Node implements Serializable {
         if (skipOverwritten && overwritten instanceof Tree && !Objects.equals(((Tree) overwritten).get(with.getID()), null)) {
             return;
         }
-        Property<?> that = (Property<?>) with;
         this.addMetadata(that.getMetadata());
         Object in = that.get();
         if (in != null) {
             in = coerceLegacy(in);
             Object current = this.get();
-            if (current instanceof OverwriteMergeable) {
-                in = ((OverwriteMergeable) current).mergeOverwrite(in);
+            if (current instanceof OverwriteMergeable mergeable) {
+                in = mergeable.mergeOverwrite(in);
             }
             this.setAsReferential(in);
         }
@@ -311,14 +320,15 @@ public abstract class Property<T> extends Node implements Serializable {
         }
     }
 
+    // legacy values are coerced to whatever type this property has
     @SuppressWarnings({"unchecked", "rawtypes"})
     private Object coerceLegacy(Object in) {
         if (WrappingUtils.getWrapped(type).isInstance(in)) return in;
         if ((in instanceof String || in instanceof Number) && Enum.class.isAssignableFrom(type)) {
             Object[] constants = (type.isEnum() ? type : type.getSuperclass()).getEnumConstants();
             if (constants == null) return in;
-            if (in instanceof Number) {
-                double ordinal = ((Number) in).doubleValue();
+            if (in instanceof Number number) {
+                double ordinal = number.doubleValue();
                 return ordinal >= 0 && ordinal < constants.length && ordinal == Math.rint(ordinal) ? constants[(int) ordinal] : in;
             }
             Object loose = null;
@@ -335,7 +345,8 @@ public abstract class Property<T> extends Node implements Serializable {
                 try {
                     Object out = adapter.deserialize(WrappingUtils.richCast(in, adapter.getOutputClass()));
                     if (out != null) return out;
-                } catch (RuntimeException ignored) {
+                } catch (RuntimeException e) {
+                    LOGGER.debug("failed to coerce legacy value {} for property {}", in, this.getID(), e);
                 }
             }
         }
@@ -402,8 +413,8 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     final boolean keepUnappliedStoredValue(@NotNull Node stored) {
-        if (!(stored instanceof Property<?>) || !isImmutableScalar(type)) return false;
-        Object raw = ((Property<?>) stored).get();
+        if (!(stored instanceof Property<?> storedProperty) || !isImmutableScalar(type)) return false;
+        Object raw = storedProperty.get();
         if (raw == null || !isImmutableScalar(raw.getClass())) return false;
         unappliedStored = raw;
         unappliedFallback = get();
@@ -428,7 +439,8 @@ public abstract class Property<T> extends Node implements Serializable {
      * <br>
      * This method is unsafe and will throw a {@link ClassCastException} if the value is not of the correct type
      */
-    @SuppressWarnings("unchecked")
+    // callers name the type they know the property holds
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public final <V> V getAs() {
         return (V) get();
     }
@@ -438,6 +450,7 @@ public abstract class Property<T> extends Node implements Serializable {
      * <br>
      * This method is unsafe and will throw a {@link ClassCastException} if the value is not of the correct type
      */
+    // richCast converts the value to this property's type
     @SuppressWarnings("unchecked")
     public final <V> boolean setAs(V value) {
         return set((T) WrappingUtils.richCast(value, type));
@@ -450,11 +463,13 @@ public abstract class Property<T> extends Node implements Serializable {
      * <br>
      * Use this method with caution
      */
+    // richCast converts the value to this property's type
     @SuppressWarnings("unchecked")
     public final <V> boolean setAsReferential(V value) {
         return setReferential((T) WrappingUtils.richCast(value, type));
     }
 
+    // richCast converts the value to this property's type
     @SuppressWarnings("unchecked")
     public final <V> void setAsSilently(V value) {
         set0((T) WrappingUtils.richCast(value, type));
@@ -481,14 +496,13 @@ public abstract class Property<T> extends Node implements Serializable {
     public final boolean equals(Object obj) {
         if (obj == null) return false;
         if (obj == this) return true;
-        if (!(obj instanceof Property)) return false;
-        Property<?> that = (Property<?>) obj;
+        if (!(obj instanceof Property<?> that)) return false;
         if (this.type != WrappingUtils.getUnwrapped(that.type)) return false;
         return Objects.equals(this.getID(), that.getID()) && Objects.equals(this.get(), that.get());
     }
 
     /**
-     * @return true if the value is a primitive array
+     * Returns whether the value is a primitive or a primitive array.
      */
     public final boolean isPrimitive() {
         return type.isPrimitive() || (type.isArray() && type.getComponentType().isPrimitive());
@@ -504,12 +518,12 @@ public abstract class Property<T> extends Node implements Serializable {
         HIDDEN
     }
 
-
     // classes are package-private so that NO internal implementation details are leaked to the user
     // they can only see the Property<T> type
     static final class Simple<T> extends Property<T> {
         private T value;
 
+        // getClass() drops the type argument
         @SuppressWarnings("unchecked")
         Simple(@Nullable String id, @Nullable Object title, @Nullable Object description, @Nullable T value, @Nullable Class<T> type) {
             super(id, title, description, type == null ? (Class<T>) Objects.requireNonNull(value).getClass() : type);
@@ -531,6 +545,7 @@ public abstract class Property<T> extends Node implements Serializable {
         private final Consumer<T> setter;
         private final Supplier<T> getter;
 
+        // getClass() drops the type argument
         @SuppressWarnings("unchecked")
         Functional(@Nullable String id, @Nullable Object title, @Nullable Object description, @NotNull Consumer<T> setter, @NotNull Supplier<T> getter, @Nullable Class<T> type) {
             super(id, title, description, type == null ? (Class<T>) getter.get().getClass() : type);
@@ -549,6 +564,7 @@ public abstract class Property<T> extends Node implements Serializable {
         }
     }
 
+    // the field's declared type is T, which Field.getType() can't say
     @SuppressWarnings("unchecked")
     static final class Field<T> extends Property<T> {
         private final java.lang.reflect.Field field;
@@ -590,6 +606,7 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     @Deprecated
+    // OneConfig still creates it for mods that call ktProperty
     @SuppressWarnings("DeprecatedIsStillUsed")
     public static final class KtProperty<T> extends Property<T> {
         private final KMutableProperty0<T> ref;
@@ -619,12 +636,16 @@ public abstract class Property<T> extends Node implements Serializable {
 
         @Override
         @Deprecated
+        // a dummy has no value, so these stay plain overrides
+        @SuppressWarnings("InlineMeSuggester")
         public @Nullable Void get() {
             return null;
         }
 
         @Override
         @Deprecated
+        // a dummy has no value, so these stay plain overrides
+        @SuppressWarnings("InlineMeSuggester")
         public boolean setReferential(@Nullable Void value) {
             return false;
         }

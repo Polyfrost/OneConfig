@@ -36,7 +36,27 @@ import org.polyfrost.oneconfig.api.config.v1.Property;
 import org.polyfrost.oneconfig.api.config.v1.SliderBounds;
 import org.polyfrost.oneconfig.api.config.v1.Tree;
 import org.polyfrost.oneconfig.api.config.v1.ValueFormatter;
-import org.polyfrost.oneconfig.api.config.v1.annotations.*;
+import org.polyfrost.oneconfig.api.config.v1.annotations.Accordion;
+import org.polyfrost.oneconfig.api.config.v1.annotations.Button;
+import org.polyfrost.oneconfig.api.config.v1.annotations.Color;
+import org.polyfrost.oneconfig.api.config.v1.annotations.ColorList;
+import org.polyfrost.oneconfig.api.config.v1.annotations.DependsOn;
+import org.polyfrost.oneconfig.api.config.v1.annotations.EffectList;
+import org.polyfrost.oneconfig.api.config.v1.annotations.Include;
+import org.polyfrost.oneconfig.api.config.v1.annotations.ItemList;
+import org.polyfrost.oneconfig.api.config.v1.annotations.MasterToggle;
+import org.polyfrost.oneconfig.api.config.v1.annotations.Option;
+import org.polyfrost.oneconfig.api.config.v1.annotations.PreviousNames;
+import org.polyfrost.oneconfig.api.config.v1.annotations.Primary;
+import org.polyfrost.oneconfig.api.config.v1.annotations.RangeNumber;
+import org.polyfrost.oneconfig.api.config.v1.annotations.RangeNumberList;
+import org.polyfrost.oneconfig.api.config.v1.annotations.RangeSlider;
+import org.polyfrost.oneconfig.api.config.v1.annotations.RangeSliderList;
+import org.polyfrost.oneconfig.api.config.v1.annotations.Slider;
+import org.polyfrost.oneconfig.api.config.v1.annotations.SliderList;
+import org.polyfrost.oneconfig.api.config.v1.annotations.Submenu;
+import org.polyfrost.oneconfig.api.config.v1.annotations.Text;
+import org.polyfrost.oneconfig.api.config.v1.annotations.TranslatedDefault;
 import org.polyfrost.oneconfig.utils.v1.MHUtils;
 
 import java.lang.annotation.Annotation;
@@ -109,8 +129,8 @@ public class OneConfigCollector extends ReflectiveCollector {
             Class<?> fieldType = f.getType();
             if (fieldType != boolean.class && fieldType != Boolean.class) {
                 throw new IllegalArgumentException(String.format(
-                    "@MasterToggle field '%s' must be a boolean, but was %s.",
-                    f.getName(), fieldType.getTypeName()
+                        "@MasterToggle field '%s' must be a boolean, but was %s.",
+                        f.getName(), fieldType.getTypeName()
                 ));
             }
             Property<?> p = Properties.field(null, null, f, src);
@@ -210,8 +230,8 @@ public class OneConfigCollector extends ReflectiveCollector {
 
     private void requireSinglePrimary(Tree tree) {
         long primaries = tree.map.values().stream()
-            .filter(n -> n instanceof Property<?> && n.getMetadata("primary") != null)
-            .count();
+                .filter(n -> n instanceof Property<?> && n.getMetadata("primary") != null)
+                .count();
         if (primaries > 1) {
             throw new IllegalArgumentException(String.format("'%s' has %d @Primary options but only one is allowed", tree.getID(), primaries));
         }
@@ -249,14 +269,14 @@ public class OneConfigCollector extends ReflectiveCollector {
                 float range = slider.max() - slider.min();
                 if (slider.step() > 0f && slider.step() > range) {
                     throw new IllegalArgumentException(String.format("@Slider field '%s' has step (%s) larger than its range (%s to %s, range=%s). The slider will not function correctly.",
-                        field.getName(), slider.step(), slider.min(), slider.max(), range));
+                            field.getName(), slider.step(), slider.min(), slider.max(), range));
                 }
             }
             case RangeSlider slider -> {
                 float range = slider.max() - slider.min();
                 if (slider.step() > 0f && slider.step() > range) {
                     throw new IllegalArgumentException(String.format("@RangeSlider field '%s' has step (%s) larger than its range (%s to %s, range=%s). The slider will not function correctly.",
-                        field.getName(), slider.step(), slider.min(), slider.max(), range));
+                            field.getName(), slider.step(), slider.min(), slider.max(), range));
                 }
                 validateRangeField(field, property, "@RangeSlider");
             }
@@ -265,14 +285,14 @@ public class OneConfigCollector extends ReflectiveCollector {
                 float range = slider.max() - slider.min();
                 if (slider.step() > 0f && slider.step() > range) {
                     throw new IllegalArgumentException(String.format("@SliderList field '%s' has step (%s) larger than its range (%s to %s, range=%s). The sliders will not function correctly.",
-                        field.getName(), slider.step(), slider.min(), slider.max(), range));
+                            field.getName(), slider.step(), slider.min(), slider.max(), range));
                 }
             }
             case RangeSliderList slider -> {
                 float range = slider.max() - slider.min();
                 if (slider.step() > 0f && slider.step() > range) {
                     throw new IllegalArgumentException(String.format("@RangeSliderList field '%s' has step (%s) larger than its range (%s to %s, range=%s). The sliders will not function correctly.",
-                        field.getName(), slider.step(), slider.min(), slider.max(), range));
+                            field.getName(), slider.step(), slider.min(), slider.max(), range));
                 }
                 validateRangeListField(field, property, "@RangeSliderList");
             }
@@ -287,8 +307,8 @@ public class OneConfigCollector extends ReflectiveCollector {
             case Text text -> {
                 if (text.secureShowLast() < 0) {
                     throw new IllegalArgumentException(String.format(
-                        "@Text field '%s' has a negative secureShowLast value (%s).",
-                        field.getName(), text.secureShowLast()
+                            "@Text field '%s' has a negative secureShowLast value (%s).",
+                            field.getName(), text.secureShowLast()
                     ));
                 }
             }
@@ -313,8 +333,8 @@ public class OneConfigCollector extends ReflectiveCollector {
         int size = rangeFieldSize(field, property, annotationName);
         if (size >= 0 && size != 2) {
             throw new IllegalArgumentException(String.format(
-                "%s field '%s' holds %d values but needs exactly a start and an end.",
-                annotationName, field.getName(), size
+                    "%s field '%s' holds %d values but needs exactly a start and an end.",
+                    annotationName, field.getName(), size
             ));
         }
     }
@@ -323,8 +343,8 @@ public class OneConfigCollector extends ReflectiveCollector {
         int size = rangeFieldSize(field, property, annotationName);
         if (size >= 0 && size % 2 != 0) {
             throw new IllegalArgumentException(String.format(
-                "%s field '%s' holds %d values but needs a start and end for every range, so an even count.",
-                annotationName, field.getName(), size
+                    "%s field '%s' holds %d values but needs a start and end for every range, so an even count.",
+                    annotationName, field.getName(), size
             ));
         }
     }
@@ -336,8 +356,8 @@ public class OneConfigCollector extends ReflectiveCollector {
         if (value.getClass().isArray()) return Array.getLength(value);
         if (value instanceof Collection<?> c) return c.size();
         throw new IllegalArgumentException(String.format(
-            "%s field '%s' must be a numeric array or List, but was %s.",
-            annotationName, field.getName(), field.getGenericType().getTypeName()
+                "%s field '%s' must be a numeric array or List, but was %s.",
+                annotationName, field.getName(), field.getGenericType().getTypeName()
         ));
     }
 
@@ -347,14 +367,14 @@ public class OneConfigCollector extends ReflectiveCollector {
         boolean stringList = List.class.isAssignableFrom(type) && hasStringListElements(field.getGenericType());
         if (!stringArray && !stringList) {
             throw new IllegalArgumentException(String.format(
-                "%s field '%s' must be a String[] or List<String>, but was %s.",
-                annotation, field.getName(), field.getGenericType().getTypeName()
+                    "%s field '%s' must be a String[] or List<String>, but was %s.",
+                    annotation, field.getName(), field.getGenericType().getTypeName()
             ));
         }
         if (maxEntries < 0) {
             throw new IllegalArgumentException(String.format(
-                "%s field '%s' has a negative maxEntries value (%s).",
-                annotation, field.getName(), maxEntries
+                    "%s field '%s' has a negative maxEntries value (%s).",
+                    annotation, field.getName(), maxEntries
             ));
         }
     }
@@ -368,13 +388,15 @@ public class OneConfigCollector extends ReflectiveCollector {
     private boolean isIsDefaultTranslation(@NonNull Annotation annotation, String key, Object value) {
         try {
             var method = annotation.annotationType().getMethod(key);
-            if (method.isAnnotationPresent(TranslatedDefault.class)){
+            if (method.isAnnotationPresent(TranslatedDefault.class)) {
                 var translated = method.getAnnotation(TranslatedDefault.class);
                 if (translated != null) {
                     return translated.value().equals(value);
                 }
             }
-        } catch (NoSuchMethodException ignored) {}
+        } catch (NoSuchMethodException e) {
+            LOGGER.debug("No annotation method {} on {}", key, annotation.annotationType(), e);
+        }
         return false;
     }
 

@@ -28,6 +28,7 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -41,16 +42,16 @@ import java.util.Set;
 @Mixin(Options.class)
 public abstract class Mixin_RememberUnknownOptions {
     @Unique
-    private static final String ocfg$KEY_PREFIX = "key_";
+    private static final String oneconfig$KEY_PREFIX = "key_";
 
     @Unique
-    private static final String ocfg$SKIPPED_PREFIX = "Skipping bad option:";
+    private static final String oneconfig$SKIPPED_PREFIX = "Skipping bad option:";
 
     @Unique
-    private static final String ocfg$LEGACY_PACKS_PREFIX = "oneconfig_legacy_";
+    private static final String oneconfig$LEGACY_PACKS_PREFIX = "oneconfig_legacy_";
 
     @Shadow
-    private File file;
+    private File optionsFile;
 
     @Shadow
     public KeyMapping[] keyMappings;
@@ -59,46 +60,49 @@ public abstract class Mixin_RememberUnknownOptions {
     public abstract void save();
 
     @Unique
-    private final List<String> ocfg$loadedLines = new ArrayList<>();
+    private final List<String> oneconfig$loadedLines = new ArrayList<>();
 
     @Unique
-    private final Set<String> ocfg$rejectedKeys = new HashSet<>();
+    private final Set<String> oneconfig$rejectedKeys = new HashSet<>();
 
     @Unique
-    private final Set<String> ocfg$legacyPackKeys = new HashSet<>();
+    private final Set<String> oneconfig$legacyPackKeys = new HashSet<>();
 
     @Unique
-    private int ocfg$dataVersion;
+    private int oneconfig$dataVersion;
 
     @Inject(method = "load", at = @At("HEAD"))
-    private void ocfg$rememberLines(CallbackInfo ci) {
-        ocfg$loadedLines.clear();
-        ocfg$rejectedKeys.clear();
-        ocfg$legacyPackKeys.clear();
-        ocfg$dataVersion = 0;
-        if (file == null || !file.exists()) return;
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+    private void oneconfig$rememberLines(CallbackInfo ci) {
+        oneconfig$loadedLines.clear();
+        oneconfig$rejectedKeys.clear();
+        oneconfig$legacyPackKeys.clear();
+        oneconfig$dataVersion = 0;
+        if (optionsFile == null || !optionsFile.exists()) return;
+        // vanilla 1.8.9 reads and writes options.txt in the platform charset
+        try (BufferedReader reader = new BufferedReader(new FileReader(optionsFile, Charset.defaultCharset()))) {
             String line;
             while ((line = reader.readLine()) != null) {
-                ocfg$loadedLines.add(line);
-                if (line.startsWith(ocfg$LEGACY_PACKS_PREFIX)) {
-                    ocfg$legacyPackKeys.add(ocfg$keyOf(line.substring(ocfg$LEGACY_PACKS_PREFIX.length())));
+                oneconfig$loadedLines.add(line);
+                if (line.startsWith(oneconfig$LEGACY_PACKS_PREFIX)) {
+                    oneconfig$legacyPackKeys.add(oneconfig$keyOf(line.substring(oneconfig$LEGACY_PACKS_PREFIX.length())));
                 }
                 if (line.startsWith("version:")) {
                     try {
-                        ocfg$dataVersion = Integer.parseInt(line.substring("version:".length()).trim());
+                        oneconfig$dataVersion = Integer.parseInt(line.substring("version:".length()).trim());
                     } catch (NumberFormatException ignored) {
+                        // a malformed version line leaves the data version unknown
                     }
                 }
             }
         } catch (IOException ignored) {
+            // without a readable options file there are no lines to remember
         }
     }
 
     @Unique
-    private void ocfg$rewriteStaleFormats() {
-        for (String line : ocfg$loadedLines) {
-            if (!LegacyOptionsFormat.toModernLine(line, ocfg$dataVersion).equals(line)) {
+    private void oneconfig$rewriteStaleFormats() {
+        for (String line : oneconfig$loadedLines) {
+            if (!LegacyOptionsFormat.toModernLine(line, oneconfig$dataVersion).equals(line)) {
                 save();
                 return;
             }
@@ -106,12 +110,12 @@ public abstract class Mixin_RememberUnknownOptions {
     }
 
     @Inject(method = "<init>(Lnet/minecraft/client/Minecraft;Ljava/io/File;)V", at = @At("RETURN"))
-    private void ocfg$applyFullscreenResolution(CallbackInfo ci) {
+    private void oneconfig$applyFullscreenResolution(CallbackInfo ci) {
         int[] size = null;
         Boolean exclusive = null;
         int exclusiveLine = -1;
-        for (int i = 0; i < ocfg$loadedLines.size(); i++) {
-            String line = ocfg$loadedLines.get(i);
+        for (int i = 0; i < oneconfig$loadedLines.size(); i++) {
+            String line = oneconfig$loadedLines.get(i);
             if (line.startsWith(LegacyVideoModeFormat.OPTION_PREFIX)) {
                 size = LegacyVideoModeFormat.toSize(line.substring(LegacyVideoModeFormat.OPTION_PREFIX.length()));
             } else if (line.startsWith("exclusiveFullscreen:")) {
@@ -119,12 +123,12 @@ public abstract class Mixin_RememberUnknownOptions {
                 exclusiveLine = i;
             }
         }
-        if (MacExclusiveFullscreenReset.pending(file)) {
+        if (MacExclusiveFullscreenReset.pending(optionsFile)) {
             if (Boolean.TRUE.equals(exclusive)) {
                 exclusive = false;
-                ocfg$loadedLines.set(exclusiveLine, "exclusiveFullscreen:false");
+                oneconfig$loadedLines.set(exclusiveLine, "exclusiveFullscreen:false");
             }
-            MacExclusiveFullscreenReset.reset(file);
+            MacExclusiveFullscreenReset.reset(optionsFile);
         }
         DisplaySdl display = DisplaySdl.instance();
         if (size != null) display.setFullscreenDisplayMode(new DisplayMode(size[0], size[1], 0, size[2]));
@@ -135,17 +139,17 @@ public abstract class Mixin_RememberUnknownOptions {
             display.setExclusiveFullscreen(true);
             ArgentumFullscreen.setExclusive(true);
         }
-        ocfg$rewriteStaleFormats();
+        oneconfig$rewriteStaleFormats();
     }
 
     @ModifyExpressionValue(
         method = "load",
         at = @At(value = "INVOKE", target = "Ljava/io/BufferedReader;readLine()Ljava/lang/String;", remap = false)
     )
-    private String ocfg$readModernFormats(String line) {
+    private String oneconfig$readModernFormats(String line) {
         if (line == null) return null;
-        if (line.startsWith(ocfg$LEGACY_PACKS_PREFIX)) return line.substring(ocfg$LEGACY_PACKS_PREFIX.length());
-        if (ocfg$legacyPackKeys.contains(ocfg$keyOf(line))) return "";
+        if (line.startsWith(oneconfig$LEGACY_PACKS_PREFIX)) return line.substring(oneconfig$LEGACY_PACKS_PREFIX.length());
+        if (oneconfig$legacyPackKeys.contains(oneconfig$keyOf(line))) return "";
         return LegacyOptionsFormat.toLegacyLine(line);
     }
 
@@ -153,8 +157,8 @@ public abstract class Mixin_RememberUnknownOptions {
         method = "load",
         at = @At(value = "INVOKE", target = "Ljava/lang/String;split(Ljava/lang/String;)[Ljava/lang/String;", remap = false)
     )
-    private String[] ocfg$splitKeyOnLastColon(String line, String regex, Operation<String[]> original) {
-        if (!line.startsWith(ocfg$KEY_PREFIX) || !":".equals(regex)) return original.call(line, regex);
+    private String[] oneconfig$splitKeyOnLastColon(String line, String regex, Operation<String[]> original) {
+        if (!line.startsWith(oneconfig$KEY_PREFIX) || !":".equals(regex)) return original.call(line, regex);
         int colon = line.lastIndexOf(':');
         if (colon < 0) return original.call(line, regex);
         return new String[]{line.substring(0, colon), line.substring(colon + 1)};
@@ -164,28 +168,28 @@ public abstract class Mixin_RememberUnknownOptions {
         method = "load",
         at = @At(value = "INVOKE", target = "Lorg/apache/logging/log4j/Logger;warn(Ljava/lang/String;)V", remap = false)
     )
-    private boolean ocfg$noteRejectedOption(Logger logger, String message) {
-        if (message.startsWith(ocfg$SKIPPED_PREFIX)) {
-            String key = ocfg$keyOf(message.substring(ocfg$SKIPPED_PREFIX.length()).trim());
-            if (key != null) ocfg$rejectedKeys.add(key);
+    private boolean oneconfig$noteRejectedOption(Logger logger, String message) {
+        if (message.startsWith(oneconfig$SKIPPED_PREFIX)) {
+            String key = oneconfig$keyOf(message.substring(oneconfig$SKIPPED_PREFIX.length()).trim());
+            if (key != null) oneconfig$rejectedKeys.add(key);
         }
         return false;
     }
 
     @Inject(method = "save", at = @At("RETURN"))
-    private void ocfg$writeRememberedLines(CallbackInfo ci) {
-        if (ocfg$loadedLines.isEmpty() || file == null || !file.exists()) return;
+    private void oneconfig$writeRememberedLines(CallbackInfo ci) {
+        if (oneconfig$loadedLines.isEmpty() || optionsFile == null || !optionsFile.exists()) return;
 
         Map<String, String> saved = new LinkedHashMap<>();
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(optionsFile, Charset.defaultCharset()))) {
             String line;
             while ((line = reader.readLine()) != null) {
-                String key = ocfg$keyOf(line);
+                String key = oneconfig$keyOf(line);
                 if ("resourcePacks".equals(key) || "incompatibleResourcePacks".equals(key)) {
-                    key = ocfg$LEGACY_PACKS_PREFIX + key;
-                    line = ocfg$LEGACY_PACKS_PREFIX + line;
+                    key = oneconfig$LEGACY_PACKS_PREFIX + key;
+                    line = oneconfig$LEGACY_PACKS_PREFIX + line;
                 }
-                if (key != null) saved.put(key, LegacyOptionsFormat.toModernLine(line, ocfg$dataVersion));
+                if (key != null) saved.put(key, LegacyOptionsFormat.toModernLine(line, oneconfig$dataVersion));
             }
         } catch (IOException e) {
             return;
@@ -194,13 +198,13 @@ public abstract class Mixin_RememberUnknownOptions {
         Boolean argentumExclusive = ArgentumFullscreen.isExclusive();
         if (argentumExclusive != null) saved.put("exclusiveFullscreen", "exclusiveFullscreen:" + argentumExclusive);
 
-        Map<String, KeyMapping> mappings = ocfg$mappingsByKey();
-        Set<String> mirrors = ocfg$mirrorKeys(mappings);
-        List<String> merged = new ArrayList<>(ocfg$loadedLines.size() + saved.size());
+        Map<String, KeyMapping> mappings = oneconfig$mappingsByKey();
+        Set<String> mirrors = oneconfig$mirrorKeys(mappings);
+        List<String> merged = new ArrayList<>(oneconfig$loadedLines.size() + saved.size());
         Set<String> emitted = new HashSet<>();
 
-        for (String line : ocfg$loadedLines) {
-            String key = ocfg$keyOf(line);
+        for (String line : oneconfig$loadedLines) {
+            String key = oneconfig$keyOf(line);
             if (key == null) {
                 merged.add(line);
                 continue;
@@ -209,8 +213,8 @@ public abstract class Mixin_RememberUnknownOptions {
 
             String fresh = saved.remove(key);
             if (fresh == null) {
-                if (!mirrors.contains(key)) merged.add(LegacyOptionsFormat.toModernLine(line, ocfg$dataVersion));
-            } else if (ocfg$rejectedKeys.contains(key) && !ocfg$changedThisSession(key, mappings)) {
+                if (!mirrors.contains(key)) merged.add(LegacyOptionsFormat.toModernLine(line, oneconfig$dataVersion));
+            } else if (oneconfig$rejectedKeys.contains(key) && !oneconfig$changedThisSession(key, mappings)) {
                 merged.add(line);
             } else {
                 merged.add(fresh);
@@ -219,8 +223,8 @@ public abstract class Mixin_RememberUnknownOptions {
 
         merged.addAll(saved.values());
 
-        File temp = new File(file.getParentFile(), file.getName() + ".ocfg-tmp");
-        try (PrintWriter writer = new PrintWriter(new FileWriter(temp))) {
+        File temp = new File(optionsFile.getParentFile(), optionsFile.getName() + ".ocfg-tmp");
+        try (PrintWriter writer = new PrintWriter(new FileWriter(temp, Charset.defaultCharset()))) {
             for (String line : merged) {
                 writer.println(line);
             }
@@ -229,30 +233,30 @@ public abstract class Mixin_RememberUnknownOptions {
             return;
         }
         try {
-            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            Files.move(temp.toPath(), optionsFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             temp.delete();
         }
     }
 
     @Unique
-    private boolean ocfg$changedThisSession(String key, Map<String, KeyMapping> mappings) {
+    private boolean oneconfig$changedThisSession(String key, Map<String, KeyMapping> mappings) {
         KeyMapping mapping = mappings.get(key);
         return mapping != null && mapping.getKeyCode() != mapping.getDefaultKeyCode();
     }
 
     @Unique
-    private Map<String, KeyMapping> ocfg$mappingsByKey() {
+    private Map<String, KeyMapping> oneconfig$mappingsByKey() {
         Map<String, KeyMapping> byKey = new HashMap<>();
         if (keyMappings == null) return byKey;
         for (KeyMapping mapping : keyMappings) {
-            byKey.put(ocfg$KEY_PREFIX + mapping.getName(), mapping);
+            byKey.put(oneconfig$KEY_PREFIX + mapping.getName(), mapping);
         }
         return byKey;
     }
 
     @Unique
-    private Set<String> ocfg$mirrorKeys(Map<String, KeyMapping> mappings) {
+    private Set<String> oneconfig$mirrorKeys(Map<String, KeyMapping> mappings) {
         Set<String> keys = new HashSet<>();
         MinecraftKeybindBridgeImpl bridge = MinecraftKeybindBridgeImpl.instance();
         if (bridge == null) return keys;
@@ -263,8 +267,8 @@ public abstract class Mixin_RememberUnknownOptions {
     }
 
     @Unique
-    private static String ocfg$keyOf(String line) {
-        int colon = line.startsWith(ocfg$KEY_PREFIX) ? line.lastIndexOf(':') : line.indexOf(':');
+    private static String oneconfig$keyOf(String line) {
+        int colon = line.startsWith(oneconfig$KEY_PREFIX) ? line.lastIndexOf(':') : line.indexOf(':');
         return colon > 0 ? line.substring(0, colon) : null;
     }
 }

@@ -11,16 +11,16 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import net.minecraft.resource.Identifier;
-import net.minecraft.text.Text;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.math.ChunkPos;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.jspecify.annotations.Nullable;
 
-// getSiblings is a List<Text> on Text, whereas every sibling here is known to be a Component
+// getSiblings is a list of vanilla components, whereas every sibling here is known to be one of these
 @SuppressWarnings({"rawtypes", "unchecked"})
-public interface Component extends Message, FormattedText, Text {
+public interface Component extends Message, FormattedText, net.minecraft.network.chat.Component {
+    @Override
     Style getStyle();
 
     ComponentContents getContents();
@@ -78,6 +78,7 @@ public interface Component extends Message, FormattedText, Text {
         return MutableComponent.create(this.getContents());
     }
 
+    @Override
     default MutableComponent copy() {
         return new MutableComponent(this.getContents(), new ArrayList<Component>(this.getSiblings()), this.getStyle());
     }
@@ -153,6 +154,8 @@ public interface Component extends Message, FormattedText, Text {
         return MutableComponent.create(PlainTextContents.create(text));
     }
 
+    // the loop skips the code after the section sign, and colors come first in ChatFormatting
+    @SuppressWarnings({"IncrementInForLoopAndHeader", "EnumOrdinal"})
     static MutableComponent fromLegacy(final String text) {
         if (text.indexOf(ChatFormatting.PREFIX_CODE) < 0) {
             return literal(text);
@@ -227,6 +230,8 @@ public interface Component extends Message, FormattedText, Text {
         return MutableComponent.create(PlainTextContents.EMPTY);
     }
 
+    // mirrors vanilla's Component.translationArg(Date)
+    @SuppressWarnings("JavaUtilDate")
     static Component translationArg(final Date date) {
         return literal(date.toString());
     }
@@ -239,7 +244,7 @@ public interface Component extends Message, FormattedText, Text {
         return literal(uuid.toString());
     }
 
-    static Component translationArg(final Identifier id) {
+    static Component translationArg(final ResourceLocation id) {
         return literal(id.toString());
     }
 

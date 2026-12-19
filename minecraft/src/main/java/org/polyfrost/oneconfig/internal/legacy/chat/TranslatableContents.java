@@ -2,7 +2,6 @@ package org.polyfrost.oneconfig.internal.legacy.chat;
 
 //? if = 1.8.9 {
 /*import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableList.Builder;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -37,6 +36,8 @@ public class TranslatableContents implements ComponentContents {
         this.args = args;
     }
 
+    // the locale instance says which language the text was split for
+    @SuppressWarnings("ReferenceEquality")
     private void decompose() {
         Locale currentLocale = Locale.find();
         if (currentLocale != this.decomposedWith) {
@@ -50,7 +51,7 @@ public class TranslatableContents implements ComponentContents {
             }
 
             try {
-                Builder<FormattedText> parts = ImmutableList.builder();
+                ImmutableList.Builder<FormattedText> parts = ImmutableList.builder();
                 this.decomposeTemplate(format, parts::add);
                 this.decomposedParts = parts.build();
             } catch (TranslatableFormatException var4) {
@@ -149,6 +150,7 @@ public class TranslatableContents implements ComponentContents {
         return Optional.empty();
     }
 
+    @Override
     public boolean equals(final Object o) {
         return this == o
                 ? true
@@ -158,12 +160,14 @@ public class TranslatableContents implements ComponentContents {
                   && Arrays.equals(this.args, that.args);
     }
 
+    @Override
     public int hashCode() {
         int result = Objects.hashCode(this.key);
         result = 31 * result + Objects.hashCode(this.fallback);
         return 31 * result + Arrays.hashCode(this.args);
     }
 
+    @Override
     public String toString() {
         return "translation{key='"
                 + this.key

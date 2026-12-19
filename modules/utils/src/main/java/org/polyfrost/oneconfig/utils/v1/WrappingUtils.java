@@ -31,7 +31,17 @@ import java.util.Collection;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-import static org.polyfrost.oneconfig.utils.v1.ArrayCastUtils.*;
+import static org.polyfrost.oneconfig.utils.v1.ArrayCastUtils.b2i;
+import static org.polyfrost.oneconfig.utils.v1.ArrayCastUtils.b2l;
+import static org.polyfrost.oneconfig.utils.v1.ArrayCastUtils.c2i;
+import static org.polyfrost.oneconfig.utils.v1.ArrayCastUtils.c2l;
+import static org.polyfrost.oneconfig.utils.v1.ArrayCastUtils.d2f;
+import static org.polyfrost.oneconfig.utils.v1.ArrayCastUtils.f2d;
+import static org.polyfrost.oneconfig.utils.v1.ArrayCastUtils.i2l;
+import static org.polyfrost.oneconfig.utils.v1.ArrayCastUtils.l2i;
+import static org.polyfrost.oneconfig.utils.v1.ArrayCastUtils.s2i;
+import static org.polyfrost.oneconfig.utils.v1.ArrayCastUtils.s2l;
+import static org.polyfrost.oneconfig.utils.v1.ArrayCastUtils.unboxNumberArray;
 
 /**
  * Various utilities for wrapping and unboxing of arrays and lists
@@ -39,12 +49,12 @@ import static org.polyfrost.oneconfig.utils.v1.ArrayCastUtils.*;
  * see {@link ArrayCastUtils} for more info
  */
 public final class WrappingUtils {
-    private static final Map<Class<?>, Class<?>> prim2Wrapper;
-    private static final Map<Class<?>, Class<?>> wrapper2Prim;
+    private static final IdentityHashMap<Class<?>, Class<?>> prim2Wrapper;
+    private static final IdentityHashMap<Class<?>, Class<?>> wrapper2Prim;
 
     static {
         // asm: identity map can be used as class objects are singleton
-        Map<Class<?>, Class<?>> m = new IdentityHashMap<>(8);
+        IdentityHashMap<Class<?>, Class<?>> m = new IdentityHashMap<>(8);
         m.put(double.class, Double.class);
         m.put(long.class, Long.class);
         m.put(float.class, Float.class);
@@ -57,8 +67,8 @@ public final class WrappingUtils {
         wrapper2Prim = reverse(m);
     }
 
-    private static <K, V> Map<V, K> reverse(Map<K, V> map) {
-        Map<V, K> reversed = new IdentityHashMap<>(map.size());
+    private static <K, V> IdentityHashMap<V, K> reverse(IdentityHashMap<K, V> map) {
+        IdentityHashMap<V, K> reversed = new IdentityHashMap<>(map.size());
         for (Map.Entry<K, V> entry : map.entrySet()) {
             reversed.put(entry.getValue(), entry.getKey());
         }
@@ -98,7 +108,8 @@ public final class WrappingUtils {
      *     <li> convert between common primitve array types such as int[] into long[]</li>
      * </ul>
      */
-    @SuppressWarnings({"unchecked", "DataFlowIssue"})
+    // the value was checked or converted to the target type, which the IDE's flow analysis can't follow
+    @SuppressWarnings({"unchecked", "DataFlowIssue", "IsInstanceOfClass"})
     public static <T> T richCast(Object in, Class<T> target) {
         if (in == null) return null;
         Class<?> cls = in.getClass();
@@ -180,7 +191,6 @@ public final class WrappingUtils {
         }
         return (T) in;
     }
-
 
     /**
      * returns true if <br>
