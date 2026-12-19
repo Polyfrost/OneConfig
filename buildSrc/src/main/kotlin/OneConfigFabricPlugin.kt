@@ -21,7 +21,7 @@ class OneConfigFabricPlugin : Plugin<Project> {
         dependencies {
             "minecraft"("com.mojang:minecraft:${versionedCatalog.versions["minecraft"]}")
 
-            val libsCatalog = rootProject.extensions.getByType<VersionCatalogsExtension>().named("libs")
+            val libsCatalog = project.extensions.getByType<VersionCatalogsExtension>().named("libs")
             // libs.bundles.test-core would pull in log4j-core which collides with the log4j
             // loom already puts on the test classpath
             "testImplementation"(platform(libsCatalog.findLibrary("junit-bom").get()))

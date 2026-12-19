@@ -74,6 +74,7 @@ gradlePlugin {
         "oneconfig-bridge" to "OneConfigBridgePlugin",
         "oneconfig-fabric" to "OneConfigFabricPlugin",
         "oneconfig-lint" to "OneConfigLintPlugin",
+        "oneconfig-module" to "OneConfigModulePlugin",
         "oneconfig-setup" to "OneConfigSetupPlugin",
     ).forEach { (pluginId, className) ->
         plugins.register(pluginId) {
