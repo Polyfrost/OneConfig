@@ -5,21 +5,21 @@ classTweaker v1 official
 #accessible field net/minecraft/client/renderer/texture/HttpTexture image Ljava/awt/image/BufferedImage;
 #accessible field net/minecraft/client/renderer/texture/HttpTexture uploaded Z
 #accessible method net/minecraft/client/gui/screens/TitleScreen drawBackground (IIF)V
-#accessible class net/minecraft/client/render/platform/GlStateManager$GlState
-#accessible class net/minecraft/client/render/platform/GlStateManager$Alpha
-#accessible class net/minecraft/client/render/platform/GlStateManager$Blend
-#accessible class net/minecraft/client/render/platform/GlStateManager$Depth
-#accessible class net/minecraft/client/render/platform/GlStateManager$Texture
-#accessible class net/minecraft/client/render/platform/GlStateManager$Color
-#accessible field net/minecraft/client/render/platform/GlStateManager$GlState enabled Z
-#accessible field com/mojang/blaze3d/platform/GlStateManager ALPHA_TEST Lnet/minecraft/client/render/platform/GlStateManager$Alpha;
-#accessible field com/mojang/blaze3d/platform/GlStateManager LIGHTING Lnet/minecraft/client/render/platform/GlStateManager$GlState;
-#accessible field com/mojang/blaze3d/platform/GlStateManager BLEND Lnet/minecraft/client/render/platform/GlStateManager$Blend;
-#accessible field com/mojang/blaze3d/platform/GlStateManager DEPTH Lnet/minecraft/client/render/platform/GlStateManager$Depth;
+#accessible class com/mojang/blaze3d/platform/GlStateManager$GlState
+#accessible class com/mojang/blaze3d/platform/GlStateManager$Alpha
+#accessible class com/mojang/blaze3d/platform/GlStateManager$Blend
+#accessible class com/mojang/blaze3d/platform/GlStateManager$Depth
+#accessible class com/mojang/blaze3d/platform/GlStateManager$Texture
+#accessible class com/mojang/blaze3d/platform/GlStateManager$Color
+#accessible field com/mojang/blaze3d/platform/GlStateManager$GlState enabled Z
+#accessible field com/mojang/blaze3d/platform/GlStateManager ALPHA_TEST Lcom/mojang/blaze3d/platform/GlStateManager$Alpha;
+#accessible field com/mojang/blaze3d/platform/GlStateManager LIGHTING Lcom/mojang/blaze3d/platform/GlStateManager$GlState;
+#accessible field com/mojang/blaze3d/platform/GlStateManager BLEND Lcom/mojang/blaze3d/platform/GlStateManager$Blend;
+#accessible field com/mojang/blaze3d/platform/GlStateManager DEPTH Lcom/mojang/blaze3d/platform/GlStateManager$Depth;
 #accessible field com/mojang/blaze3d/platform/GlStateManager texture I
-#accessible field com/mojang/blaze3d/platform/GlStateManager TEXTURES [Lnet/minecraft/client/render/platform/GlStateManager$Texture;
+#accessible field com/mojang/blaze3d/platform/GlStateManager TEXTURES [Lcom/mojang/blaze3d/platform/GlStateManager$Texture;
 #accessible field com/mojang/blaze3d/platform/GlStateManager shadeModel I
-#accessible field com/mojang/blaze3d/platform/GlStateManager COLOR Lnet/minecraft/client/render/platform/GlStateManager$Color;
+#accessible field com/mojang/blaze3d/platform/GlStateManager COLOR Lcom/mojang/blaze3d/platform/GlStateManager$Color;
 #accessible field net/minecraft/client/gui/Gui overlayMessage Ljava/lang/String;
 #accessible field net/minecraft/client/gui/Gui overlayMessageCooldown I
 #accessible field net/minecraft/client/gui/Gui overlayMessageTinted Z
