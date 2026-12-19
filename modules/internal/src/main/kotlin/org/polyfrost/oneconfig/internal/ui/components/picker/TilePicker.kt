@@ -62,16 +62,11 @@ import org.polyfrost.design.ui.internal.components.wheelScroll
 import org.polyfrost.design.ui.internal.themes.Accent
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.design.ui.internal.themes.animateAccentColorAsState
+import org.polyfrost.oneconfig.api.ui.v1.components.PickerEntry
+import org.polyfrost.oneconfig.api.ui.v1.components.PickerTileIcon
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.localizedString
 import java.util.Locale
-
-interface PickerEntry {
-    val id: String
-    val displayName: String
-}
-
-typealias PickerTileIcon<T> = @Composable (entry: T, modifier: Modifier, alpha: Float) -> Unit
 
 val PickerTileShape @Composable @ReadOnlyComposable get() = LocalTheme.current.shapes.field
 
@@ -98,7 +93,7 @@ fun PickerLabel(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            entry?.id ?: localizedString(null, unavailableKey),
+            entry?.id ?: localizedString(unavailableKey, unavailableKey),
             color = idColor,
             fontSize = idSize,
             maxLines = 1,
@@ -291,7 +286,7 @@ fun PickerSearchField(
         value,
         onValueChange,
         modifier.fillMaxWidth(),
-        placeholder = localizedString(null, placeholderKey),
+        placeholder = localizedString(placeholderKey, placeholderKey),
         size = ControlSize.Regular,
         focusRequester = focusRequester,
     )
@@ -328,6 +323,7 @@ fun <T : PickerEntry> TilePicker(
     val theme = LocalTheme.current
     var query by remember { mutableStateOf("") }
     val filtered = remember(entries, query) { filterEntries(entries, query) }
+    val selected = normalizeIds(selected)
 
     Column(
         modifier = modifier,
@@ -348,7 +344,7 @@ fun <T : PickerEntry> TilePicker(
                     Column(modifier = Modifier.weight(1f)) {
                         if (titleKey != null) {
                             Text(
-                                localizedString(null, titleKey),
+                                localizedString(titleKey, titleKey),
                                 theme.typography.heading,
                                 color = theme.textColor,
                             )
@@ -427,7 +423,7 @@ fun fittedGridHeight(count: Int, width: Int, cellSize: Int, spacing: Int, gutter
 fun PickerMessage(key: String, modifier: Modifier = Modifier, height: Dp = 120.dp) {
     Box(modifier = modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
         Text(
-            localizedString(null, key),
+            localizedString(key, key),
             color = LocalTheme.current.textColorSecondary,
             fontSize = LocalTheme.current.typography.small.fontSize,
         )
@@ -445,14 +441,6 @@ object PickerStrings {
 /** Whether [id] can be picked where already-selected entries stay clickable so they can be deselected */
 fun canSelect(selected: List<String>, id: String, maxEntries: Int): Boolean =
     id in selected || maxEntries <= 0 || maxEntries == 1 || selected.size < maxEntries
-
-fun toggleEntry(selected: List<String>, id: String, maxEntries: Int): List<String> {
-    val current = normalizeIds(selected)
-    if (id in current) return current - id
-    if (maxEntries == 1) return listOf(id)
-    if (maxEntries > 0 && current.size >= maxEntries) return current
-    return current + id
-}
 
 fun normalizeIds(ids: Iterable<String>): List<String> = ids
     .map(String::trim)
