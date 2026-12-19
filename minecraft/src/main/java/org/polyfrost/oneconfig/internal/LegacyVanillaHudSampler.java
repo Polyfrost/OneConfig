@@ -5,7 +5,7 @@ package org.polyfrost.oneconfig.internal;
 import java.util.Arrays;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.BossBar;
-import net.minecraft.client.gui.GameGui;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.render.Window;
 import net.minecraft.scoreboard.criterion.ScoreboardCriterion;
 import net.minecraft.world.scores.Objective;
@@ -78,7 +78,7 @@ public final class LegacyVanillaHudSampler {
         inlineCount++;
     }
 
-    public static void beginInlineActionBar(GameGui gameGui) {
+    public static void beginInlineActionBar(Gui gameGui) {
         restoreInline(gameGui);
         inlineCount = 0;
         inlineArmed = HudManager.INSTANCE.isEditorOpen() && frame % SAMPLE_INTERVAL == 0;
@@ -94,23 +94,23 @@ public final class LegacyVanillaHudSampler {
         HudManager.isSamplingVanilla = true;
     }
 
-    public static void endInlineActionBar(GameGui gameGui) {
+    public static void endInlineActionBar(Gui gameGui) {
         restoreActionBar(gameGui);
         inlineRecording = false;
         HudManager.isSamplingVanilla = false;
     }
 
-    public static void endInline(GameGui gameGui) {
+    public static void endInline(Gui gameGui) {
         restoreInline(gameGui);
     }
 
-    private static void restoreInline(GameGui gameGui) {
+    private static void restoreInline(Gui gameGui) {
         inlineRecording = false;
         HudManager.isSamplingVanilla = false;
         restoreActionBar(gameGui);
     }
 
-    private static void restoreActionBar(GameGui gameGui) {
+    private static void restoreActionBar(Gui gameGui) {
         if (!actionBarFaked) return;
         actionBarFaked = false;
         gameGui.overlayMessage = savedOverlayMessage;
@@ -119,7 +119,7 @@ public final class LegacyVanillaHudSampler {
         savedOverlayMessage = null;
     }
 
-    public static void sample(GameGui gameGui) {
+    public static void sample(Gui gameGui) {
         if (!HudManager.INSTANCE.isEditorOpen()) {
             inlineCount = 0;
             VanillaHudFootprint.clearSamples();
@@ -159,7 +159,7 @@ public final class LegacyVanillaHudSampler {
         }
     }
 
-    private static void sampleBossBar(GameGui gameGui) {
+    private static void sampleBossBar(Gui gameGui) {
         String name = BossBar.name;
         float health = BossBar.health;
         int timer = BossBar.timer;
@@ -176,7 +176,7 @@ public final class LegacyVanillaHudSampler {
         }
     }
 
-    private static void sampleSidebar(GameGui gameGui, Minecraft minecraft) {
+    private static void sampleSidebar(Gui gameGui, Minecraft minecraft) {
         Scoreboard scoreboard = minecraft.level.getScoreboard();
         if (scoreboard.getDisplayObjective(1) != null) return;
         PlayerTeam team = scoreboard.getTeamOfMember(minecraft.player.getName());

@@ -235,7 +235,6 @@ class McUiSoundService : UiSoundService {
     private fun willPause(): Boolean {
         if (mc.isPaused) return true
         val screen = Platform.screen().current<Screen>() ?: return false
-        //~ if = 1.8.9 'singleplayerServer' -> 'server'
         val integrated = mc.singleplayerServer ?: return false
         return mc.isLocalServer && screen.isPauseScreen && !integrated.isPublished
     }
@@ -253,10 +252,11 @@ class McUiSoundService : UiSoundService {
                 do {
                     mc.execute {
                         try {
+                            // the shared Feather overrides give 1.8.9's sound manager the sound engine's method name
                             //? if >= 1.21.11 {
                             mc.soundManager.refreshCategoryVolume(SoundSource.MUSIC)
                             //? } else {
-                            /*//~ if = 1.8.9 'SoundSource' -> 'SoundCategory'
+                            /*//~ if = 1.8.9 'SoundSource' -> 'SoundCategory', 'updateSourceVolume' -> 'updateCategoryVolume'
                             mc.soundManager.updateSourceVolume(SoundSource.MUSIC, mc.options.getSoundSourceVolume(SoundSource.MUSIC))
                             *///? }
                         } catch (_: Throwable) {

@@ -15,12 +15,12 @@ public interface ItemStackCompat {
 
     default int getBarWidth() {
         ItemStack stack = (ItemStack) (Object) this;
-        return (int) Math.round(13.0 - stack.getDamage() * 13.0 / stack.getMaxDamage());
+        return (int) Math.round(13.0 - stack.getDamageValue() * 13.0 / stack.getMaxDamage());
     }
 
     default int getBarColor() {
         ItemStack stack = (ItemStack) (Object) this;
-        int health = (int) Math.round(255.0 - stack.getDamage() * 255.0 / stack.getMaxDamage());
+        int health = (int) Math.round(255.0 - stack.getDamageValue() * 255.0 / stack.getMaxDamage());
         return (255 - health) << 16 | health << 8;
     }
 }

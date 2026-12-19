@@ -5,7 +5,7 @@ package org.polyfrost.oneconfig.internal.legacy;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.sound.instance.AbstractSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.resource.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public final class SimpleSoundInstance extends AbstractSoundInstance {
     private static final double LISTENER_TICK_DELTA = 0.5;
@@ -14,7 +14,7 @@ public final class SimpleSoundInstance extends AbstractSoundInstance {
     private static float listenerY;
     private static float listenerZ;
 
-    private SimpleSoundInstance(Identifier event, float pitch, float volume) {
+    private SimpleSoundInstance(ResourceLocation event, float pitch, float volume) {
         super(event);
         this.attenuation = SoundInstance.Attenuation.NONE;
         this.pitch = pitch;
@@ -25,7 +25,7 @@ public final class SimpleSoundInstance extends AbstractSoundInstance {
         this.z = listener[2];
     }
 
-    public static SimpleSoundInstance forUI(Identifier event, float pitch, float volume) {
+    public static SimpleSoundInstance forUI(ResourceLocation event, float pitch, float volume) {
         return new SimpleSoundInstance(event, pitch, volume);
     }
 

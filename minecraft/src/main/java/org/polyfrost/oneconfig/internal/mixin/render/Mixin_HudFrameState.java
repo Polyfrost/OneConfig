@@ -15,14 +15,14 @@ import net.minecraft.client.gui.Gui;
 //?} elif > 1.8.9 {
 /*import net.minecraft.client.renderer.GameRenderer;
 *///?} else
-//import net.minecraft.client.gui.GameGui;
+//import net.minecraft.client.gui.Gui;
 
 //? if >= 26.2 {
 @Mixin(Gui.class)
 //?} elif > 1.8.9 {
 /*@Mixin(GameRenderer.class)
 *///?} else
-//@Mixin(GameGui.class)
+//@Mixin(Gui.class)
 public class Mixin_HudFrameState {
     //? if >= 26.1 {
     //~ if >= 26.2 'extractGui' -> 'extractRenderState'

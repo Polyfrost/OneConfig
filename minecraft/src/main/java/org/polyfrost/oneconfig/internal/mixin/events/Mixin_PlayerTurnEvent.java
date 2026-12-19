@@ -24,7 +24,7 @@ public class Mixin_PlayerTurnEvent {
     }
 }
 //?} else {
-/*import net.minecraft.client.render.GameRenderer;
+/*import net.minecraft.client.renderer.GameRenderer;
 
 @Mixin(GameRenderer.class)
 public class Mixin_PlayerTurnEvent {

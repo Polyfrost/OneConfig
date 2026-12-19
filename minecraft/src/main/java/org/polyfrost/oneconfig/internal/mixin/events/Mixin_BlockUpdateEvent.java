@@ -27,11 +27,11 @@ public class Mixin_BlockUpdateEvent {
     }
 }
 //?} else {
-/*import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+/*import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
 import net.minecraft.network.packet.s2c.play.BlocksUpdateS2CPacket;
 
-@Mixin(ClientPlayNetworkHandler.class)
+@Mixin(ClientPacketListener.class)
 public class Mixin_BlockUpdateEvent {
     @Inject(method = "handleBlockUpdate", at = @At("TAIL"))
     private void oneconfig$onBlockUpdate(BlockUpdateS2CPacket packet, CallbackInfo ci) {

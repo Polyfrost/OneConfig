@@ -5,7 +5,7 @@ package org.polyfrost.oneconfig.internal.mixin.command;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.gui.components.EditBox;
 import org.jetbrains.annotations.Nullable;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.oneconfig.internal.legacy.command.ClientCommandInternals;
@@ -26,7 +26,7 @@ public abstract class Mixin_LegacyChatCompletion {
     private boolean completed;
 
     @Shadow
-    protected TextFieldWidget chatField;
+    protected EditBox input;
 
     @Unique
     @Nullable
@@ -47,7 +47,7 @@ public abstract class Mixin_LegacyChatCompletion {
             method = "goThroughHistory(Ljava/lang/String;Ljava/lang/String;)V",
             at = @At(
                     value = "FIELD",
-                    target = "Lnet/minecraft/client/gui/screen/game/ChatScreen;completed:Z",
+                    target = "Lnet/minecraft/client/gui/screens/ChatScreen;completed:Z",
                     opcode = Opcodes.PUTFIELD
             )
     )
@@ -74,13 +74,13 @@ public abstract class Mixin_LegacyChatCompletion {
         }
 
         CompletableFuture<String[]> future = oneconfig$clientSuggestions.removeFirst();
-        String input = oneconfig$suggestionInputs.removeFirst();
+        String requested = oneconfig$suggestionInputs.removeFirst();
         int request = oneconfig$suggestionRequests.removeFirst();
         future.whenCompleteAsync((clientSuggestions, throwable) -> {
             //noinspection ConstantValue
             if (request != oneconfig$suggestionRequest || !completed || Minecraft.getInstance().screen != (Object) this) return;
-            int cursor = chatField.getCursor();
-            if (cursor != input.length() || !chatField.getText().startsWith(input)) return;
+            int cursor = input.getCursor();
+            if (cursor != requested.length() || !input.getValue().startsWith(requested)) return;
             if (throwable != null) clientSuggestions = new String[0];
             original.call((Object) ClientCommandInternals.mergeSuggestions(serverSuggestions, clientSuggestions));
         }, Minecraft.getInstance()::executeTask);

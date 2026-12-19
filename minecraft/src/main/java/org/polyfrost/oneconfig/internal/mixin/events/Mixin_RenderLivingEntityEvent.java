@@ -48,7 +48,7 @@ public class Mixin_RenderLivingEntityEvent {
     //?} elif > 1.8.9 {
     /*method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"
             *///?} else
-            //method = "render(Lnet/minecraft/entity/living/LivingEntity;DDDFF)V"
+            //method = "render(Lnet/minecraft/world/entity/LivingEntity;DDDFF)V"
     )
     //? if >= 1.21.9 {
     private void oneconfig$inline$onPreEntityRenderCallback(LivingEntityRenderState entity, PoseStack matrixStack, SubmitNodeCollector renderQueue, CameraRenderState cameraState, Operation<Void> original) {
@@ -87,7 +87,7 @@ public class Mixin_RenderLivingEntityEvent {
             //?} elif > 1.8.9 {
             /*method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             *///?} else
-            //method = "render(Lnet/minecraft/entity/living/LivingEntity;DDDFF)V",
+            //method = "render(Lnet/minecraft/world/entity/LivingEntity;DDDFF)V",
             at = @At("TAIL")
     )
     //? if >= 1.21.9 {
