@@ -147,10 +147,6 @@ stonecutter {
                     "net.minecraft.client.gui.screen.ProgressScreen"
                 )
                 replace(
-                    "com.mojang.blaze3d.pipeline.RenderTarget",
-                    "net.minecraft.client.render.pipeline.RenderTarget"
-                )
-                replace(
                     "com.mojang.blaze3d.platform.GlStateManager",
                     "net.minecraft.client.render.platform.GlStateManager"
                 )
