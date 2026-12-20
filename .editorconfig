@@ -61,3 +61,5 @@ ktlint_standard_parameter-wrapping = disabled
 ktlint_standard_property-wrapping = disabled
 ktlint_standard_statement-wrapping = disabled
 ktlint_standard_wrapping = disabled
+ktlint_standard_curly-spacing = disabled
+ktlint_standard_colon-spacing = disabled
