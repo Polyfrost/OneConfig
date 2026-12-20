@@ -59,7 +59,7 @@ public abstract class Property<T> extends Node implements Serializable {
     @NotNull
     public transient final Class<?> type;
     protected transient List<@NotNull Predicate<@Nullable T>> callbacks = null;
-    private static final ThreadLocal<Boolean> SUPPRESS_CALLBACKS = ThreadLocal.withInitial(() -> false);
+    private static final ThreadLocal<Boolean> SKIP_UNCHANGED_CALLBACKS = ThreadLocal.withInitial(() -> false);
     private transient Consumer<Display> displayCallback = null;
     private transient List<Consumer<Display>> displayListeners = null;
     private transient Display display = Display.SHOWN;
@@ -359,7 +359,7 @@ public abstract class Property<T> extends Node implements Serializable {
      */
     public boolean setReferential(@Nullable T value) {
         boolean cancelled = false;
-        if (callbacks != null && !SUPPRESS_CALLBACKS.get()) {
+        if (callbacks != null && !(SKIP_UNCHANGED_CALLBACKS.get() && Objects.equals(get(), value))) {
             T prev = get();
             set0(value);
             for (Predicate<T> p : callbacks) {
@@ -386,16 +386,16 @@ public abstract class Property<T> extends Node implements Serializable {
     protected abstract void set0(@Nullable T value);
 
     /**
-     * Runs {@code action} with value callbacks disabled on the current thread, for bulk reloads that can run before the game is ready.
+     * Runs {@code action} so that setting a value equal to the current one does not run callbacks on the current thread, for bulk reloads that can run before the game is ready.
      */
     @ApiStatus.Internal
-    public static void withoutCallbacks(@NotNull Runnable action) {
-        boolean previous = SUPPRESS_CALLBACKS.get();
-        SUPPRESS_CALLBACKS.set(true);
+    public static void skipUnchangedCallbacks(@NotNull Runnable action) {
+        boolean previous = SKIP_UNCHANGED_CALLBACKS.get();
+        SKIP_UNCHANGED_CALLBACKS.set(true);
         try {
             action.run();
         } finally {
-            SUPPRESS_CALLBACKS.set(previous);
+            SKIP_UNCHANGED_CALLBACKS.set(previous);
         }
     }
 
