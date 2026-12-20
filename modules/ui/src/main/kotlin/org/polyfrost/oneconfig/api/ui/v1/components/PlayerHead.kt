@@ -137,7 +137,7 @@ public fun PlayerHead(
     ring: Color? = null,
     ringWidth: Dp = 1.dp,
 ) {
-    HeadOrPlaceholder(playerId, false, size, modifier, name, shape, contentDescription, layered, ring, ringWidth)
+    HeadOrPlaceholder(playerId, false, size, name, shape, contentDescription, layered, ring, ringWidth, modifier)
 }
 
 /** [playerId] is who the placeholder stands for. A [local] head draws whoever is signed in, following account switches */
@@ -147,13 +147,13 @@ private fun HeadOrPlaceholder(
     playerId: UUID?,
     local: Boolean,
     size: Dp,
-    modifier: Modifier,
     name: String?,
     shape: Shape,
     contentDescription: String?,
     layered: Boolean,
     ring: Color?,
     ringWidth: Dp,
+    modifier: Modifier = Modifier,
 ) {
     val described = if (contentDescription == null) modifier else modifier.semantics {
         this.contentDescription = contentDescription
@@ -195,7 +195,7 @@ public fun PlayerHead(
 ) {
     // recomposes on PolyCompose's revision bump, so the ID and name follow account switches
     runCatching { playerHeadBridge()?.revision }
-    HeadOrPlaceholder(localId(), true, size, modifier, PlayerHeads.localPlayerName(), shape, contentDescription, layered, ring, ringWidth)
+    HeadOrPlaceholder(localId(), true, size, PlayerHeads.localPlayerName(), shape, contentDescription, layered, ring, ringWidth, modifier)
 }
 
 @ExperimentalOneConfigUiApi
