@@ -141,6 +141,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
 
     override fun init() {
         everOpened = true
+        OneConfig.dismissFirstLaunchToast()
         updateAccent()
         HudManager.onEditorScreenAdded()
         HudManager.editorOpenRevision.intValue++
