@@ -554,7 +554,15 @@ public class OneConfig implements ClientModInitializer {
                     // names Hotwire's types, so it cannot be loaded without Hotwire
                     if (FabricLoader.getInstance().isModLoaded("hotwire")) HotwireLifecycle.register();
                 });
+        // mods can create a client world during the first resource load, before any translations exist
         EventManager.register(WorldEvent.Load.class, e -> {
+            if (resourcesLoaded) showFirstLaunchNotification();
+            else firstLaunchPending = true;
+        });
+        EventManager.register(ResourceFinishedLoading.class, e -> {
+            resourcesLoaded = true;
+            if (!firstLaunchPending) return;
+            firstLaunchPending = false;
             showFirstLaunchNotification();
         });
         EventManager.register(WorldEvent.Unload.class, e -> HudManager.resetVisibilityKeys());
@@ -564,6 +572,8 @@ public class OneConfig implements ClientModInitializer {
     }
 
     private static Notification firstLaunchToast;
+    private static boolean resourcesLoaded;
+    private static boolean firstLaunchPending;
 
     private static void showFirstLaunchNotification() {
         if (!OneConfigConfig.showFirstLaunchMessage) {
