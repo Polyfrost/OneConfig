@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class PropertyCallbackSuppressionTest {
     @Test
-    void withoutCallbacksSetsValueSilentlyAndRestores() {
+    void unchangedValueSkipsCallbacksOnlyInsideScope() {
         Property<Integer> p = Properties.simple("n", null, null, 0, Integer.class);
         AtomicInteger calls = new AtomicInteger();
         p.addCallback(v -> {
@@ -42,23 +42,25 @@ public class PropertyCallbackSuppressionTest {
             return false;
         });
 
-        Property.withoutCallbacks(() -> p.setReferential(5));
-        assertEquals(5, p.get());
+        Property.skipUnchangedCallbacks(() -> p.setReferential(0));
         assertEquals(0, calls.get());
 
-        p.setReferential(6);
-        assertEquals(6, p.get());
+        Property.skipUnchangedCallbacks(() -> p.setReferential(5));
+        assertEquals(5, p.get());
         assertEquals(1, calls.get());
+
+        p.setReferential(5);
+        assertEquals(2, calls.get());
     }
 
     @Test
-    void withoutCallbacksStillRefreshesDependentDisplay() {
+    void dependentDisplayRefreshesInsideScope() {
         Property<Boolean> toggle = Properties.simple("t", null, null, false, Boolean.class);
         Property<Integer> dependent = Properties.simple("d", null, null, 0, Integer.class);
         dependent.addDisplayCondition(toggle, false);
         assertEquals(Property.Display.DISABLED, dependent.getDisplay());
 
-        Property.withoutCallbacks(() -> toggle.setReferential(true));
+        Property.skipUnchangedCallbacks(() -> toggle.setReferential(true));
         assertEquals(Property.Display.SHOWN, dependent.getDisplay());
     }
 }
