@@ -32,13 +32,13 @@ import org.polyfrost.design.ui.internal.components.blockInteraction
 import org.polyfrost.design.ui.internal.components.shellTransition
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.oneconfig.api.ui.v1.components.PickerEntry
+import org.polyfrost.oneconfig.api.ui.v1.components.PickerTileIcon
+import org.polyfrost.oneconfig.api.ui.v1.components.toggleEntry
 import org.polyfrost.oneconfig.internal.ui.api.settings.TileListOptionData
-import org.polyfrost.oneconfig.internal.ui.components.picker.PickerEntry
 import org.polyfrost.oneconfig.internal.ui.components.picker.PickerLabel
 import org.polyfrost.oneconfig.internal.ui.components.picker.PickerStrings
-import org.polyfrost.oneconfig.internal.ui.components.picker.PickerTileIcon
 import org.polyfrost.oneconfig.internal.ui.components.picker.TilePicker
-import org.polyfrost.oneconfig.internal.ui.components.picker.toggleEntry
 
 private val TileRowHeight = 44.dp
 private val TileRowIconSize = 30.dp

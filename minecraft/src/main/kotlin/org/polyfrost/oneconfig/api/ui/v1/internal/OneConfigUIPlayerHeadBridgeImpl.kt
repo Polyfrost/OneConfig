@@ -3,8 +3,15 @@
 
 package org.polyfrost.oneconfig.api.ui.v1.internal
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import java.util.UUID
 import java.util.WeakHashMap
+import org.polyfrost.compose.minecraft.mc.McHeadStyle
+import org.polyfrost.compose.minecraft.mc.McPlayerFace
 import org.polyfrost.compose.minecraft.mc.McPlayerFaces
 import org.polyfrost.compose.minecraft.mc.McSkinLayers
 import org.polyfrost.compose.minecraft.mc.McSkinLayersResult
@@ -42,12 +49,20 @@ class OneConfigUIPlayerHeadBridgeImpl : OneConfigUIPlayerHeadBridge {
         McSkinLayersResult.Unreadable -> PlayerSkinLayersResult.Unreadable
     }
 
+    @Composable
+    override fun Face(id: UUID?, modifier: Modifier, size: Dp, shape: Shape, layered: Boolean, ring: Color?, ringWidth: Dp) {
+        val style = if (layered) McHeadStyle.LAYERED else McHeadStyle.FLAT
+        val overridden = overriddenLayers(id)
+        if (overridden != null) McPlayerFace(overridden, style, modifier, size, shape = shape, ring = ring, ringWidth = ringWidth)
+        else McPlayerFace(id, style, modifier, size, shape = shape, ring = ring, ringWidth = ringWidth)
+    }
+
     private fun overriddenLayers(id: UUID?): McSkinLayers? {
-        if (id == null) return null
+        val target = id ?: localPlayerId() ?: return null
         val player = Platform.player()
-        if (!player.overridesSkin(id)) return null
-        val texture = player.displaySkinTexture(id) ?: return McPlayerFaces.defaultLayers(id)
-        return (McPlayerFaces.layers(texture) as? McSkinLayersResult.Loaded)?.layers ?: McPlayerFaces.defaultLayers(id)
+        if (!player.overridesSkin(target)) return null
+        val texture = player.displaySkinTexture(target) ?: return McPlayerFaces.defaultLayers(target)
+        return (McPlayerFaces.layers(texture) as? McSkinLayersResult.Loaded)?.layers ?: McPlayerFaces.defaultLayers(target)
     }
 
     private fun wrap(layers: McSkinLayers): PlayerSkinLayers =

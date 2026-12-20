@@ -102,8 +102,13 @@ class TreeConfigData(
         for (modId in ids) {
             mods.firstOrNull { it.id == modId }?.let { return it }
         }
-        val name = title.asRenderText().nonBlankOrNull() ?: return null
-        return mods.firstOrNull { it.name.equals(name, ignoreCase = true) }
+        // the card title, then the tree's own title, as a card title set by another mod (such as a friendlier name) need not be the
+        // name the mod is loaded under
+        val names = listOfNotNull(title, localizedValue(tree.title)).mapNotNull { it.asRenderText().nonBlankOrNull() }
+        for (name in names.distinct()) {
+            mods.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { return it }
+        }
+        return null
     }
 
     private fun String.nonBlankOrNull(): String? = trim().takeIf { it.isNotEmpty() }
