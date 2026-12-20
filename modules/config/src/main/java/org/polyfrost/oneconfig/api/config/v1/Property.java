@@ -129,14 +129,7 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     public final Property<T> addDisplayCondition(@NotNull Property<Boolean> condition, boolean hides) {
-        // asm: weak ref to avoid a potential memory leak if we are discarded for any reason
-        WeakReference<Property<T>> ref = new WeakReference<>(this);
-        condition.addCallback(t -> {
-            Property<T> self = ref.get();
-            if (self == null) return false;
-            else self.revaluateDisplay();
-            return false;
-        });
+        condition.addDependent(this);
         if (hides) {
             this.addDisplayCondition(() -> Boolean.FALSE.equals(condition.get()) ? Display.HIDDEN : Display.SHOWN);
         } else {
