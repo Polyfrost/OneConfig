@@ -10,17 +10,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-
-//? if > 1.8.9 {
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
-//?} else {
-/*import net.minecraft.client.ClientPlayerInteractionManager;
-*///?}
 
-//? if > 1.8.9 {
 @Mixin(MultiPlayerGameMode.class)
 public class Mixin_AttackEntityEvent {
     @AllowInjector.CancellableInject(reason = "Keeps its injector order on attack so other mods' handlers see cancels as before")
+    //~ if = 1.8.9 '"attack"' -> '"attackEntity"'
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void oneconfig$onAttack(Player player, Entity target, CallbackInfo ci) {
         AttackEntityEvent event = new AttackEntityEvent(player, target);
@@ -30,17 +25,3 @@ public class Mixin_AttackEntityEvent {
         }
     }
 }
-//?} else {
-/*@Mixin(ClientPlayerInteractionManager.class)
-public class Mixin_AttackEntityEvent {
-    @AllowInjector.CancellableInject(reason = "Keeps its injector order on attackEntity so other mods' handlers see cancels as before")
-    @Inject(method = "attackEntity", at = @At("HEAD"), cancellable = true)
-    private void oneconfig$onAttack(Player player, Entity target, CallbackInfo ci) {
-        AttackEntityEvent event = new AttackEntityEvent(player, target);
-        EventManager.INSTANCE.post(event);
-        if (event.cancelled) {
-            ci.cancel();
-        }
-    }
-}
-*///?}
