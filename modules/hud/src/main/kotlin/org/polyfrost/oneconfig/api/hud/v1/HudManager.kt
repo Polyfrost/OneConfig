@@ -719,7 +719,7 @@ public object HudManager {
         // because the relative position kept alongside the anchor is already up to date
         treeId?.let { gone ->
             for (it in activeInstances) {
-                if (it.anchorTargetId == gone) cleanup { it.clearAnchor() }
+                if (it.anchorTargetId == gone) cleanup { it.withSystemPosition { it.clearAnchor() } }
             }
         }
         for (it in activeInstances) {
@@ -2347,7 +2347,7 @@ public object HudManager {
                 } else {
                     val absX = data.getProp("x")?.getAs<Number?>()?.toFloat() ?: 0f
                     val absY = data.getProp("y")?.getAs<Number?>()?.toFloat() ?: 0f
-                    hud.setAbsolutePosition(absX, absY)
+                    hud.withSystemPosition { hud.setAbsolutePosition(absX, absY) }
                 }
                 migrateLoaded(hud, data)
                 addInstance(hud)
@@ -2395,7 +2395,7 @@ public object HudManager {
                 val (dx, dy) = h.defaultPosition() ?: (10f to 10f)
                 val hud = h.make()
                 candidate = hud
-                hud.setAbsolutePosition(dx, dy)
+                hud.withSystemPosition { hud.setAbsolutePosition(dx, dy) }
                 addInstance(hud)
                 registryChanged = knownProviders.add(savedName(cls)) or registryChanged
                 LOGGER.info("Added HUD ${hud.title} at default position ($dx, $dy)")

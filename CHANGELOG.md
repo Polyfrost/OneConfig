@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Mods using other config libraries no longer re-save on every launch
 - Your own player head no longer shows the previous account after switching accounts
+- Creating or opening a profile from the Profiles page no longer marks its HUDs as moved by the player, which could leave VanillaHUD's HUDs in the top left corner
 
 ## [1.12.1] - 2026-12-16
 

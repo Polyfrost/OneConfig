@@ -101,6 +101,46 @@ class HudProfileIsolationTest {
     }
 
     @Test
+    void loadingAProfileWithTheMenuOpenIsNotAPlayerMove() throws Exception {
+        HudManager.register(new ProfileTestHud());
+        launch();
+        HudManager.isConfigUiOpen = true;
+        try {
+            ConfigManager.createProfile(PROFILE);
+            assertEquals(false, hud().getTree().getProp("movedByPlayer").get(),
+                    "placing a HUD at its default must not count as a move by the player");
+
+            Tree tree = hud().getTree();
+            for (String key : new String[]{"section", "relativeX", "relativeY"}) tree.remove(key);
+            ConfigManager.active().save(tree);
+            ConfigManager.openProfile("");
+            ConfigManager.openProfile(PROFILE);
+            assertEquals(false, hud().getTree().getProp("movedByPlayer").get(),
+                    "placing a HUD without a saved position must not count as a move by the player");
+        } finally {
+            HudManager.isConfigUiOpen = false;
+        }
+    }
+
+    @Test
+    void losingTheAnchorOfARemovedHudIsNotAPlayerMove() throws Exception {
+        HudManager.register(new ProfileTestHud());
+        HudManager.register(new LateRegisteredHud());
+        launch();
+        Hud child = HudManager.INSTANCE.getHudsOfType(LateRegisteredHud.class).get(0);
+        child.anchorTo(hud(), HudAnchor.BottomLeft);
+        HudManager.isConfigUiOpen = true;
+        try {
+            HudManager.INSTANCE.removeHud(hud(), false);
+            assertEquals("", child.getAnchorTargetId());
+            assertEquals(false, child.getTree().getProp("movedByPlayer").get(),
+                    "dropping the anchor along with its HUD must not count as a move by the player");
+        } finally {
+            HudManager.isConfigUiOpen = false;
+        }
+    }
+
+    @Test
     void aHudWhoseStaticSizeIsNotKnownYetKeepsItsResetDefaultOpen() throws Exception {
         UnsizedHud provider = new UnsizedHud();
         HudManager.register(provider);
