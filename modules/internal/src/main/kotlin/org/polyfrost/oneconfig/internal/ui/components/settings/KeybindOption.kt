@@ -14,6 +14,13 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.ui.api.settings.KeybindOptionData
+import org.polyfrost.oneconfig.internal.ui.search.KeybindDocumentSource
+import org.polyfrost.oneconfig.internal.ui.search.SearchCorpus
+
+internal fun keybindsChanged() {
+    KeybindConflicts.revision.intValue++
+    SearchCorpus.invalidate(KeybindDocumentSource)
+}
 
 @Suppress("UNCHECKED_CAST")
 internal fun writeKeybind(prop: Property<*>, keys: IntArray?, mouse: IntArray?, mods: Byte): OneConfigKeybind {
@@ -26,7 +33,7 @@ internal fun writeKeybind(prop: Property<*>, keys: IntArray?, mouse: IntArray?, 
     applied.mouseBtns = mouse
     applied.mods = mods
     KeybindManager.replace(old, applied)
-    KeybindConflicts.revision.intValue++
+    keybindsChanged()
     return applied
 }
 
@@ -40,13 +47,13 @@ fun resetKeybindOption(prop: Property<*>) {
         val old = prop.get() as? OneConfigKeybind
         (prop as Property<Any?>).setAsReferential(null)
         if (old != null) KeybindManager.unregister(old)
-        KeybindConflicts.revision.intValue++
+        keybindsChanged()
     } else if (def == null) {
         writeKeybind(prop, null, null, KeyModifiers.NONE)
     } else if (prop.get() == null) {
         (prop as Property<Any?>).setAsReferential(def.copyWith(def.keyCodes?.clone(), def.mouseBtns?.clone(), def.mods))
         (prop.get() as? OneConfigKeybind)?.let(KeybindManager::register)
-        KeybindConflicts.revision.intValue++
+        keybindsChanged()
     } else {
         writeKeybind(prop, def.keyCodes?.clone(), def.mouseBtns?.clone(), def.mods)
     }

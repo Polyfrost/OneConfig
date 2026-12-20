@@ -36,8 +36,10 @@ import org.polyfrost.design.ui.internal.components.blockInteraction
 import org.polyfrost.design.ui.internal.components.rememberInteractionSource
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
+import org.polyfrost.oneconfig.internal.ui.api.settings.KeybindOptionData
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
 import org.polyfrost.oneconfig.internal.ui.components.isEmptyText
@@ -45,6 +47,7 @@ import org.polyfrost.oneconfig.internal.ui.components.localizedDescription
 import org.polyfrost.oneconfig.internal.ui.components.localizedTitle
 import org.polyfrost.oneconfig.internal.ui.components.scrollFade
 import org.polyfrost.oneconfig.internal.ui.components.settings.KeybindConflicts
+import org.polyfrost.oneconfig.internal.ui.components.settings.KeybindOption
 import org.polyfrost.oneconfig.internal.ui.components.settings.Option
 import org.polyfrost.oneconfig.internal.ui.components.settings.OptionMoreButton
 import org.polyfrost.oneconfig.internal.ui.components.settings.optionContextMenu
@@ -71,7 +74,10 @@ fun Keybinds() {
 
     val configs = ConfigRegistry.configs.toList()
     val providerRevision = KeybindProviderRegistry.revision.intValue
-    val groups = remember(revision, providerRevision, configs) { collectAllKeybindGroups() }
+    val bindRevision = KeybindConflicts.revision.intValue
+    val groups = remember(revision, providerRevision, configs, HudManager.revision, HudManager.instancesRevision.intValue, bindRevision) {
+        collectAllKeybindGroups()
+    }
     val localSearchQuery = pageSearchQuery().trim()
     val search = rememberKeybindSearchResults(groups, localSearchQuery)
     val searchResults = search.groups
@@ -150,7 +156,7 @@ private class KeybindSearchResults(val groups: List<KeybindGroup>?, val query: S
 private fun rememberKeybindSearchResults(groups: List<KeybindGroup>, query: String): KeybindSearchResults {
     var results by remember { mutableStateOf<List<KeybindGroup>?>(null) }
     var searchedQuery by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(groups, query) {
+    LaunchedEffect(groups, query, SearchCorpus.revision) {
         results = if (query.isBlank()) null
         else withContext(Dispatchers.Default) { searchKeybindGroups(groups, query) }
         searchedQuery = query
@@ -185,7 +191,7 @@ private fun keybindCountLabel(count: Int): String =
 private fun KeybindRow(entry: KeybindEntry, conflictsWith: List<Property<*>>) {
     val theme = LocalTheme.current
     val prop = entry.prop
-    val display = rememberDisplay(prop)
+    val display = rememberDisplay(prop).takeUnless { entry.forceVisible } ?: Property.Display.SHOWN
     if (display == Property.Display.HIDDEN) return
     val enabled = display != Property.Display.DISABLED
     val menu = rememberOptionMenu(prop)
@@ -214,7 +220,7 @@ private fun KeybindRow(entry: KeybindEntry, conflictsWith: List<Property<*>>) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    prop.localizedTitle(),
+                    if (entry.owner != null) entry.title else prop.localizedTitle(),
                     theme.typography.headingMedium,
                     color = theme.textColor,
                 )
@@ -222,7 +228,7 @@ private fun KeybindRow(entry: KeybindEntry, conflictsWith: List<Property<*>>) {
                     Text(it, color = theme.textColorSecondary, fontSize = theme.typography.label.fontSize)
                 }
                 Text(
-                    "${entry.category} / ${entry.subcategory}",
+                    if (entry.owner != null) entry.subcategory else "${entry.category} / ${entry.subcategory}",
                     color = theme.textColorSecondary,
                     fontSize = theme.typography.caption.fontSize,
                 )
@@ -243,7 +249,7 @@ private fun KeybindRow(entry: KeybindEntry, conflictsWith: List<Property<*>>) {
             }
         }
         Box(Modifier.alpha(displayAlpha(display)).blockInteraction(!enabled)) {
-            Option(prop)
+            if (entry.forceVisible) key(prop.get()) { KeybindOption(KeybindOptionData(prop)) } else Option(prop)
         }
         if (showActionButton) OptionMoreButton(menu, hovered = isRowHovered, changed = changed, enabled = enabled)
     }

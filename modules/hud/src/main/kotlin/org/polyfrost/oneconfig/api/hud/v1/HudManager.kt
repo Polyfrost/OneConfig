@@ -85,6 +85,7 @@ public object HudManager {
     private val pendingUnsupported: MutableSet<Class<out Hud>> = ConcurrentHashMap.newKeySet()
     private val hudIcons = HashMap<String, String>()
     private val registrationListeners = CopyOnWriteArrayList<Runnable>()
+    private val instancesListeners = CopyOnWriteArrayList<Runnable>()
 
     public var revision: Int by mutableIntStateOf(0)
         private set
@@ -465,6 +466,19 @@ public object HudManager {
 
     internal fun notifyRegistrationChanged() = registrationListeners.forEach(Runnable::run)
 
+    /**
+     * Adds a listener that is run when a HUD instance is added or removed
+     */
+    @ApiStatus.Internal
+    public fun addInstancesListener(listener: Runnable) {
+        instancesListeners.add(listener)
+    }
+
+    internal fun notifyInstancesChanged() {
+        instancesRevision.intValue++
+        instancesListeners.forEach(Runnable::run)
+    }
+
     @JvmStatic
     public fun register(hud: Hud) {
         unsupportedHuds.remove(savedName(hud::class.java))
@@ -628,7 +642,7 @@ public object HudManager {
             val it = iter.next()
             if (it::class.java == hud::class.java) {
                 iter.remove()
-                instancesRevision.intValue++
+                notifyInstancesChanged()
                 disposeHudLogging(it, delete)
                 @Suppress("UNCHECKED_CAST")
                 out.add(it as T)
@@ -653,7 +667,7 @@ public object HudManager {
     public fun addInstance(hud: Hud) {
         if (hud in activeInstances) return
         activeInstances.add(hud)
-        instancesRevision.intValue++
+        notifyInstancesChanged()
         hud.setup()
         hud.captureStaticSizeDefaults()
         hud.capturePositionDefaults()
@@ -682,7 +696,7 @@ public object HudManager {
 
     public fun removeHud(hud: Hud, delete: Boolean = false) {
         if (!hud.isReal) LOGGER.warn("Removing HUD ${hud.title}, which has no config tree")
-        if (activeInstances.remove(hud)) instancesRevision.intValue++
+        if (activeInstances.remove(hud)) notifyInstancesChanged()
         disposeHudLogging(hud, delete)
     }
 
@@ -2118,7 +2132,7 @@ public object HudManager {
             pendingProfileReload.set(ProfileReload(ConfigManager.activeProfile(), saveCurrent = true))
             applyPendingProfileReload()
         } else if (leaving.isNotEmpty() || returning.isNotEmpty()) {
-            instancesRevision.intValue++
+            notifyInstancesChanged()
             revision++
             invalidate()
         } else {
@@ -2155,7 +2169,7 @@ public object HudManager {
                 continue
             }
             activeInstances.remove(hud)
-            instancesRevision.intValue++
+            notifyInstancesChanged()
             try {
                 disposeHud(hud, delete = false)
             } catch (failure: Throwable) {
@@ -2300,7 +2314,7 @@ public object HudManager {
                     LOGGER.error("Failed to untrack broken HUD tree $treeId", failure)
                 }
             }
-            if (activeInstances.remove(candidate)) instancesRevision.intValue++
+            if (activeInstances.remove(candidate)) notifyInstancesChanged()
             try {
                 disposeHud(candidate, delete = false)
             } catch (failure: Throwable) {
