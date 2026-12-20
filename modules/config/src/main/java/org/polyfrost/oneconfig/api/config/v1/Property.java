@@ -59,6 +59,7 @@ public abstract class Property<T> extends Node implements Serializable {
     @NotNull
     public transient final Class<?> type;
     protected transient List<@NotNull Predicate<@Nullable T>> callbacks = null;
+    private static final ThreadLocal<Boolean> SUPPRESS_CALLBACKS = ThreadLocal.withInitial(() -> false);
     private transient Consumer<Display> displayCallback = null;
     private transient List<Consumer<Display>> displayListeners = null;
     private transient Display display = Display.SHOWN;
@@ -365,7 +366,7 @@ public abstract class Property<T> extends Node implements Serializable {
      */
     public boolean setReferential(@Nullable T value) {
         boolean cancelled = false;
-        if (callbacks != null) {
+        if (callbacks != null && !SUPPRESS_CALLBACKS.get()) {
             T prev = get();
             set0(value);
             for (Predicate<T> p : callbacks) {
@@ -390,6 +391,20 @@ public abstract class Property<T> extends Node implements Serializable {
     }
 
     protected abstract void set0(@Nullable T value);
+
+    /**
+     * Runs {@code action} with value callbacks disabled on the current thread, for bulk reloads that can run before the game is ready.
+     */
+    @ApiStatus.Internal
+    public static void withoutCallbacks(@NotNull Runnable action) {
+        boolean previous = SUPPRESS_CALLBACKS.get();
+        SUPPRESS_CALLBACKS.set(true);
+        try {
+            action.run();
+        } finally {
+            SUPPRESS_CALLBACKS.set(previous);
+        }
+    }
 
     @ApiStatus.Internal
     @Nullable
