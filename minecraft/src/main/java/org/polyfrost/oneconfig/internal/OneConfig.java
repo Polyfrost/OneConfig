@@ -554,7 +554,6 @@ public class OneConfig implements ClientModInitializer {
                     // names Hotwire's types, so it cannot be loaded without Hotwire
                     if (FabricLoader.getInstance().isModLoaded("hotwire")) HotwireLifecycle.register();
                 });
-        // mods can create a client world during the first resource load, before any translations exist
         EventManager.register(WorldEvent.Load.class, e -> {
             if (resourcesLoaded) showFirstLaunchNotification();
             else firstLaunchPending = true;
