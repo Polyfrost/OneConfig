@@ -12,7 +12,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.math.ChunkPos;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.jspecify.annotations.Nullable;
@@ -246,10 +245,6 @@ public interface Component extends Message, FormattedText, net.minecraft.network
 
     static Component translationArg(final ResourceLocation id) {
         return literal(id.toString());
-    }
-
-    static Component translationArg(final ChunkPos chunkPos) {
-        return literal(chunkPos.toString());
     }
 
     static Component translationArg(final URI uri) {
