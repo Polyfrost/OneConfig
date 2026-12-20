@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 
 ### Fixed
+- Config migrations no longer run option callbacks while a config is reloading at startup, which threw errors in mods whose callbacks need the game to be ready
 - Mods using other config libraries no longer re-save on every launch
 - Your own player head no longer shows the previous account after switching accounts
 

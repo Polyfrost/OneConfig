@@ -1605,7 +1605,7 @@ public final class ConfigManager {
         for (Tree tree : new ArrayList<>(backend.getTrees())) {
             if (tree.getID() == null) continue;
             try {
-                backend.load(tree);
+                Property.withoutCallbacks(() -> backend.load(tree));
             } catch (Throwable t) {
                 LOGGER.error("Failed to reload tree {} after config migrations", tree.getID(), t);
             }
