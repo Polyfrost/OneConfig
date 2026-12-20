@@ -50,6 +50,16 @@ class HudFrameCacheTest {
         }
     }
 
+    static class CountingHud extends TextHud {
+        int updates;
+        CountingHud() { super("counting-hud", "Counting Hud", Hud.Category.getINFO(), "", ""); }
+        @Override public String getText() { return "count"; }
+        @Override public boolean update() {
+            updates++;
+            return super.update();
+        }
+    }
+
     private float savedWidth;
     private float savedHeight;
     private boolean savedGuiOpen;
@@ -190,6 +200,33 @@ class HudFrameCacheTest {
         nextFrame();
         assertNotEquals(stamp, hud.getGeometryStamp$hud(), "a new static size invalidates the cache without any state write");
         assertEquals(hud.getX(), hud.getFrameX(), "the cached x follows the new width");
+    }
+
+    @Test
+    void providersOnlyUpdateWhilePreviewed() throws Exception {
+        ConfigManager.active();
+        Method advance = HudManager.class.getDeclaredMethod("updateAndAdvance");
+        advance.setAccessible(true);
+        CountingHud provider = new CountingHud();
+        HudManager.register(provider);
+        try {
+            HudManager.isConfigUiOpen = true;
+            provider.updates = 0;
+
+            advance.invoke(HudManager.INSTANCE);
+            assertEquals(0, provider.updates, "nothing shows this provider");
+
+            HudManager.INSTANCE.setPreviewed(provider, true);
+            advance.invoke(HudManager.INSTANCE);
+            assertEquals(1, provider.updates);
+
+            HudManager.INSTANCE.setPreviewed(provider, false);
+            advance.invoke(HudManager.INSTANCE);
+            assertEquals(1, provider.updates);
+        } finally {
+            HudManager.INSTANCE.setPreviewed(provider, false);
+            HudManager.INSTANCE.unregister(provider, true, true);
+        }
     }
 
     @Test
