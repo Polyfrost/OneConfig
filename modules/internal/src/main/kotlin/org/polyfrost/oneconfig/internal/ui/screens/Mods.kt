@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -353,6 +354,7 @@ fun ColumnScope.ModsGrid(category: ModCategory) {
         CompositionLocalProvider(LocalModEnabledStates provides enabledStates) {
         LazyVerticalGrid(
             state = gridState,
+            cacheWindow = ModGridCacheWindow,
             columns = GridCells.Fixed(4),
             verticalArrangement = Arrangement.spacedBy(19.dp),
             horizontalArrangement = Arrangement.spacedBy(19.dp),
@@ -413,6 +415,8 @@ fun ColumnScope.ModsGrid(category: ModCategory) {
         }
     }
 }
+
+private val ModGridCacheWindow = LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 1f)
 
 private val LocalModEnabledStates = staticCompositionLocalOf<MutableMap<String, Boolean>?> { null }
 
