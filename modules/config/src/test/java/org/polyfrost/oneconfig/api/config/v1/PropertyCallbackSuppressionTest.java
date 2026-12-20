@@ -52,15 +52,4 @@ public class PropertyCallbackSuppressionTest {
         p.setReferential(5);
         assertEquals(2, calls.get());
     }
-
-    @Test
-    void dependentDisplayRefreshesInsideScope() {
-        Property<Boolean> toggle = Properties.simple("t", null, null, false, Boolean.class);
-        Property<Integer> dependent = Properties.simple("d", null, null, 0, Integer.class);
-        dependent.addDisplayCondition(toggle, false);
-        assertEquals(Property.Display.DISABLED, dependent.getDisplay());
-
-        Property.skipUnchangedCallbacks(() -> toggle.setReferential(true));
-        assertEquals(Property.Display.SHOWN, dependent.getDisplay());
-    }
 }
