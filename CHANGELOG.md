@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Mods using other config libraries no longer re-save on every launch
 - Your own player head no longer shows the previous account after switching accounts
-- The first launch message no longer shows raw translation keys or comes back on later launches when a mod loads a world during startup
+- The first launch message now shows when you join a world, not when a mod creates a world while the game loads, so it no longer shows raw translation keys
 
 ## [1.12.1] - 2026-12-16
 

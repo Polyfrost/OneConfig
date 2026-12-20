@@ -54,6 +54,7 @@ import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.InitializationEvent;
 import org.polyfrost.oneconfig.api.event.v1.events.ResourceFinishedLoading;
 import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent;
+import org.polyfrost.oneconfig.api.event.v1.events.ServerJoinEvent;
 import org.polyfrost.oneconfig.api.event.v1.events.ShutdownEvent;
 import org.polyfrost.oneconfig.api.event.v1.events.WorldEvent;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
@@ -554,16 +555,7 @@ public class OneConfig implements ClientModInitializer {
                     // names Hotwire's types, so it cannot be loaded without Hotwire
                     if (FabricLoader.getInstance().isModLoaded("hotwire")) HotwireLifecycle.register();
                 });
-        EventManager.register(WorldEvent.Load.class, e -> {
-            if (resourcesLoaded) showFirstLaunchNotification();
-            else firstLaunchPending = true;
-        });
-        EventManager.register(ResourceFinishedLoading.class, e -> {
-            resourcesLoaded = true;
-            if (!firstLaunchPending) return;
-            firstLaunchPending = false;
-            showFirstLaunchNotification();
-        });
+        EventManager.register(ServerJoinEvent.class, e -> showFirstLaunchNotification());
         EventManager.register(WorldEvent.Unload.class, e -> HudManager.resetVisibilityKeys());
         // after loading finishes so translation keys are available
         EventManager.register(ResourceFinishedLoading.class, e -> SearchCorpus.INSTANCE.init());
@@ -571,8 +563,6 @@ public class OneConfig implements ClientModInitializer {
     }
 
     private static Notification firstLaunchToast;
-    private static boolean resourcesLoaded;
-    private static boolean firstLaunchPending;
 
     private static void showFirstLaunchNotification() {
         if (!OneConfigConfig.showFirstLaunchMessage) {
