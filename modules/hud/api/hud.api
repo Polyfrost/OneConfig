@@ -456,6 +456,7 @@ public final class org/polyfrost/oneconfig/api/hud/v1/HudManager {
 	public static field viewport Lorg/polyfrost/oneconfig/api/hud/v1/HudViewport;
 	public final fun getActiveInstances ()Ljava/util/ArrayList;
 	public static final fun getAllHudsHiddenByKey ()Z
+	public final fun getEditorSelection ()Ljava/util/Set;
 	public final fun getHudsOfType (Ljava/lang/Class;)Ljava/util/ArrayList;
 	public static final fun getLayoutReferenceHeight ()F
 	public static final fun getLayoutReferenceWidth ()F
