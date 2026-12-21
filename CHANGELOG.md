@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - HUDs with Follow GUI Scale off keep the same distance from the screen edges and from each other when the GUI scale changes
 - Attached HUDs stay attached when a screen that hides them changes the screen size
+- API: `HudManager.isChatPeeking` lets chat mods mark chat peek, so HUDs with Show in Chat off hide while the chat is peeked
 
 ## [1.12.0] - 2026-12-15
 

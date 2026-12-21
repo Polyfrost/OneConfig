@@ -441,6 +441,7 @@ public final class org/polyfrost/oneconfig/api/hud/v1/HudManager {
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/hud/v1/HudManager;
 	public static field guiScreenHeight F
 	public static field guiScreenWidth F
+	public static field isChatPeeking Z
 	public static field isChatScreenOpen Z
 	public static field isConfigUiOpen Z
 	public static field isDebugScreenVisible Z
@@ -467,6 +468,7 @@ public final class org/polyfrost/oneconfig/api/hud/v1/HudManager {
 	public final fun instanceById (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/hud/v1/Hud;
 	public static final fun instances ()Ljava/util/List;
 	public static final fun invalidate ()V
+	public static final fun isChatShown ()Z
 	public final fun isEditing ()Z
 	public final fun isEditorOpen ()Z
 	public static final fun isPreviewing (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;)Z
