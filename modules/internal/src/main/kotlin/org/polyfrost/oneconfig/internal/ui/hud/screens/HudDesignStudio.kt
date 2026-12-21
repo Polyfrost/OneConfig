@@ -1617,6 +1617,9 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         derivedStateOf { HudManager.instancesRevision.intValue.let { hasTourMergePair() } }
     }
 
+    SideEffect { HudManager.editorSelection = selectedHuds }
+    DisposableEffect(Unit) { onDispose { HudManager.editorSelection = emptySet() } }
+
     // the active HUD of a selection driving the settings panel resize handles action bar and keybinds
     fun primaryHud(): Hud? = selectedHuds.lastOrNull()
 
