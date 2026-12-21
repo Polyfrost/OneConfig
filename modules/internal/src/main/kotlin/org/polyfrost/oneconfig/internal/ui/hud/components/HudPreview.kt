@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -71,8 +72,19 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
     val ready: Boolean get() = naturalWidth > 0f && naturalHeight > 0f
 
     private var visibleCanvases = 0
+    private var consumers = 0
     private var disposed = false
     private var skippedLayout = false
+
+    fun attach() {
+        consumers++
+        refreshPreviewed()
+    }
+
+    fun detach() {
+        consumers--
+        refreshPreviewed()
+    }
 
     fun onShown() {
         if (disposed || visibleCanvases++ > 0) return
@@ -111,7 +123,12 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
         }
         skippedLayout = false
         // text is read outside composition, so even fixed-size previews need a layout pass to pick up new values
-        if (static) return runtime.layout(hud.staticW, hud.staticH)
+        if (static) {
+            runtime.layout(hud.staticW, hud.staticH)
+            naturalWidth = hud.staticW
+            naturalHeight = hud.staticH
+            return refreshPreviewed()
+        }
         runtime.layout(MEASURE_BOUNDS, MEASURE_BOUNDS)
         // Values like FPS widen after the first measure. Never shrink, or the library reflows
         // whenever a value flips between digit counts.
@@ -130,7 +147,7 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
 
     // a zero-size preview has no canvas yet, and only gets one once an update gives it content
     private fun refreshPreviewed() {
-        if (!disposed) HudManager.setPreviewed(hud, visibleCanvases > 0 || !ready)
+        if (!disposed) HudManager.setPreviewed(hud, visibleCanvases > 0 || (!ready && consumers > 0))
     }
 }
 
@@ -185,6 +202,10 @@ internal fun rememberHudPreview(hud: Hud): HudPreviewState {
                 }
             )
         }
+    }
+    DisposableEffect(state) {
+        state.attach()
+        onDispose { state.detach() }
     }
     LaunchedEffect(state) {
         if (!state.ready) state.measure()
