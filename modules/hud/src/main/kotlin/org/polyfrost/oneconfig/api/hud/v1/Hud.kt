@@ -153,7 +153,9 @@ private val REDRAW_GETTERS = arrayOf("getAlwaysRedraw", "getBorderEnabled", "get
 
 private val BORDER_OPTIONS = arrayOf("border", "borderEnabled", "borderColor", "borderChroma", "borderChromaSpeed", "borderSize")
 
-internal const val POS_SCHEMA = 1
+internal const val POS_SCHEMA = 2
+
+internal fun sectionOffset(relative: Float, positionScale: Float): Float = Math.round(relative) * positionScale
 
 /** Mirrors `MinecraftKeybindRegistrar.NO_MIRROR_METADATA` which this module cannot see */
 private const val NO_MC_MIRROR_METADATA = "oc_no_mc_mirror"
@@ -452,6 +454,9 @@ public abstract class Hud(
     @Transient private var positionKeep = 0
     @Transient private var positionBatch = 0
     @Transient private var positionMovePending = false
+    @Transient private var positionDefaults: Map<String, Float>? = null
+    @Transient private var positionDefaultsFollow = true
+    @Transient private var positionDefaultsFixedGuiScale = 1f
 
     private inline fun <T> keepingPosition(block: () -> T): T {
         positionKeep++
@@ -745,7 +750,7 @@ public abstract class Hud(
     public fun anchorPointY(point: HudAnchor): Float = y + fracY(point) * scaledHeight
 
     private fun sectionX(sw: Float): Float {
-        val secPos = Math.round(relativeX).toFloat()
+        val secPos = sectionOffset(relativeX, positionScale)
         return when (section) {
             Section.TopLeft, Section.CenterLeft, Section.BottomLeft -> secPos
             Section.TopCenter, Section.Center, Section.BottomCenter -> sw / 2f + secPos
@@ -754,7 +759,7 @@ public abstract class Hud(
     }
 
     private fun sectionY(sh: Float): Float {
-        val secPos = Math.round(relativeY).toFloat()
+        val secPos = sectionOffset(relativeY, positionScale)
         return when (section) {
             Section.TopLeft, Section.TopCenter, Section.TopRight -> secPos
             Section.CenterLeft, Section.Center, Section.CenterRight -> sh / 2f + secPos
@@ -866,7 +871,7 @@ public abstract class Hud(
             val pin = absX + pinnedFracX(a.selfPoint) * scaledWidth
             resolvingAnchor = true
             try {
-                val offset = pin - a.parent.anchorPointX(a.targetPoint)
+                val offset = (pin - a.parent.anchorPointX(a.targetPoint)) / positionScale
                 val link = mergeLinkX
                 if (a.fromMerge && link != null) mergeLinkX = link.withOffset(offset)
                 else anchorOffsetX = offset
@@ -876,7 +881,7 @@ public abstract class Hud(
         }
         // kept up to date even while anchored so dropping the anchor (or losing the target HUD)
         // leaves the HUD exactly where it was instead of jumping back to a stale screen position
-        relativeX = relativeXFor(absX, sw).let { if (HudManager.systemReposition) it else it.coerceIn(-sw, sw * 2f) }
+        relativeX = relativeXFor(absX, sw).let { if (HudManager.systemReposition) it else it.coerceIn(-sw, sw * 2f) } / positionScale
         posSchema = POS_SCHEMA
         HudManager.noteLayoutArranged()
         notePositionWrite()
@@ -888,7 +893,7 @@ public abstract class Hud(
             val pin = absY + pinnedFracY(a.selfPoint) * scaledHeight
             resolvingAnchor = true
             try {
-                val offset = pin - a.parent.anchorPointY(a.targetPoint)
+                val offset = (pin - a.parent.anchorPointY(a.targetPoint)) / positionScale
                 val link = mergeLinkY
                 if (a.fromMerge && link != null) mergeLinkY = link.withOffset(offset)
                 else anchorOffsetY = offset
@@ -896,7 +901,7 @@ public abstract class Hud(
                 resolvingAnchor = false
             }
         }
-        relativeY = relativeYFor(absY, sh).let { if (HudManager.systemReposition) it else it.coerceIn(-sh, sh * 2f) }
+        relativeY = relativeYFor(absY, sh).let { if (HudManager.systemReposition) it else it.coerceIn(-sh, sh * 2f) } / positionScale
         posSchema = POS_SCHEMA
         HudManager.noteLayoutArranged()
         notePositionWrite()
@@ -1277,12 +1282,12 @@ public abstract class Hud(
         if (resolvingAnchor) return null
         anchorParent?.let { parent ->
             val self = selfAnchorPoint.takeUnless { it == HudAnchor.Auto } ?: effectiveGrowthAnchor
-            val offset = if (axis == MergeAxis.X) anchorOffsetX else anchorOffsetY
+            val offset = (if (axis == MergeAxis.X) anchorOffsetX else anchorOffsetY) * positionScale
             return ResolvedAnchor(parent, anchorPoint, self, offsetPastCollapsed(parent, anchorPoint, self, offset, axis), false)
         }
         val link = mergeLink(axis) ?: return null
         if (link.parent === this) return null
-        return ResolvedAnchor(link.parent, link.targetPoint, link.selfPoint, offsetPastCollapsed(link.parent, link.targetPoint, link.selfPoint, link.offset, axis), true)
+        return ResolvedAnchor(link.parent, link.targetPoint, link.selfPoint, offsetPastCollapsed(link.parent, link.targetPoint, link.selfPoint, link.offset * positionScale, axis), true)
     }
 
     private fun offsetPastCollapsed(parent: Hud, target: HudAnchor, self: HudAnchor, offset: Float, axis: MergeAxis): Float {
@@ -1329,16 +1334,50 @@ public abstract class Hud(
             val refW = HudManager.layoutRefWidth.takeIf { it > 0f } ?: HudManager.guiScreenWidth
             val offset = layoutX(refW) + pinnedFracX(selfPoint) * scaledWidth -
                 (parent.layoutX(refW) + parent.fracX(targetPoint) * parent.scaledWidth)
-            mergeLinkX = MergeLink(parent, selfPoint, targetPoint, offset)
+            mergeLinkX = MergeLink(parent, selfPoint, targetPoint, offset / positionScale)
         } else {
             val refH = HudManager.layoutRefHeight.takeIf { it > 0f } ?: HudManager.guiScreenHeight
             val offset = layoutY(refH) + pinnedFracY(selfPoint) * scaledHeight -
                 (parent.layoutY(refH) + parent.fracY(targetPoint) * parent.scaledHeight)
-            mergeLinkY = MergeLink(parent, selfPoint, targetPoint, offset)
+            mergeLinkY = MergeLink(parent, selfPoint, targetPoint, offset / positionScale)
         }
     }
 
     internal fun clearMergeLink() = clearMergeLinks(clearX = true, clearY = true)
+
+    @ApiStatus.Internal
+    public fun changeGuiScaleMode(change: () -> Unit) {
+        val before = positionScale
+        if (positionDefaults == null) {
+            positionDefaults = readPositionDefaults()
+            positionDefaultsFollow = useGuiScale
+            positionDefaultsFixedGuiScale = fixedGuiScale
+        }
+        change()
+        scaleOffsets(before / positionScale)
+        val defaults = positionDefaults ?: return
+        val ratio = (if (positionDefaultsFollow) 1f else scaleAtFixedGuiScale(1f, positionDefaultsFixedGuiScale)) / positionScale
+        for ((id, value) in defaults) tree?.getProp(id)?.addMetadata("default", value * ratio)
+    }
+
+    private fun readPositionDefaults(): Map<String, Float>? {
+        val tree = tree ?: return null
+        val defaults = HashMap<String, Float>()
+        for (id in listOf("relativeX", "relativeY")) {
+            val default = tree.getProp(id)?.getMetadata<Any?>("default") as? Number ?: continue
+            defaults[id] = default.toFloat()
+        }
+        return defaults
+    }
+
+    internal fun scaleOffsets(ratio: Float) {
+        relativeX *= ratio
+        relativeY *= ratio
+        anchorOffsetX *= ratio
+        anchorOffsetY *= ratio
+        mergeLinkX?.let { mergeLinkX = it.withOffset(it.offset * ratio) }
+        mergeLinkY?.let { mergeLinkY = it.withOffset(it.offset * ratio) }
+    }
 
     internal fun keepMergedPosition() {
         if (anchorParent != null) return
@@ -1346,11 +1385,11 @@ public abstract class Hud(
         val linkY = mergeLinkY
         if (linkX != null && linkX.parent !== this) {
             val sw = HudManager.guiScreenWidth
-            relativeX = relativeXFor(layoutX(sw), sw)
+            relativeX = relativeXFor(layoutX(sw), sw) / positionScale
         }
         if (linkY != null && linkY.parent !== this) {
             val sh = HudManager.guiScreenHeight
-            relativeY = relativeYFor(layoutY(sh), sh)
+            relativeY = relativeYFor(layoutY(sh), sh) / positionScale
         }
     }
 
@@ -1516,6 +1555,8 @@ public abstract class Hud(
 
     public val effectiveScale: Float
         get() = if (useGuiScale) customScale else scaleAtFixedGuiScale(customScale, fixedGuiScale)
+
+    internal val positionScale: Float get() = if (useGuiScale) 1f else scaleAtFixedGuiScale(1f, fixedGuiScale)
 
     private fun scaleAtFixedGuiScale(scale: Float, fixed: Float): Float {
         val gui = Platform.compatibility().options().guiScale

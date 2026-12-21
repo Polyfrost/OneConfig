@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Mods whose card was renamed (like LootBeams as "Loot Beams" with PolyPlus) no longer show a second card from Mod Menu
 - A hidden config (like a HUD) can no longer hide a mod's only Mod Menu card
+### Fixed
+- HUDs with Follow GUI Scale off keep the same distance from the screen edges and from each other when the GUI scale changes
+- Attached HUDs stay attached when a screen that hides them changes the screen size
 
 ## [1.12.0] - 2026-12-15
 

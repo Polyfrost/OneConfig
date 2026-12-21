@@ -1507,9 +1507,13 @@ public object HudManager {
             else zOrdered(activeInstances.filter { it in mergeable || it in collapsed }) {
                 floatArrayOf(it.x, it.y, it.scaledWidth, it.scaledHeight)
             }
+            val laidOut = Collections.newSetFromMap(IdentityHashMap<Hud, Boolean>()).apply {
+                addAll(huds)
+                addAll(collapsed)
+            }
             var groups = HudBackgroundMerge.computeGroups(linkable, refW, refH)
-            if (releaseStaleMergeLinks(groups)) groups = HudBackgroundMerge.computeGroups(linkable, refW, refH)
-            updateMergeLinks(groups)
+            if (releaseStaleMergeLinks(groups, laidOut)) groups = HudBackgroundMerge.computeGroups(linkable, refW, refH)
+            updateMergeLinks(groups, laidOut)
             groups
         }
         val fusedGroups = if (collapsed.isEmpty()) linkGroups else HudBackgroundMerge.computeGroups(mergeable, refW, refH)
@@ -1639,19 +1643,19 @@ public object HudManager {
      *
      * A HUD which stops being merged is let go and stays where it was left
      */
-    private fun updateMergeLinks(groups: List<HudBackgroundMerge.Group>) {
+    private fun updateMergeLinks(groups: List<HudBackgroundMerge.Group>, laidOut: Set<Hud>) {
         Snapshot.withMutableSnapshot {
             for (group in groups) {
                 for (link in group.links) {
                     link.child.applyMergeLink(link.parent, link.childPoint, link.parentPoint, link.axis)
                 }
             }
-            releaseStaleMergeLinks(groups)
+            releaseStaleMergeLinks(groups, laidOut)
             for (hud in activeInstances) hud.keepMergedPosition()
         }
     }
 
-    private fun releaseStaleMergeLinks(groups: List<HudBackgroundMerge.Group>): Boolean {
+    private fun releaseStaleMergeLinks(groups: List<HudBackgroundMerge.Group>, laidOut: Set<Hud>): Boolean {
         val linkedX = Collections.newSetFromMap(IdentityHashMap<Hud, Boolean>())
         val linkedY = Collections.newSetFromMap(IdentityHashMap<Hud, Boolean>())
         for (group in groups) {
@@ -1660,8 +1664,9 @@ public object HudManager {
         var released = false
         Snapshot.withMutableSnapshot {
             for (hud in activeInstances) {
-                val clearX = hud !in linkedX && hud.mergeLinkX != null
-                val clearY = hud !in linkedY && hud.mergeLinkY != null
+                if (hud !in laidOut) continue
+                val clearX = hud !in linkedX && hud.mergeLinkX?.parent?.let { it in laidOut } == true
+                val clearY = hud !in linkedY && hud.mergeLinkY?.parent?.let { it in laidOut } == true
                 if (!clearX && !clearY) continue
                 hud.releaseMergeLinks(clearX, clearY)
                 released = true
@@ -2255,8 +2260,11 @@ public object HudManager {
         var migrated = false
         for (hud in activeInstances) {
             if (hud.posSchema >= POS_SCHEMA) continue
-            hud.relativeX *= gridW
-            hud.relativeY *= gridH
+            if (hud.posSchema < 1) {
+                hud.relativeX *= gridW
+                hud.relativeY *= gridH
+            }
+            hud.scaleOffsets(1f / hud.positionScale)
             hud.posSchema = POS_SCHEMA
             migrated = true
         }
