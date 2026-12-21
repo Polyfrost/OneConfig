@@ -8,8 +8,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- API: `ProvideOptionWidth`, which sets the width `currentOptionWidthOrNull` reports for the options inside it. It is experimental
+- API: `PropertyOption`, which draws the control OneConfig uses for a property so custom layouts can reuse it. It is experimental
+- API: `TilePicker`, `PickerEntry` and `toggleEntry`, a searchable grid of icon tiles for picking entries such as items or effects. They are experimental
+- API: `EffectCatalog`, `ItemCatalog`, `EffectIcon`, `ItemIcon`, `ItemIconHandle` and the `rememberEffectCatalog`, `rememberItemCatalog` and `rememberItemIconHandle` helpers, for listing effects and items and drawing their icons. They are experimental
+- API: `PlayerHead` takes `layered`, `ring` and `ringWidth`
+
+### Changed
+- Player heads are drawn in 3D. Skins without a hat layer stay flat
+- API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
+
+### Fixed
+- Mods using other config libraries no longer re-save on every launch
+- Your own player head no longer shows the previous account after switching accounts
+
+## [1.12.1] - 2026-12-16
+
+### Fixed
+- Mods whose card was renamed (like LootBeams as "Loot Beams" with PolyPlus) no longer show a second card from Mod Menu
+- A hidden config (like a HUD) can no longer hide a mod's only Mod Menu card
+
+## [1.12.0] - 2026-12-15
+
+### Added
+- OSL configs: number options whose validator has `getMin()`/`getMax()` show as sliders, with an optional `getStep()`
+- API: `Platform.player()` gives the local account's name and UUID, plus the name, skin and cape that UIs should show. Mods like stream hiders can change what's shown in one place
+
+### Changed
+- The OneConfig menu gets smaller at low GUI scales instead of always filling the window
+
+### Fixed
+- OSL configs: enum options were missing and now show as dropdowns
+
+## [1.11.3] - 2026-12-14
+
+### Added
 - API: `@Text(secure = true)` (also `secure` in KtConfig's `text`, `Tree.text` and the config DSL) masks sensitive values like API keys, with an eye button to reveal them. Fully masked fields block copying, and share codes and profile exports leave secure values out
 - API: `secureShowLast` and `secureShowChars` pick which characters stay readable, e.g. `••••-••••-••••-abcd`. A value too short to hide as many characters as `secureShowLast` shows is masked entirely
+- API: experimental `Hud.drawsUnderChat` draws a HUD under chat, where vanilla draws its own HUD elements, while other HUDs stay over chat
+
+### Changed
+- Searching on the mods page or a mod's config page now searches every mod's settings, with the current mod's results first
+- Mods without an icon show a package icon
+
+### Fixed
+- Page search respects locked submenus, display changes and config scope
+- Keybinds changed by a config overwrite now update the matching Minecraft control
 
 ### Fixed
 - Opening the keybind menu for the first time no longer stutters while the keyboard layout is detected

@@ -173,8 +173,9 @@ fun Option(prop: Property<*>) {
             else -> null
         }
     }
+    // read outside the branch so the plain-text fallback also redraws after a reset
+    val epoch = resetEpochs[System.identityHashCode(prop)] ?: 0
     if (vis != null) {
-        val epoch = resetEpochs[System.identityHashCode(prop)] ?: 0
         val aware = remember(vis) { vis in enabledAwareVisualizers || Visualizer[vis.javaClass]?.let { it in enabledAwareVisualizers } == true }
         key(System.identityHashCode(prop), epoch) {
             if (aware) {
@@ -195,9 +196,10 @@ fun Option(prop: Property<*>) {
     }
     val value = prop.shown()
     Text(
-        when (value) {
-            is Boolean -> AnnotatedString(if (value) translated("oneconfig.control.on", "On") else translated("oneconfig.control.off", "Off"))
-            null -> AnnotatedString("—")
+        when {
+            prop.getMetadata<Any?>("secure") == true -> AnnotatedString("••••••")
+            value is Boolean -> AnnotatedString(if (value) translated("oneconfig.control.on", "On") else translated("oneconfig.control.off", "Off"))
+            value == null -> AnnotatedString("—")
             else -> value.asStyledLabel()
         },
         color = LocalTheme.current.textColorSecondary,
