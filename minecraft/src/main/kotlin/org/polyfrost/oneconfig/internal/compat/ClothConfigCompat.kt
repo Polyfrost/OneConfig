@@ -479,7 +479,7 @@ object ClothConfigCompat {
         if (!entryClassMatches(entry, "BooleanListEntry")) return false
         if (readField(entry, "saveCallback") != null) return false
         val declaring = runCatching { yesNoText(entry).declaringClass }.getOrNull() ?: return false
-        return declaring.simpleName != "BooleanListEntry"
+        return !declaring.name.startsWith("me.shedaniel.clothconfig2.")
     }
 
     private fun yesNoText(entry: Any) =
