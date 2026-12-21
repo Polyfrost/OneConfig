@@ -945,12 +945,15 @@ private fun sliderTrailingWidth(prop: Property<*>): Dp? {
         Visualizer.SliderVisualizer::class.java, is Visualizer.SliderVisualizer -> SLIDER_SPINNER_WIDTH
         // two spinners, or a spinner plus the inherit chip
         Visualizer.RangeSliderVisualizer::class.java, is Visualizer.RangeSliderVisualizer,
-        Visualizer.InheritableSliderVisualizer::class.java, is Visualizer.InheritableSliderVisualizer -> SLIDER_SPINNER_WIDTH * 2
+        Visualizer.InheritableSliderVisualizer::class.java, is Visualizer.InheritableSliderVisualizer -> RANGE_SPINNER_WIDTH * 2
         else -> null
     }
 }
 
 private fun isFullWidth(prop: Property<*>): Boolean = prop[MetaKeys.FULL_WIDTH] == true || hidesLabel(prop)
+
+private fun fillsRow(prop: Property<*>, stacked: Boolean): Boolean =
+    isFullWidth(prop) || stacked && sliderTrailingWidth(prop) != null
 
 private fun hidesLabel(prop: Property<*>): Boolean = prop[MetaKeys.HIDE_LABEL] == true
 
@@ -1330,7 +1333,7 @@ private fun GroupHeaderContent(
             measurer.titleWidth(tree, titleStyle, density) + reserved > maxWidth
         })
         val headControl = @Composable {
-            if (control != null) HeadControl(control, !headLocked, switch, onHeadChange)
+            if (control != null) HeadControl(control, !headLocked, switch, fillsRow(control, stacked), onHeadChange)
         }
         val label = @Composable { modifier: Modifier ->
             GroupLabel(tree, modifier.then(labelModifier)) {
@@ -1486,11 +1489,11 @@ private fun SpriteIcon(spec: IconSpec, modifier: Modifier) {
 }
 
 @Composable
-private fun HeadControl(head: Property<*>, enabled: Boolean, switch: Boolean, onHeadChange: (Boolean) -> Unit) {
+private fun HeadControl(head: Property<*>, enabled: Boolean, switch: Boolean, fill: Boolean, onHeadChange: (Boolean) -> Unit) {
     CompositionLocalProvider(LocalOptionEnabled provides enabled) {
         when {
             switch -> HeadSwitch(Property.recast(head), enabled, onHeadChange)
-            isFullWidth(head) -> BoxWithConstraints(Modifier.fillMaxWidth()) {
+            fill -> BoxWithConstraints(Modifier.fillMaxWidth()) {
                 CompositionLocalProvider(LocalOptionWidth provides maxWidth, LocalOptionWidthOrNull provides maxWidth) { Option(head) }
             }
             else -> Option(head)
@@ -1588,7 +1591,8 @@ private val OPTION_RESET_SPACE = OPTION_TITLE_GAP + OPTION_RESET_WIDTH
 
 private val OPTION_ROW_CHROME = 32.dp + 16.dp
 
-private val SLIDER_SPINNER_WIDTH = 80.dp + 16.dp
+private val SLIDER_SPINNER_WIDTH = 87.dp + 16.dp
+private val RANGE_SPINNER_WIDTH = 80.dp + 16.dp
 
 private val GROUP_CHEVRON_WIDTH = 12.dp + 12.dp
 
@@ -1737,17 +1741,14 @@ private fun SettingContentBody(prop: Property<*>, nested: Boolean, compact: Bool
     val measurer = rememberTextMeasurer()
     val titleStyle = rememberTitleStyle()
 
-    Box(
+    StackingBox(
+        prop = prop,
+        compact = compact,
         modifier = Modifier
             .fillMaxWidth()
-            .optionContextMenu(menu, enabled)
-    ) {
-        if (isFullWidth(prop)) {
-            val fullControl = @Composable { modifier: Modifier ->
-                BoxWithConstraints(modifier) {
-                    CompositionLocalProvider(LocalOptionWidth provides maxWidth, LocalOptionWidthOrNull provides maxWidth) { Option(prop) }
-                }
-            }
+            .optionContextMenu(menu, enabled),
+    ) { stacked ->
+        if (fillsRow(prop, stacked)) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1759,11 +1760,9 @@ private fun SettingContentBody(prop: Property<*>, nested: Boolean, compact: Bool
                     ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (hidesLabel(prop)) {
-                    fullControl(Modifier.fillMaxWidth())
-                } else {
-                    SettingLabel(prop, nested, enabled, Modifier.fillMaxWidth().then(labelModifier))
-                    fullControl(Modifier.fillMaxWidth())
+                if (!hidesLabel(prop)) SettingLabel(prop, nested, enabled, Modifier.fillMaxWidth().then(labelModifier))
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    CompositionLocalProvider(LocalOptionWidth provides maxWidth, LocalOptionWidthOrNull provides maxWidth) { Option(prop) }
                 }
             }
         } else {
@@ -1775,7 +1774,7 @@ private fun SettingContentBody(prop: Property<*>, nested: Boolean, compact: Bool
             LabelledOptionRow(
                 titleWidth = titleWidth,
                 titleExtra = (if (prop.nodeIcon() != null) OPTION_ICON_WIDTH else 0.dp) + OPTION_RESET_SPACE,
-                stack = compact,
+                stack = stacked,
                 verticalPadding = verticalPadding,
                 bottomPadding = if (nested) 8.dp else verticalPadding,
                 modifier = Modifier.fillMaxWidth(),
@@ -1783,6 +1782,22 @@ private fun SettingContentBody(prop: Property<*>, nested: Boolean, compact: Bool
                 control = { Option(prop) },
             )
         }
+    }
+}
+
+/** Tells [content] whether to stack, which a slider has to know before it is laid out as it fills the row once stacked */
+@Composable
+private fun StackingBox(prop: Property<*>, compact: Boolean, modifier: Modifier, content: @Composable (stacked: Boolean) -> Unit) {
+    if (compact || sliderTrailingWidth(prop) == null) {
+        Box(modifier) { content(compact) }
+        return
+    }
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val titleStyle = rememberTitleStyle()
+    val optionWidth = LocalOptionWidth.current
+    BoxWithConstraints(modifier) {
+        content(measurer.titleWidth(prop, titleStyle, density) + optionReservedWidth(prop, optionWidth) > maxWidth)
     }
 }
 

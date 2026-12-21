@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mods using other config libraries no longer re-save on every launch
 - Your own player head no longer shows the previous account after switching accounts
 - Resetting a setting for several HUDs at once now gives each HUD its own default
+- Sliders placed below their title now fill the row
 
 ## [1.12.1] - 2026-12-16
 
