@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mods using other config libraries no longer re-save on every launch
 - Your own player head no longer shows the previous account after switching accounts
 - Going back from a mod's settings returns to the Mods tab it was opened from, not All
+### Fixed
+- HUD editor: keyboard shortcuts like G (grid), V (vanilla outlines), Escape and the arrow keys work again after closing the search, library or shortcuts sheet, clicking a HUD in the library, or coming back from the OneConfig menu
 
 ## [1.12.1] - 2026-12-16
 

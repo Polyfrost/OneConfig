@@ -3130,6 +3130,13 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         focusCanvas()
     }
 
+    val canvasFocusLost = visible && !controllerMode && !rootHasFocus && !shortcutsOpen
+    LaunchedEffect(canvasFocusLost, HudManager.editorOpenRevision.intValue) {
+        if (!canvasFocusLost) return@LaunchedEffect
+        withFrameNanos { }
+        if (!rootHasFocus) focusCanvas()
+    }
+
     LaunchedEffect(controllerMode) {
         if (controllerMode) {
             Snapshot.withMutableSnapshot {
