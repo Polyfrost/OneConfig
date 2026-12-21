@@ -560,6 +560,8 @@ class HudGroupsTest {
         ((Set<?>) get("knownGroups")).remove(DEFAULT_ID);
         for (Hud hud : Arrays.asList(only(DefaultOne.class), only(DefaultTwo.class))) {
             hud.setGroupPath("");
+            hud.clearAnchor();
+            hud.setAbsolutePosition(10f, 10f);
             hud.getTree().getProp("movedByPlayer").setAs(false);
         }
         HudManager.isConfigUiOpen = true;
