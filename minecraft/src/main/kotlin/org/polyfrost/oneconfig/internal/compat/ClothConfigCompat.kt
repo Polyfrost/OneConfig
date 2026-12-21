@@ -495,6 +495,7 @@ object ClothConfigCompat {
                 yesNoText(entry).invoke(entry, true)
             } finally {
                 bool?.set(false)
+                Minecraft.getInstance().schedule(Runnable { if (actionScreen == null) actionReturn = null })
             }
         }.onFailure { LOGGER.warn("Failed to run Cloth action entry", it) }
     }
