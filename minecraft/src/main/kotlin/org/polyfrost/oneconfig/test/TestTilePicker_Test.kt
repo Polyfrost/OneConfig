@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalOneConfigUiApi::class)
+
 package org.polyfrost.oneconfig.test
 
 import androidx.compose.foundation.background
@@ -16,14 +18,15 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.config.v1.annotations.Option
 import org.polyfrost.oneconfig.internal.ui.api.settings.TileListOptionData
-import org.polyfrost.oneconfig.internal.ui.components.picker.PickerEntry
-import org.polyfrost.oneconfig.internal.ui.components.picker.PickerTileIcon
-import org.polyfrost.oneconfig.internal.ui.components.picker.TilePicker
-import org.polyfrost.oneconfig.internal.ui.components.picker.toggleEntry
+import org.polyfrost.oneconfig.api.ui.v1.components.PickerEntry
+import org.polyfrost.oneconfig.api.ui.v1.components.PickerTileIcon
+import org.polyfrost.oneconfig.api.ui.v1.components.TilePicker
+import org.polyfrost.oneconfig.api.ui.v1.components.toggleEntry
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOptionWidth
 import org.polyfrost.oneconfig.internal.ui.components.settings.TileListOption
 import org.polyfrost.design.ui.internal.themes.LocalTheme

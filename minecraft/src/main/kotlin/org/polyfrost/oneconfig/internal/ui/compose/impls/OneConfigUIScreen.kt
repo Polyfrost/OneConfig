@@ -29,7 +29,6 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.math.pow
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
-import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.PolyCanvas
 import org.polyfrost.compose.backend.PolyCompose
@@ -329,7 +328,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         if (!shell.layout.minimal) shell.navigation.recordLastRoute(target)
 
         try {
-            shell.session.updatePlayerName(Minecraft.getInstance().user.name)
+            shell.session.updatePlayerName(Platform.player().displayName())
         } catch (t: Throwable) {
             UiErrors.warn("Failed to read the player name for the OneConfig UI", t)
             shell.session.updatePlayerName("Player")

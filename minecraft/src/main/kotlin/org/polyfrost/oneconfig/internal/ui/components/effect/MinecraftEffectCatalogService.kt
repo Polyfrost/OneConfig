@@ -1,6 +1,11 @@
+@file:OptIn(ExperimentalOneConfigUiApi::class)
+
 package org.polyfrost.oneconfig.internal.ui.components.effect
 
 import org.polyfrost.compose.render.PolyBitmap
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.catalog.EffectCategory
+import org.polyfrost.oneconfig.api.ui.v1.catalog.EffectDescriptor
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.ResourceFinishedLoading
 import org.slf4j.LoggerFactory
