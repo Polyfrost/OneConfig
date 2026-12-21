@@ -16,12 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `PlayerHead` takes `layered`, `ring` and `ringWidth`
 
 ### Changed
+- Changed options show a reset button beside their title instead of the more actions button. Right-click an option for the full menu
 - Player heads are drawn in 3D. Skins without a hat layer stay flat
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 
 ### Fixed
 - Mods using other config libraries no longer re-save on every launch
 - Your own player head no longer shows the previous account after switching accounts
+- Resetting a setting for several HUDs at once now gives each HUD its own default
 
 ## [1.12.1] - 2026-12-16
 
