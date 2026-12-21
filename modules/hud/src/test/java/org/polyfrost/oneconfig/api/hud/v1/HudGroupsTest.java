@@ -548,6 +548,29 @@ class HudGroupsTest {
         assertEquals("", only(DefaultTwo.class).getGroupPath());
     }
 
+    @Test
+    void arrangingADefaultGroupWithTheMenuOpenIsNotAPlayerMove() throws Exception {
+        HudGroups.registerPreset(DEFAULT_ID, "Defaults", Arrays.asList(DefaultOne.class, DefaultTwo.class), null, null, null,
+            Collections.singletonList(new HudPresetAction("place", "Place", huds -> huds.get(1).setAbsolutePosition(200f, 200f))), "place");
+        for (Hud hud : Arrays.asList(only(DefaultOne.class), only(DefaultTwo.class))) {
+            hud.clearAnchor();
+            hud.getTree().getProp("movedByPlayer").setAs(false);
+        }
+        HudManager.isConfigUiOpen = true;
+        try {
+            relaunchBeforeDefaultsApplied();
+            Hud two = only(DefaultTwo.class);
+            assertEquals(DEFAULT_ID, two.getGroupPath());
+            assertEquals(200f, two.getX(), 0.001f, "the default action arranges the group");
+            assertEquals(false, two.getTree().getProp("movedByPlayer").get(),
+                    "arranging a default group must not count as a move by the player");
+        } finally {
+            HudManager.isConfigUiOpen = false;
+            HudGroups.registerPreset(DEFAULT_ID, "Defaults", Arrays.asList(DefaultOne.class, DefaultTwo.class), null, null, null,
+                Collections.singletonList(STACK), "stack");
+        }
+    }
+
     private static void setCollapsed(Hud hud, boolean collapsed) throws Exception {
         for (Method m : Hud.class.getDeclaredMethods()) {
             if (m.getName().startsWith("setCollapsed")) {
