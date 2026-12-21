@@ -1565,6 +1565,11 @@ public final class ConfigManager {
         return backend.getTreesVersion();
     }
 
+    @ApiStatus.Internal
+    public void treesChanged() {
+        backend.treesChanged();
+    }
+
     public @Nullable Tree load(String id) {
         runPendingMigrations();
         return backend.load(id);

@@ -176,6 +176,7 @@ public final class HotwireLifecycle implements ModLifecycleListener {
     // Hotwire may have switched other mods while OneConfig itself was off
     private static void sync(boolean rebind) {
         Set<String> off = refreshMods();
+        ConfigManager.active().treesChanged();
         if (rebind) ConfigManager.rebindDetached();
         HudManager.INSTANCE.syncWithMods(off::contains);
         ConfigRegistry.INSTANCE.loadFrom(ConfigManager.active(), ConfigSource.OC);

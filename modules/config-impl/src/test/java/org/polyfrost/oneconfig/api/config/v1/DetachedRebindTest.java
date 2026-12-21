@@ -42,6 +42,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -255,6 +256,22 @@ class DetachedRebindTest {
 
         assertSame(tree, ConfigManager.active().get(OWN_SAVE));
         assertEquals(5, value.get());
+    }
+
+    @Test
+    void treesVersionChangesOnlyWhenTreesComeOrGo() {
+        ConfigManager manager = ConfigManager.active();
+        Tree tree = Tree.tree(OWN_SAVE).put(Properties.simple("value", "Value", "", 1));
+        tree.addMetadata("custom_save", (Runnable) () -> {
+        });
+        int before = manager.treesVersion();
+        manager.register(tree);
+        int added = manager.treesVersion();
+        assertNotEquals(before, added);
+        manager.save(tree);
+        assertEquals(added, manager.treesVersion());
+        manager.unregister(OWN_SAVE);
+        assertNotEquals(added, manager.treesVersion());
     }
 
     private static DetachedConfig configWith(boolean enabled) {
