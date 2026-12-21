@@ -416,7 +416,7 @@ fun ColumnScope.ModsGrid(category: ModCategory) {
     }
 }
 
-private val ModGridCacheWindow = LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 1f)
+private val ModGridCacheWindow = LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 0f)
 
 private val LocalModEnabledStates = staticCompositionLocalOf<MutableMap<String, Boolean>?> { null }
 
