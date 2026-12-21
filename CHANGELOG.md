@@ -7,8 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- API: `ProvideOptionWidth`, which sets the width `currentOptionWidthOrNull` reports for the options inside it. It is experimental
+- API: `PropertyOption`, which draws the control OneConfig uses for a property so custom layouts can reuse it. It is experimental
+- API: `TilePicker`, `PickerEntry` and `toggleEntry`, a searchable grid of icon tiles for picking entries such as items or effects. They are experimental
+- API: `EffectCatalog`, `ItemCatalog`, `EffectIcon`, `ItemIcon`, `ItemIconHandle` and the `rememberEffectCatalog`, `rememberItemCatalog` and `rememberItemIconHandle` helpers, for listing effects and items and drawing their icons. They are experimental
+- API: `PlayerHead` takes `layered`, `ring` and `ringWidth`
+
+### Changed
+- Player heads are drawn in 3D. Skins without a hat layer stay flat
+- API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
+
 ### Fixed
+- Mods using other config libraries no longer re-save on every launch
+- Your own player head no longer shows the previous account after switching accounts
 - SkyHanni 9.9.0+ no longer fails to start on 26.x without the standalone Hypixel Mod API (nested Hypixel Mod API is now 1.0.3)
+
+## [1.12.1] - 2026-12-16
+
+### Fixed
+- Mods whose card was renamed (like LootBeams as "Loot Beams" with PolyPlus) no longer show a second card from Mod Menu
+- A hidden config (like a HUD) can no longer hide a mod's only Mod Menu card
 
 ## [1.12.0] - 2026-12-15
 
