@@ -328,6 +328,11 @@ public abstract class Backend {
         return treesVersion.get();
     }
 
+    @ApiStatus.Internal
+    public final void treesChanged() {
+        treesVersion.incrementAndGet();
+    }
+
     private @Nullable Tree removeTree(String id) {
         Tree removed = trees.remove(id);
         if (removed != null) treesVersion.incrementAndGet();
@@ -387,11 +392,9 @@ public abstract class Backend {
         // the tree must either be new or be the exact same instance as the one already stored
         // anything else means the backend has desynced
         Tree out = trees.put(in.getID(), in);
-        if (out == null) {
-            treesVersion.incrementAndGet();
-            return;
-        }
-        if (out != in) {
+        if (out == in) return;
+        treesVersion.incrementAndGet();
+        if (out != null) {
             throw new IllegalStateException("Backend desync detected for tree " + in.getID());
         }
     }

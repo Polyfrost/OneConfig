@@ -23,25 +23,21 @@ internal object ModMenuEntrypoint : ModMenuApi {
         return try {
             val manager = ConfigManager.active()
             val version = manager.treesVersion()
-            val cached = cachedFactories
-            if (cached != null && manager === cachedManager && version == cachedVersion) return cached
+            cached?.let { if (it.manager === manager && it.version == version) return it.factories }
             manager.trees()
                 .filter { it.id != null }
                 .associate { it.id to ConfigScreenFactory { _ -> OneConfigUIScreen(initialTree = it) } }
-                .also {
-                    cachedFactories = it
-                    cachedManager = manager
-                    cachedVersion = version
-                }
+                .also { cached = Cached(manager, version, it) }
         } catch (e: LinkageError) {
             reportUnlinkable(e)
             emptyMap()
         }
     }
 
-    private var cachedManager: ConfigManager? = null
-    private var cachedVersion = 0
-    private var cachedFactories: Map<String, ConfigScreenFactory<*>>? = null
+    private class Cached(val manager: ConfigManager, val version: Int, val factories: Map<String, ConfigScreenFactory<*>>)
+
+    @Volatile
+    private var cached: Cached? = null
 
     private fun reportUnlinkable(e: LinkageError) {
         LOGGER.error(
