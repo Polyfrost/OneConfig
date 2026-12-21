@@ -85,6 +85,20 @@ class CompatSnapshotsTest {
     }
 
     @Test
+    fun aValueTheModChangedIsShownWithoutMarkingTheTreeDirty() {
+        val property = Properties.simple("enabled", "Enabled", "", true)
+        val tree = Tree.tree(TREE_ID + "_live").put(property)
+        val wire = CompatSnapshots::class.java.getDeclaredMethod("wire", Tree::class.java)
+        wire.isAccessible = true
+        wire.invoke(CompatSnapshots.INSTANCE, tree)
+
+        CompatSnapshots.showLive(property, false)
+
+        assertEquals(false, property.get())
+        assertNull(tree.getMetadata<Any>(Backend.CUSTOM_SAVE_DIRTY_METADATA))
+    }
+
+    @Test
     fun aModsOwnResetHookWinsOverTheCapturedDefaults() {
         val property = Properties.simple("enabled", "Enabled", "", true)
         val tree = Tree.tree(TREE_ID).put(property)

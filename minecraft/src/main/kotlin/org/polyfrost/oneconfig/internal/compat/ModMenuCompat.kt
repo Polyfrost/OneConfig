@@ -154,8 +154,9 @@ object ModMenuCompat {
         mods.forEach { mod ->
             CompatLoader.queueScreenWarmup {
                 CompatLoader.withForcedModId(mod.ownId) {
-                    // the screen is thrown away because building it is what makes the compat mixins fire
-                    ModMenu.getConfigScreen(mod.id, currentParent())
+                    // building the screen is what makes the compat mixins fire, only lists of vanilla-style options are read here
+                    val screen: Screen? = ModMenu.getConfigScreen(mod.id, currentParent())
+                    OptionsScreenCompat.load(mod.ownId, screen) { ModMenu.getConfigScreen(mod.id, currentParent()) }
                 }
             }
         }
