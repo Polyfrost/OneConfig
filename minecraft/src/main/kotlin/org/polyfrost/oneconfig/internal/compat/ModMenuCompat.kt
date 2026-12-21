@@ -159,6 +159,11 @@ object ModMenuCompat {
         }
     }
 
+    fun rebuildScreen(ownId: String) {
+        val mod = mods.firstOrNull { it.ownId == ownId } ?: return
+        runCatching { CompatLoader.withForcedModId(ownId) { ModMenu.getConfigScreen(mod.id, currentParent()) } }
+    }
+
     // what OneConfig knows a mod by, which for a copy that Hotwire runs is the mod it stands in for, while Mod Menu
     // knows the copy by an id of its own
     private val Mod.ownId: String get() = CompatibilityPlatformImpl.liveCopies[id] ?: id

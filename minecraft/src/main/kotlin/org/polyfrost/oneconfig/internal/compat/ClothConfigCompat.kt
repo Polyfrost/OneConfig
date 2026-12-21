@@ -17,6 +17,7 @@ import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
+import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import org.polyfrost.oneconfig.api.config.v1.dsl.category
 import org.polyfrost.oneconfig.api.config.v1.dsl.noCache
 import org.polyfrost.oneconfig.api.config.v1.dsl.saveFunction
@@ -31,6 +32,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec
 import org.polyfrost.oneconfig.internal.compat.CompatIds.componentKey
 import org.polyfrost.oneconfig.internal.compat.CompatIds.idPart
 import org.polyfrost.oneconfig.internal.compat.CompatIds.uniqueId
+import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen
 
 /**
@@ -54,6 +56,7 @@ object ClothConfigCompat {
 
     private var actionScreen: Any? = null
     private var actionReturn: Any? = null
+    private var actionTree: Tree? = null
 
     init {
         EventManager.register(ScreenOpenEvent::class.java, Consumer<ScreenOpenEvent> {
@@ -63,17 +66,25 @@ object ClothConfigCompat {
                 return@Consumer
             }
             val back = actionReturn ?: return@Consumer
-            val toCloth = next != null && next.javaClass.name.startsWith("me.shedaniel.clothconfig2.")
+            val toCloth = next != null && isClothClass(next.javaClass)
             val opened = actionScreen
-            if (opened == null && next != null && next !== back && !toCloth) {
-                actionScreen = next
+            if (next != null && next !== back && !toCloth) {
+                if (opened == null) actionScreen = next
                 return@Consumer
             }
             actionScreen = null
             actionReturn = null
             if (opened != null && toCloth && Platform.screen().current<Any?>() === opened) {
                 it.cancelled = true
-                Platform.screen().display(if (back is OneConfigUIScreen) OneConfigUIScreen.resume() else back)
+                val tree = actionTree
+                Minecraft.getInstance().schedule(Runnable {
+                    //? if modmenu_compat && > 1.8.9
+                    if (CompatLoader.hasMod("modmenu")) tree?.id?.let(ModMenuCompat::rebuildScreen)
+                    tree?.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true)
+                    CompatSnapshots.capture(tree)
+                    ConfigRegistry.refresh()
+                    Platform.screen().display(if (back is OneConfigUIScreen) OneConfigUIScreen.resume() else back)
+                })
             }
         })
     }
@@ -259,7 +270,7 @@ object ClothConfigCompat {
             runCatching { resolveComponent(yesNoText(entry).invoke(entry, false)) }.getOrNull()
                 ?.takeIf { it.isNotBlank() }
                 ?.let { property.addMetadata("text", it) }
-            property.addMetadata("runnable", Runnable { pressActionToggle(slot.entry) })
+            property.addMetadata("runnable", Runnable { pressActionToggle(slot.entry, root) })
             finish(property, entry, gates, conditioned, categoryName, subcategoryName, dest)
             return true
         }
@@ -478,18 +489,22 @@ object ClothConfigCompat {
     private fun isActionToggle(entry: Any): Boolean {
         if (!entryClassMatches(entry, "BooleanListEntry")) return false
         if (readField(entry, "saveCallback") != null) return false
-        val declaring = runCatching { yesNoText(entry).declaringClass }.getOrNull() ?: return false
-        return !declaring.name.startsWith("me.shedaniel.clothconfig2.")
+        return runCatching {
+            !isClothClass(yesNoText(entry).declaringClass) && isClothClass(entry.javaClass.getMethod("save").declaringClass)
+        }.getOrDefault(false)
     }
+
+    private fun isClothClass(type: Class<*>) = type.name.startsWith("me.shedaniel.clothconfig2.")
 
     private fun yesNoText(entry: Any) =
         entry.javaClass.getMethod("getYesNoText", Boolean::class.javaPrimitiveType).apply { isAccessible = true }
 
-    private fun pressActionToggle(entry: Any) {
+    private fun pressActionToggle(entry: Any, tree: Tree) {
         runCatching {
             val bool = readField(entry, "bool") as? AtomicBoolean
             actionScreen = null
             actionReturn = Platform.screen().current<Any?>()
+            actionTree = tree
             bool?.set(true)
             try {
                 yesNoText(entry).invoke(entry, true)
