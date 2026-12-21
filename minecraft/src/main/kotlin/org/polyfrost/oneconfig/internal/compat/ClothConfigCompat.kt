@@ -24,12 +24,14 @@ import org.polyfrost.oneconfig.api.config.v1.dsl.subcategory
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec
 import org.polyfrost.oneconfig.internal.compat.CompatIds.componentKey
 import org.polyfrost.oneconfig.internal.compat.CompatIds.idPart
 import org.polyfrost.oneconfig.internal.compat.CompatIds.uniqueId
+import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen
 
 /**
  * Compatibility layer for Cloth Config and AutoConfig
@@ -50,9 +52,29 @@ object ClothConfigCompat {
 
     private val suppressScreens = AtomicInteger()
 
+    private var actionScreen: Any? = null
+    private var actionReturn: Any? = null
+
     init {
         EventManager.register(ScreenOpenEvent::class.java, Consumer<ScreenOpenEvent> {
-            if (suppressScreens.get() > 0 && it.getScreen<Any>() != null) it.cancelled = true
+            val next = it.getScreen<Any>()
+            if (suppressScreens.get() > 0 && next != null) {
+                it.cancelled = true
+                return@Consumer
+            }
+            val back = actionReturn ?: return@Consumer
+            val toCloth = next != null && next.javaClass.name.startsWith("me.shedaniel.clothconfig2.")
+            val opened = actionScreen
+            if (opened == null && next != null && next !== back && !toCloth) {
+                actionScreen = next
+                return@Consumer
+            }
+            actionScreen = null
+            actionReturn = null
+            if (opened != null && toCloth && Platform.screen().current<Any?>() === opened) {
+                it.cancelled = true
+                Platform.screen().display(if (back is OneConfigUIScreen) OneConfigUIScreen.resume() else back)
+            }
         })
     }
 
@@ -228,6 +250,19 @@ object ClothConfigCompat {
         }
 
         val currentValue = value ?: return false
+
+        if (currentValue is Boolean && isActionToggle(entry)) {
+            val id = uniqueId(usedIds, entryPath)
+            val slot = Slot(entry, null).also { slots[id] = it }
+            val property = Properties.dummy(id, name, resolveTooltip(entry))
+            property.addMetadata("visualizer", Visualizer.ButtonVisualizer::class.java)
+            runCatching { resolveComponent(yesNoText(entry).invoke(entry, false)) }.getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?.let { property.addMetadata("text", it) }
+            property.addMetadata("runnable", Runnable { pressActionToggle(slot.entry) })
+            finish(property, entry, gates, conditioned, categoryName, subcategoryName, dest)
+            return true
+        }
 
         if (currentValue is List<*>) {
             return parseListEntry(
@@ -438,6 +473,30 @@ object ClothConfigCompat {
                 else -> Property.Display.SHOWN
             }
         }
+    }
+
+    private fun isActionToggle(entry: Any): Boolean {
+        if (!entryClassMatches(entry, "BooleanListEntry")) return false
+        if (readField(entry, "saveCallback") != null) return false
+        val declaring = runCatching { yesNoText(entry).declaringClass }.getOrNull() ?: return false
+        return declaring.simpleName != "BooleanListEntry"
+    }
+
+    private fun yesNoText(entry: Any) =
+        entry.javaClass.getMethod("getYesNoText", Boolean::class.javaPrimitiveType).apply { isAccessible = true }
+
+    private fun pressActionToggle(entry: Any) {
+        runCatching {
+            val bool = readField(entry, "bool") as? AtomicBoolean
+            actionScreen = null
+            actionReturn = Platform.screen().current<Any?>()
+            bool?.set(true)
+            try {
+                yesNoText(entry).invoke(entry, true)
+            } finally {
+                bool?.set(false)
+            }
+        }.onFailure { LOGGER.warn("Failed to run Cloth action entry", it) }
     }
 
     private fun syncWidget(entry: Any, value: Any) {
