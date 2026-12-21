@@ -38,6 +38,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -58,6 +59,7 @@ public abstract class Backend {
     public static final String CUSTOM_SAVE_DIRTY_METADATA = "custom_save_dirty";
     private final Map<String, Tree> trees = new ConcurrentHashMap<>();
     private final Map<String, Long> saveGenerations = new ConcurrentHashMap<>();
+    private final AtomicInteger treesVersion = new AtomicInteger();
 
     private static boolean isUiOnly(@NotNull Tree tree) {
         return Boolean.TRUE.equals(tree.getMetadata(UI_ONLY_METADATA));
@@ -97,7 +99,7 @@ public abstract class Backend {
 
             if (isUiOnly(current) && isUiOnly(in)) {
                 if (isUiPlaceholder(current) && !isUiPlaceholder(in)) {
-                    trees.remove(in.getID());
+                    removeTree(in.getID());
                     putSafe(in);
                     return new RegistrationResult(in, RegistrationResult.NEW);
                 }
@@ -105,7 +107,7 @@ public abstract class Backend {
                 return new RegistrationResult(current, RegistrationResult.MERGED);
             }
             if (isUiOnly(current)) {
-                trees.remove(in.getID());
+                removeTree(in.getID());
                 if (load(in)) {
                     return new RegistrationResult(in, RegistrationResult.LOADED);
                 }
@@ -278,7 +280,7 @@ public abstract class Backend {
      */
     public final boolean delete(String id) {
         if (id == null) throw new NullPointerException("id cannot be null");
-        Tree tree = trees.remove(id);
+        Tree tree = removeTree(id);
         if (tree == null) return false;
         if (tree.getID() == null) throw new IllegalArgumentException("tree must be master (have a valid ID)");
         try {
@@ -295,7 +297,7 @@ public abstract class Backend {
     @ApiStatus.Internal
     public final @Nullable Tree unregister(String id) {
         if (id == null) throw new NullPointerException("id cannot be null");
-        return trees.remove(id);
+        return removeTree(id);
     }
 
     public boolean exists(String id) {
@@ -305,16 +307,31 @@ public abstract class Backend {
 
     public final Tree get(String id) {
         if (id == null) return null;
-        return trees.computeIfAbsent(id, key -> {
+        boolean[] inserted = {false};
+        Tree out = trees.computeIfAbsent(id, key -> {
             Tree t = load(key);
             if (t != null && t.getID() == null) t.setID(key);
+            inserted[0] = t != null;
             return t;
         });
+        if (inserted[0]) treesVersion.incrementAndGet();
+        return out;
     }
 
     @UnmodifiableView
     public final Collection<Tree> getTrees() {
         return Collections.unmodifiableCollection(trees.values());
+    }
+
+    @ApiStatus.Internal
+    public final int getTreesVersion() {
+        return treesVersion.get();
+    }
+
+    private @Nullable Tree removeTree(String id) {
+        Tree removed = trees.remove(id);
+        if (removed != null) treesVersion.incrementAndGet();
+        return removed;
     }
 
     protected final boolean canUpdate(String id) {
@@ -359,7 +376,7 @@ public abstract class Backend {
      */
     @ApiStatus.Experimental
     public final boolean corrupt(String id) {
-        Tree t = trees.remove(id);
+        Tree t = removeTree(id);
         if (t == null) return false;
         return corrupt0(t);
     }
@@ -370,7 +387,10 @@ public abstract class Backend {
         // the tree must either be new or be the exact same instance as the one already stored
         // anything else means the backend has desynced
         Tree out = trees.put(in.getID(), in);
-        if (out == null) return;
+        if (out == null) {
+            treesVersion.incrementAndGet();
+            return;
+        }
         if (out != in) {
             throw new IllegalStateException("Backend desync detected for tree " + in.getID());
         }
