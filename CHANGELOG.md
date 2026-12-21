@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 
 ### Fixed
-- HUDs whose preview is not on screen are no longer updated while the menu or the HUD editor is open
+- The menu and the HUD editor update fewer HUDs whose preview is not on screen
 - Mods using other config libraries no longer re-save on every launch
 - Your own player head no longer shows the previous account after switching accounts
 

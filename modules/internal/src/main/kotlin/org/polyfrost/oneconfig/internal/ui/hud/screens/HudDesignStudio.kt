@@ -151,7 +151,6 @@ import org.polyfrost.oneconfig.internal.ui.hud.components.HudPresetPreviewCanvas
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPreviewCanvas
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPreviewState
 import org.polyfrost.oneconfig.internal.ui.hud.components.LocalPreviewScreenActive
-import org.polyfrost.oneconfig.internal.ui.hud.components.PreviewVisibleWhen
 import org.polyfrost.oneconfig.internal.ui.hud.components.rememberHudPreview
 import org.polyfrost.oneconfig.internal.ui.hud.hudCanvasControllerMenuEntries
 import org.polyfrost.oneconfig.internal.ui.hud.hudCanvasMenuEntries
@@ -5605,33 +5604,31 @@ private fun HudLibraryPanel(
                                 if (row == null) {
                                     HudLibraryHeader(libraryItem.section, active = libraryItem.section.modId == activeModId)
                                 } else {
-                                    PreviewVisibleWhen(libraryItem.key, { scrollState.layoutInfo.visibleItemsInfo.any { it.key == libraryItem.key } }) {
-                                        Row(
-                                            modifier = Modifier
-                                                .padding(bottom = libraryItem.bottomPadding)
-                                                .height(with(density) { row.height.toDp() }),
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        ) {
-                                            row.entries.forEachIndexed { i, entry ->
-                                                key(entry) {
-                                                    val entryGeometry = geometry.getValue(entry)
-                                                    val cardModifier = Modifier.width(with(density) { row.widths[i].toDp() }).fillMaxHeight()
-                                                    when (entry) {
-                                                        is HudLibraryEntry.Preset -> {
-                                                            val natural = { hud: Hud -> previews[hud]?.takeIf { it.ready }?.let { it.naturalWidth to it.naturalHeight } }
-                                                            PresetCardContent(
-                                                                entry,
-                                                                entryGeometry,
-                                                                { sx, sy, lx, ly -> onPresetDragStart(entry.preset, natural, sx, sy, lx, ly) },
-                                                                { onPresetClick(entry.preset, natural) },
-                                                                cardModifier,
-                                                            )
-                                                        }
-                                                        is HudLibraryEntry.Single -> if (entry.hud is LegacyHud) {
-                                                            LegacyHudCardContent(entry.hud, entryGeometry, onDragStart, onCardClick, cardModifier, isPlaced(entry.hud))
-                                                        } else {
-                                                            ComposeHudCardContent(entry.hud, previews.getValue(entry.hud), entryGeometry, onDragStart, onCardClick, cardModifier, isPlaced(entry.hud))
-                                                        }
+                                    Row(
+                                        modifier = Modifier
+                                            .padding(bottom = libraryItem.bottomPadding)
+                                            .height(with(density) { row.height.toDp() }),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        row.entries.forEachIndexed { i, entry ->
+                                            key(entry) {
+                                                val entryGeometry = geometry.getValue(entry)
+                                                val cardModifier = Modifier.width(with(density) { row.widths[i].toDp() }).fillMaxHeight()
+                                                when (entry) {
+                                                    is HudLibraryEntry.Preset -> {
+                                                        val natural = { hud: Hud -> previews[hud]?.takeIf { it.ready }?.let { it.naturalWidth to it.naturalHeight } }
+                                                        PresetCardContent(
+                                                            entry,
+                                                            entryGeometry,
+                                                            { sx, sy, lx, ly -> onPresetDragStart(entry.preset, natural, sx, sy, lx, ly) },
+                                                            { onPresetClick(entry.preset, natural) },
+                                                            cardModifier,
+                                                        )
+                                                    }
+                                                    is HudLibraryEntry.Single -> if (entry.hud is LegacyHud) {
+                                                        LegacyHudCardContent(entry.hud, entryGeometry, onDragStart, onCardClick, cardModifier, isPlaced(entry.hud))
+                                                    } else {
+                                                        ComposeHudCardContent(entry.hud, previews.getValue(entry.hud), entryGeometry, onDragStart, onCardClick, cardModifier, isPlaced(entry.hud))
                                                     }
                                                 }
                                             }

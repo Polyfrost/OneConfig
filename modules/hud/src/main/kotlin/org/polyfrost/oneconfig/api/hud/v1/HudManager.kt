@@ -963,10 +963,10 @@ public object HudManager {
     private fun updateAndAdvance() {
         var providerContent = false
         if (showingPreviews) for (hud in hudProviders.values) {
-            if (previewedProviders[hud]?.asBoolean != true) continue
-            val stamp = hud.contentStamp
+            if (hud !is LegacyHudMarker && previewedProviders[hud]?.asBoolean != true) continue
             updateIfDue(hud)
-            if (hud.contentStamp != stamp) providerContent = true
+            if (hud.contentStamp != hud.previewedStamp) providerContent = true
+            hud.previewedStamp = hud.contentStamp
         }
         if (PolyComposeHost.frameWithReport()) {
             contentDirty = true

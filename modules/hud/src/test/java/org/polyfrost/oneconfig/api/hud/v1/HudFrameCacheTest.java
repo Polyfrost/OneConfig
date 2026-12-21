@@ -60,6 +60,10 @@ class HudFrameCacheTest {
         }
     }
 
+    static class LegacyCountingHud extends CountingHud implements LegacyHudMarker {
+        @Override public boolean getSupportsScale() { return true; }
+    }
+
     private float savedWidth;
     private float savedHeight;
     private boolean savedGuiOpen;
@@ -223,6 +227,48 @@ class HudFrameCacheTest {
             HudManager.INSTANCE.setPreviewed(provider, null);
             advance.invoke(HudManager.INSTANCE);
             assertEquals(1, provider.updates);
+        } finally {
+            HudManager.INSTANCE.setPreviewed(provider, null);
+            HudManager.INSTANCE.unregister(provider, true, true);
+        }
+    }
+
+    @Test
+    void legacyProvidersUpdateWithoutAPreview() throws Exception {
+        ConfigManager.active();
+        Method advance = HudManager.class.getDeclaredMethod("updateAndAdvance");
+        advance.setAccessible(true);
+        LegacyCountingHud provider = new LegacyCountingHud();
+        HudManager.register(provider);
+        try {
+            HudManager.isConfigUiOpen = true;
+            provider.updates = 0;
+            advance.invoke(HudManager.INSTANCE);
+            assertEquals(1, provider.updates, "nothing else updates a placed single-instance legacy HUD outside a world");
+        } finally {
+            HudManager.INSTANCE.unregister(provider, true, true);
+        }
+    }
+
+    @Test
+    void previewsFollowContentThatChangedBeforeTheirPass() throws Exception {
+        ConfigManager.active();
+        Method advance = HudManager.class.getDeclaredMethod("updateAndAdvance");
+        advance.setAccessible(true);
+        CountingHud provider = new CountingHud();
+        HudManager.register(provider);
+        try {
+            HudManager.isConfigUiOpen = true;
+            HudManager.INSTANCE.setPreviewed(provider, () -> true);
+            advance.invoke(HudManager.INSTANCE);
+            int revision = HudManager.INSTANCE.getPreviewRevision().getIntValue();
+
+            provider.contentChanged();
+            advance.invoke(HudManager.INSTANCE);
+            assertEquals(revision + 1, HudManager.INSTANCE.getPreviewRevision().getIntValue(), "the live pass already took the change");
+
+            advance.invoke(HudManager.INSTANCE);
+            assertEquals(revision + 1, HudManager.INSTANCE.getPreviewRevision().getIntValue());
         } finally {
             HudManager.INSTANCE.setPreviewed(provider, null);
             HudManager.INSTANCE.unregister(provider, true, true);
