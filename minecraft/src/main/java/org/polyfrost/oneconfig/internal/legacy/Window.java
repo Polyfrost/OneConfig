@@ -8,12 +8,10 @@ import pl.tomgirl.pylon.window.DisplaySdl;
 
 // We need this shim because Window#getWidth/getHeight return GUI-scaled dimensions in legacy but framebuffer dimensions in modern.
 public final class Window {
-    private final Minecraft minecraft;
     private final net.minecraft.client.render.Window scaled;
     private final DisplaySdl display = DisplaySdl.instance();
 
     public Window(Minecraft minecraft) {
-        this.minecraft = minecraft;
         this.scaled = new net.minecraft.client.render.Window(minecraft);
     }
 
@@ -61,14 +59,6 @@ public final class Window {
 
     public int getGuiScale() {
         return this.scaled.getScale();
-    }
-
-    public double getExactGuiScale() {
-        int scale = this.scaled.getScale();
-        double scaledWidth = this.scaled.getScaledWidth();
-        if (scaledWidth <= 0) return scale;
-        double exact = this.minecraft.width / scaledWidth;
-        return Math.abs(exact - scale) < 1.0E-4 ? scale : exact;
     }
 }
 *///?}

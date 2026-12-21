@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Resetting a setting for several HUDs at once now gives each HUD its own default
 - Sliders placed below their title now fill the row
 - Keybind Closes Menu now also applies to Quick Search
+- HUDs are no longer too big or off screen when a mod such as Precise GUI Scale sets a GUI scale that isn't a whole number
 
 ## [1.12.1] - 2026-12-16
 
