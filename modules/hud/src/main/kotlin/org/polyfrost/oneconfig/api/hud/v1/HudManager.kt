@@ -153,6 +153,18 @@ public object HudManager {
     public val layoutReferenceHeight: Float get() = layoutRefHeight
 
     @Volatile private var loadingLayout = false
+    private val notPlayerMoveDepth = ThreadLocal.withInitial { 0 }
+
+    internal val isNotPlayerMove: Boolean get() = loadingLayout || notPlayerMoveDepth.get() > 0
+
+    internal fun <T> notAPlayerMove(block: () -> T): T {
+        notPlayerMoveDepth.set(notPlayerMoveDepth.get() + 1)
+        try {
+            return block()
+        } finally {
+            notPlayerMoveDepth.set(notPlayerMoveDepth.get() - 1)
+        }
+    }
 
     @Volatile @JvmField internal var systemReposition = false
 
@@ -719,7 +731,7 @@ public object HudManager {
         // because the relative position kept alongside the anchor is already up to date
         treeId?.let { gone ->
             for (it in activeInstances) {
-                if (it.anchorTargetId == gone) cleanup { it.withSystemPosition { it.clearAnchor() } }
+                if (it.anchorTargetId == gone) cleanup { notAPlayerMove { it.clearAnchor() } }
             }
         }
         for (it in activeInstances) {
@@ -2347,7 +2359,7 @@ public object HudManager {
                 } else {
                     val absX = data.getProp("x")?.getAs<Number?>()?.toFloat() ?: 0f
                     val absY = data.getProp("y")?.getAs<Number?>()?.toFloat() ?: 0f
-                    hud.withSystemPosition { hud.setAbsolutePosition(absX, absY) }
+                    hud.setAbsolutePosition(absX, absY)
                 }
                 migrateLoaded(hud, data)
                 addInstance(hud)
@@ -2395,7 +2407,7 @@ public object HudManager {
                 val (dx, dy) = h.defaultPosition() ?: (10f to 10f)
                 val hud = h.make()
                 candidate = hud
-                hud.withSystemPosition { hud.setAbsolutePosition(dx, dy) }
+                hud.setAbsolutePosition(dx, dy)
                 addInstance(hud)
                 registryChanged = knownProviders.add(savedName(cls)) or registryChanged
                 LOGGER.info("Added HUD ${hud.title} at default position ($dx, $dy)")

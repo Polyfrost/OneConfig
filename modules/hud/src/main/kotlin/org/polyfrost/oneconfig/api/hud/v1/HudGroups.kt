@@ -29,7 +29,6 @@ package org.polyfrost.oneconfig.api.hud.v1
 import androidx.compose.runtime.snapshots.Snapshot
 import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
-import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import java.util.IdentityHashMap
 
 /**
@@ -428,7 +427,6 @@ public object HudGroups {
         applyDefaults()
     }
 
-    @OptIn(ExperimentalOneConfigUiApi::class)
     internal fun applyDefaults() {
         defaultsPending = false
         for (default in defaults.values) {
@@ -444,7 +442,7 @@ public object HudGroups {
             val preset = presetNamed(default.id)
             val action = preset?.defaultAction
             if (preset != null && action != null && members.none { it.isAnchored }) {
-                members.first().withSystemPosition { arrangeSafely(action, alignedMembers(preset, members)) }
+                HudManager.notAPlayerMove { arrangeSafely(action, alignedMembers(preset, members)) }
             }
             if (!saveTrees(members)) continue
             HudManager.markGroupKnown(default.id)

@@ -556,9 +556,17 @@ class HudGroupsTest {
             hud.clearAnchor();
             hud.getTree().getProp("movedByPlayer").setAs(false);
         }
+        relaunchBeforeDefaultsApplied();
+        ((Set<?>) get("knownGroups")).remove(DEFAULT_ID);
+        for (Hud hud : Arrays.asList(only(DefaultOne.class), only(DefaultTwo.class))) {
+            hud.setGroupPath("");
+            hud.getTree().getProp("movedByPlayer").setAs(false);
+        }
         HudManager.isConfigUiOpen = true;
         try {
-            relaunchBeforeDefaultsApplied();
+            Method apply = HudGroups.class.getDeclaredMethod("applyDefaults$hud");
+            apply.setAccessible(true);
+            apply.invoke(HudGroups.INSTANCE);
             Hud two = only(DefaultTwo.class);
             assertEquals(DEFAULT_ID, two.getGroupPath());
             assertEquals(200f, two.getX(), 0.001f, "the default action arranges the group");
