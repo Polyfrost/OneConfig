@@ -5,17 +5,19 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,12 +28,14 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
-import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.compose.runtime.PolyComposeHost
@@ -71,32 +75,29 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
 
     val ready: Boolean get() = naturalWidth > 0f && naturalHeight > 0f
 
-    private var visibleCanvases = 0
-    private var consumers = 0
+    private val viewers = ArrayList<() -> Boolean>()
+    private val consumers = ArrayList<() -> Boolean>()
     private var disposed = false
     private var skippedLayout = false
 
-    fun attach() {
-        consumers++
-        refreshPreviewed()
+    fun attach(screenActive: () -> Boolean) {
+        consumers.add(screenActive)
     }
 
-    fun detach() {
-        consumers--
-        refreshPreviewed()
+    fun detach(screenActive: () -> Boolean) {
+        consumers.remove(screenActive)
     }
 
-    fun onShown() {
-        if (disposed || visibleCanvases++ > 0) return
-        refreshPreviewed()
+    fun onShown(screenActive: () -> Boolean) {
+        if (disposed) return
+        viewers.add(screenActive)
         // a global recomposition may have happened while hidden, so force a layout pass on the next frame
         if (skippedLayout) HudManager.previewRevision.intValue++
     }
 
-    fun onHidden() {
+    fun onHidden(screenActive: () -> Boolean) {
         if (disposed) return
-        visibleCanvases--
-        refreshPreviewed()
+        viewers.remove(screenActive)
     }
 
     fun measure() {
@@ -112,12 +113,11 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
         }
         // Zero-size previews still count as measured so they don't block shortcut navigation
         measured = true
-        refreshPreviewed()
     }
 
     fun layout() {
         // hidden previews keep their size, the next update after they are shown lays them out
-        if (ready && visibleCanvases == 0) {
+        if (ready && viewers.none { it() }) {
             skippedLayout = true
             return
         }
@@ -127,27 +127,27 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
             runtime.layout(hud.staticW, hud.staticH)
             naturalWidth = hud.staticW
             naturalHeight = hud.staticH
-            return refreshPreviewed()
+            return
         }
         runtime.layout(MEASURE_BOUNDS, MEASURE_BOUNDS)
         // Values like FPS widen after the first measure. Never shrink, or the library reflows
         // whenever a value flips between digit counts.
         naturalWidth = maxOf(naturalWidth, runtime.root.width)
         naturalHeight = maxOf(naturalHeight, runtime.root.height)
-        refreshPreviewed()
     }
 
     fun dispose() {
         disposed = true
-        HudManager.setPreviewed(hud, false)
+        HudManager.setPreviewed(hud, null)
         runtime.dispose()
     }
 
     private val static: Boolean get() = hud.staticWidth && hud.staticW > 0f && hud.staticH > 0f
 
+    // a screen that is kept while another one shows gets no frames, so each update asks its screen instead of being told
     // a zero-size preview has no canvas yet, and only gets one once an update gives it content
-    private fun refreshPreviewed() {
-        if (!disposed) HudManager.setPreviewed(hud, visibleCanvases > 0 || (!ready && consumers > 0))
+    init {
+        HudManager.setPreviewed(hud) { viewers.any { it() } || (!ready && consumers.any { it() }) }
     }
 }
 
@@ -203,9 +203,11 @@ internal fun rememberHudPreview(hud: Hud): HudPreviewState {
             )
         }
     }
-    DisposableEffect(state) {
-        state.attach()
-        onDispose { state.detach() }
+    val screenActive = LocalPreviewScreenActive.current
+    val shown by LocalPreviewVisible.current
+    if (shown) DisposableEffect(state, screenActive) {
+        state.attach(screenActive)
+        onDispose { state.detach(screenActive) }
     }
     LaunchedEffect(state) {
         if (!state.ready) state.measure()
@@ -231,10 +233,36 @@ private fun rememberRedrawTick(alwaysRedraw: Boolean): State<Int> {
     return revision
 }
 
-private fun Modifier.updatesWhileVisible(states: List<HudPreviewState>): Modifier =
-    onVisibilityChanged(minFractionVisible = 0f) { visible ->
-        for (state in states) if (visible) state.onShown() else state.onHidden()
+private val AlwaysVisible = object : State<Boolean> {
+    override val value get() = true
+}
+
+private val LocalPreviewVisible = staticCompositionLocalOf<State<Boolean>> { AlwaysVisible }
+
+/** Whether the screen showing the previews below is the one on screen, for screens that are kept while another shows */
+internal val LocalPreviewScreenActive = staticCompositionLocalOf<() -> Boolean> { { true } }
+
+internal val MenuScreenActive: () -> Boolean = { HudManager.isConfigUiOpen }
+
+internal val EditorScreenActive: () -> Boolean = { HudManager.isEditorOpen }
+
+@Composable
+internal fun PreviewVisibleWhen(key: Any, isVisible: () -> Boolean, content: @Composable () -> Unit) {
+    val outer = LocalPreviewVisible.current
+    val visible = remember(key, outer) { derivedStateOf { outer.value && isVisible() } }
+    CompositionLocalProvider(LocalPreviewVisible provides visible, content = content)
+}
+
+@Composable
+private fun TrackVisible(states: List<HudPreviewState>) {
+    val shown by LocalPreviewVisible.current
+    val screenActive = LocalPreviewScreenActive.current
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    if (shown && lifecycle.isAtLeast(Lifecycle.State.RESUMED)) DisposableEffect(states, screenActive) {
+        for (state in states) state.onShown(screenActive)
+        onDispose { for (state in states) state.onHidden(screenActive) }
     }
+}
 
 @Composable
 internal fun HudPreviewCanvas(
@@ -245,21 +273,20 @@ internal fun HudPreviewCanvas(
 ) {
     val tick = rememberRedrawTick(alwaysRedraw)
 
-    // a new state gets a new node, so that the old one is told it is hidden
-    key(state) {
-        Canvas(modifier.updatesWhileVisible(listOf(state))) {
-            HudManager.previewRevision.intValue
-            if (alwaysRedraw) tick.value
-            val w = size.width
-            val h = size.height
-            drawPoly { ctx ->
-                val r = ctx.renderer
-                r.save()
-                r.clipRect(0f, 0f, w, h)
-                r.scale(scale, scale)
-                Snapshot.withoutReadObservation { state.runtime.root.render(ctx) }
-                r.restore()
-            }
+    TrackVisible(remember(state) { listOf(state) })
+
+    Canvas(modifier) {
+        HudManager.previewRevision.intValue
+        if (alwaysRedraw) tick.value
+        val w = size.width
+        val h = size.height
+        drawPoly { ctx ->
+            val r = ctx.renderer
+            r.save()
+            r.clipRect(0f, 0f, w, h)
+            r.scale(scale, scale)
+            Snapshot.withoutReadObservation { state.runtime.root.render(ctx) }
+            r.restore()
         }
     }
 }
@@ -276,27 +303,26 @@ internal fun HudPresetPreviewCanvas(
     val tick = rememberRedrawTick(alwaysRedraw)
     val states = remember(parts) { parts.map { it.state } }
 
-    // a new state gets a new node, so that the old one is told it is hidden
-    key(states) {
-        Canvas(modifier.updatesWhileVisible(states)) {
-            HudManager.previewRevision.intValue
-            if (alwaysRedraw) tick.value
-            val w = size.width
-            val h = size.height
-            drawPoly { ctx ->
-                val r = ctx.renderer
+    TrackVisible(states)
+
+    Canvas(modifier) {
+        HudManager.previewRevision.intValue
+        if (alwaysRedraw) tick.value
+        val w = size.width
+        val h = size.height
+        drawPoly { ctx ->
+            val r = ctx.renderer
+            r.save()
+            r.clipRect(0f, 0f, w, h)
+            r.scale(scale, scale)
+            for (part in parts) {
                 r.save()
-                r.clipRect(0f, 0f, w, h)
-                r.scale(scale, scale)
-                for (part in parts) {
-                    r.save()
-                    r.translate(part.x, part.y)
-                    r.scale(part.scale, part.scale)
-                    Snapshot.withoutReadObservation { part.state.runtime.root.render(ctx) }
-                    r.restore()
-                }
+                r.translate(part.x, part.y)
+                r.scale(part.scale, part.scale)
+                Snapshot.withoutReadObservation { part.state.runtime.root.render(ctx) }
                 r.restore()
             }
+            r.restore()
         }
     }
 }

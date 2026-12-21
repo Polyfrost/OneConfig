@@ -9,17 +9,20 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.FrameRecomposer
-import androidx.compose.ui.platform.PlatformContext
-import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.scene.CanvasLayersComposeScene
 import androidx.compose.ui.scene.SingleComposeSceneRenderingScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -36,6 +39,7 @@ import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import java.lang.reflect.Proxy
+import java.util.function.BooleanSupplier
 
 private val VIEWPORT = IntSize(100, 200)
 
@@ -75,24 +79,26 @@ class HudPreviewVisibilityTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun previewed(hud: Hud): Boolean =
-        hud in HudManager::class.java.getDeclaredField("previewedProviders").apply { isAccessible = true }.get(HudManager) as Set<Hud>
+        (HudManager::class.java.getDeclaredField("previewedProviders").apply { isAccessible = true }.get(HudManager) as Map<Hud, BooleanSupplier>)[hud]?.asBoolean == true
+
+    private class Owner : LifecycleOwner {
+        val registry = LifecycleRegistry.createUnsafe(this).also { it.currentState = Lifecycle.State.RESUMED }
+        override val lifecycle: Lifecycle get() = registry
+    }
+
+    private val owner = Owner()
+    private var screenActive = true
 
     private fun scene(providers: List<Hud>, content: @Composable () -> Unit, block: (frame: () -> Unit) -> Unit) {
         ConfigManager.active()
         PolyCompose.install()
         val recomposer = FrameRecomposer(Dispatchers.Unconfined) {}
         val scope = SingleComposeSceneRenderingScope {}
-        val platform = object : PlatformContext.Empty() {
-            override val windowInfo = object : WindowInfo {
-                override val isWindowFocused = true
-                override val containerSize = VIEWPORT
-            }
-        }
-        val scene = CanvasLayersComposeScene(recomposer, density = Density(1f), size = VIEWPORT, platformContext = platform)
+        val scene = CanvasLayersComposeScene(recomposer, density = Density(1f), size = VIEWPORT)
         @Suppress("UNCHECKED_CAST")
         val registry = HudManager::class.java.getDeclaredField("hudProviders").apply { isAccessible = true }.get(HudManager) as MutableMap<Any, Hud>
         try {
-            scene.setContent(content = content)
+            scene.setContent { CompositionLocalProvider(LocalLifecycleOwner provides owner, LocalPreviewScreenActive provides { screenActive }, content = content) }
             val advance = HudManager::class.java.getDeclaredMethod("updateAndAdvance").apply { isAccessible = true }
             HudManager.isConfigUiOpen = true
             // providers are keyed by class and every TrackedHud has the same one, so they go in under their ids
@@ -117,13 +123,15 @@ class HudPreviewVisibilityTest {
         scene(huds, {
             list = rememberLazyListState()
             LazyColumn(Modifier.size(100.dp, 200.dp), list, cacheWindow = LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 1f)) {
-                items(huds.size) { i ->
+                items(huds.size, key = { it }) { i ->
                     val hud = huds[i]
                     DisposableEffect(Unit) {
                         hud.composed = true
                         onDispose { hud.composed = false }
                     }
-                    HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp))
+                    PreviewVisibleWhen(i, { list.layoutInfo.visibleItemsInfo.any { it.key == i } }) {
+                        HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp))
+                    }
                 }
             }
         }) { frame ->
@@ -149,6 +157,37 @@ class HudPreviewVisibilityTest {
     }
 
     @Test
+    fun previewsOfAScreenThatIsNotShowingAreNotUpdated() {
+        val hud = TrackedHud(0)
+        scene(listOf(hud), { HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp)) }) { frame ->
+            repeat(3) { frame() }
+            assertTrue(previewed(hud))
+
+            // a kept screen gets no frames while another one shows
+            screenActive = false
+            assertFalse(previewed(hud))
+
+            screenActive = true
+            assertTrue(previewed(hud))
+        }
+    }
+
+    @Test
+    fun previewsInAStoppedPageAreNotUpdated() {
+        val hud = TrackedHud(0)
+        scene(listOf(hud), { HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp)) }) { frame ->
+            repeat(3) { frame() }
+            owner.registry.currentState = Lifecycle.State.CREATED
+            repeat(2) { frame() }
+            assertFalse(previewed(hud))
+
+            owner.registry.currentState = Lifecycle.State.RESUMED
+            repeat(2) { frame() }
+            assertTrue(previewed(hud))
+        }
+    }
+
+    @Test
     fun emptyPreviewsKeepUpdating() {
         val hud = TrackedHud(0, side = { 0f })
         scene(listOf(hud), { rememberHudPreview(hud) }) { frame ->
@@ -165,7 +204,11 @@ class HudPreviewVisibilityTest {
         scene(huds, {
             list = rememberLazyListState()
             LazyColumn(Modifier.size(100.dp, 200.dp), list, cacheWindow = LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 1f)) {
-                items(huds.size) { i -> HudPreviewCanvas(rememberHudPreview(huds[i]), 1f, false, Modifier.size(100.dp)) }
+                items(huds.size, key = { it }) { i ->
+                    PreviewVisibleWhen(i, { list.layoutInfo.visibleItemsInfo.any { it.key == i } }) {
+                        HudPreviewCanvas(rememberHudPreview(huds[i]), 1f, false, Modifier.size(100.dp))
+                    }
+                }
             }
         }) { frame ->
             repeat(3) { frame() }

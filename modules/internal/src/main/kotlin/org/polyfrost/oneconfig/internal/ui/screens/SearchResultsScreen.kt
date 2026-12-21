@@ -48,6 +48,7 @@ import org.polyfrost.oneconfig.internal.ui.components.scrollFade
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOpenOptionPage
 import org.polyfrost.oneconfig.internal.ui.components.settings.asPlainLabel
 import org.polyfrost.oneconfig.internal.ui.components.translated
+import org.polyfrost.oneconfig.internal.ui.hud.components.PreviewVisibleWhen
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ThemesGraph
@@ -222,6 +223,7 @@ fun SearchResultsScreen(
                 val firstRowOrder = order
                 order += modRows.size
                 items(modRows.size, key = { "mods-row:$it" }) { index ->
+                    PreviewVisibleWhen(index, { listState.layoutInfo.visibleItemsInfo.any { it.key == "mods-row:$index" } }) {
                     BoxWithConstraints(
                         Modifier
                             .fillMaxWidth()
@@ -236,6 +238,7 @@ fun SearchResultsScreen(
                                 Box(Modifier.searchReveal(revealed, listState, "mod:${mod.id}", firstRowOrder + index).width(cellWidth)) { ModCard(mod) }
                             }
                         }
+                    }
                     }
                 }
             }

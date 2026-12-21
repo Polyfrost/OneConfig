@@ -257,7 +257,7 @@ public object HudManager {
 
     private val showingPreviews get() = isConfigUiOpen || isEditorOpen
 
-    private val previewedProviders: MutableSet<Hud> = Collections.newSetFromMap(IdentityHashMap())
+    private val previewedProviders: MutableMap<Hud, BooleanSupplier> = IdentityHashMap()
 
     @ApiStatus.Internal
     public val previewRevision: MutableIntState = mutableIntStateOf(0)
@@ -963,7 +963,7 @@ public object HudManager {
     private fun updateAndAdvance() {
         var providerContent = false
         if (showingPreviews) for (hud in hudProviders.values) {
-            if (hud !in previewedProviders) continue
+            if (previewedProviders[hud]?.asBoolean != true) continue
             val stamp = hud.contentStamp
             updateIfDue(hud)
             if (hud.contentStamp != stamp) providerContent = true
@@ -1003,11 +1003,11 @@ public object HudManager {
         return root
     }
 
-    /** Sets whether the provider [hud] is updated every frame while the menu or the HUD editor is open */
+    /** Sets what decides whether the provider [hud] is updated every frame while the menu or the HUD editor is open, `null` for never */
     @ApiStatus.Internal
     @InternalOneConfigUiApi
-    public fun setPreviewed(hud: Hud, previewed: Boolean) {
-        if (previewed) previewedProviders.add(hud) else previewedProviders.remove(hud)
+    public fun setPreviewed(hud: Hud, previewed: BooleanSupplier?) {
+        if (previewed != null) previewedProviders[hud] = previewed else previewedProviders.remove(hud)
     }
 
     @ApiStatus.Internal

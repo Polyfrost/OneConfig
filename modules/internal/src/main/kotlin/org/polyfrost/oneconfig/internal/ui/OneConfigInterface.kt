@@ -44,6 +44,8 @@ import org.polyfrost.design.ui.internal.themes.Theme
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ThemeConfig
+import org.polyfrost.oneconfig.internal.ui.hud.components.LocalPreviewScreenActive
+import org.polyfrost.oneconfig.internal.ui.hud.components.MenuScreenActive
 import org.polyfrost.oneconfig.internal.ui.hud.screens.HudDragLayer
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
@@ -184,6 +186,7 @@ fun OneConfigInterface(
                 CompositionLocalProvider(
                     LocalLifecycleOwner provides shell.session,
                     LocalViewModelStoreOwner provides shell.session,
+                    LocalPreviewScreenActive provides MenuScreenActive,
                 ) {
                     Theme(pixelGrid = true) {
                         val animMs = (ThemeConfig.animationTime * 1000f).toInt().coerceAtLeast(1)

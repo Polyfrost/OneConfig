@@ -216,15 +216,15 @@ class HudFrameCacheTest {
             advance.invoke(HudManager.INSTANCE);
             assertEquals(0, provider.updates, "nothing shows this provider");
 
-            HudManager.INSTANCE.setPreviewed(provider, true);
+            HudManager.INSTANCE.setPreviewed(provider, () -> true);
             advance.invoke(HudManager.INSTANCE);
             assertEquals(1, provider.updates);
 
-            HudManager.INSTANCE.setPreviewed(provider, false);
+            HudManager.INSTANCE.setPreviewed(provider, null);
             advance.invoke(HudManager.INSTANCE);
             assertEquals(1, provider.updates);
         } finally {
-            HudManager.INSTANCE.setPreviewed(provider, false);
+            HudManager.INSTANCE.setPreviewed(provider, null);
             HudManager.INSTANCE.unregister(provider, true, true);
         }
     }

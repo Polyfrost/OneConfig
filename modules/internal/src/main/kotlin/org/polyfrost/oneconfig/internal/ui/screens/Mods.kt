@@ -143,6 +143,7 @@ import org.polyfrost.oneconfig.internal.ui.components.scrollFade
 import org.polyfrost.oneconfig.internal.ui.components.settings.identitySet
 import org.polyfrost.oneconfig.internal.ui.components.settings.resetTree
 import org.polyfrost.oneconfig.internal.ui.components.translated
+import org.polyfrost.oneconfig.internal.ui.hud.components.PreviewVisibleWhen
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.HotwireGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
@@ -379,22 +380,24 @@ fun ColumnScope.ModsGrid(category: ModCategory) {
                         val dragging = reorderState.draggingKey == mod.id
                         val outlineAlpha = Motion.animateFloatAsState(if (dragging) 1f else 0f)
                         val favoriteSlot = if (dragging) dropFavorite == true else ModFavorites.isFavorite(mod.id)
-                        ModCard(
-                            mod,
-                            modifier = Modifier
-                                .then(
-                                    if (animateItems) {
-                                        Modifier.animateItem(
-                                            placementSpec = if (dragging) null else Motion.itemPlacementSpec(),
-                                        )
-                                    } else {
-                                        Modifier
-                                    },
-                                )
-                                .dropSlotOutline(favoriteSlot) { outlineAlpha.value }
-                                .reorderableItem(reorderState, mod.id, index),
-                            hoverHint = reorderState.overlayKey == null,
-                        )
+                        PreviewVisibleWhen(entry.key, { gridState.layoutInfo.visibleItemsInfo.any { it.key == entry.key } }) {
+                            ModCard(
+                                mod,
+                                modifier = Modifier
+                                    .then(
+                                        if (animateItems) {
+                                            Modifier.animateItem(
+                                                placementSpec = if (dragging) null else Motion.itemPlacementSpec(),
+                                            )
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    .dropSlotOutline(favoriteSlot) { outlineAlpha.value }
+                                    .reorderableItem(reorderState, mod.id, index),
+                                hoverHint = reorderState.overlayKey == null,
+                            )
+                        }
                     }
                 }
             }

@@ -78,6 +78,7 @@ import org.polyfrost.oneconfig.internal.ui.components.Sidebar
 import org.polyfrost.oneconfig.internal.ui.components.SidebarWidth
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.translated
+import org.polyfrost.oneconfig.internal.ui.hud.components.PreviewVisibleWhen
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.navigation
@@ -402,7 +403,7 @@ private fun MinimalShell() {
             }
             // composed but never placed so the nav graph exists for a result to navigate into, which expands the menu
             Box(Modifier.layout { m, c -> m.measure(Constraints.fixed(c.maxWidth, MinimalResultsHeight.roundToPx())); layout(0, 0) {} }) {
-                ShellPages()
+                PreviewVisibleWhen(Unit, { false }) { ShellPages() }
             }
         }
     }
