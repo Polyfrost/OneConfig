@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Mods using other config libraries no longer re-save on every launch
 - Your own player head no longer shows the previous account after switching accounts
+- Opening the Keybinds page for the first time no longer freezes for a moment on Linux
 
 ## [1.12.1] - 2026-12-16
 
@@ -54,9 +55,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Page search respects locked submenus, display changes and config scope
 - Keybinds changed by a config overwrite now update the matching Minecraft control
-
-### Fixed
-- Opening the keybind menu for the first time no longer stutters while the keyboard layout is detected
 
 ## [1.11.2] - 2026-12-08
 

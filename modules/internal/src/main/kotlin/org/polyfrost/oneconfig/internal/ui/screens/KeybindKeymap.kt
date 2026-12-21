@@ -85,6 +85,7 @@ import org.polyfrost.oneconfig.internal.ui.components.settings.writeKeybind
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindEntry
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindGroup
+import java.awt.im.InputContext
 import java.util.Locale
 import java.util.ServiceLoader
 
@@ -122,7 +123,7 @@ enum class KeyboardLayout(
 private object KeymapStore {
     var layout by mutableStateOf<KeyboardLayout?>(null)
     var selected by mutableStateOf<String?>(null)
-    val detected: KeyboardLayout by lazy { printedLayout() ?: localeLayout(Locale.getDefault()) }
+    val detected: KeyboardLayout by lazy { detectLayout() }
 }
 
 private class KeySpec(
@@ -157,24 +158,29 @@ private object KeymapCodec {
     fun mouse(name: String): Int? = runCatching { codec?.mouseButton("key.mouse.$name") }.getOrNull()
 }
 
-private fun printedLayout(): KeyboardLayout? {
+private fun detectLayout(): KeyboardLayout {
     fun printed(position: String): String? = KeymapCodec.key(position)
         ?.let { runCatching { OneConfigKeybind.keyName(it) }.getOrNull() }
         ?.trim()?.uppercase()
+    when {
+        printed("q") == "A" -> return KeyboardLayout.Azerty
+        printed("y") == "Z" -> return KeyboardLayout.Qwertz
+        printed("e") == "." -> return KeyboardLayout.Dvorak
+        printed("s") == "R" -> return KeyboardLayout.Colemak
+    }
+    val locale = inputLocale()
     return when {
-        printed("q") == "A" -> KeyboardLayout.Azerty
-        printed("y") == "Z" -> KeyboardLayout.Qwertz
-        printed("e") == "." -> KeyboardLayout.Dvorak
-        printed("s") == "R" -> KeyboardLayout.Colemak
-        else -> null
+        locale.language == "fr" && locale.country != "CA" -> KeyboardLayout.Azerty
+        locale.language == "de" || locale.country in setOf("DE", "AT", "CH") -> KeyboardLayout.Qwertz
+        locale.country in setOf("GB", "IE") -> KeyboardLayout.UkQwerty
+        else -> KeyboardLayout.UsQwerty
     }
 }
 
-private fun localeLayout(locale: Locale): KeyboardLayout = when {
-    locale.language == "fr" && locale.country != "CA" -> KeyboardLayout.Azerty
-    locale.language == "de" || locale.country in setOf("DE", "AT", "CH") -> KeyboardLayout.Qwertz
-    locale.country in setOf("GB", "IE") -> KeyboardLayout.UkQwerty
-    else -> KeyboardLayout.UsQwerty
+private fun inputLocale(): Locale {
+    val windows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
+    if (!windows) return Locale.getDefault()
+    return runCatching { InputContext.getInstance()?.locale }.getOrNull() ?: Locale.getDefault()
 }
 
 private class RowBuilder(private val y: Float, private val keys: MutableList<KeySpec>) {
