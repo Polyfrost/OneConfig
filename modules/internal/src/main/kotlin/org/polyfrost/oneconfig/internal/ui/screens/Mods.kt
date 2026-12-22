@@ -521,7 +521,7 @@ private fun modCardMenu(mod: ConfigData, navigation: ShellNavigation): List<Menu
             )
         }
         add(MenuSeparator)
-        add(MenuAction(translated("oneconfig.mods.menu.copy_id", "Copy mod id"), { ClipboardHelper.setString(mod.id) }, icon = "copy", detail = mod.id))
+        add(MenuAction(translated("oneconfig.mods.menu.copy_id", "Copy mod id"), { ClipboardHelper.setString(mod.copyId) }, icon = "copy", detail = mod.copyId))
         if (contributed.isNotEmpty()) {
             add(MenuSeparator)
             addAll(contributed)
