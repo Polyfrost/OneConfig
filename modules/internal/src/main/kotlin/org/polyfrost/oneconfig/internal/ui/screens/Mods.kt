@@ -63,6 +63,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation.NavBackStackEntry
 import kotlinx.coroutines.delay
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.design.ui.a11y.A11yRole
@@ -193,7 +195,12 @@ private fun DecoratedModsPage(decorators: List<ModsPageDecorator>, index: Int) {
 
 @Composable
 private fun ModsPage() {
-    var activeCategory by remember { mutableStateOf(ModCategory.All) }
+    val navigation = LocalShell.current.navigation
+    val entryId = (LocalLifecycleOwner.current as? NavBackStackEntry)?.id.orEmpty()
+    DisposableEffect(entryId) {
+        onDispose { navigation.forgetModsTab(entryId) }
+    }
+    val activeCategory = navigation.modsTab(entryId)?.let(ModCategory::valueOf) ?: ModCategory.All
 
     Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
         val cards = ConfigRegistry.modCardConfigs
@@ -210,7 +217,7 @@ private fun ModsPage() {
             TabStrip(
                 tabs,
                 activeCategory,
-                { activeCategory = it },
+                { navigation.selectModsTab(entryId, it.name) },
                 Modifier.padding(horizontal = PageGutter),
             )
         }
