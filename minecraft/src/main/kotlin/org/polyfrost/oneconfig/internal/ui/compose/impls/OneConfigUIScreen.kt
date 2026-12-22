@@ -131,7 +131,6 @@ class OneConfigUIScreen @JvmOverloads constructor(
         @JvmStatic
         fun forRoute(route: Any?): OneConfigUIScreen = shared().also {
             it.initialRoute = route
-            it.openNext = true
             it.resumeNext = false
             it.minimalNext = false
         }
@@ -288,9 +287,6 @@ class OneConfigUIScreen @JvmOverloads constructor(
     /** True when [route] is a page being put back rather than a page being opened */
     private var restoring by mutableStateOf(false)
 
-    /** False when the game shows this screen again after another one covered it, such as a mod's own config */
-    private var openNext = true
-
     private var resumeNext = false
 
     private var minimalNext = false
@@ -300,7 +296,6 @@ class OneConfigUIScreen @JvmOverloads constructor(
     @Volatile private var everOpened = false
 
     private fun markClosed() {
-        openNext = true
         shell.session.markClosed(System.currentTimeMillis())
     }
 
@@ -313,9 +308,8 @@ class OneConfigUIScreen @JvmOverloads constructor(
         // what Hotwire's own screen changed, such as an update it queued for the next launch, tells the Hotwire pages nothing
         HotwireBridge.invalidate()
 
-        val isResume = resumeNext || (this === sharedScreen && !openNext &&!shell.layout.minimal)
+        val isResume = resumeNext
         resumeNext = false
-        openNext = false
         shell.layout.updateMinimal(minimalNext)
         minimalNext = false
         val (target, targetRestoring) = when {
