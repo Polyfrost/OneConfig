@@ -377,7 +377,7 @@ internal object AxolotlClientConfigCompat {
 
     private fun translateOrNull(key: String): String? =
         if (Platform.i18n().hasTranslation(key)) {
-            Platform.i18n().translateString(key)?.takeIf { it.isNotBlank() && it != key }
+            Platform.i18n().translateString(key).takeIf { it.isNotBlank() && it != key }
         } else {
             null
         }

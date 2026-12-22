@@ -122,7 +122,7 @@ stonecutter {
                     "org.polyfrost.oneconfig.internal.legacy.chat.ChatFormatting"
                 )
                 exclude("org/polyfrost/oneconfig/internal/legacy/chat/**")
-                exclude("org/polyfrost/oneconfig/internal/legacy/FabricClientAudiences.java")
+                exclude("org/polyfrost/oneconfig/internal/legacy/FabricClientAudiences.kt")
                 exclude("org/polyfrost/oneconfig/internal/mixin/events/Mixin_ChatReceiveEvent.java")
                 exclude("org/polyfrost/oneconfig/internal/utils/ComponentConverter.*")
             }

@@ -51,6 +51,8 @@ import java.nio.file.Paths;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+// StbFonts is internal in PolyCompose, which only Java can still reach
+@SuppressWarnings("PreferKotlin")
 public final class ClassPreloader {
     private static final Logger LOGGER = LogManager.getLogger("OneConfig/ClassPreloader");
     private static final String LIST = "/assets/oneconfig/open-classes.txt";

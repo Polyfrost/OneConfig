@@ -426,7 +426,7 @@ object KaleidoCompat {
         camelToSnake(name).replace('_', ' ').trim().replaceFirstChar { it.uppercase() }
 
     private fun translateOrNull(key: String): String? =
-        if (Platform.i18n().hasTranslation(key)) Platform.i18n().translateString(key)?.takeIf { it.isNotBlank() && it != key }
+        if (Platform.i18n().hasTranslation(key)) Platform.i18n().translateString(key).takeIf { it.isNotBlank() && it != key }
         else null
 
     private fun call(target: Any, name: String, vararg args: Any?): Any? {

@@ -27,7 +27,7 @@ class AnnotationCommandFactory : CommandFactory {
         help.append("Help for /").append(primaryName)
         if (command.value.isNotEmpty()) {
             help.append(" (")
-            val aliases: Array<String> = command.value
+            val aliases = command.value
             for (i in aliases.indices) {
                 help.append(aliases[i])
                 if (i < aliases.size - 1) {
@@ -75,7 +75,7 @@ class AnnotationCommandFactory : CommandFactory {
             val command =
                 clz.getAnnotation<Command?>(Command::class.java) ?: continue
 
-            val aliases: Array<String> = command.value
+            val aliases = command.value
             val primaryName: String = if (aliases.isEmpty()) clz.getSimpleName() else aliases[0]
 
             val subTree: LiteralArgumentBuilder<ClientCommandSource> = CommandManager.literal(primaryName)
