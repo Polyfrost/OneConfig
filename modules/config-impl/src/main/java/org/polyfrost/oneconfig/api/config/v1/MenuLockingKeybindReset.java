@@ -1,11 +1,13 @@
 package org.polyfrost.oneconfig.api.config.v1;
 
+import com.electronwill.nightconfig.core.Config;
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import org.polyfrost.oneconfig.api.config.v1.migrate.ConfigMigrations;
 import org.polyfrost.oneconfig.api.config.v1.migrate.MigrationScope;
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl.OneConfigKeybindAdapter;
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.FileSerializer;
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NightConfigSerializer;
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind;
 
 import java.io.IOException;
@@ -16,9 +18,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import kotlin.Unit;
@@ -28,7 +30,7 @@ import kotlin.Unit;
  */
 final class MenuLockingKeybindReset {
     private static final String KEYBIND_CLASS = OneConfigKeybind.class.getName();
-    private static final Map<String, List<List<String>>> REMOVED = new HashMap<>();
+    private static final Map<Path, List<List<String>>> REMOVED = new HashMap<>();
 
     private final OneConfigKeybindAdapter adapter = new OneConfigKeybindAdapter();
 
@@ -47,13 +49,15 @@ final class MenuLockingKeybindReset {
      * whatever it does not have at the value from the profile before
      */
     static void applyDefaults(ConfigManager manager) {
-        Map<String, List<List<String>>> reset;
+        Map<Path, List<List<String>>> reset;
         synchronized (REMOVED) {
             reset = new HashMap<>(REMOVED);
             REMOVED.clear();
         }
+        Path root = manager.getFolder().toAbsolutePath().normalize();
         reset.forEach((file, paths) -> {
-            Tree tree = manager.get(file);
+            if (!file.startsWith(root)) return;
+            Tree tree = manager.get(relative(root, file));
             if (tree == null) return;
             for (List<String> path : paths) {
                 Node node = tree.get(path);
@@ -61,9 +65,16 @@ final class MenuLockingKeybindReset {
                 Property<?> property = (Property<?>) node;
                 Object current = property.get();
                 Object def = property.getMetadata("default");
-                if (current instanceof OneConfigKeybind && def instanceof OneConfigKeybind) {
-                    property.setAsReferential(((OneConfigKeybind) current).mergeOverwrite(Config.copyDefault(def.getClass(), def)));
+                if (!(current instanceof OneConfigKeybind)) continue;
+                OneConfigKeybind bind = (OneConfigKeybind) current;
+                if (def instanceof OneConfigKeybind) {
+                    bind.mergeOverwrite(org.polyfrost.oneconfig.api.config.v1.Config.copyDefault(def.getClass(), def));
+                } else {
+                    bind.setKeyCodes(null);
+                    bind.setMouseBtns(null);
+                    bind.setMods(KeyModifiers.NONE);
                 }
+                property.setAsReferential(bind);
             }
         });
     }
@@ -92,7 +103,7 @@ final class MenuLockingKeybindReset {
             if (edited == null) continue;
             scope.writeText(file, edited);
             synchronized (REMOVED) {
-                REMOVED.put(file, removed);
+                REMOVED.put(scope.resolve(file), removed);
             }
             ConfigManager.LOGGER.info("Reset the keybinds in {} that were set to a plain left click", file);
         }
@@ -100,31 +111,38 @@ final class MenuLockingKeybindReset {
         if (failure != null) throw new UncheckedIOException(failure);
     }
 
-    /** The files of the profile that OneConfig saved, as the Default profile shares its folder with every other mod */
+    /**
+     * The files of the profile that can hold a saved keybind
+     * <br>
+     * The Default profile shares its folder with every other mod, so only the folders in it that OneConfig saves to are
+     * looked into. Its top-level files are all looked at because the ones OneConfig saves may not be listed as its own
+     * yet, and the class name of a saved keybind tells them from those of other mods.
+     */
     private static List<String> files(Path root) {
         List<Path> entries = new ArrayList<>();
         try {
-            if (root.equals(ConfigManager.profileDir("").toAbsolutePath().normalize())) {
-                for (String entry : ConfigManager.ownedProfileEntries()) entries.add(root.resolve(entry));
-            } else {
-                try (Stream<Path> children = Files.list(root)) {
-                    children.forEach(entries::add);
-                }
+            boolean shared = root.equals(ConfigManager.profileDir("").toAbsolutePath().normalize());
+            Set<String> owned = shared ? ConfigManager.ownedProfileEntries() : Collections.emptySet();
+            try (Stream<Path> children = Files.list(root)) {
+                children.filter(p -> !shared || Files.isRegularFile(p) || owned.contains(p.getFileName().toString())).forEach(entries::add);
             }
             // these hold the vanilla controls, where a plain left click is the default for attacking
             entries.remove(root.resolve(CompatSnapshotStore.FILE_NAME));
             entries.remove(root.resolve(CompatSnapshotStore.BASELINE_FILE_NAME));
             List<String> files = new ArrayList<>();
             for (Path entry : entries) {
-                if (!Files.exists(entry)) continue;
                 try (Stream<Path> walk = Files.walk(entry)) {
-                    walk.filter(Files::isRegularFile).forEach(p -> files.add(root.relativize(p).toString().replace('\\', '/')));
+                    walk.filter(Files::isRegularFile).forEach(p -> files.add(relative(root, p)));
                 }
             }
             return files;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static String relative(Path root, Path file) {
+        return root.relativize(file).toString().replace('\\', '/');
     }
 
     private static NightConfigSerializer serializer(String file) {
@@ -141,17 +159,17 @@ final class MenuLockingKeybindReset {
 
     private boolean reset(Object value, List<String> path, List<List<String>> removed) {
         boolean changed = false;
-        if (value instanceof UnmodifiableConfig) {
-            Iterator<Map.Entry<String, Object>> entries = ((UnmodifiableConfig) value).valueMap().entrySet().iterator();
-            while (entries.hasNext()) {
-                Map.Entry<String, Object> entry = entries.next();
+        if (value instanceof Config) {
+            Config config = (Config) value;
+            for (UnmodifiableConfig.Entry entry : new ArrayList<>(config.entrySet())) {
                 List<String> child = new ArrayList<>(path);
                 child.add(entry.getKey());
-                if (locksMenus(entry.getValue())) {
-                    entries.remove();
+                Object saved = entry.getRawValue();
+                if (locksMenus(saved)) {
+                    config.remove(Collections.singletonList(entry.getKey()));
                     removed.add(child);
                     changed = true;
-                } else changed |= reset(entry.getValue(), child, removed);
+                } else changed |= reset(saved, child, removed);
             }
         } else if (value instanceof List) {
             // loading replaces a list as a whole, so nothing in it needs its default applied
@@ -162,7 +180,8 @@ final class MenuLockingKeybindReset {
 
     private boolean locksMenus(Object value) {
         if (!(value instanceof UnmodifiableConfig)) return false;
-        Map<String, Object> saved = ((UnmodifiableConfig) value).valueMap();
+        Map<String, Object> saved = new HashMap<>();
+        for (UnmodifiableConfig.Entry entry : ((UnmodifiableConfig) value).entrySet()) saved.put(entry.getKey(), entry.getRawValue());
         if (!KEYBIND_CLASS.equals(saved.get("class"))) return false;
         OneConfigKeybind bind = adapter.deserialize(saved);
         return !bind.getHasUnresolvedInputs()

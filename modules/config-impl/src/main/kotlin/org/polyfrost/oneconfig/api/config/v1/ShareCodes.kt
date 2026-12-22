@@ -10,6 +10,7 @@ import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.OptionWidgets
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
@@ -206,7 +207,9 @@ private fun applyNull(prop: Property<Any?>, current: Any?): Boolean {
     return true
 }
 
+@OptIn(InternalOneConfigUiApi::class)
 private fun applyKeybind(prop: Property<Any?>, current: OneConfigKeybind, imported: OneConfigKeybind): Boolean {
+    if (OneConfigKeybind.wouldLockMenus(current, imported.keyCodes, imported.mouseBtns, imported.mods)) return false
     val next = current.copyWith(imported.keyCodes, imported.mouseBtns, imported.mods)
     next.durationNanos = imported.durationNanos
     if (prop.set(next)) return false
