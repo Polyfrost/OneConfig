@@ -20,8 +20,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -108,8 +106,6 @@ import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.CardBorder
 import org.polyfrost.design.ui.components.Confirm
-import org.polyfrost.design.ui.components.ControlDefaults
-import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.LoadState
 import org.polyfrost.design.ui.components.MenuAction
@@ -149,7 +145,6 @@ import org.polyfrost.oneconfig.api.ui.v1.SettingRowDecorator
 import org.polyfrost.oneconfig.api.ui.v1.SettingRowDecorators
 import org.polyfrost.oneconfig.api.ui.v1.TreeHeaderDecorator
 import org.polyfrost.oneconfig.api.ui.v1.TreeHeaderDecorators
-import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
 import org.polyfrost.oneconfig.internal.ui.api.PropertyModToggle
@@ -167,15 +162,15 @@ import org.polyfrost.oneconfig.internal.ui.components.scrollFade
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOptionEnabled
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOptionWidth
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOptionWidthOrNull
+import org.polyfrost.oneconfig.internal.ui.components.settings.OPTION_RESET_WIDTH
 import org.polyfrost.oneconfig.internal.ui.components.settings.Option
 import org.polyfrost.oneconfig.internal.ui.components.settings.OptionControlHeight
 import org.polyfrost.oneconfig.internal.ui.components.settings.OptionMenuState
-import org.polyfrost.oneconfig.internal.ui.components.settings.OptionMoreButton
+import org.polyfrost.oneconfig.internal.ui.components.settings.OptionResetButton
 import org.polyfrost.oneconfig.internal.ui.components.settings.asPlainLabel
 import org.polyfrost.oneconfig.internal.ui.components.settings.asStyledLabel
 import org.polyfrost.oneconfig.internal.ui.components.settings.identitySet
 import org.polyfrost.oneconfig.internal.ui.components.settings.optionContextMenu
-import org.polyfrost.oneconfig.internal.ui.components.settings.rememberChangedFromDefault
 import org.polyfrost.oneconfig.internal.ui.components.settings.rememberOptionMenu
 import org.polyfrost.oneconfig.internal.ui.components.settings.rememberTreeListChanges
 import org.polyfrost.oneconfig.internal.ui.components.settings.resetTree
@@ -800,9 +795,8 @@ private fun Modifier.rowDivider(): Modifier {
     val color = border.copy(alpha = border.alpha * SECTION_DIVIDER_ALPHA)
     return drawBehind {
         if (size.height <= 0f) return@drawBehind
-        val start = 16.dp.toPx()
-        val end = OPTION_ROW_END_PADDING.toPx()
-        drawRect(color, Offset(start, 0f), Size(size.width - start - end, 1.dp.toPx()))
+        val side = 16.dp.toPx()
+        drawRect(color, Offset(side, 0f), Size(size.width - side * 2, 1.dp.toPx()))
     }
 }
 
@@ -951,12 +945,15 @@ private fun sliderTrailingWidth(prop: Property<*>): Dp? {
         Visualizer.SliderVisualizer::class.java, is Visualizer.SliderVisualizer -> SLIDER_SPINNER_WIDTH
         // two spinners, or a spinner plus the inherit chip
         Visualizer.RangeSliderVisualizer::class.java, is Visualizer.RangeSliderVisualizer,
-        Visualizer.InheritableSliderVisualizer::class.java, is Visualizer.InheritableSliderVisualizer -> SLIDER_SPINNER_WIDTH * 2
+        Visualizer.InheritableSliderVisualizer::class.java, is Visualizer.InheritableSliderVisualizer -> RANGE_SPINNER_WIDTH * 2
         else -> null
     }
 }
 
 private fun isFullWidth(prop: Property<*>): Boolean = prop[MetaKeys.FULL_WIDTH] == true || hidesLabel(prop)
+
+private fun fillsRow(prop: Property<*>, stacked: Boolean): Boolean =
+    isFullWidth(prop) || stacked && sliderTrailingWidth(prop) != null
 
 private fun hidesLabel(prop: Property<*>): Boolean = prop[MetaKeys.HIDE_LABEL] == true
 
@@ -1172,7 +1169,7 @@ private fun HeaderLabel(
         icon()
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(title.asStyledLabel(), color = theme.textColor, style = rememberTitleStyle())
+                Text(title.asStyledLabel(), Modifier.weight(1f, fill = false), color = theme.textColor, style = rememberTitleStyle())
                 titleActions()
             }
             description?.let { Text(it.asStyledLabel(), color = theme.textColorSecondary, style = descriptionStyle()) }
@@ -1302,21 +1299,17 @@ private fun GroupHeaderContent(
     val optionWidth = LocalOptionWidth.current
     val titleStyle = rememberTitleStyle()
 
-    val isHovered by interaction.collectIsHoveredAsState()
     val groupEnabled = LocalOptionEnabled.current
     val headLocked = headDisplay == Property.Display.DISABLED || !groupEnabled
     val labelModifier = if (groupEnabled) Modifier else Modifier.alpha(LocalTheme.current.disabledAlpha)
-    val showActionButton = OneConfigConfig.showOptionActionButtons
     val menu = head?.let { rememberOptionMenu(it) }
     val configId = LocalConfigId.current
     menu?.extraEntries = { listOfNotNull(groupResetEntry(tree, false, configId, null)) }
-    val changed = head?.let { rememberChangedFromDefault(it) } == true
     val headSwitch = head?.takeIf { isSwitchHead(tree, it) }
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .hoverable(interaction)
             .contextMenu { groupMenuEntries(tree, menu.takeUnless { headLocked }, !groupEnabled, configId, head.takeIf { headDisplay == Property.Display.DISABLED }) }
             .then(
                 if (headSwitch != null) {
@@ -1340,19 +1333,20 @@ private fun GroupHeaderContent(
             measurer.titleWidth(tree, titleStyle, density) + reserved > maxWidth
         })
         val headControl = @Composable {
-            if (control != null) HeadControl(control, !headLocked, switch, onHeadChange)
+            if (control != null) HeadControl(control, !headLocked, switch, fillsRow(control, stacked), onHeadChange)
         }
-        val actionMenu = menu?.takeIf { showActionButton && control != null }
-        val endPadding = if (actionMenu != null) OPTION_ROW_END_PADDING else 16.dp
-        val actionButton = @Composable {
-            actionMenu?.let { OptionMoreButton(it, hovered = isHovered, changed = changed, enabled = !headLocked) }
+        val label = @Composable { modifier: Modifier ->
+            GroupLabel(tree, modifier.then(labelModifier)) {
+                // beside a switch it would read as resetting the whole group
+                if (control != null && !switch) OptionResetButton(control, !headLocked)
+            }
         }
 
         if (stacked) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = endPadding, top = 12.dp, bottom = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(
@@ -1360,9 +1354,8 @@ private fun GroupHeaderContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    GroupLabel(tree, Modifier.weight(1f).then(labelModifier))
+                    label(Modifier.weight(1f))
                     SectionChevron(expanded)
-                    actionButton()
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { headControl() }
             }
@@ -1370,11 +1363,11 @@ private fun GroupHeaderContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = endPadding, top = 12.dp, bottom = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                GroupLabel(tree, Modifier.weight(1f).then(labelModifier))
+                label(Modifier.weight(1f))
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1382,7 +1375,6 @@ private fun GroupHeaderContent(
                 ) {
                     headControl()
                     SectionChevron(expanded)
-                    actionButton()
                 }
             }
         }
@@ -1429,8 +1421,8 @@ private fun confirmGroupReset(tree: Tree, skipped: List<Property<*>>) {
 }
 
 @Composable
-private fun GroupLabel(tree: Tree, modifier: Modifier) {
-    HeaderLabel(tree.localizedTitle(), tree.localizedDescription(), modifier) {
+private fun GroupLabel(tree: Tree, modifier: Modifier, titleActions: @Composable RowScope.() -> Unit) {
+    HeaderLabel(tree.localizedTitle(), tree.localizedDescription(), modifier, titleActions) {
         tree.nodeIcon()?.let { NodeIcon(it, Modifier.size(32.dp)) }
     }
 }
@@ -1497,11 +1489,11 @@ private fun SpriteIcon(spec: IconSpec, modifier: Modifier) {
 }
 
 @Composable
-private fun HeadControl(head: Property<*>, enabled: Boolean, switch: Boolean, onHeadChange: (Boolean) -> Unit) {
+private fun HeadControl(head: Property<*>, enabled: Boolean, switch: Boolean, fill: Boolean, onHeadChange: (Boolean) -> Unit) {
     CompositionLocalProvider(LocalOptionEnabled provides enabled) {
         when {
             switch -> HeadSwitch(Property.recast(head), enabled, onHeadChange)
-            isFullWidth(head) -> BoxWithConstraints(Modifier.fillMaxWidth()) {
+            fill -> BoxWithConstraints(Modifier.fillMaxWidth()) {
                 CompositionLocalProvider(LocalOptionWidth provides maxWidth, LocalOptionWidthOrNull provides maxWidth) { Option(head) }
             }
             else -> Option(head)
@@ -1592,15 +1584,15 @@ private fun rememberVisibleOptions(body: List<Property<*>>): List<Pair<Property<
 
 private val OPTION_ROW_GAP = 8.dp
 
-private val OPTION_ROW_END_PADDING = 8.dp
-
 private val OPTION_CHROME_WIDTH = 108.dp
 private val OPTION_ICON_WIDTH = 44.dp
-private val OPTION_ACTION_WIDTH = ControlDefaults.metrics(ControlSize.Compact).height + 16.dp
+private val OPTION_TITLE_GAP = 8.dp
+private val OPTION_RESET_SPACE = OPTION_TITLE_GAP + OPTION_RESET_WIDTH
 
 private val OPTION_ROW_CHROME = 32.dp + 16.dp
 
-private val SLIDER_SPINNER_WIDTH = 80.dp + 16.dp
+private val SLIDER_SPINNER_WIDTH = 87.dp + 16.dp
+private val RANGE_SPINNER_WIDTH = 80.dp + 16.dp
 
 private val GROUP_CHEVRON_WIDTH = 12.dp + 12.dp
 
@@ -1613,8 +1605,7 @@ private fun optionReservedWidth(prop: Property<*>, optionWidth: Dp): Dp {
         ?: prop.getMetadata<Number>("controlWidth")?.let { it.toFloat().dp + OPTION_ROW_CHROME }
         ?: (if (prop.getMetadata<Any>("swatch").let { it != null && it != false }) 24.dp + OPTION_ROW_CHROME else null)
         ?: OPTION_CHROME_WIDTH
-    return control + (if (prop.nodeIcon() != null) OPTION_ICON_WIDTH else 0.dp) +
-        (if (OneConfigConfig.showOptionActionButtons) OPTION_ACTION_WIDTH else 0.dp)
+    return control + (if (prop.nodeIcon() != null) OPTION_ICON_WIDTH else 0.dp) + OPTION_RESET_SPACE
 }
 
 @Composable
@@ -1676,7 +1667,7 @@ private fun AccordionOptionsGrid(body: List<Property<*>>, compact: Boolean, enab
     val titleStyle = rememberTitleStyle()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columnWidth = (maxWidth - OPTION_ROW_GAP) / 2
-        val rows = remember(visibleProps, columnWidth, optionWidth, titleStyle, OneConfigConfig.showOptionActionButtons) {
+        val rows = remember(visibleProps, columnWidth, optionWidth, titleStyle) {
             buildOptionRows(visibleProps) { prop ->
                 measurer.titleWidth(prop, titleStyle, density) + optionReservedWidth(prop, optionWidth) > columnWidth
             }
@@ -1746,51 +1737,32 @@ private fun SettingContentBody(prop: Property<*>, nested: Boolean, compact: Bool
     }
 
     val menu = rememberOptionMenu(prop)
-    val rowInteraction = rememberInteractionSource()
-    val isRowHovered by rowInteraction.collectIsHoveredAsState()
-    val showActionButton = OneConfigConfig.showOptionActionButtons
-    val changed = rememberChangedFromDefault(prop)
 
     val measurer = rememberTextMeasurer()
     val titleStyle = rememberTitleStyle()
 
-    Box(
+    StackingBox(
+        prop = prop,
+        compact = compact,
         modifier = Modifier
             .fillMaxWidth()
-            .hoverable(rowInteraction)
-            .optionContextMenu(menu, enabled)
-    ) {
-        val actionButton = @Composable {
-            if (showActionButton) OptionMoreButton(menu, hovered = isRowHovered, changed = changed, enabled = enabled)
-        }
-        if (isFullWidth(prop)) {
-            val fullControl = @Composable { modifier: Modifier ->
-                BoxWithConstraints(modifier) {
-                    CompositionLocalProvider(LocalOptionWidth provides maxWidth, LocalOptionWidthOrNull provides maxWidth) { Option(prop) }
-                }
-            }
+            .optionContextMenu(menu, enabled),
+    ) { stacked ->
+        if (fillsRow(prop, stacked)) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
                         start = 16.dp,
-                        end = if (showActionButton) OPTION_ROW_END_PADDING else 16.dp,
+                        end = 16.dp,
                         top = verticalPadding,
                         bottom = if (nested) 8.dp else verticalPadding,
                     ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (hidesLabel(prop)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        fullControl(Modifier.weight(1f))
-                        actionButton()
-                    }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SettingLabel(prop, nested = nested, modifier = Modifier.weight(1f).then(labelModifier))
-                        actionButton()
-                    }
-                    fullControl(Modifier.fillMaxWidth())
+                if (!hidesLabel(prop)) SettingLabel(prop, nested, enabled, Modifier.fillMaxWidth().then(labelModifier))
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    CompositionLocalProvider(LocalOptionWidth provides maxWidth, LocalOptionWidthOrNull provides maxWidth) { Option(prop) }
                 }
             }
         } else {
@@ -1801,17 +1773,31 @@ private fun SettingContentBody(prop: Property<*>, nested: Boolean, compact: Bool
             }
             LabelledOptionRow(
                 titleWidth = titleWidth,
-                leading = if (prop.nodeIcon() != null) OPTION_ICON_WIDTH else 0.dp,
-                stack = compact,
-                endPadding = if (showActionButton) OPTION_ROW_END_PADDING else 16.dp,
+                titleExtra = (if (prop.nodeIcon() != null) OPTION_ICON_WIDTH else 0.dp) + OPTION_RESET_SPACE,
+                stack = stacked,
                 verticalPadding = verticalPadding,
                 bottomPadding = if (nested) 8.dp else verticalPadding,
                 modifier = Modifier.fillMaxWidth(),
-                label = { SettingLabel(prop, nested = nested, modifier = labelModifier) },
-                actionButton = actionButton,
+                label = { SettingLabel(prop, nested, enabled, labelModifier) },
                 control = { Option(prop) },
             )
         }
+    }
+}
+
+/** Tells [content] whether to stack, which a slider has to know before it is laid out as it fills the row once stacked */
+@Composable
+private fun StackingBox(prop: Property<*>, compact: Boolean, modifier: Modifier, content: @Composable (stacked: Boolean) -> Unit) {
+    if (compact || sliderTrailingWidth(prop) == null) {
+        Box(modifier) { content(compact) }
+        return
+    }
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val titleStyle = rememberTitleStyle()
+    val optionWidth = LocalOptionWidth.current
+    BoxWithConstraints(modifier) {
+        content(measurer.titleWidth(prop, titleStyle, density) + optionReservedWidth(prop, optionWidth) > maxWidth)
     }
 }
 
@@ -1819,57 +1805,48 @@ private fun SettingContentBody(prop: Property<*>, nested: Boolean, compact: Bool
  * An option's [label] beside its [control], or above it when the title would not fit on one line next to the
  * control as it is actually laid out, or whenever [stack] asks for it
  *
- * [titleWidth] is the title's width on one line in pixels and [leading] what the label puts before it, such as an icon
+ * [titleWidth] is the title's width on one line in pixels and [titleExtra] what the label puts around it: its icon,
+ * and room for the reset button even while hidden so changing a value never moves the control
  */
 @Composable
 private fun LabelledOptionRow(
     titleWidth: Int,
-    leading: Dp,
+    titleExtra: Dp,
     stack: Boolean,
-    endPadding: Dp,
     verticalPadding: Dp,
     bottomPadding: Dp,
     modifier: Modifier,
     label: @Composable () -> Unit,
-    actionButton: @Composable () -> Unit,
     control: @Composable () -> Unit,
 ) {
-    Layout(listOf(label, actionButton, control), modifier) { (labels, actions, controls), constraints ->
+    Layout(listOf(label, control), modifier) { (labels, controls), constraints ->
         val side = 16.dp.roundToPx()
-        val end = endPadding.roundToPx()
         val top = verticalPadding.roundToPx()
         val width = constraints.maxWidth
-        val inner = (width - side - end).coerceAtLeast(0)
+        val inner = (width - side * 2).coerceAtLeast(0)
         val loose = Constraints(maxWidth = inner)
-        val action = actions.firstOrNull()?.measure(loose)
-        val actionGap = 12.dp.roundToPx()
-        val actionSpace = action?.let { it.width + actionGap } ?: 0
-        val ctrl = controls.firstOrNull()?.measure(Constraints(maxWidth = (inner - actionSpace).coerceAtLeast(0)))
+        val ctrl = controls.firstOrNull()?.measure(loose)
         val ctrlWidth = ctrl?.width ?: 0
-        val actionX = width - end - (action?.width ?: 0)
-        val ctrlX = width - end - actionSpace - ctrlWidth
+        val ctrlX = width - side - ctrlWidth
 
         val besideGap = 16.dp.roundToPx()
-        val beside = inner - ctrlWidth - besideGap - actionSpace
-        if (!stack && titleWidth + leading.roundToPx() <= beside) {
+        val beside = inner - ctrlWidth - besideGap
+        if (!stack && titleWidth + titleExtra.roundToPx() <= beside) {
             val lbl = labels.first().measure(Constraints.fixedWidth(beside.coerceAtLeast(0)))
             // as tall as a dropdown even when the control is a smaller switch or checkbox
-            val rowHeight = maxOf(lbl.height, action?.height ?: 0, ctrl?.height ?: 0, OptionControlHeight.roundToPx())
+            val rowHeight = maxOf(lbl.height, ctrl?.height ?: 0, OptionControlHeight.roundToPx())
             layout(width, rowHeight + top * 2) {
                 fun Placeable.center(x: Int) = place(x, top + (rowHeight - height) / 2)
                 lbl.center(side)
-                action?.center(actionX)
                 ctrl?.center(ctrlX)
             }
         } else {
             val lbl = labels.first().measure(loose)
             val belowGap = 10.dp.roundToPx()
-            val rowHeight = maxOf(action?.height ?: 0, ctrl?.height ?: 0)
             val rowTop = top + lbl.height + belowGap
-            layout(width, rowTop + rowHeight + bottomPadding.roundToPx()) {
+            layout(width, rowTop + (ctrl?.height ?: 0) + bottomPadding.roundToPx()) {
                 lbl.place(side, top)
-                ctrl?.place(ctrlX, rowTop + (rowHeight - ctrl.height) / 2)
-                action?.place(actionX, rowTop + (rowHeight - action.height) / 2)
+                ctrl?.place(ctrlX, rowTop)
             }
         }
     }
@@ -1879,7 +1856,8 @@ private fun LabelledOptionRow(
 private fun SettingLabel(
     prop: Property<*>,
     nested: Boolean,
-    modifier: Modifier = Modifier,
+    enabled: Boolean,
+    modifier: Modifier,
 ) {
     val theme = LocalTheme.current
     Row(
@@ -1895,12 +1873,17 @@ private fun SettingLabel(
             }
             val description = prop.localizedDescription()?.takeUnless { it.isEmptyText() }
 
-            if (nested && description != null) {
-                TooltipBox(description.asStyledLabel(), maxWidth = TooltipDefaults.descriptionMaxWidth) {
-                    title()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OPTION_TITLE_GAP)) {
+                Box(Modifier.weight(1f, fill = false)) {
+                    if (nested && description != null) {
+                        TooltipBox(description.asStyledLabel(), maxWidth = TooltipDefaults.descriptionMaxWidth) {
+                            title()
+                        }
+                    } else {
+                        title()
+                    }
                 }
-            } else {
-                title()
+                OptionResetButton(prop, enabled)
             }
 
             if (!nested) {

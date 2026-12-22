@@ -195,8 +195,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
             }
             return true
         }
-        val toggleKey = OneConfigConfig.oneConfigKeybind.keyCodes?.firstOrNull()
-        if (toggleKey != null && key == toggleKey && !KeybindRecordingBus.isRecording && !isModifierTapBind) {
+        if (!KeybindRecordingBus.isRecording && !isModifierTapBind && KeybindManager.isTriggeredByKey(OneConfigConfig.oneConfigKeybind, key)) {
             return handleOneConfigKeybind()
         }
         return false

@@ -401,11 +401,6 @@ class OneConfigUIScreen @JvmOverloads constructor(
 
     private fun handleOneConfigKeybind(onRelease: Boolean = false): Boolean {
         if (closeRequested) return cancelClose()
-        // the minimal menu's footer advertises this keybind as opening the HUD editor
-        if (shell.layout.minimal) {
-            HudManager.openEditor()
-            return true
-        }
         if (OneConfigConfig.keybindClosesGui) {
             if (!onRelease) OneConfigConfig.notifyKeybindClosedGui()
             beginClose()
@@ -429,8 +424,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
             }
             return true
         }
-        val toggleKey = OneConfigConfig.oneConfigKeybind.keyCodes?.firstOrNull()
-        if (toggleKey != null && key == toggleKey && !KeybindRecordingBus.isRecording && !isModifierTapBind) {
+        if (!KeybindRecordingBus.isRecording && !isModifierTapBind && KeybindManager.isTriggeredByKey(OneConfigConfig.oneConfigKeybind, key)) {
             return handleOneConfigKeybind()
         }
         return false
