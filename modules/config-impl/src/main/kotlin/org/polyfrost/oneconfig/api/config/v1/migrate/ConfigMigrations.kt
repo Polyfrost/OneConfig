@@ -132,6 +132,19 @@ public object ConfigMigrations {
         return changed
     }
 
+    internal fun isDone(folder: Path, key: String): Boolean = synchronized(lock) {
+        readStore(folder.toAbsolutePath().normalize())?.versions?.containsKey(key) == true
+    }
+
+    internal fun markDone(folder: Path, key: String) {
+        val root = folder.toAbsolutePath().normalize()
+        synchronized(lock) {
+            val store = readStore(root) ?: return
+            store.versions[key] = 1
+            writeStore(root, store)
+        }
+    }
+
     private fun readStore(root: Path): Store? {
         val file = root.resolve(STORE_FILE)
         if (!Files.isRegularFile(file)) return Store(LinkedHashMap(), emptyMap())
@@ -176,4 +189,11 @@ public object MigrationRunner {
 
     @JvmStatic
     public fun beforeLoad(folder: Path): Boolean = ConfigMigrations.runPending(folder, false)
+
+    /** Whether the one-time change [key] was already made to the profile in [folder] */
+    @JvmStatic
+    public fun isDone(folder: Path, key: String): Boolean = ConfigMigrations.isDone(folder, key)
+
+    @JvmStatic
+    public fun markDone(folder: Path, key: String): Unit = ConfigMigrations.markDone(folder, key)
 }

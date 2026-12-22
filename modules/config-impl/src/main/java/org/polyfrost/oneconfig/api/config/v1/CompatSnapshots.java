@@ -61,7 +61,7 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
     private static final String TAG = SNAPSHOT_METADATA;
 
     private final CompatSnapshotStore store = new CompatSnapshotStore();
-    private final CompatSnapshotStore baselineStore = new CompatSnapshotStore(CompatSnapshotStore.BASELINE_FILE_NAME);
+    private final CompatSnapshotStore baselineStore = new CompatSnapshotStore("compat-baseline.json");
     private static final String BASELINE_BUCKET = "";
     private static final long DISPATCH_TIMEOUT_SECONDS = 30L;
     private final Map<String, Tree> known = new ConcurrentHashMap<>();
