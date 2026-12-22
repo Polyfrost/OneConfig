@@ -146,6 +146,7 @@ import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.HotwireGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
+import org.polyfrost.oneconfig.internal.ui.shell.MODS_PAGE_KEY
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.ShellNavigation
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
@@ -180,8 +181,6 @@ enum class ModCategory(
     }
 }
 
-private const val MODS_PAGE_KEY = "page:mods"
-
 @Composable
 fun Mods() {
     DecoratedModsPage(ModsPageDecorators.all(), 0)
@@ -215,7 +214,7 @@ private fun ModsPage() {
             TabStrip(
                 tabs,
                 activeCategory,
-                { navigation.selectCategory(MODS_PAGE_KEY, it.name) },
+                { navigation.switchCategory(MODS_PAGE_KEY, it.name) },
                 Modifier.padding(horizontal = PageGutter),
             )
         }
