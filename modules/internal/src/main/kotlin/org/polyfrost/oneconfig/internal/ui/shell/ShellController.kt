@@ -27,6 +27,8 @@ import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 
 private val LOGGER = LogManager.getLogger("OneConfig/UI")
 
+internal const val MODS_PAGE_KEY = "page:mods"
+
 class ShellController(val warming: Boolean = false) {
     val session = ShellSession()
     val search = ShellSearch()
@@ -353,16 +355,18 @@ class ShellNavigation internal constructor(
     var lastRoute: Any? = null
         private set
 
-    private var currentEntry = Entry(ModsGraph)
+    private var currentEntry = entryFor(ModsGraph)
 
     val currentRoute: Any get() = currentEntry.route
 
     /** True once a nav host is attached meaning the OC UI is open and navigable */
     val isReady: Boolean get() = host?.currentDestination != null
 
-    fun attach(controller: NavHostController) {
+    /** [restoring] keeps the Mods tab for a menu that opens on the page the user was already on */
+    fun attach(controller: NavHostController, restoring: Boolean = false) {
         if (host === controller) return
         host = controller
+        if (!restoring) clearCategory(MODS_PAGE_KEY)
         reset()
     }
 
@@ -387,7 +391,7 @@ class ShellNavigation internal constructor(
     fun reset() {
         backStack.clear()
         forwardStack.clear()
-        currentEntry = Entry(ModsGraph)
+        currentEntry = entryFor(ModsGraph)
         search.forgetEntries()
         updateArrows()
     }
@@ -411,7 +415,8 @@ class ShellNavigation internal constructor(
         host.navigate(route)
         forwardStack.clear()
         backStack.addLast(currentEntry.withCurrentState())
-        currentEntry = Entry(route, searchQuery = query)
+        if (clearSearch && route == ModsGraph) clearCategory(MODS_PAGE_KEY)
+        currentEntry = entryFor(route, query)
         lastRoute = route
         seedRouteCategory(route)
         updateArrows()
@@ -425,6 +430,17 @@ class ShellNavigation internal constructor(
         selectedCategories[pageKey] = category
     }
 
+    /** Switches the tab of the page being shown without adding a history step, going back to the page returns to it */
+    fun switchCategory(pageKey: String, category: String) {
+        currentEntry = currentEntry.copy(categoryKey = pageKey, category = category)
+        rememberCategory(pageKey, category)
+    }
+
+    private fun clearCategory(pageKey: String) {
+        selectedCategories.remove(pageKey)
+        if (currentEntry.categoryKey == pageKey) currentEntry = currentEntry.copy(category = null)
+    }
+
     fun discard(route: Any, fallback: Any) {
         val removed = backStack.removeAll { it.route == route } or forwardStack.removeAll { it.route == route }
         if (lastRoute == route) lastRoute = fallback
@@ -435,7 +451,8 @@ class ShellNavigation internal constructor(
         val host = readyHost() ?: return
         transitions.prepare(false, back = false)
         host.navigate(fallback)
-        currentEntry = Entry(fallback)
+        if (fallback == ModsGraph) clearCategory(MODS_PAGE_KEY)
+        currentEntry = entryFor(fallback)
         lastRoute = fallback
         seedRouteCategory(fallback)
         updateArrows()
@@ -534,6 +551,11 @@ class ShellNavigation internal constructor(
         val key = entry.categoryKey ?: return
         if (entry.category == null) selectedCategories.remove(key)
         else selectedCategories[key] = entry.category
+    }
+
+    private fun entryFor(route: Any, searchQuery: String = ""): Entry {
+        if (route != ModsGraph) return Entry(route, searchQuery = searchQuery)
+        return Entry(route, MODS_PAGE_KEY, selectedCategories[MODS_PAGE_KEY], searchQuery)
     }
 
     private fun Entry.withCurrentState() =
