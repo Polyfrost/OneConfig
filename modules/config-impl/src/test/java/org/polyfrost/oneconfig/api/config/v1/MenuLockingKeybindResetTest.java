@@ -102,6 +102,25 @@ class MenuLockingKeybindResetTest {
     }
 
     @Test
+    void aBindMissingFromTheFileIsNotTakenFromThePreviousProfile() throws IOException {
+        BindConfig config = new BindConfig("", ".json");
+        write(config.id, "{\"volume\": 7, \"leftByDefault\": " + bind(BIND, "\"keyCodes\": [74]") + "}");
+        MigrationRunner.profileOpened(folder);
+        ConfigManager.openProfile(OTHER_PROFILE);
+        config.initialize(false);
+        config.rebound.setKeyCodes(new int[]{74});
+        config.unboundByDefault.setKeyCodes(new int[]{74});
+
+        ConfigManager.openProfile(PROFILE);
+
+        assertArrayEquals(new int[]{K}, config.rebound.getKeyCodes());
+        assertFalse(config.unboundByDefault.isBound());
+        assertArrayEquals(new int[]{74}, config.leftByDefault.getKeyCodes());
+        assertNull(config.leftByDefault.getMouseBtns());
+        assertEquals(7, config.volume);
+    }
+
+    @Test
     void switchingToAProfileWithNothingButALeftClickSavesTheDefault() throws IOException {
         BindConfig config = new BindConfig("", ".toml");
         write(config.id, "[rebound]\nclass = \"" + BIND + "\"\nmouseBtns = [1]\n");
@@ -284,6 +303,10 @@ class MenuLockingKeybindResetTest {
             Files.createDirectories(nested);
             writeTo(root.resolve(config.id), "{\"rebound\": " + LEFT_CLICK + ", \"volume\": 7}");
             writeTo(nested.resolve("sibling.json"), "{\"left\": " + LEFT_CLICK + "}");
+            for (String name : new String[]{"a.json", "z.json"}) {
+                writeTo(nested.resolve(name), "{}");
+                assumeTrue(nested.resolve(name).toFile().setReadable(false) && !Files.isReadable(nested.resolve(name)));
+            }
 
             config.initialize(false);
 
@@ -293,7 +316,7 @@ class MenuLockingKeybindResetTest {
             assertFalse(readFrom(nested.resolve("sibling.json")).contains("mouseBtns"));
         } finally {
             ConfigManager.active().delete(config.id);
-            Files.deleteIfExists(nested.resolve("sibling.json"));
+            for (String name : new String[]{"a.json", "z.json", "sibling.json"}) Files.deleteIfExists(nested.resolve(name));
             Files.deleteIfExists(root.resolve(config.id));
             Files.deleteIfExists(nested);
         }

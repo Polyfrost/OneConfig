@@ -51,20 +51,20 @@ final class MenuLockingKeybindReset {
     }
 
     /**
-     * Gives a tree about to load the defaults of the keybinds removed from its file, as loading leaves whatever the file
-     * does not have at the value from the profile before
+     * Gives a tree about to load from another profile the defaults of its keybinds, as loading leaves whatever the file
+     * does not have, such as a keybind removed from it, at the value from the profile before
      */
     static void beforeLoad(ConfigManager manager, Tree tree) {
         resetUnlisted(tree.getID());
         Path file = manager.getFolder().toAbsolutePath().normalize().resolve(tree.getID()).normalize();
-        List<List<String>> removed;
+        boolean removed;
         synchronized (REMOVED) {
-            removed = REMOVED.remove(file);
+            removed = REMOVED.remove(file) != null;
         }
-        if (removed != null) applyDefaults(tree, removed);
+        if (removed || ConfigManager.isRebindingProfiles() && Files.exists(file)) applyDefaults(tree);
     }
 
-    /** Does the same for the trees that were already loaded when the reset ran, also when it could not read every file */
+    /** Applies the defaults of the removed keybinds to the trees that were already loaded when the reset ran */
     static void afterMigrations(ConfigManager manager) {
         synchronized (REMOVED) {
             if (REMOVED.isEmpty()) return;
@@ -80,29 +80,37 @@ final class MenuLockingKeybindReset {
         }
     }
 
-    static void applyDefaults(Tree tree, List<List<String>> paths) {
-        for (List<String> path : paths) {
-            Node node = tree.get(path);
-            if (!(node instanceof Property)) continue;
-            Property<?> property = (Property<?>) node;
-            Object current = property.get();
-            Object def = property.getMetadata("default");
-            if (current == null && def instanceof OneConfigKeybind) {
-                property.setAsReferential(org.polyfrost.oneconfig.api.config.v1.Config.copyDefault(def.getClass(), def));
-                continue;
-            }
-            // one that never fires in screens can be a live view of a vanilla control, which writing would rebind
-            if (!(current instanceof OneConfigKeybind) || current instanceof BindNotInScreen) continue;
-            OneConfigKeybind bind = (OneConfigKeybind) current;
-            if (def instanceof OneConfigKeybind) {
-                bind.mergeOverwrite(org.polyfrost.oneconfig.api.config.v1.Config.copyDefault(def.getClass(), def));
-            } else {
-                bind.setKeyCodes(null);
-                bind.setMouseBtns(null);
-                bind.setMods(KeyModifiers.NONE);
-            }
-            property.setAsReferential(bind);
+    private static void applyDefaults(Tree tree) {
+        for (Node node : tree.map.values()) {
+            if (node instanceof Tree) applyDefaults((Tree) node);
+            else applyDefault(node);
         }
+    }
+
+    static void applyDefaults(Tree tree, List<List<String>> paths) {
+        for (List<String> path : paths) applyDefault(tree.get(path));
+    }
+
+    private static void applyDefault(@Nullable Node node) {
+        if (!(node instanceof Property)) return;
+        Property<?> property = (Property<?>) node;
+        Object current = property.get();
+        Object def = property.getMetadata("default");
+        if (current == null && def instanceof OneConfigKeybind) {
+            property.setAsReferential(org.polyfrost.oneconfig.api.config.v1.Config.copyDefault(def.getClass(), def));
+            return;
+        }
+        // one that never fires in screens can be a live view of a vanilla control, which writing would rebind
+        if (!(current instanceof OneConfigKeybind) || current instanceof BindNotInScreen) return;
+        OneConfigKeybind bind = (OneConfigKeybind) current;
+        if (def instanceof OneConfigKeybind) {
+            bind.mergeOverwrite(org.polyfrost.oneconfig.api.config.v1.Config.copyDefault(def.getClass(), def));
+        } else {
+            bind.setKeyCodes(null);
+            bind.setMouseBtns(null);
+            bind.setMods(KeyModifiers.NONE);
+        }
+        property.setAsReferential(bind);
     }
 
     /**
@@ -117,7 +125,13 @@ final class MenuLockingKeybindReset {
         if (!Files.isDirectory(folder)) return;
         MenuLockingKeybindReset reset = new MenuLockingKeybindReset();
         try (Stream<Path> walk = Files.walk(folder)) {
-            for (Path path : (Iterable<Path>) walk.filter(Files::isRegularFile)::iterator) reset.resetAndRecord(path);
+            for (Path path : (Iterable<Path>) walk.filter(Files::isRegularFile)::iterator) {
+                try {
+                    reset.resetAndRecord(path);
+                } catch (IOException e) {
+                    ConfigManager.LOGGER.warn("Could not check the keybinds in {}", path, e);
+                }
+            }
         } catch (IOException | UncheckedIOException e) {
             ConfigManager.LOGGER.warn("Could not check the keybinds in {}", folder, e);
         }
