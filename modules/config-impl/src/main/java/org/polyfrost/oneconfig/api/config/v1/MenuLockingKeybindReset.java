@@ -17,15 +17,19 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
@@ -53,6 +57,8 @@ final class MenuLockingKeybindReset {
     /**
      * Gives a tree about to load from another profile the defaults of its keybinds, as loading leaves whatever the file
      * does not have, such as a keybind removed from it, at the value from the profile before
+     * <br>
+     * This is silent because a callback that saves the tree would write over the file before it is read
      */
     static void beforeLoad(ConfigManager manager, Tree tree) {
         resetUnlisted(tree.getID());
@@ -83,21 +89,21 @@ final class MenuLockingKeybindReset {
     private static void applyDefaults(Tree tree) {
         for (Node node : tree.map.values()) {
             if (node instanceof Tree) applyDefaults((Tree) node);
-            else applyDefault(node);
+            else applyDefault(node, true);
         }
     }
 
     static void applyDefaults(Tree tree, List<List<String>> paths) {
-        for (List<String> path : paths) applyDefault(tree.get(path));
+        for (List<String> path : paths) applyDefault(tree.get(path), false);
     }
 
-    private static void applyDefault(@Nullable Node node) {
+    private static void applyDefault(@Nullable Node node, boolean silent) {
         if (!(node instanceof Property)) return;
         Property<?> property = (Property<?>) node;
         Object current = property.get();
         Object def = property.getMetadata("default");
         if (current == null && def instanceof OneConfigKeybind) {
-            property.setAsReferential(org.polyfrost.oneconfig.api.config.v1.Config.copyDefault(def.getClass(), def));
+            set(property, org.polyfrost.oneconfig.api.config.v1.Config.copyDefault(def.getClass(), def), silent);
             return;
         }
         // one that never fires in screens can be a live view of a vanilla control, which writing would rebind
@@ -110,7 +116,12 @@ final class MenuLockingKeybindReset {
             bind.setMouseBtns(null);
             bind.setMods(KeyModifiers.NONE);
         }
-        property.setAsReferential(bind);
+        set(property, bind, silent);
+    }
+
+    private static void set(Property<?> property, Object value, boolean silent) {
+        if (silent) property.setAsSilently(value);
+        else property.setAsReferential(value);
     }
 
     /**
@@ -124,16 +135,12 @@ final class MenuLockingKeybindReset {
         Path folder = ConfigManager.profileDir("").toAbsolutePath().normalize().resolve(name);
         if (!Files.isDirectory(folder)) return;
         MenuLockingKeybindReset reset = new MenuLockingKeybindReset();
-        try (Stream<Path> walk = Files.walk(folder)) {
-            for (Path path : (Iterable<Path>) walk.filter(Files::isRegularFile)::iterator) {
-                try {
-                    reset.resetAndRecord(path);
-                } catch (IOException e) {
-                    ConfigManager.LOGGER.warn("Could not check the keybinds in {}", path, e);
-                }
+        for (Path path : walk(folder, e -> ConfigManager.LOGGER.warn("Could not check all the keybinds in {}", folder, e))) {
+            try {
+                reset.resetAndRecord(path);
+            } catch (IOException e) {
+                ConfigManager.LOGGER.warn("Could not check the keybinds in {}", path, e);
             }
-        } catch (IOException | UncheckedIOException e) {
-            ConfigManager.LOGGER.warn("Could not check the keybinds in {}", folder, e);
         }
     }
 
@@ -200,19 +207,34 @@ final class MenuLockingKeybindReset {
             entries.remove(root.resolve(CompatSnapshotStore.FILE_NAME));
             entries.remove(root.resolve(CompatSnapshotStore.BASELINE_FILE_NAME));
             List<Path> files = new ArrayList<>();
-            for (Path entry : entries) {
-                try (Stream<Path> walk = Files.walk(entry)) {
-                    walk.filter(Files::isRegularFile).forEach(files::add);
-                } catch (IOException e) {
-                    failure = e;
-                } catch (UncheckedIOException e) {
-                    failure = e.getCause();
-                }
-            }
+            for (Path entry : entries) files.addAll(walk(entry, e -> failure = e));
             return files;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** The files in a folder, going on past the folders in it that cannot be read */
+    private static List<Path> walk(Path start, Consumer<IOException> onFailure) {
+        List<Path> files = new ArrayList<>();
+        try {
+            Files.walkFileTree(start, new SimpleFileVisitor<Path>() {
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+                    if (Files.isRegularFile(file)) files.add(file);
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFileFailed(Path file, IOException e) {
+                    onFailure.accept(e);
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        } catch (IOException e) {
+            onFailure.accept(e);
+        }
+        return files;
     }
 
     private static NightConfigSerializer serializer(String name) {
