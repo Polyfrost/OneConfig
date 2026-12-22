@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.polyfrost.oneconfig.internal.ui.navigation.PageRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 
@@ -22,7 +21,6 @@ class ShellNavigationTest {
         graph = createGraph(startDestination = ModsGraph) {
             composable<ModsGraph> { }
             composable<ModConfigRoute> { }
-            composable<PageRoute> { }
         }
     }
 
@@ -76,6 +74,16 @@ class ShellNavigationTest {
     fun openingTheMenuFreshOpensAll() {
         navigation.switchCategory(MODS_PAGE_KEY, "QOL")
         navigation.attach(host())
+        assertNull(modsTab)
+        open(ModConfigRoute("mod"))
+        navigation.back()
+        assertNull(modsTab)
+    }
+
+    @Test
+    fun clearingTheModsTabOnTheModsPageLastsThroughBack() {
+        navigation.switchCategory(MODS_PAGE_KEY, "QOL")
+        navigation.clearModsTab()
         assertNull(modsTab)
         open(ModConfigRoute("mod"))
         navigation.back()

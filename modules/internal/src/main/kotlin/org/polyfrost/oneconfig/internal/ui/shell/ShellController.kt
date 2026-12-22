@@ -366,7 +366,7 @@ class ShellNavigation internal constructor(
     fun attach(controller: NavHostController, restoring: Boolean = false) {
         if (host === controller) return
         host = controller
-        if (!restoring) clearCategory(MODS_PAGE_KEY)
+        if (!restoring) clearModsTab()
         reset()
     }
 
@@ -398,7 +398,7 @@ class ShellNavigation internal constructor(
 
     private fun readyHost(): NavHostController? = if (isReady) host else null
 
-    /** [clearSearch] is off when the navigation only restores a page the user was already on */
+    /** [clearSearch] is off when the navigation only restores a page the user was already on, which also keeps the Mods tab */
     fun navigate(route: Any, clearSearch: Boolean = true, animate: Boolean = ThemeConfig.showPageAnimations) {
         pendingJump = queuedJump
         queuedJump = null
@@ -415,7 +415,7 @@ class ShellNavigation internal constructor(
         host.navigate(route)
         forwardStack.clear()
         backStack.addLast(currentEntry.withCurrentState())
-        if (clearSearch && route == ModsGraph) clearCategory(MODS_PAGE_KEY)
+        if (clearSearch && route == ModsGraph) clearModsTab()
         currentEntry = entryFor(route, query)
         lastRoute = route
         seedRouteCategory(route)
@@ -436,9 +436,10 @@ class ShellNavigation internal constructor(
         rememberCategory(pageKey, category)
     }
 
-    private fun clearCategory(pageKey: String) {
-        selectedCategories.remove(pageKey)
-        if (currentEntry.categoryKey == pageKey) currentEntry = currentEntry.copy(category = null)
+    /** Has the Mods page open on All */
+    fun clearModsTab() {
+        selectedCategories.remove(MODS_PAGE_KEY)
+        if (currentEntry.categoryKey == MODS_PAGE_KEY) currentEntry = currentEntry.copy(category = null)
     }
 
     fun discard(route: Any, fallback: Any) {
@@ -451,7 +452,7 @@ class ShellNavigation internal constructor(
         val host = readyHost() ?: return
         transitions.prepare(false, back = false)
         host.navigate(fallback)
-        if (fallback == ModsGraph) clearCategory(MODS_PAGE_KEY)
+        if (fallback == ModsGraph) clearModsTab()
         currentEntry = entryFor(fallback)
         lastRoute = fallback
         seedRouteCategory(fallback)
