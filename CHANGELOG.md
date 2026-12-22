@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Moved the code checks and release tasks to the shared Polyfrost Gradle plugin and fixed the problems those checks found
 - HUD elements, entity rendering, incoming packets and keybind conflict checks no longer allocate on every call when Polydium is installed
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
+- API: Most of OneConfig is now written in Kotlin. Compiled mods keep working, but Kotlin code can see stricter null types
 
 ### Fixed
 - The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G
@@ -48,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keybind Closes Menu now also applies to Quick Search
 - Controlify 4.0.0 and newer has a working on/off switch on its mod card again, and older versions get their controller back when switched on again
 - Picking a folder for an empty file option no longer fails on Minecraft 26.2 and older
+- API: `I18nPlatform.getUnformattedText` returns an empty string for null instead of crashing
 - The log no longer lists every mixin OneConfig applies
 - API: a `LegacyHud` now hides when another HUD replaces it
 
