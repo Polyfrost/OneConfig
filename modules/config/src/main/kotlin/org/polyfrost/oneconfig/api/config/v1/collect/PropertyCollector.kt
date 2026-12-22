@@ -24,33 +24,25 @@
  * <https://polyfrost.org/legal/oneconfig/additional-terms>
  */
 
-package org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl;
+package org.polyfrost.oneconfig.api.config.v1.collect
 
-import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter;
-
-import java.awt.Color;
+import org.polyfrost.oneconfig.api.config.v1.Tree
 
 /**
- * The only bundled adapter in the config system which makes colors a lot more readable when serialized
+ * This functional interface represents a 'translator' which will take an object and return a [Tree] representing the serializable representation of the object
+ *
+ * Changes to the tree should be reflected in the object and changes to the object in the tree
  */
-public class ColorAdapter extends Adapter<Color, int[]> {
-    @Override
-    public Color deserialize(int[] l) {
-        return new Color(l[0], l[1], l[2], l[3]);
-    }
-
-    @Override
-    public int[] serialize(Color in) {
-        return new int[]{in.getRed(), in.getGreen(), in.getBlue(), in.getAlpha()};
-    }
-
-    @Override
-    public Class<Color> getTargetClass() {
-        return Color.class;
-    }
-
-    @Override
-    public Class<int[]> getOutputClass() {
-        return int[].class;
-    }
+public fun interface PropertyCollector {
+    /**
+     * Attempt to collect the properties of the given object
+     *
+     * @param src the object to collect from
+     * @return the tree or null if this collector cannot parse it
+     *
+     *         If null is returned the next collector will be tried
+     *
+     *         This operation should be fail-fast
+     */
+    public fun collect(src: Any): Tree?
 }
