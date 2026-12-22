@@ -13,7 +13,8 @@ import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 
 class ShellNavigationTest {
-    private val navigation = ShellController().navigation.apply { attach(host()) }
+    private val shell = ShellController()
+    private val navigation = shell.navigation.apply { attach(host()) }
     private val modsTab get() = navigation.selectedCategory(MODS_PAGE_KEY)
 
     private fun host() = NavHostController().apply {
@@ -77,6 +78,17 @@ class ShellNavigationTest {
         assertNull(modsTab)
         open(ModConfigRoute("mod"))
         navigation.back()
+        assertNull(modsTab)
+    }
+
+    @Test
+    fun openingTheMenuOnAnotherPageForgetsTheTabItWasClosedOn() {
+        navigation.switchCategory(MODS_PAGE_KEY, "QOL")
+        shell.transitions.beginOpening()
+        open(ModConfigRoute("mod"))
+        shell.transitions.finishOpening()
+        navigation.back()
+        assertEquals(ModsGraph, navigation.currentRoute)
         assertNull(modsTab)
     }
 
