@@ -972,12 +972,11 @@ public object HudManager {
             PolyComposeHost.previews.frame(notify = false)
             var changed = false
             for (hud in hudProviders.values) {
-                val preview = shownPreview(hud)
-                if (preview == null && hud !is LegacyHudMarker) continue
+                val preview = shownPreview(hud) ?: continue
                 val stamp = hud.contentStamp
                 val contentChanged = stamp != hud.previewedStamp
                 hud.previewedStamp = stamp
-                if (preview?.layoutIfChanged(contentChanged) ?: contentChanged) changed = true
+                if (preview.layoutIfChanged(contentChanged)) changed = true
             }
             if (changed) previewRevision.intValue++
         }

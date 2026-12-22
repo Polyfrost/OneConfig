@@ -243,8 +243,11 @@ class HudFrameCacheTest {
         try {
             HudManager.isConfigUiOpen = true;
             provider.updates = 0;
+            int revision = HudManager.INSTANCE.getPreviewRevision().getIntValue();
+            provider.contentChanged();
             advance.invoke(HudManager.INSTANCE);
             assertEquals(1, provider.updates, "nothing else updates a placed single-instance legacy HUD outside a world");
+            assertEquals(revision, HudManager.INSTANCE.getPreviewRevision().getIntValue(), "no preview shows it, so none is redrawn");
         } finally {
             HudManager.INSTANCE.unregister(provider, true, true);
         }
