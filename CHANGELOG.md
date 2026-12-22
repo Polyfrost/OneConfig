@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
+- API: `PacketEvent.Send` was never posted. It now runs once for every packet the client sends, and cancelling it drops the packet unless the connection depends on it, like keep-alives
 
 ## [1.13.0] - 2026-12-25
 
