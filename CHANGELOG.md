@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G
+- Clearing or changing a OneConfig keybind no longer leaves its old key active
 - Mods using other config libraries no longer re-save on every launch
 - Your own player head no longer shows the previous account after switching accounts
 - Resetting a setting for several HUDs at once now gives each HUD its own default

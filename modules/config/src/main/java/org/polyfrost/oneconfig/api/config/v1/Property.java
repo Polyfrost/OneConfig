@@ -567,6 +567,10 @@ public abstract class Property<T> extends Node implements Serializable {
         public void set0(@Nullable T value) {
             try {
                 T it = get();
+                if (it instanceof OverwriteMergeable && value != null) {
+                    field.set(owner, ((OverwriteMergeable) it).mergeOverwrite(value));
+                    return;
+                }
                 if (it != null && complex && !ObjectSerializer.isImmutable(it.getClass())) {
                     try {
                         ObjectSerializer.overwrite(it, value);
