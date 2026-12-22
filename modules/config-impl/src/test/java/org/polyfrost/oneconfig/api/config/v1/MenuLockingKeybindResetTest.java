@@ -7,6 +7,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Keybind;
+import org.polyfrost.oneconfig.api.config.v1.annotations.Slider;
 import org.polyfrost.oneconfig.api.platform.v1.CompatibilityPlatform;
 import org.polyfrost.oneconfig.api.platform.v1.Keys;
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo;
@@ -69,11 +70,15 @@ class MenuLockingKeybindResetTest {
         assertNull(config.rebound.getMouseBtns());
         assertArrayEquals(new int[]{LEFT}, config.leftByDefault.getMouseBtns());
         assertFalse(config.unboundByDefault.isBound());
+        assertEquals(7, config.volume);
+        assertEquals(7, parsed(CONFIG).getInt("volume"));
+        config.tree.getProp("volume").setAs(8);
+        assertEquals(8, config.volume);
     }
 
     @Test
     void switchingProfilesAppliesTheDefaultAndNotThePreviousProfilesBind() throws IOException {
-        write(CONFIG, "{\"rebound\": " + LEFT_CLICK + ", \"leftByDefault\": " + LEFT_CLICK + "}");
+        write(CONFIG, "{\"rebound\": " + LEFT_CLICK + ", \"leftByDefault\": " + LEFT_CLICK + ", \"volume\": 7}");
         ConfigManager.openProfile(OTHER_PROFILE);
         BindConfig config = new BindConfig();
         config.initialize(false);
@@ -82,6 +87,7 @@ class MenuLockingKeybindResetTest {
 
         ConfigManager.openProfile(PROFILE);
 
+        assertEquals(7, config.volume);
         assertArrayEquals(new int[]{K}, config.rebound.getKeyCodes());
         assertNull(config.rebound.getMouseBtns());
         assertArrayEquals(new int[]{LEFT}, config.leftByDefault.getMouseBtns());
@@ -242,6 +248,9 @@ class MenuLockingKeybindResetTest {
         OneConfigKeybind leftByDefault = new OneConfigKeybind(null, new int[]{LEFT}, KeyModifiers.NONE, 0L, pressed -> true);
         @Keybind(title = "Unbound by default")
         OneConfigKeybind unboundByDefault = new OneConfigKeybind(null, null, KeyModifiers.NONE, 0L, pressed -> true);
+
+        @Slider(title = "Volume")
+        int volume = 3;
 
         private BindConfig() {
             super(CONFIG, "Left Click Test", Category.OTHER);
