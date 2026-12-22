@@ -23,7 +23,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -167,6 +169,46 @@ class MenuLockingKeybindResetTest {
             assertFalse(bindOf(saved, "unboundByDefault").isBound());
         }
         assertEquals(others, read("other.json"));
+    }
+
+    @Test
+    void writesOnlyTheConfigAndItsMarkerNextToTheOtherMigrations() throws IOException {
+        String id = "huds/oc_left_click_paths.json";
+        String store = "oneconfig-migrations.json";
+        Files.createDirectories(folder.resolve("huds"));
+        write(id, "{\"left\": " + LEFT_CLICK + "}");
+        write("huds/other.json", "{\"left\": " + LEFT_CLICK + "}");
+        write("other.json", "{\"left\": " + LEFT_CLICK + "}");
+        write("notes.txt", LEFT_CLICK);
+        write(store, "{\"othermod\": 3, \"badmod\": \"x\"}");
+        ConfigManager.openProfile(PROFILE);
+        Tree tree = Tree.tree(id);
+        tree.put(saved("left"));
+        Map<String, String> expected = contents();
+        try {
+            ConfigManager.active().register(tree);
+
+            Map<String, String> actual = contents();
+            assertFalse(actual.get(id).contains("mouseBtns"));
+            assertEquals(Map.of("othermod", 3, "badmod", "x", "oneconfig:left-click:" + id, 1), parsed(store).valueMap());
+            for (String written : new String[]{id, store}) {
+                expected.remove(written);
+                actual.remove(written);
+            }
+            assertEquals(expected, actual);
+        } finally {
+            ConfigManager.active().unregister(id);
+        }
+    }
+
+    private Map<String, String> contents() throws IOException {
+        Map<String, String> out = new HashMap<>();
+        try (Stream<Path> walk = Files.walk(folder)) {
+            for (Path path : (Iterable<Path>) walk.filter(Files::isRegularFile)::iterator) {
+                out.put(folder.relativize(path).toString().replace('\\', '/'), readFrom(path));
+            }
+        }
+        return out;
     }
 
     @Test

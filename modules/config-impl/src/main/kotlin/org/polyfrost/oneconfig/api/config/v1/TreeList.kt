@@ -42,6 +42,14 @@ public class TreeList<T> private constructor(
 
     @Synchronized
     public fun trees(): List<Tree> {
+        untitledTrees().forEachIndexed { index, tree -> tree[MetaKeys.TITLE] = title(index) }
+        return trees
+    }
+
+    /** [trees] without looking up their titles, as translations may not be available yet while configs load */
+    @Synchronized
+    @JvmName("untitledTrees")
+    internal fun untitledTrees(): List<Tree> {
         val entries = entries()
         if (entries.size != keys.size || entries.indices.any { entries[it] !== keys[it] }) {
             val pool = IdentityHashMap<Any?, ArrayDeque<Tree>>()
@@ -50,7 +58,6 @@ public class TreeList<T> private constructor(
             keys = ArrayList<Any?>(entries)
             loaded.clear()
         }
-        trees.forEachIndexed { index, tree -> tree[MetaKeys.TITLE] = title(index) }
         return trees
     }
 

@@ -33,7 +33,7 @@ final class MenuLockingKeybindReset {
                 Property<?> property = (Property<?>) node;
                 TreeList<?> list = TreeList.of(property);
                 if (list != null) {
-                    for (Tree entry : list.trees()) collect(entry, out);
+                    for (Tree entry : list.untitledTrees()) collect(entry, out);
                 } else if (OneConfigKeybind.class.isAssignableFrom(property.type)
                         && locksMenus(property.get()) && !locksMenus(property.getMetadata("default"))) {
                     out.add(property);
