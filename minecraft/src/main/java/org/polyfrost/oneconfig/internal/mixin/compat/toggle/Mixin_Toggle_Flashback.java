@@ -1,7 +1,5 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.toggle;
 
-import org.polyfrost.lint.annotations.AllowInjector;
-
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -13,7 +11,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "com.moulberry.flashback.Flashback", remap = false)
 public class Mixin_Toggle_Flashback {
 
-    @AllowInjector.CancellableInject(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed mod")
     @Inject(method = {"startRecordingReplay()V", "openReplayWorld"}, at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$skip1(CallbackInfo ci) {
         if (!ModToggles.isEnabled("flashback")) ci.cancel();

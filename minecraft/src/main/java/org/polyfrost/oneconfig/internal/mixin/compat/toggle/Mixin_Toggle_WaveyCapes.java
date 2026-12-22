@@ -12,7 +12,6 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.CapeLayer;
 *///?}
-import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.oneconfig.api.toggle.v1.ModToggle;
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles;
 import org.polyfrost.oneconfig.internal.compat.toggle.ModGates;
@@ -31,7 +30,6 @@ public class Mixin_Toggle_WaveyCapes {
     private static final ModToggle oneconfig$toggle = ModToggles.handle("waveycapes");
 
     //? if >= 1.21.10 {
-    @AllowInjector.CancellableInject(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed mod")
     @Inject(
             method = {
                     "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/AvatarRenderState;FF)V",
@@ -46,8 +44,7 @@ public class Mixin_Toggle_WaveyCapes {
         ci.cancel();
     }
     //?} elif >= 1.21.2 {
-    /*@AllowInjector.CancellableInject(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed mod")
-    @Inject(
+    /*@Inject(
         method = {
             "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/state/PlayerRenderState;FF)V",
             "render(Lnet/minecraft/class_4587;Lnet/minecraft/class_4597;ILnet/minecraft/class_10055;FF)V"
@@ -61,8 +58,7 @@ public class Mixin_Toggle_WaveyCapes {
         ci.cancel();
     }
     *///?} elif >= 1.21.1 {
-    /*@AllowInjector.CancellableInject(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed mod")
-    @Inject(
+    /*@Inject(
         method = {
             "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/player/AbstractClientPlayer;FFFFFF)V",
             "render(Lnet/minecraft/class_4587;Lnet/minecraft/class_4597;ILnet/minecraft/class_742;FFFFFF)V"

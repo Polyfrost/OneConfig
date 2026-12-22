@@ -1,7 +1,5 @@
 package org.polyfrost.oneconfig.internal.mixin.events;
 
-import org.polyfrost.lint.annotations.AllowInjector;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.HitResult;
@@ -20,7 +18,6 @@ public class Mixin_PlayerInteractEvent_RightAction {
     @Shadow
     public LocalPlayer player;
 
-    @AllowInjector.CancellableInject(reason = "Keeps its injector order on startUseItem so other mods' handlers see cancels as before")
     @Inject(
             method = "startUseItem",
             at = @At("HEAD"),

@@ -1,7 +1,5 @@
 package org.polyfrost.oneconfig.internal.mixin.keybind;
 
-import org.polyfrost.lint.annotations.AllowInjector;
-
 import net.minecraft.client.KeyMapping;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindBridgeImpl;
 import org.polyfrost.oneconfig.internal.ui.keybind.VanillaKeyMappingProperties;
@@ -15,7 +13,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 @Mixin(KeyMapping.class)
 public class Mixin_KeyMappingResetDetect {
-    @AllowInjector.CancellableInject(reason = "Keeps its injector order on setKey so other mods' handlers see cancels as before")
     //~ if = 1.8.9 'setKey' -> 'setKeyCode'
     @Inject(method = "setKey", at = @At("HEAD"), cancellable = true)
     //~ if = 1.8.9 'InputConstants.Key key' -> 'int keyCode'

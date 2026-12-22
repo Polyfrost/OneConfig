@@ -1,7 +1,5 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.toggle;
 
-import org.polyfrost.lint.annotations.AllowInjector;
-
 import org.polyfrost.oneconfig.api.toggle.v1.ModToggle;
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,7 +15,6 @@ public class Mixin_Toggle_SkinLayersHeads {
     @Unique
     private static final ModToggle oneconfig$toggle = ModToggles.handle("skinlayers3d");
 
-    @AllowInjector.CancellableInject(reason = "The mod's body must not run while off, and ToggleHooks can't fit-check a @WrapMethod")
     @Inject(method = "getHeadLayers", at = @At("HEAD"), cancellable = true, require = 0)
     private void oneconfig$noMesh(CallbackInfoReturnable<Object> cir) {
         if (!oneconfig$toggle.isEnabled()) cir.setReturnValue(null);

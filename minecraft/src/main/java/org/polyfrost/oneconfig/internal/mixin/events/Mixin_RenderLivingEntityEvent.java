@@ -1,7 +1,5 @@
 package org.polyfrost.oneconfig.internal.mixin.events;
 
-import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.RenderLivingEvent;
@@ -41,43 +39,41 @@ import com.mojang.blaze3d.vertex.PoseStack;
 
 @Mixin(LivingEntityRenderer.class)
 public class Mixin_RenderLivingEntityEvent {
-    @WrapMethod(
+    @Inject(
             //? if >= 1.21.9 {
             //~ if >= 26.1 'state/Camera' -> 'state/level/Camera'
-            method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V"
+            method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
             //?} elif > 1.8.9 {
-            /*method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"
+            /*method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             *///?} else
-            //method = "render(Lnet/minecraft/world/entity/LivingEntity;DDDFF)V"
+            //method = "render(Lnet/minecraft/world/entity/LivingEntity;DDDFF)V",
+            at = @At("HEAD"),
+            cancellable = true
     )
     //? if >= 1.21.9 {
-    private void oneconfig$inline$onPreEntityRenderCallback(LivingEntityRenderState entity, PoseStack matrixStack, SubmitNodeCollector renderQueue, CameraRenderState cameraState, Operation<Void> original) {
+    private void oneconfig$onPreEntityRenderCallback(LivingEntityRenderState entity, PoseStack matrixStack, SubmitNodeCollector renderQueue, CameraRenderState cameraState, CallbackInfo ci) {
     //?} elif > 1.8.9 {
-    /*private void oneconfig$inline$onPreEntityRenderCallback(LivingEntity entity, float entityYaw, float partialTicks, PoseStack matrixStack, MultiBufferSource buffer, int packedLight, Operation<Void> original) {
+    /*private void oneconfig$onPreEntityRenderCallback(LivingEntity entity, float entityYaw, float partialTicks, PoseStack matrixStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci) {
     *///?} else {
-    /*private void oneconfig$inline$onPreEntityRenderCallback(LivingEntity entity, double x, double y, double z, float yaw, float partialTicks, Operation<Void> original) {
+    /*private void oneconfig$onPreEntityRenderCallback(LivingEntity entity, double x, double y, double z, float yaw, float partialTicks, CallbackInfo ci) {
     *///?}
-        if (EventManager.INSTANCE.hasListeners(RenderLivingEvent.Pre.class)) {
-            //? if >= 1.21.2 {
-            double x = entity.x;
-            double y = entity.y;
-            double z = entity.z;
-            float partialTicks = Minecraft.getInstance().getFrameTimeNs();
-            //?} elif > 1.8.9 {
-            /*double x = entity.getX();
-            double y = entity.getY();
-            double z = entity.getZ();
-            *///? }
-            RenderLivingEvent event = new RenderLivingEvent.Pre(entity, partialTicks, x, y, z);
-            EventManager.INSTANCE.post(event);
-            if (event.cancelled) return;
-        }
-        //? if >= 1.21.9 {
-        original.call(entity, matrixStack, renderQueue, cameraState);
+        if (!EventManager.INSTANCE.hasListeners(RenderLivingEvent.Pre.class)) return;
+
+        //? if >= 1.21.2 {
+        double x = entity.x;
+        double y = entity.y;
+        double z = entity.z;
+        float partialTicks = Minecraft.getInstance().getFrameTimeNs();
         //?} elif > 1.8.9 {
-        /*original.call(entity, entityYaw, partialTicks, matrixStack, buffer, packedLight);
-        *///?} else
-        //original.call(entity, x, y, z, yaw, partialTicks);
+        /*double x = entity.getX();
+        double y = entity.getY();
+        double z = entity.getZ();
+        *///? }
+        RenderLivingEvent event = new RenderLivingEvent.Pre(entity, partialTicks, x, y, z);
+        EventManager.INSTANCE.post(event);
+        if (event.cancelled) {
+            ci.cancel();
+        }
     }
 
     @Inject(

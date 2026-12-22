@@ -1,7 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.keybind;
 
 import org.jspecify.annotations.Nullable;
-import org.polyfrost.lint.annotations.AllowInjector;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.LinkedHashSet;
@@ -61,7 +60,6 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
     private KeyMapping oneconfig$target = null;
 
     //? if >=1.21.10 {
-    @AllowInjector.CancellableInject(reason = "Keeps its injector order on keyPressed so other mods' handlers see cancels as before")
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void oneconfig$keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
         if (!oneconfig$isOurs()) return;
@@ -74,8 +72,7 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
         cir.setReturnValue(true);
     }
     //?} else {
-    /*@AllowInjector.CancellableInject(reason = "Keeps its injector order on keyPressed so other mods' handlers see cancels as before")
-    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    /*@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     //? if > 1.8.9 {
     private void oneconfig$keyPressed(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
     //?} else
@@ -101,7 +98,6 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
     *///?}
 
     //? if >=1.21.10 {
-    @AllowInjector.CancellableInject(reason = "Keeps its injector order on mouseClicked so other mods' handlers see cancels as before")
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void oneconfig$mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         if (!oneconfig$isOurs()) return;
@@ -109,8 +105,7 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
         cir.setReturnValue(true);
     }
     //?} else {
-    /*@AllowInjector.CancellableInject(reason = "Keeps its injector order on mouseClicked so other mods' handlers see cancels as before")
-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    /*@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     //? if > 1.8.9 {
     private void oneconfig$mouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
     //?} else

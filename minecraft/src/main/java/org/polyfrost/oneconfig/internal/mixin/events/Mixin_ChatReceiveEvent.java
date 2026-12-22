@@ -1,7 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.events;
 
 import org.jspecify.annotations.Nullable;
-import org.polyfrost.lint.annotations.AllowInjector;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -44,7 +43,6 @@ public abstract class Mixin_ChatReceiveEvent {
     @Unique
     private net.kyori.adventure.text.@Nullable Component oneconfig$postedMessage;
 
-    @AllowInjector.CancellableInject(reason = "Keeps its injector order on addMessage so other mods' handlers see cancels as before")
     @Inject(
             //? if >= 26.1 {
             method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V",
