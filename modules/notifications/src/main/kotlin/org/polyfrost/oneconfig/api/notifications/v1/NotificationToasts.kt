@@ -179,7 +179,9 @@ private fun Toast(notification: Notification) {
         NodeRow(gap = ICON_GAP) {
             ToastIcon(notification, state.type)
             NodeColumn(gap = 4f) {
-                NodeText(state.title, color = NotificationTheme.accentFor(state.type), fontSize = TITLE_SIZE, font = NotificationTheme.fontTitle)
+                for (line in state.title.lines()) {
+                    NodeText(line, color = NotificationTheme.accentFor(state.type), fontSize = TITLE_SIZE, font = NotificationTheme.fontTitle)
+                }
                 val bodyFont = messageFont()
                 val message = state.message
                 val lines = remember(message, bodyFont) {
@@ -279,8 +281,10 @@ private const val WHITE = -1
 
 private fun messageFont(): PolyFont = NotificationTheme.fontBody?.let { PolyFont(it, MESSAGE_SIZE) } ?: PolyFont.default(MESSAGE_SIZE)
 
-private fun wrapText(text: String, maxWidth: Float, font: PolyFont): List<String> {
-    if (text.isEmpty()) return emptyList()
+internal fun wrapText(text: String, maxWidth: Float, font: PolyFont): List<String> =
+    if (text.isEmpty()) emptyList() else text.lines().flatMap { wrapLine(it, maxWidth, font) }
+
+private fun wrapLine(text: String, maxWidth: Float, font: PolyFont): List<String> {
     if (font.measureTextWidth(text) <= maxWidth) return listOf(text)
     val lines = ArrayList<String>()
     var current = StringBuilder()

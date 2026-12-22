@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Resetting a setting for several HUDs at once now gives each HUD its own default
 - Sliders placed below their title now fill the row
 - Keybind Closes Menu now also applies to Quick Search
+- Notifications with line breaks in their text show separate lines instead of boxes
 
 ## [1.12.1] - 2026-12-16
 
