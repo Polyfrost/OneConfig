@@ -3,6 +3,8 @@ package org.polyfrost.oneconfig.api.config.v1;
 import com.electronwill.nightconfig.core.Config;
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import kotlin.Unit;
+import org.jetbrains.annotations.Nullable;
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles;
 import org.polyfrost.oneconfig.api.config.v1.migrate.ConfigMigrations;
 import org.polyfrost.oneconfig.api.config.v1.migrate.MigrationScope;
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl.OneConfigKeybindAdapter;
@@ -60,56 +62,97 @@ final class MenuLockingKeybindReset {
             // getting a tree that is not loaded yet would load it without its config, which then saves its defaults over it
             if (!manager.exists(id)) return;
             Tree tree = manager.get(id);
-            for (List<String> path : paths) {
-                Node node = tree.get(path);
-                if (!(node instanceof Property)) continue;
-                Property<?> property = (Property<?>) node;
-                Object current = property.get();
-                Object def = property.getMetadata("default");
-                if (!(current instanceof OneConfigKeybind)) continue;
-                OneConfigKeybind bind = (OneConfigKeybind) current;
-                if (def instanceof OneConfigKeybind) {
-                    bind.mergeOverwrite(org.polyfrost.oneconfig.api.config.v1.Config.copyDefault(def.getClass(), def));
-                } else {
-                    bind.setKeyCodes(null);
-                    bind.setMouseBtns(null);
-                    bind.setMods(KeyModifiers.NONE);
-                }
-                property.setAsReferential(bind);
-            }
+            applyDefaults(tree, paths);
         });
     }
 
+    static void applyDefaults(Tree tree, List<List<String>> paths) {
+        for (List<String> path : paths) {
+            Node node = tree.get(path);
+            if (!(node instanceof Property)) continue;
+            Property<?> property = (Property<?>) node;
+            Object current = property.get();
+            Object def = property.getMetadata("default");
+            if (!(current instanceof OneConfigKeybind)) continue;
+            OneConfigKeybind bind = (OneConfigKeybind) current;
+            if (def instanceof OneConfigKeybind) {
+                bind.mergeOverwrite(org.polyfrost.oneconfig.api.config.v1.Config.copyDefault(def.getClass(), def));
+            } else {
+                bind.setKeyCodes(null);
+                bind.setMouseBtns(null);
+                bind.setMods(KeyModifiers.NONE);
+            }
+            property.setAsReferential(bind);
+        }
+    }
+
+    /**
+     * Resets the files of a folder in the Default profile that was not known to be OneConfig's when the rest of the
+     * profile was looked into, called before the first config in it loads
+     *
+     * @return the paths of the keybinds removed from the file of the config with the given ID
+     */
+    static List<List<String>> resetUnlisted(ConfigManager manager, String id) {
+        Path root = manager.getFolder().toAbsolutePath().normalize();
+        Path file = root.resolve(id).normalize();
+        if (!isShared(root) || !file.startsWith(root) || root.equals(file.getParent())) return Collections.emptyList();
+        Path folder = root.resolve(root.relativize(file).getName(0));
+        if (!Files.isDirectory(folder) || ConfigManager.ownedProfileEntries().contains(folder.getFileName().toString())) {
+            return Collections.emptyList();
+        }
+        MenuLockingKeybindReset reset = new MenuLockingKeybindReset();
+        Map<Path, List<List<String>>> removed = new HashMap<>();
+        try (Stream<Path> walk = Files.walk(folder)) {
+            for (Path path : (Iterable<Path>) walk.filter(Files::isRegularFile)::iterator) removed.put(path, reset.resetFile(path));
+        } catch (IOException | UncheckedIOException e) {
+            ConfigManager.LOGGER.warn("Could not check the keybinds in {}", folder, e);
+        }
+        return removed.getOrDefault(file, Collections.emptyList());
+    }
+
     private void run(MigrationScope scope) {
+        Path root = scope.getProfileFolder();
+        Set<String> owned = isShared(root) ? ConfigManager.ownedProfileEntries() : null;
         IOException failure = null;
-        for (String file : files(scope.getProfileFolder())) {
-            NightConfigSerializer serializer = serializer(file);
-            if (serializer == null) continue;
-            String text;
+        for (Path file : files(root, owned)) {
+            List<List<String>> removed;
             try {
-                text = new String(Files.readAllBytes(scope.resolve(file)), StandardCharsets.UTF_8);
+                removed = resetFile(file);
             } catch (IOException e) {
-                failure = e;
+                if (owned == null || owned.contains(root.relativize(file).getName(0).toString())) failure = e;
+                else ConfigManager.LOGGER.warn("Could not check the keybinds in {}", file, e);
                 continue;
             }
-            if (!text.contains(KEYBIND_CLASS)) continue;
-            List<List<String>> removed = new ArrayList<>();
-            String edited;
-            try {
-                edited = serializer.edit(text, config -> reset(config, Collections.emptyList(), removed));
-            } catch (RuntimeException e) {
-                ConfigManager.LOGGER.warn("Could not check the keybinds in {}, leaving it as it is", file, e);
-                continue;
-            }
-            if (edited == null) continue;
-            scope.writeText(file, edited);
+            if (removed.isEmpty()) continue;
             synchronized (REMOVED) {
-                REMOVED.put(scope.resolve(file), removed);
+                REMOVED.put(file, removed);
             }
-            ConfigManager.LOGGER.info("Reset the keybinds in {} that were set to a plain left click", file);
         }
         // leaves the step pending so that the files that could not be read are tried again
         if (failure != null) throw new UncheckedIOException(failure);
+    }
+
+    private static boolean isShared(Path root) {
+        return root.equals(ConfigManager.profileDir("").toAbsolutePath().normalize());
+    }
+
+    private List<List<String>> resetFile(Path file) throws IOException {
+        NightConfigSerializer serializer = serializer(file.getFileName().toString());
+        if (serializer == null) return Collections.emptyList();
+        String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+        if (!text.contains(KEYBIND_CLASS)) return Collections.emptyList();
+        List<List<String>> removed = new ArrayList<>();
+        String edited;
+        try {
+            edited = serializer.edit(text, config -> reset(config, Collections.emptyList(), removed));
+        } catch (RuntimeException e) {
+            ConfigManager.LOGGER.warn("Could not check the keybinds in {}, leaving it as it is", file, e);
+            return Collections.emptyList();
+        }
+        if (edited == null) return Collections.emptyList();
+        AtomicFiles.write(file, edited.getBytes(StandardCharsets.UTF_8));
+        ConfigManager.LOGGER.info("Reset the keybinds in {} that were set to a plain left click", file);
+        return removed;
     }
 
     /**
@@ -119,21 +162,19 @@ final class MenuLockingKeybindReset {
      * looked into. Its top-level files are all looked at because the ones OneConfig saves may not be listed as its own
      * yet, and the class name of a saved keybind tells them from those of other mods.
      */
-    private static List<String> files(Path root) {
+    private static List<Path> files(Path root, @Nullable Set<String> owned) {
         List<Path> entries = new ArrayList<>();
         try {
-            boolean shared = root.equals(ConfigManager.profileDir("").toAbsolutePath().normalize());
-            Set<String> owned = shared ? ConfigManager.ownedProfileEntries() : Collections.emptySet();
             try (Stream<Path> children = Files.list(root)) {
-                children.filter(p -> !shared || Files.isRegularFile(p) || owned.contains(p.getFileName().toString())).forEach(entries::add);
+                children.filter(p -> owned == null || Files.isRegularFile(p) || owned.contains(p.getFileName().toString())).forEach(entries::add);
             }
             // these hold the vanilla controls, where a plain left click is the default for attacking
             entries.remove(root.resolve(CompatSnapshotStore.FILE_NAME));
             entries.remove(root.resolve(CompatSnapshotStore.BASELINE_FILE_NAME));
-            List<String> files = new ArrayList<>();
+            List<Path> files = new ArrayList<>();
             for (Path entry : entries) {
                 try (Stream<Path> walk = Files.walk(entry)) {
-                    walk.filter(Files::isRegularFile).forEach(p -> files.add(relative(root, p)));
+                    walk.filter(Files::isRegularFile).forEach(files::add);
                 }
             }
             return files;
@@ -146,8 +187,7 @@ final class MenuLockingKeybindReset {
         return root.relativize(file).toString().replace('\\', '/');
     }
 
-    private static NightConfigSerializer serializer(String file) {
-        String name = file.substring(Math.max(file.lastIndexOf('/'), file.lastIndexOf('\\')) + 1);
+    private static NightConfigSerializer serializer(String name) {
         int dot = name.lastIndexOf('.');
         String extension = dot == -1 ? ".yml" : name.substring(dot);
         for (FileSerializer<?> serializer : NightConfigSerializer.ALL) {

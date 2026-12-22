@@ -1622,18 +1622,23 @@ public final class ConfigManager {
         if (this == active && !Boolean.TRUE.equals(t.getMetadata(CompatSnapshots.SNAPSHOT_METADATA))) {
             Config.captureDefaults(t);
         }
+        List<List<String>> reset = this == active && savesOwnFile(t)
+                ? MenuLockingKeybindReset.resetUnlisted(this, t.getID()) : Collections.emptyList();
         Backend.RegistrationResult result = backend.register(t);
+        if (!reset.isEmpty()) MenuLockingKeybindReset.applyDefaults(result.get(), reset);
         if (this == active) {
             Tree registered = result.get();
             // trees the backend never writes to their own file must not claim a top-level name another mod may own
-            if (registered != null && registered.getID() != null
-                    && !Boolean.TRUE.equals(registered.getMetadata(Backend.UI_ONLY_METADATA))
-                    && registered.getMetadata("custom_save") == null) {
-                rememberProfileEntry(registered.getID());
-            }
+            if (savesOwnFile(registered)) rememberProfileEntry(registered.getID());
             notifyTreeRegistered(registered);
         }
         return result;
+    }
+
+    private static boolean savesOwnFile(@Nullable Tree tree) {
+        return tree != null && tree.getID() != null
+                && !Boolean.TRUE.equals(tree.getMetadata(Backend.UI_ONLY_METADATA))
+                && tree.getMetadata("custom_save") == null;
     }
 
     private static void notifyTreeRegistered(Tree tree) {
