@@ -17,7 +17,7 @@ internal object CompatHudToggle {
     }
 
     private fun key(property: Property<*>): String {
-        val id = property.getMetadata<String>("rconfig_id") ?: property.id
+        val id = property.getMetadata<String>("rconfig_id") ?: property.id.orEmpty()
         return id.substringAfterLast('.').substringAfterLast('_').lowercase()
     }
 }

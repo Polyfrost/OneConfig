@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Select All inside a HUD group no longer selects HUDs outside the group
 - Keybind Closes Menu now also applies to Quick Search
 - Controlify 4.0.0 and newer has a working on/off switch on its mod card again, and older versions get their controller back when switched on again
+- Picking a folder for an empty file option no longer fails on Minecraft 26.2 and older
 - The log no longer lists every mixin OneConfig applies
 - API: a `LegacyHud` now hides when another HUD replaces it
 

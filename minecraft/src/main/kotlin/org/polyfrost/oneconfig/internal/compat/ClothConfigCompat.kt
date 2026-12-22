@@ -439,7 +439,7 @@ object ClothConfigCompat {
         property.subcategory = subcategoryName
         val conditions = (gates + entry).mapNotNull(::requirementOf)
         if (conditions.isNotEmpty()) {
-            val slot = slots.getOrPut(property.id) { Slot(entry, null) }
+            val slot = slots.getOrPut(property.id.orEmpty()) { Slot(entry, null) }
             slot.display = Supplier {
                 val displays = conditions.map { it.get() }
                 when {

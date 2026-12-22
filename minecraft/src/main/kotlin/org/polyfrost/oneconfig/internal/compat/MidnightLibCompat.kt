@@ -588,7 +588,7 @@ object MidnightLibCompat {
         name.replace('_', ' ').trim().replaceFirstChar { it.uppercase() }
 
     private fun translateOrNull(key: String): String? =
-        if (Platform.i18n().hasTranslation(key)) Platform.i18n().translateString(key)?.takeIf { it.isNotBlank() && it != key } else null
+        if (Platform.i18n().hasTranslation(key)) Platform.i18n().translateString(key).takeIf { it.isNotBlank() && it != key } else null
 
     private fun readString(obj: Any, name: String): String? =
         readField(obj, name)?.let { runCatching { it.get(obj) as? String }.getOrNull() }
