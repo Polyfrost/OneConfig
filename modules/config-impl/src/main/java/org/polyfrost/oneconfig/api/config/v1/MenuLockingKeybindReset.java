@@ -10,6 +10,7 @@ import org.polyfrost.oneconfig.api.config.v1.migrate.MigrationScope;
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl.OneConfigKeybindAdapter;
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.FileSerializer;
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NightConfigSerializer;
+import org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind;
 
@@ -73,7 +74,8 @@ final class MenuLockingKeybindReset {
             Property<?> property = (Property<?>) node;
             Object current = property.get();
             Object def = property.getMetadata("default");
-            if (!(current instanceof OneConfigKeybind)) continue;
+            // one that never fires in screens can be a live view of a vanilla control, which writing would rebind
+            if (!(current instanceof OneConfigKeybind) || current instanceof BindNotInScreen) continue;
             OneConfigKeybind bind = (OneConfigKeybind) current;
             if (def instanceof OneConfigKeybind) {
                 bind.mergeOverwrite(org.polyfrost.oneconfig.api.config.v1.Config.copyDefault(def.getClass(), def));
