@@ -74,7 +74,6 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
     private val viewers = ArrayList<() -> Boolean>()
     private val consumers = ArrayList<() -> Boolean>()
     private var disposed = false
-    private var skippedLayout = false
     private var layoutFailing = false
 
     private val static: Boolean get() = hud.staticWidth && hud.staticW > 0f && hud.staticH > 0f
@@ -94,8 +93,6 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
     fun onShown(screenActive: () -> Boolean) {
         if (disposed) return
         viewers.add(screenActive)
-        // a global recomposition may have happened while hidden, so force a layout pass on the next frame
-        if (skippedLayout) HudManager.previewRevision.intValue++
     }
 
     fun onHidden(screenActive: () -> Boolean) {
@@ -113,13 +110,8 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
 
     fun layout() {
         // hidden previews keep their size, the next update after they are shown lays them out
-        if (ready && viewers.isEmpty()) {
-            skippedLayout = true
-            return
-        }
-        skippedLayout = false
-        // text is read outside composition, so even fixed-size previews need a layout pass to pick up new values
-        runtime.layout(boundsWidth, boundsHeight)
+        if (ready && viewers.isEmpty()) return
+        layoutIfChanged(false)
         // Values like FPS widen after the first measure. Never shrink, or the library reflows
         // whenever a value flips between digit counts.
         naturalWidth = maxOf(naturalWidth, contentWidth)
@@ -136,8 +128,9 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
     // a zero-size preview has no canvas yet, and only gets one once an update gives it content
     override fun isShown(): Boolean = viewers.any { it() } || (!ready && consumers.any { it() })
 
-    // text suppliers can read plain fields, which nothing reports as changed
-    override fun layoutIfChanged(): Boolean = try {
+    // text is read outside composition and can come from plain fields, which nothing reports as changed
+    override fun layoutIfChanged(contentChanged: Boolean): Boolean = try {
+        if (contentChanged) runtime.contentChanged()
         runtime.layoutIfChanged(boundsWidth, boundsHeight).also { layoutFailing = false }
     } catch (failure: Throwable) {
         if (failure.isFatalPreviewFailure()) throw failure

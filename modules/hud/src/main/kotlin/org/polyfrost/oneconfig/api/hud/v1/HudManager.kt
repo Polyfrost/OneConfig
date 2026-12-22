@@ -966,8 +966,9 @@ public object HudManager {
             val preview = previewedProviders[hud]?.takeIf { it.isShown() }
             if (preview == null && hud !is LegacyHudMarker) continue
             updateIfDue(hud)
-            if (hud.contentStamp != hud.previewedStamp || preview?.layoutIfChanged() == true) providerContent = true
+            val contentChanged = hud.contentStamp != hud.previewedStamp
             hud.previewedStamp = hud.contentStamp
+            if (preview?.layoutIfChanged(contentChanged) ?: contentChanged) providerContent = true
         }
         if (PolyComposeHost.frameWithReport()) {
             contentDirty = true

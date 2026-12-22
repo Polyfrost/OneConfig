@@ -35,6 +35,10 @@ import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 public interface HudPreviewSource {
     public fun isShown(): Boolean
 
-    /** Lays the preview out again if its content changed and returns whether it did */
-    public fun layoutIfChanged(): Boolean = false
+    /**
+     * Lays the preview out again if its content changed and returns whether it did
+     *
+     * @param contentChanged whether the HUD reported a change since the last call
+     */
+    public fun layoutIfChanged(contentChanged: Boolean): Boolean = contentChanged
 }
