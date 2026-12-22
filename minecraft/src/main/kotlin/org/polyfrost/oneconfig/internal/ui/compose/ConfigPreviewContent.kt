@@ -39,6 +39,9 @@ import org.polyfrost.compose.minecraft.render.GuiTargetRedirect
 //? if < 1.21.8
 //import org.polyfrost.compose.minecraft.render.withGuiProjection
 
+//? if = 1.21.1
+//import com.mojang.blaze3d.systems.RenderSystem
+
 //? if >= 1.21.8 {
 import org.polyfrost.compose.minecraft.mixin.render.GameRendererAccessor
 import org.polyfrost.compose.minecraft.mixin.render.GuiRendererAccessor
@@ -106,10 +109,10 @@ internal object ConfigPreviewContent {
     }
 
     private class PreviewSurface(private val preview: ConfigPreview) {
-        // bump after each render for redraw
         private val rendered = mutableLongStateOf(0L)
-        private var lastDrawNanos = 0L
-        private var bumpedAt = 0L
+
+        // game frames since the UI last drew this preview, which it only does while the preview is visible
+        private var undrawnFrames = RELEASE_FRAMES
         private var fractionW = 0f
         private var fractionH = 0f
 
@@ -129,7 +132,18 @@ internal object ConfigPreviewContent {
 
         fun draw(scope: DrawScope) {
             rendered.longValue
-            lastDrawNanos = System.nanoTime()
+            // tick skipped this frame because the preview wasn't visible in the one before
+            if (undrawnFrames > 1) {
+                //? if = 1.21.1 {
+                /*// PolyOffscreen and withGuiProjection save the projection into the same slot, so the GUI's own is lost
+                val projection = RenderSystem.getProjectionMatrix()
+                val sorting = RenderSystem.getVertexSorting()
+                *///?}
+                renderPreview()
+                //? if = 1.21.1
+                //RenderSystem.setProjectionMatrix(projection, sorting)
+            }
+            undrawnFrames = 0
             val target = offscreen ?: return
             val w = scope.size.width
             val h = scope.size.height
@@ -138,25 +152,24 @@ internal object ConfigPreviewContent {
 
         fun tick() {
             if (failed) return
-            val now = System.nanoTime()
-            //bump so rendering is caught up
-            if (now - lastDrawNanos > IDLE_NANOS) {
-                if (now - lastDrawNanos > RELEASE_NANOS) close()
-                if (now - bumpedAt > HEARTBEAT_NANOS) {
-                    bumpedAt = now
-                    rendered.longValue++
-                }
+            if (undrawnFrames > 0) {
+                if (undrawnFrames < RELEASE_FRAMES && ++undrawnFrames == RELEASE_FRAMES) close()
                 return
             }
+            undrawnFrames = 1
+            renderPreview()
+            // the UI has to draw again to show the new frame
+            rendered.longValue++
+        }
+
+        private fun renderPreview() {
             val width = ceil(fractionW * McWindow.viewportWidth()).toInt()
             val height = ceil(fractionH * McWindow.viewportHeight()).toInt()
             if (width <= 0 || height <= 0) return
             val target = offscreen ?: PolyOffscreen(width, height).also { offscreen = it }
             target.resize(width, height)
             try {
-                var drawn = false
-                target.render { target.renderTarget?.let { drawn = render(preview, it, width, height, origin) } }
-                if (drawn && target.hasContent) rendered.longValue++
+                target.render { target.renderTarget?.let { render(preview, it, width, height, origin) } }
             } catch (t: Throwable) {
                 failed = true
                 LOGGER.error("Config preview failed; hiding it", t)
@@ -169,15 +182,13 @@ internal object ConfigPreviewContent {
         }
     }
 
-    private const val IDLE_NANOS = 250_000_000L
-    private const val HEARTBEAT_NANOS = 100_000_000L
-    private const val RELEASE_NANOS = 1_000_000_000L
+    private const val RELEASE_FRAMES = 60
 
-    private fun render(preview: ConfigPreview, target: RenderTarget, width: Int, height: Int, origin: FloatArray): Boolean {
+    private fun render(preview: ConfigPreview, target: RenderTarget, width: Int, height: Int, origin: FloatArray) {
         val scale = McWindow.guiScale().coerceAtLeast(1)
         val guiWidth = width / scale
         val guiHeight = height / scale
-        if (guiWidth <= 0 || guiHeight <= 0) return false
+        if (guiWidth <= 0 || guiHeight <= 0) return
         val mx = mouseX - (origin[0] * McWindow.guiWidth()).roundToInt()
         val my = mouseY - (origin[1] * McWindow.guiHeight()).roundToInt()
         val tickDelta = partialTick()
@@ -240,7 +251,6 @@ internal object ConfigPreviewContent {
             GuiTargetRedirect.target = previousTarget
             //?}
         }
-        return true
     }
 
     private fun partialTick(): Float {
