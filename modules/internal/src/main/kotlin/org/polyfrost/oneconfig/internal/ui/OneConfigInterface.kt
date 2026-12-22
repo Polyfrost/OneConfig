@@ -82,12 +82,12 @@ fun OneConfigInterface(
 
     val navController = rememberNavController()
     DisposableEffect(navController) {
-        shell.navigation.attach(navController, restoring)
+        shell.navigation.attach(navController)
         onDispose { shell.navigation.detach(navController) }
     }
 
     LaunchedEffect(initialRoute, openRevision) {
-        shell.navigation.attach(navController, restoring)
+        shell.navigation.attach(navController)
         val alreadyThere = initialRoute == shell.navigation.currentRoute
         if (!restoring) shell.search.clear()
         if (alreadyThere) shell.navigation.takeQueued()

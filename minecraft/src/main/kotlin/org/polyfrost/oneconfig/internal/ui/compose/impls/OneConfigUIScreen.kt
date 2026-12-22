@@ -131,6 +131,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         @JvmStatic
         fun forRoute(route: Any?): OneConfigUIScreen = shared().also {
             it.initialRoute = route
+            it.openNext = true
             it.resumeNext = false
             it.minimalNext = false
         }
@@ -287,6 +288,9 @@ class OneConfigUIScreen @JvmOverloads constructor(
     /** True when [route] is a page being put back rather than a page being opened */
     private var restoring by mutableStateOf(false)
 
+    /** False when the game shows this screen again after another one covered it, such as a mod's own config */
+    private var openNext = true
+
     private var resumeNext = false
 
     private var minimalNext = false
@@ -322,8 +326,8 @@ class OneConfigUIScreen @JvmOverloads constructor(
                 resolved to (opening.restored && resolved === opening.route)
             }
         }
-        // a screen that only covered this one, such as a mod's own config, does not count as a close
-        if (!targetRestoring && shell.session.lastClosedAt >= openedAt) shell.navigation.clearModsTab()
+        if (openNext && !targetRestoring) shell.navigation.clearModsTab()
+        openNext = false
         route = target
         restoring = targetRestoring
         openRevision++
