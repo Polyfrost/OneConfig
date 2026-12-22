@@ -1,9 +1,11 @@
 {
     "compatibilityLevel": "JAVA_21",
     "minVersion": "0.8",
+    "required": true,
     "package": "org.polyfrost.oneconfig.internal.mixin",
     "plugin": "org.polyfrost.oneconfig.internal.OneConfigMixinInit",
     "injectors": {
+        "defaultRequire": 1,
         "maxShiftBy": 5
     },
     "mixinextras": {
