@@ -71,6 +71,8 @@ import org.polyfrost.design.ui.internal.themes.surfaceOpacity
 import org.polyfrost.design.ui.internal.util.cachedDropShadow
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.internal.OneConfigConfig
+import org.polyfrost.oneconfig.internal.ui.components.ComboCaps
+import org.polyfrost.oneconfig.internal.ui.components.CompactKeyCapHeight
 import org.polyfrost.oneconfig.internal.ui.components.ContentSlide
 import org.polyfrost.oneconfig.internal.ui.components.GlobalSearchBar
 import org.polyfrost.oneconfig.internal.ui.components.Header
@@ -423,11 +425,6 @@ private fun MinimalAction(icon: String, label: String, keyHint: String? = null, 
     ) {
         Icon(icon, color = color, modifier = Modifier.size(14.dp))
         Text(label, color = color, fontSize = 12.sp)
-        keyHint?.let {
-            Text(
-                it, color = theme.textColorSecondary, fontSize = 11.sp,
-                modifier = Modifier.border(1.dp, theme.borderColor, theme.buttonShape).padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
+        keyHint?.let { ComboCaps(it, CompactKeyCapHeight) }
     }
 }

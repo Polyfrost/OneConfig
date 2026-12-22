@@ -79,6 +79,8 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.KeybindCodec
+import org.polyfrost.oneconfig.internal.ui.components.ComboCaps
+import org.polyfrost.oneconfig.internal.ui.components.CompactKeyCapHeight
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
 import org.polyfrost.oneconfig.internal.ui.components.settings.KeybindConflicts
 import org.polyfrost.oneconfig.internal.ui.components.settings.writeKeybind
@@ -594,17 +596,6 @@ private fun ModIcon(binding: KeyBinding) {
 }
 
 @Composable
-private fun ComboCaps(bind: OneConfigKeybind, height: Dp, dim: Boolean = false) {
-    Row(
-        Modifier.alpha(if (dim) 0.6f else 1f),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        bind.displayName().split(" + ").forEach { KeyCap(it, height = height) }
-    }
-}
-
-@Composable
 private fun BindingRow(binding: KeyBinding, conflict: Boolean, compact: Boolean, trailing: (@Composable () -> Unit)? = null) {
     val theme = PolyTheme.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -618,7 +609,7 @@ private fun BindingRow(binding: KeyBinding, conflict: Boolean, compact: Boolean,
                 maxLines = 1,
             )
         }
-        ComboCaps(binding.bind, if (compact) 19.dp else 21.dp)
+        ComboCaps(binding.bind, if (compact) CompactKeyCapHeight else 21.dp)
         trailing?.invoke()
     }
 }
@@ -849,7 +840,7 @@ private fun BindResultRow(candidate: KeyBinding, blocked: Boolean, onPick: () ->
             )
         }
         if (candidate.bind.isBound) {
-            ComboCaps(candidate.bind, 19.dp, dim = true)
+            ComboCaps(candidate.bind, CompactKeyCapHeight, dim = true)
         } else {
             Text(
                 translated("oneconfig.keymap.not_bound", "Not bound"),
