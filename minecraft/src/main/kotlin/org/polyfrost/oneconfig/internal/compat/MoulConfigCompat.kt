@@ -279,8 +279,9 @@ data object MoulConfigCompat {
                 fun getIndex(): Int = indexOf(children.get())
 
                 fun setIndex(index: Int) {
-                    if (editor.`oneconfig$constants`() != null) {
-                        children.set(editor.`oneconfig$constants`()[index])
+                    val constants = editor.`oneconfig$constants`()
+                    if (constants != null) {
+                        children.set(constants[index])
                     } else if (editor.`oneconfig$useOrdinal`()) {
                         children.set(index)
                     } else {
