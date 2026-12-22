@@ -134,13 +134,20 @@ public abstract class Mixin_RememberUnknownOptions {
         DisplaySdl display = DisplaySdl.instance();
         if (size != null) display.setFullscreenDisplayMode(new DisplayMode(size[0], size[1], 0, size[2]));
         if (exclusive != null) {
-            display.setExclusiveFullscreen(exclusive);
+            oneconfig$setExclusive(display, exclusive);
             ArgentumFullscreen.setExclusive(exclusive);
         } else if (size != null && !System.getProperty("os.name", "").startsWith("Mac")) {
-            display.setExclusiveFullscreen(true);
+            oneconfig$setExclusive(display, true);
             ArgentumFullscreen.setExclusive(true);
         }
         oneconfig$rewriteStaleFormats();
+    }
+
+    // setFullscreenMode needs Pylon 0.2.9, and OneConfig still supports 0.2.4
+    @SuppressWarnings("deprecation")
+    @Unique
+    private static void oneconfig$setExclusive(DisplaySdl display, boolean exclusive) {
+        display.setExclusiveFullscreen(exclusive);
     }
 
     @ModifyExpressionValue(
