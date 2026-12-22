@@ -29,8 +29,7 @@ package org.polyfrost.oneconfig.api.config.v1;
 import kotlin.OverloadResolutionByLambdaReturnType;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer;
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils;
 
@@ -49,14 +48,22 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+// Kotlin mods reach both the protected field and the public getter as `tree`, which Kotlin can't declare side by side
+@SuppressWarnings("PreferKotlin")
 public abstract class Config {
+    // null until the config initializes, but Kotlin mods read it as non-null, which @Nullable would break
+    @SuppressWarnings("NullAway.Init")
     protected Tree tree;
     /** code-defined defaults captured at first initialization keyed by dot-separated property path */
-    private Map<String, Object> defaultSnapshot;
+    @Nullable
+    private Map<String, @Nullable Object> defaultSnapshot;
+    @Nullable
     private List<Runnable> deferredSetup;
     private boolean initializing;
 
-    public final String id, title, iconPath;
+    public final String id, title;
+    @Nullable
+    public final String iconPath;
     public final Category category;
 
     /**
@@ -64,7 +71,7 @@ public abstract class Config {
      */
     // only queues this for initialization, which runs after construction
     @SuppressWarnings("this-escape")
-    public Config(@NotNull String id, @Nullable String iconPath, @NotNull String title, @Nullable Category category) {
+    public Config(String id, @Nullable String iconPath, String title, @Nullable Category category) {
         this.title = title;
         this.id = id;
         this.iconPath = validateIconPath(iconPath);
@@ -72,7 +79,7 @@ public abstract class Config {
         addToInitQueue();
     }
 
-    public Config(@NotNull String id, @NotNull String title, @NotNull Category category) {
+    public Config(String id, String title, Category category) {
         this(id, null, title, category);
     }
 
@@ -114,6 +121,8 @@ public abstract class Config {
         };
     }
 
+    // null when nothing can collect this config, but Kotlin mods read it as non-null, which @Nullable would break
+    @SuppressWarnings("NullAway")
     protected Tree makeTree() {
         return ConfigManager.collect(this, id);
     }
@@ -221,7 +230,7 @@ public abstract class Config {
      * Storing the live reference would alias the working value and make a reset a no-op
      */
     public static void captureDefaults(Tree tree) {
-        captureDefaults(tree, null, null);
+        captureDefaults(tree, "", null);
     }
 
     public static void restoreCapturedDefaults(Tree tree) {
@@ -242,7 +251,7 @@ public abstract class Config {
         }
     }
 
-    private static void captureDefaults(Tree tree, String prefix, Map<String, Object> out) {
+    private static void captureDefaults(Tree tree, String prefix, @Nullable Map<String, @Nullable Object> out) {
         for (Map.Entry<String, Node> entry : tree.map.entrySet()) {
             Node node = entry.getValue();
             if (node instanceof Property<?> p) {
@@ -256,7 +265,7 @@ public abstract class Config {
                 Object def = p.getOrPutMetadata("default", () -> copyDefault(p.type, value));
                 if (out != null) out.put(prefix + entry.getKey(), def);
             } else if (node instanceof Tree subtree) {
-                captureDefaults(subtree, out == null ? null : prefix + entry.getKey() + ".", out);
+                captureDefaults(subtree, out == null ? prefix : prefix + entry.getKey() + ".", out);
             }
         }
     }
@@ -374,6 +383,8 @@ public abstract class Config {
         }
     }
 
+    // the tree has to be missing for runInitialize to build it again
+    @SuppressWarnings("NullAway")
     @ApiStatus.Internal
     void rebindToActiveProfile(boolean restoreDefaults) {
         if (restoreDefaults) restoreDefaults();
@@ -381,7 +392,7 @@ public abstract class Config {
         runInitialize(true);
     }
 
-    protected void addDependency(String option, String name, Supplier<Property.Display> condition) {
+    protected void addDependency(String option, @Nullable String name, Supplier<Property.Display> condition) {
         whenInitialized(() -> {
             Property<?> opt = getProperty(option).addDisplayCondition(condition);
             if (name != null) opt.getOrPutMetadata("dependencyNames", () -> new ArrayList<String>(3)).add(name);
@@ -411,6 +422,7 @@ public abstract class Config {
         getProperty(option).overwrite(getProperty(backup, option), true);
     }
 
+    @Nullable
     private Tree backupTree() {
         if (tree == null) {
             try {
@@ -584,7 +596,8 @@ public abstract class Config {
         runInitialize(false);
     }
 
-    private static String validateIconPath(String path) {
+    @Nullable
+    private static String validateIconPath(@Nullable String path) {
         if (path == null || path.isEmpty()) {
             return null;
         }

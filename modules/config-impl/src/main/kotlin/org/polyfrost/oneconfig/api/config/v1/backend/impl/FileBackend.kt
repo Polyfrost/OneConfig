@@ -1,0 +1,340 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2026 Polyfrost.
+ *   <https://polyfrost.org> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.org/legal/oneconfig/additional-terms>
+ */
+
+package org.polyfrost.oneconfig.api.config.v1.backend.impl
+
+import org.jetbrains.annotations.UnmodifiableView
+import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.backend.Backend
+import org.polyfrost.oneconfig.api.config.v1.exceptions.SerializationException
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
+import org.polyfrost.oneconfig.api.config.v1.serialize.impl.FileSerializer
+import org.polyfrost.oneconfig.api.platform.v1.Platform
+import java.io.IOException
+import java.nio.charset.StandardCharsets
+import java.nio.file.ClosedWatchServiceException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.nio.file.StandardWatchEventKinds
+import java.nio.file.WatchService
+import java.security.MessageDigest
+import java.security.NoSuchAlgorithmException
+import java.util.concurrent.ConcurrentHashMap
+
+public open class FileBackend public constructor(
+    @JvmField public val folder: Path,
+    vararg serializers: FileSerializer<String>,
+) : Backend() {
+    private val byExtension = HashMap<String, FileSerializer<String>>(4)
+    @Volatile private var watcherService: WatchService? = null
+    private val selfEvents = ConcurrentHashMap.newKeySet<String>()
+    private val knownContent = ConcurrentHashMap<String, ByteArray>()
+
+    init {
+        for (s in serializers) {
+            addSerializer(s)
+        }
+        mkdirs(folder)
+    }
+
+    // a newer watcher replaces this one, which identity tells apart
+    @Throws(IOException::class)
+    @Synchronized
+    public open fun addWatcher(): FileBackend {
+        if (watcherService != null) return this
+        val service = folder.fileSystem.newWatchService()
+        folder.register(service, StandardWatchEventKinds.ENTRY_MODIFY, StandardWatchEventKinds.ENTRY_DELETE)
+        knownContent.clear()
+        watcherService = service
+
+        val t = Thread {
+            var i = 0
+            while (watcherService === service) {
+                try {
+                    val key = service.take()
+                    for (event in key.pollEvents()) {
+                        if (watcherService !== service) break
+                        if (event.kind() === StandardWatchEventKinds.OVERFLOW) {
+                            continue
+                        }
+                        val p = event.context() as Path
+                        val id = p.toString()
+                        if (selfEvents.remove(id)) {
+                            LOGGER.debug("Dodged self-created event for {}!", id)
+                            continue
+                        }
+                        if (!exists(id)) continue
+
+                        if (event.kind() === StandardWatchEventKinds.ENTRY_DELETE) {
+                            if (Files.exists(folder.resolve(id))) continue
+                            LOGGER.info("config {} deleted? saving", id)
+                            Platform.screen().runOnUiThread {
+                                if (watcherService === service && exists(id) && !Files.exists(folder.resolve(id))) save(id)
+                            }
+                        }
+                        if (event.kind() === StandardWatchEventKinds.ENTRY_MODIFY && isExternalChange(id)) {
+                            LOGGER.info("config {} modified externally, reloading", id)
+                            requestUpdate(id) { watcherService === service }
+                        }
+                    }
+                    if (watcherService !== service) break
+                    if (!key.reset()) {
+                        LOGGER.error("file watcher is invalid; disabled!")
+                        break
+                    }
+                } catch (_: ClosedWatchServiceException) {
+                    break
+                } catch (e: Exception) {
+                    i++
+                    LOGGER.error("error with config file watcher (error no. {})", i, e)
+                    if (i > 10) {
+                        LOGGER.error("Too many errors, shutting down file watcher!")
+                        break
+                    }
+                }
+            }
+            synchronized(this@FileBackend) {
+                if (watcherService === service) watcherService = null
+            }
+            try {
+                service.close()
+            } catch (e: IOException) {
+                LOGGER.error("Failed to close file watcher service", e)
+            }
+        }
+        t.name = "OneConfig Config Watcher"
+        t.isDaemon = true
+        t.start()
+        LOGGER.info("installed watcher to ./{}", folder)
+        return this
+    }
+
+    @Synchronized
+    private fun isExternalChange(id: String): Boolean {
+        if (!canUpdate(id)) return false
+        val p = folder.resolve(id)
+        if (!Files.isRegularFile(p)) return false
+        val digest: ByteArray
+        try {
+            digest = digest(Files.readAllBytes(p))
+        } catch (_: IOException) {
+            return true
+        }
+        val known = knownContent.put(id, digest)
+        if (known != null && MessageDigest.isEqual(known, digest)) {
+            LOGGER.debug("config {} modified but content is unchanged, skipping reload", id)
+            return false
+        }
+        return true
+    }
+
+    public open fun hasWatcher(): Boolean = watcherService != null
+
+    @Synchronized
+    public open fun closeWatcher() {
+        val service = watcherService
+        watcherService = null
+        if (service == null) return
+        try {
+            service.close()
+        } catch (e: IOException) {
+            LOGGER.error("Failed to close file watcher service", e)
+        }
+    }
+
+    public open fun dodge(fileName: String?) {
+        if (fileName != null) selfEvents.add(fileName)
+    }
+
+    @Throws(Exception::class)
+    public open fun load0(p: Path, id: String): Tree? {
+        if (!Files.exists(p)) return null
+        val serializer = getSerializer(p)
+        if (serializer == null) {
+            LOGGER.error("No serializer found for loading file {}", p)
+            return null
+        }
+        val src = read(p)
+        if (src.trim { it <= ' ' }.isEmpty()) {
+            LOGGER.warn("read empty contents for config ID {}, skipping update (not marking corrupted)", id)
+            return null
+        }
+        try {
+            return serializer.deserialize(src)
+        } catch (e: Exception) {
+            LOGGER.error("Failed to load config ID {}, marking file as corrupted, config will be reset!", id, e)
+            try {
+                Files.move(p, p.resolveSibling(p.fileName.toString() + ".corrupted"), StandardCopyOption.REPLACE_EXISTING)
+            } catch (moveFailure: IOException) {
+                // the reset saves defaults over p, so a backup must exist somewhere first
+                LOGGER.error("Failed to move corrupted config {}, copying it instead", id, moveFailure)
+                Files.copy(p, folder.resolve(id + ".corrupted." + System.currentTimeMillis()))
+            }
+            return null
+        }
+    }
+
+    @Throws(Exception::class)
+    override fun load0(id: String): Tree? = load0(folder.resolve(id), id)
+
+    public override fun save0(tree: Tree): Boolean {
+        val id = tree.id ?: throw NullPointerException("tree has no ID")
+        val p = folder.resolve(id)
+        val serializer = getSerializer(p)
+        if (serializer == null) {
+            LOGGER.error("No serializer found for saving file {}", p)
+            return false
+        }
+        // saves come from both the game thread and a worker; serializing and writing under one lock keeps them
+        // from sharing the .tmp file and makes the last save the one that lands on disk
+        synchronized(this) {
+            val data = serializer.serialize(tree).toByteArray(CHARSET)
+            write(p, data)
+            knownContent[id] = digest(data)
+            dodge(p.fileName.toString())
+        }
+        return true
+    }
+
+    @Throws(Exception::class)
+    override fun delete0(tree: Tree): Boolean {
+        val id = tree.id ?: throw NullPointerException("tree has no ID")
+        val p = folder.resolve(id)
+        if (!Files.exists(p)) return false
+        Files.delete(p)
+        knownContent.remove(id)
+        return true
+    }
+
+    /**
+     * Gather all files in this directory and make trees of them where possible
+     */
+    public open fun gatherAll(): Collection<Tree> = gatherAll(null)
+
+    /**
+     * Inspect all files in this directory (and optionally the given directory) and make trees of them where possible
+     */
+    public open fun gatherAll(sub: String?): Collection<Tree> {
+        val out = ArrayList<Tree>()
+        try {
+            Files.newDirectoryStream(mkdirs(if (sub != null) folder.resolve(sub) else folder)).use { stream ->
+                for (p in stream) {
+                    if (!Files.isRegularFile(p) || p.toString().contains(".corrupted")) continue
+                    val serializer = getSerializer(p) ?: continue
+                    try {
+                        val t = serializer.deserialize(read(p))
+                        var id = folder.relativize(p).toString()
+                        val separator = p.fileSystem.separator
+                        if ("/" != separator) id = id.replace(separator, "/")
+                        t.setID(id)
+                        out.add(t)
+                    } catch (e: Exception) {
+                        LOGGER.error("didn't gather tree from {}: {}", p, e.message)
+                    }
+                }
+            }
+        } catch (e: IOException) {
+            LOGGER.error("Failed to gather all configs", e)
+        }
+        out.trimToSize()
+        return out
+    }
+
+    public open val serializers: @UnmodifiableView Collection<FileSerializer<String>>
+        get() = byExtension.values
+
+    public open fun addSerializer(serializer: FileSerializer<String>) {
+        for (ext in serializer.extensions) {
+            val out = byExtension.putIfAbsent(ext, serializer)
+            if (out != null) LOGGER.warn("Serializer already registered for extension {}", ext)
+        }
+    }
+
+    override fun corrupt0(t: Tree): Boolean {
+        val p = folder.resolve(t.id.toString())
+        try {
+            Files.move(p, folder.resolve(t.id + ".corrupted"), StandardCopyOption.REPLACE_EXISTING)
+            return true
+        } catch (e: IOException) {
+            LOGGER.error("Failed to mark config {} as corrupted", t.id, e)
+            return false
+        }
+    }
+
+    protected open fun getSerializer(p: Path): FileSerializer<String>? {
+        val path = p.toString()
+        val i = path.lastIndexOf('.')
+        if (i == -1) {
+            return byExtension[".yml"]
+        }
+        return byExtension[path.substring(i)]
+    }
+
+    public companion object {
+        private val CHARSET = StandardCharsets.UTF_8
+
+        @JvmStatic
+        protected fun mkdirs(p: Path): Path {
+            try {
+                return Files.createDirectories(p)
+            } catch (e: IOException) {
+                throw SerializationException("Failed to create directory", e)
+            }
+        }
+
+        @JvmStatic
+        protected fun read(p: Path): String {
+            try {
+                return String(Files.readAllBytes(p), CHARSET)
+            } catch (e: Exception) {
+                throw SerializationException("Failed to read file", e)
+            }
+        }
+
+        @JvmStatic
+        protected fun write(p: Path, s: String) {
+            write(p, s.toByteArray(CHARSET))
+        }
+
+        private fun write(p: Path, data: ByteArray) {
+            try {
+                Files.createDirectories(p.parent)
+                AtomicFiles.write(p, data)
+            } catch (e: Exception) {
+                throw SerializationException("Failed to write file", e)
+            }
+        }
+
+        private fun digest(data: ByteArray): ByteArray {
+            try {
+                return MessageDigest.getInstance("SHA-256").digest(data)
+            } catch (e: NoSuchAlgorithmException) {
+                throw IllegalStateException(e)
+            }
+        }
+    }
+}
