@@ -300,6 +300,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
     @Volatile private var everOpened = false
 
     private fun markClosed() {
+        openNext = true
         shell.session.markClosed(System.currentTimeMillis())
     }
 
