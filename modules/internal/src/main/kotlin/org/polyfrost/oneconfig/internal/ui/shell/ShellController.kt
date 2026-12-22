@@ -27,8 +27,6 @@ import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 
 private val LOGGER = LogManager.getLogger("OneConfig/UI")
 
-internal const val MODS_PAGE_KEY = "page:mods"
-
 class ShellController(val warming: Boolean = false) {
     val session = ShellSession()
     val search = ShellSearch()
@@ -290,6 +288,7 @@ class ShellNavigation internal constructor(
         val category: String? = null,
         val searchQuery: String = "",
         val pageArgument: Any? = null,
+        val modsTab: String? = null,
     )
 
     private var host: NavHostController? = null
@@ -306,6 +305,28 @@ class ShellNavigation internal constructor(
 
     /** Last selected settings tab per page key restored when a page is reopened or navigated back to */
     private val selectedCategories = mutableStateMapOf<String, String>()
+
+    /** The tab picked on each Mods page still being shown, by its nav entry id */
+    private val modsTabs = mutableStateMapOf<String, String>()
+
+    fun modsTab(entryId: String): String? = modsTabs[entryId]
+
+    fun selectModsTab(entryId: String, tab: String) {
+        modsTabs[entryId] = tab
+    }
+
+    fun forgetModsTab(entryId: String) {
+        modsTabs.remove(entryId)
+    }
+
+    private fun recordModsTab() {
+        currentEntry = currentEntry.copy(modsTab = host?.currentBackStackEntry?.id?.let(modsTabs::get))
+    }
+
+    private fun restoreModsTab(host: NavHostController, entry: Entry) {
+        val id = host.currentBackStackEntry?.id ?: return
+        entry.modsTab?.let { modsTabs[id] = it }
+    }
 
     /**
      * The option or group the page just opened should scroll to and highlight, see [jumpTo]
@@ -355,18 +376,16 @@ class ShellNavigation internal constructor(
     var lastRoute: Any? = null
         private set
 
-    private var currentEntry = entryFor(ModsGraph)
+    private var currentEntry = Entry(ModsGraph)
 
     val currentRoute: Any get() = currentEntry.route
 
     /** True once a nav host is attached meaning the OC UI is open and navigable */
     val isReady: Boolean get() = host?.currentDestination != null
 
-    /** [restoring] keeps the Mods tab for a menu that opens on the page the user was already on */
-    fun attach(controller: NavHostController, restoring: Boolean = false) {
+    fun attach(controller: NavHostController) {
         if (host === controller) return
         host = controller
-        if (!restoring) clearModsTab()
         reset()
     }
 
@@ -391,18 +410,17 @@ class ShellNavigation internal constructor(
     fun reset() {
         backStack.clear()
         forwardStack.clear()
-        currentEntry = entryFor(ModsGraph)
+        currentEntry = Entry(ModsGraph)
         search.forgetEntries()
         updateArrows()
     }
 
     private fun readyHost(): NavHostController? = if (isReady) host else null
 
-    /** [clearSearch] is off when the navigation only restores a page the user was already on, which also keeps the Mods tab */
+    /** [clearSearch] is off when the navigation only restores a page the user was already on */
     fun navigate(route: Any, clearSearch: Boolean = true, animate: Boolean = ThemeConfig.showPageAnimations) {
         pendingJump = queuedJump
         queuedJump = null
-        val tabIsStale = transitions.awaitingInitialRoute || layout.minimal
         // the menu's own opening navigation keeps the minimal search bar, anything after it is the user opening a result
         if (!transitions.awaitingInitialRoute) layout.updateMinimal(false)
         if (route == currentEntry.route) {
@@ -413,13 +431,11 @@ class ShellNavigation internal constructor(
         val host = readyHost() ?: return
         val query = if (clearSearch) "" else search.query
         transitions.prepare(animate, back = false)
+        recordModsTab()
         host.navigate(route)
         forwardStack.clear()
-        // a menu opening on another page or on Quick Search never showed the tab it was last closed on
-        if (clearSearch && tabIsStale) clearModsTab()
         backStack.addLast(currentEntry.withCurrentState())
-        if (clearSearch && route == ModsGraph) clearModsTab()
-        currentEntry = entryFor(route, query)
+        currentEntry = Entry(route, searchQuery = query)
         lastRoute = route
         seedRouteCategory(route)
         updateArrows()
@@ -433,17 +449,6 @@ class ShellNavigation internal constructor(
         selectedCategories[pageKey] = category
     }
 
-    /** Switches the tab of the page being shown without adding a history step, going back to the page returns to it */
-    fun switchCategory(pageKey: String, category: String) {
-        currentEntry = currentEntry.copy(categoryKey = pageKey, category = category)
-        rememberCategory(pageKey, category)
-    }
-
-    private fun clearModsTab() {
-        selectedCategories.remove(MODS_PAGE_KEY)
-        if (currentEntry.categoryKey == MODS_PAGE_KEY) currentEntry = currentEntry.copy(category = null)
-    }
-
     fun discard(route: Any, fallback: Any) {
         val removed = backStack.removeAll { it.route == route } or forwardStack.removeAll { it.route == route }
         if (lastRoute == route) lastRoute = fallback
@@ -454,8 +459,7 @@ class ShellNavigation internal constructor(
         val host = readyHost() ?: return
         transitions.prepare(false, back = false)
         host.navigate(fallback)
-        if (fallback == ModsGraph) clearModsTab()
-        currentEntry = entryFor(fallback)
+        currentEntry = Entry(fallback)
         lastRoute = fallback
         seedRouteCategory(fallback)
         updateArrows()
@@ -500,6 +504,7 @@ class ShellNavigation internal constructor(
         // to one session; this wrapper's stacks are the real history.
         transitions.prepare(ThemeConfig.showPageAnimations, back = true)
         restoreArgument(previous)
+        recordModsTab()
         runCatching { host.navigate(previous.route) }.onFailure {
             LOGGER.error("Failed to navigate back to {}", previous.route, it)
             (previous.route as? PageRoute)?.let { route -> PageArguments.clear(route.pageId) }
@@ -509,6 +514,7 @@ class ShellNavigation internal constructor(
         forwardStack.addLast(currentEntry.withCurrentState())
         currentEntry = backStack.removeLast()
         applyCategory(currentEntry)
+        restoreModsTab(host, currentEntry)
         search.bind(host.currentBackStackEntry?.id, currentEntry.searchQuery)
         lastRoute = currentEntry.route
         instantSearch()
@@ -521,6 +527,7 @@ class ShellNavigation internal constructor(
         val samePage = next.route == currentEntry.route
         val host = if (samePage) null else (readyHost() ?: return)
         forwardStack.removeLast()
+        if (host != null) recordModsTab()
         backStack.addLast(currentEntry.withCurrentState())
         currentEntry = next
         if (host != null) seedRouteCategory(next.route)
@@ -534,6 +541,7 @@ class ShellNavigation internal constructor(
         updateArrows()
         restoreArgument(next)
         host.navigate(next.route)
+        restoreModsTab(host, next)
         search.bind(host.currentBackStackEntry?.id, next.searchQuery)
         instantSearch()
     }
@@ -554,11 +562,6 @@ class ShellNavigation internal constructor(
         val key = entry.categoryKey ?: return
         if (entry.category == null) selectedCategories.remove(key)
         else selectedCategories[key] = entry.category
-    }
-
-    private fun entryFor(route: Any, searchQuery: String = ""): Entry {
-        if (route != ModsGraph) return Entry(route, searchQuery = searchQuery)
-        return Entry(route, MODS_PAGE_KEY, selectedCategories[MODS_PAGE_KEY], searchQuery)
     }
 
     private fun Entry.withCurrentState() =
