@@ -428,15 +428,12 @@ internal object ModGates {
         droppedController = null
         try {
             if (currentController(controlify) != null) return
-            // builds before 3.2.0 cannot select a controller on their own
-            val select = controlify.javaClass.methods.firstOrNull { it.name == "applyControllerSelection" }
-            if (select != null) {
-                select.invoke(controlify, true)
+            if (dropped in connectedControllers(controlify)) {
+                setController(controlify, dropped)
                 return
             }
-            val manager = (controlify.javaClass.getMethod("getControllerManager").invoke(controlify) as Optional<*>).get()
-            val connected = manager.javaClass.getMethod("getConnectedControllers").invoke(manager) as Collection<*>
-            if (dropped in connected) setController(controlify, dropped)
+            // builds before 3.2.0 cannot select a controller on their own
+            controlify.javaClass.methods.firstOrNull { it.name == "applyControllerSelection" }?.invoke(controlify, true)
         } catch (t: Throwable) {
             LOGGER.error("Failed to give Controlify its controller back", t)
         }
@@ -444,6 +441,14 @@ internal object ModGates {
 
     private fun currentController(controlify: Any): Any? =
         (controlify.javaClass.getMethod("getCurrentController").invoke(controlify) as Optional<*>).orElse(null)
+
+    private fun connectedControllers(controlify: Any): Collection<*> {
+        val name = "getConnectedControllers"
+        // builds before 4.0.0 only list them on the manager
+        val owner = if (controlify.javaClass.methods.any { it.name == name }) controlify
+        else (controlify.javaClass.getMethod("getControllerManager").invoke(controlify) as Optional<*>).get()
+        return owner.javaClass.getMethod(name).invoke(owner) as Collection<*>
+    }
 
     private fun setController(controlify: Any, controller: Any?) {
         controlify.javaClass.methods
