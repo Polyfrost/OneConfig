@@ -35,7 +35,7 @@ public interface I18nPlatform {
     /**
      * Return a translatable component-like object for the current platform
      */
-    public fun translate(key: String, fallback: String, vararg args: Any?): Any
+    public fun translate(key: String, fallback: String?, vararg args: Any?): Any
 
     /**
      * Resolve a translation key using the currently selected language

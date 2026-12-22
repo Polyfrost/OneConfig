@@ -121,6 +121,7 @@ public class EventManager private constructor() {
                     "! Make sure you are passing an instance, and that you have a method annotated with @Subscribe or that your custom collector is registered before you call register." }
     }
 
+    @SafeVarargs
     public fun register(vararg handlers: EventHandler<out Event>) {
         for (handler in handlers) {
             register(handler)
@@ -144,6 +145,7 @@ public class EventManager private constructor() {
         }
     }
 
+    @SafeVarargs
     public fun unregister(vararg handlers: EventHandler<out Event>) {
         for (handler in handlers) {
             unregister(handler)

@@ -206,5 +206,5 @@ public object WrappingUtils {
      * returns true if the object is a primitive wrapper
      */
     @JvmStatic
-    public fun isPrimitiveWrapper(o: Any): Boolean = o is Number || o is Boolean || o is Char
+    public fun isPrimitiveWrapper(o: Any?): Boolean = o is Number || o is Boolean || o is Char
 }
