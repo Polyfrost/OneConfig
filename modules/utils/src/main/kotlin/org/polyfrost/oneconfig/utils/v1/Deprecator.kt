@@ -1,0 +1,67 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2026 Polyfrost.
+ *   <https://polyfrost.org> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.org/legal/oneconfig/additional-terms>
+ */
+
+package org.polyfrost.oneconfig.utils.v1
+
+import org.apache.logging.log4j.LogManager
+
+/**
+ * Class used by OneConfig for deprecation related utilities
+ */
+public object Deprecator {
+    private val LOGGER = LogManager.getLogger("OneConfig/Deprecator")
+    private val warned = HashSet<String>()
+
+    /**
+     * mark a method as deprecated
+     *
+     * When a method has this call it will throw a new exception to grab the
+     * name or package of the mod that called said method
+     * This will then send a notification detailing this to the user
+     *
+     * It also throws an UnsupportedOperationException to print a stack to the log
+     */
+    @JvmStatic
+    public fun markDeprecated() {
+        try {
+            throw UnsupportedOperationException("This method is deprecated")
+        } catch (e: UnsupportedOperationException) {
+            val culprit = LogScanner.identifyCallerFromStacktrace(e)
+                    .stream()
+                    .map { activeMod -> activeMod.name }
+                    .findFirst()
+                    .orElse("Unknown")
+
+            // sometimes it blames OneConfig as well so skip that
+            if (culprit == "OneConfig") return
+
+            if (warned.add(culprit)) {
+                LOGGER.warn("Method {}.{}() is deprecated; but is still being used by mod {}!", e.stackTrace[1].className, e.stackTrace[1].methodName, culprit, e)
+
+            }
+        }
+    }
+}
