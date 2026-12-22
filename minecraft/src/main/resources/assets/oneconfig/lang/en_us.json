@@ -117,9 +117,6 @@
   "oneconfig.preferences.palette_keybind.title": "Search Everything Keybind",
   "oneconfig.preferences.palette_keybind.description": "Opens the search box that finds mods, settings, keybinds and pages from anywhere in the OneConfig menu.",
 
-  "oneconfig.preferences.show_option_action_buttons.title": "Show More Actions Button",
-  "oneconfig.preferences.show_option_action_buttons.description": "Shows a more actions button on active option rows. Right-clicking an option opens the same menu.",
-
   "oneconfig.preferences.category.search": "Search",
 
   "oneconfig.preferences.search_distance.title": "Search Typo Tolerance",
@@ -934,8 +931,7 @@
   "oneconfig.search.other": "Other",
   "oneconfig.sidebar.notifications": "Notifications",
   "oneconfig.menu.option.unbind": "Unbind",
-  "oneconfig.option.more_actions": "More actions. Right-click option as shortcut.",
-  "oneconfig.option.more_actions.changed": "More actions. Changed from default. Right-click option as shortcut.",
+  "oneconfig.option.reset_to": "Reset to default (%s)",
   "oneconfig.config.section.count": "%s options",
   "oneconfig.config.section.count.one": "1 option",
   "oneconfig.keybinds.section.count": "%s keybinds",
