@@ -70,6 +70,7 @@ import java.lang.ref.WeakReference
 import java.nio.file.Files
 import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.function.Supplier
 import kotlin.math.abs
 
 @ApiStatus.Internal
@@ -2055,14 +2056,14 @@ public abstract class Hud(
         val treeId = with?.id ?: if (multipleInstancesAllowed()) freeInstanceId() else singletonTreeId
         if (out.defaultStaticWidth) out.staticWidth = true
         HudStyles.applyDefaultTo(out)
-        val tree = ConfigManager.collect(out, treeId)
+        val tree = requireNotNull(ConfigManager.collect(out, treeId)) { "no collector for a HUD" }
         out.apply {
             tree.title = title
             tree.addMetadata("category", category)
             tree.addMetadata("hidden", true)
             if (out.profileLocalTree) tree.addMetadata(ConfigManager.PROFILE_LOCAL_METADATA, true)
             if (!out.persistOwnState) tree.addMetadata(Backend.UI_ONLY_METADATA, true)
-            val hideFromConfigUi = { Property.Display.HIDDEN }
+            val hideFromConfigUi = Supplier { Property.Display.HIDDEN }
             if (out.persistOwnState) {
                 tree["hidden"] = ktProperty(out::hidden).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["locked"] = ktProperty(out::locked).apply { addDisplayCondition(hideFromConfigUi) }
@@ -2209,7 +2210,7 @@ public abstract class Hud(
 
     internal fun loadStoredValues() {
         val tree = tree ?: return
-        ConfigManager.active().load(tree.id)?.let { tree.overwrite(it, true) }
+        tree.id?.let(ConfigManager.active()::load)?.let { tree.overwrite(it, true) }
     }
 
      // unregistered files belong to HUDs whose provider failed to load, so they must not be reused either
