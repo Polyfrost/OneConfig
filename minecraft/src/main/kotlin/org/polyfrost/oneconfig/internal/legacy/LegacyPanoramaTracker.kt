@@ -8,7 +8,7 @@ object LegacyPanoramaTracker {
     private var panorama: TitleScreen? = null
 
     @JvmStatic
-    fun capture(screen: Screen) {
+    fun capture(screen: Screen?) {
         if (screen is TitleScreen) {
             panorama = screen
         }
