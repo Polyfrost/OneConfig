@@ -72,7 +72,7 @@ private val LIST_GAP = 8.dp
 private val MOD_ROW_EXTRA_GAP = MOD_GRID_GAP - LIST_GAP
 
 /**
- * @param priorityModId the mod whose options are listed first, above the matching mods
+ * @param priorityModId the mod whose options are listed first, above the matching mods. Its own card is left out, as its page is already open
  * @param dropHiddenMods leaves mods hidden from the mods page out of the matching mods
  */
 @Composable
@@ -94,9 +94,9 @@ fun SearchResultsScreen(
     }
 
     val hiddenRevision = if (dropHiddenMods) ModHidden.revision else 0
-    val matchingMods: List<ConfigData> = remember(results, hiddenRevision) {
+    val matchingMods: List<ConfigData> = remember(results, hiddenRevision, priorityModId) {
         results[null].orEmpty().map { it.payload }.filterIsInstance<ConfigData>()
-            .filter { !dropHiddenMods || !ModHidden.isHidden(it.id) }
+            .filter { it.id != priorityModId && (!dropHiddenMods || !ModHidden.isHidden(it.id)) }
             .sortedWith(compareByDescending<ConfigData> { ModFavorites.isFavorite(it.id) })
     }
     // grouped by owning mod in order of first appearance so a mod is headed once while keeping its best

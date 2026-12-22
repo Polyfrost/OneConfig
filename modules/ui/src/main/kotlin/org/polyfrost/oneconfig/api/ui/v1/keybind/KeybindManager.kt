@@ -240,6 +240,11 @@ public object KeybindManager {
     public fun isTriggeredByMouse(bind: OneConfigKeybind, button: Int): Boolean =
         bind.mouseBtns?.contains(button) == true && bind.test(downKeys, downMouse, modsOf(downKeys))
 
+    /** True when [bind] contains [key] and matches the current input state */
+    @JvmStatic
+    public fun isTriggeredByKey(bind: OneConfigKeybind, key: Int): Boolean =
+        bind.keyCodes?.contains(key) == true && bind.test(downKeys, downMouse, modsOf(downKeys))
+
     /** Keys held down right now, including ones pressed before the current screen opened */
     @JvmStatic
     public val heldKeys: Set<Int> = Collections.unmodifiableSet(downKeys)
