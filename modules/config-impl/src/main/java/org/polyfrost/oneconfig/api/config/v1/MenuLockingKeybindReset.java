@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.api.config.v1;
 
 import com.electronwill.nightconfig.core.Config;
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import kotlin.Unit;
 import org.polyfrost.oneconfig.api.config.v1.migrate.ConfigMigrations;
 import org.polyfrost.oneconfig.api.config.v1.migrate.MigrationScope;
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl.OneConfigKeybindAdapter;
@@ -22,8 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
-
-import kotlin.Unit;
 
 /**
  * Removes saved keybinds that take every click in menus, so that they load as the default their mod set
@@ -57,8 +56,10 @@ final class MenuLockingKeybindReset {
         Path root = manager.getFolder().toAbsolutePath().normalize();
         reset.forEach((file, paths) -> {
             if (!file.startsWith(root)) return;
-            Tree tree = manager.get(relative(root, file));
-            if (tree == null) return;
+            String id = relative(root, file);
+            // getting a tree that is not loaded yet would load it without its config, which then saves its defaults over it
+            if (!manager.exists(id)) return;
+            Tree tree = manager.get(id);
             for (List<String> path : paths) {
                 Node node = tree.get(path);
                 if (!(node instanceof Property)) continue;
