@@ -1574,9 +1574,8 @@ public abstract class Hud(
 
     public var keepBgWhenHidden: Boolean get() = _keepBgWhenHidden.value; set(v) { _keepBgWhenHidden.put(v) }
 
-    /** Whether this HUD leaves its background behind when hidden. The caller checks that it is hidden */
     internal val keepsHiddenBackground: Boolean
-        get() = keepBgWhenHidden && showBackground &&
+        get() = effectivelyHidden && keepBgWhenHidden && showBackground &&
             (mergeBackground || HudGroups.wholeGroupBackgroundOf(this) != null) &&
             hasBackground() && canMergeBackground() && this !is LegacyHudMarker
 
