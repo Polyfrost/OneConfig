@@ -20,7 +20,7 @@ public class Mixin_GuiOptionEditorDropdown implements MoulConfigGuiOptionEditorD
     @Shadow
     private boolean useOrdinal;
     @Shadow
-    private Enum<?>[] constants;
+    private Enum<?> @Nullable [] constants;
 
     @Unique
     private String @Nullable [] oneconfig$resolvedValues;
@@ -71,7 +71,7 @@ public class Mixin_GuiOptionEditorDropdown implements MoulConfigGuiOptionEditorD
     }
 
     @Override
-    public Enum<?>[] oneconfig$constants() {
+    public Enum<?> @Nullable [] oneconfig$constants() {
         return this.constants;
     }
 

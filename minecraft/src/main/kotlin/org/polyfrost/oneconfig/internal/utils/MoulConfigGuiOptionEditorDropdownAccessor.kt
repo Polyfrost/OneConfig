@@ -10,6 +10,7 @@ interface MoulConfigGuiOptionEditorDropdownAccessor {
 
     fun `oneconfig$useOrdinal`(): Boolean
 
-    fun `oneconfig$constants`(): Array<Enum<*>>
+    // null unless the option is an enum
+    fun `oneconfig$constants`(): Array<Enum<*>>?
 }
 //? }
