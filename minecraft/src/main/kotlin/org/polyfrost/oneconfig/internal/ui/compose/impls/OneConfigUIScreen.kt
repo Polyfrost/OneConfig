@@ -322,8 +322,8 @@ class OneConfigUIScreen @JvmOverloads constructor(
                 resolved to (opening.restored && resolved === opening.route)
             }
         }
-        // still set from the last close, unlike when another screen only covered this one
-        if (closeRequested && !targetRestoring) shell.navigation.clearModsTab()
+        // a screen that only covered this one, such as a mod's own config, does not count as a close
+        if (!targetRestoring && shell.session.lastClosedAt >= openedAt) shell.navigation.clearModsTab()
         route = target
         restoring = targetRestoring
         openRevision++
