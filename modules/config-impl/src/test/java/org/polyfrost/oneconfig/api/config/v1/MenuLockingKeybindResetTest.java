@@ -190,7 +190,7 @@ class MenuLockingKeybindResetTest {
 
             Map<String, String> actual = contents();
             assertFalse(actual.get(id).contains("mouseBtns"));
-            assertEquals(Map.of("othermod", 3, "badmod", "x", "oneconfig:left-click:" + id, 1), parsed(store).valueMap());
+            assertEquals(JsonFormat.fancyInstance().createParser().parse("{\"othermod\": 3, \"badmod\": \"x\", \"oneconfig:left-click:" + id + "\": 1}"), parsed(store));
             for (String written : new String[]{id, store}) {
                 expected.remove(written);
                 actual.remove(written);
