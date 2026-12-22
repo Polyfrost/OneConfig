@@ -404,9 +404,11 @@ internal object ModGates {
     }.isSuccess
 
     private var droppedController: Any? = null
+    private var restorePending = false
 
     @JvmStatic
     fun dropController(controlify: Any) {
+        restorePending = true
         try {
             val current = currentController(controlify) ?: return
             droppedController = current
@@ -419,21 +421,27 @@ internal object ModGates {
     }
 
     /**
-     * Gives back what [dropController] took. Has to run after Controlify polled its devices, which it does not do
-     * while off: buttons pressed in the meantime would count as pressed now and an unplugged controller as connected
+     * Undoes [dropController]. Has to run after Controlify polled its devices, which it does not do while off:
+     * buttons pressed in the meantime would count as pressed now and an unplugged controller as connected
      */
     @JvmStatic
     fun restoreController(controlify: Any) {
-        val dropped = droppedController ?: return
+        if (!restorePending) return
+        restorePending = false
+        val dropped = droppedController
         droppedController = null
         try {
             if (currentController(controlify) != null) return
-            if (dropped in connectedControllers(controlify)) {
-                setController(controlify, dropped)
+            val select = controlify.javaClass.methods.firstOrNull { it.name == "applyControllerSelection" }
+            if (select != null) {
+                select.invoke(controlify, true)
                 return
             }
             // builds before 3.2.0 cannot select a controller on their own
-            controlify.javaClass.methods.firstOrNull { it.name == "applyControllerSelection" }?.invoke(controlify, true)
+            if (dropped == null) return
+            val manager = (controlify.javaClass.getMethod("getControllerManager").invoke(controlify) as Optional<*>).get()
+            val connected = manager.javaClass.getMethod("getConnectedControllers").invoke(manager) as Collection<*>
+            if (dropped in connected) setController(controlify, dropped)
         } catch (t: Throwable) {
             LOGGER.error("Failed to give Controlify its controller back", t)
         }
@@ -441,14 +449,6 @@ internal object ModGates {
 
     private fun currentController(controlify: Any): Any? =
         (controlify.javaClass.getMethod("getCurrentController").invoke(controlify) as Optional<*>).orElse(null)
-
-    private fun connectedControllers(controlify: Any): Collection<*> {
-        val name = "getConnectedControllers"
-        // builds before 4.0.0 only list them on the manager
-        val owner = if (controlify.javaClass.methods.any { it.name == name }) controlify
-        else (controlify.javaClass.getMethod("getControllerManager").invoke(controlify) as Optional<*>).get()
-        return owner.javaClass.getMethod(name).invoke(owner) as Collection<*>
-    }
 
     private fun setController(controlify: Any, controller: Any?) {
         controlify.javaClass.methods
