@@ -6,7 +6,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.components.EditBox;
-import org.jetbrains.annotations.Nullable;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.oneconfig.internal.legacy.command.ClientCommandInternals;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,16 +28,13 @@ public abstract class Mixin_LegacyChatCompletion {
     protected EditBox input;
 
     @Unique
-    @Nullable
-    private ArrayDeque<CompletableFuture<String[]>> oneconfig$clientSuggestions;
+    private final ArrayDeque<CompletableFuture<String[]>> oneconfig$clientSuggestions = new ArrayDeque<>();
 
     @Unique
-    @Nullable
-    private ArrayDeque<String> oneconfig$suggestionInputs;
+    private final ArrayDeque<String> oneconfig$suggestionInputs = new ArrayDeque<>();
 
     @Unique
-    @Nullable
-    private ArrayDeque<Integer> oneconfig$suggestionRequests;
+    private final ArrayDeque<Integer> oneconfig$suggestionRequests = new ArrayDeque<>();
 
     @Unique
     private int oneconfig$suggestionRequest;
@@ -52,12 +48,6 @@ public abstract class Mixin_LegacyChatCompletion {
             )
     )
     private void oneconfig$prepareClientSuggestions(String text, String cursor, CallbackInfo ci) {
-        if (oneconfig$clientSuggestions == null) {
-            oneconfig$clientSuggestions = new ArrayDeque<>();
-            oneconfig$suggestionInputs = new ArrayDeque<>();
-            oneconfig$suggestionRequests = new ArrayDeque<>();
-        }
-
         oneconfig$suggestionRequest++;
         oneconfig$clientSuggestions.addLast(ClientCommandInternals.getCompletions(text));
         oneconfig$suggestionInputs.addLast(text);
@@ -68,7 +58,7 @@ public abstract class Mixin_LegacyChatCompletion {
     // the callback only applies the suggestions, and the open screen must still be this instance
     @SuppressWarnings({"FutureReturnValueIgnored", "ReferenceEquality"})
     private void oneconfig$addClientSuggestions(String[] serverSuggestions, Operation<Void> original) {
-        if (oneconfig$clientSuggestions == null || oneconfig$clientSuggestions.isEmpty()) {
+        if (oneconfig$clientSuggestions.isEmpty()) {
             original.call((Object) serverSuggestions);
             return;
         }

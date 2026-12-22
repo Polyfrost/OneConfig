@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.events;
 
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.lint.annotations.AllowInjector;
 
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
@@ -24,7 +25,7 @@ import org.polyfrost.oneconfig.internal.legacy.command.ClientCommandInternals;
 @Mixin(ClientPacketListener.class)
 public abstract class Mixin_ChatSendEvent {
     @Unique
-    private ChatEvent.Send oneconfig$chatEvent;
+    private ChatEvent.@Nullable Send oneconfig$chatEvent;
 
     @AllowInjector.CancellableInject(reason = "Keeps its injector order on sendChat so other mods' handlers see cancels as before")
     @Inject(
@@ -33,16 +34,17 @@ public abstract class Mixin_ChatSendEvent {
             cancellable = true
     )
     public void oneconfig$chatCallback(String message, CallbackInfo ci) {
-        oneconfig$chatEvent = new ChatEvent.Send(message);
-        EventManager.INSTANCE.post(oneconfig$chatEvent);
+        ChatEvent.Send event = new ChatEvent.Send(message);
+        oneconfig$chatEvent = event;
+        EventManager.INSTANCE.post(event);
 
-        if (oneconfig$chatEvent.cancelled) {
+        if (event.cancelled) {
             ci.cancel();
             return;
         }
 
         //? if = 1.8.9 {
-        /*String commandMessage = oneconfig$chatEvent.message;
+        /*String commandMessage = event.message;
         if (commandMessage.startsWith("/") && ClientCommandInternals.executeCommand(commandMessage.substring(1))) {
             ci.cancel();
         }
