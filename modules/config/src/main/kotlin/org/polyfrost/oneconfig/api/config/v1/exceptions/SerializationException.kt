@@ -24,16 +24,15 @@
  * <https://polyfrost.org/legal/oneconfig/additional-terms>
  */
 
-package org.polyfrost.oneconfig.api.config.v1.exceptions;
+package org.polyfrost.oneconfig.api.config.v1.exceptions
 
-public class SerializationException extends RuntimeException {
-    private static final long serialVersionUID = 1L;
+public open class SerializationException : RuntimeException {
 
-    public SerializationException(String message) {
-        super(message);
-    }
+    public constructor(message: String?) : super(message)
 
-    public SerializationException(String message, Throwable cause) {
-        super(message, cause);
+    public constructor(message: String?, cause: Throwable?) : super(message, cause)
+
+    private companion object {
+        private const val serialVersionUID = 1L
     }
 }

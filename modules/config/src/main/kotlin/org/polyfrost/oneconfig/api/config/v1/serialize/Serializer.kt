@@ -24,34 +24,33 @@
  * <https://polyfrost.org/legal/oneconfig/additional-terms>
  */
 
-package org.polyfrost.oneconfig.api.config.v1.serialize;
+package org.polyfrost.oneconfig.api.config.v1.serialize
 
-import org.jetbrains.annotations.NotNull;
-import org.polyfrost.oneconfig.api.config.v1.Tree;
-import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter;
+import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter
 
 /**
- * A serializer is a class that is capable of turning a {@link Tree} into a specific type {@link T} and back again
- * <br>
+ * A serializer is a class that is capable of turning a [Tree] into a specific type [T] and back again
+ *
  * Trees are the primary data structure in OneConfig and are used to represent configuration data
- * <br>
+ *
  * Each node is a key-value pair of either a string and a sub-tree or a string and some data
- * <br>
- * <b>Trees can contain arbitrary potentially complex data types in them</b> so you need to be able to serialize and deserialize this data into a specific type
- * <br>
- * The easiest way to do this is to use the builtin {@link ObjectSerializer} which provides
- * simple methods to convert objects into simple types along with the facility to use defined {@link Adapter}s
- * <br>
+ *
+ * Trees can contain arbitrary potentially complex data types in them so you need to be able to serialize and deserialize this data into a specific type
+ *
+ * The easiest way to do this is to use the builtin [ObjectSerializer] which provides
+ * simple methods to convert objects into simple types along with the facility to use defined [Adapter]s
+ *
  * The following types are used by this and so you need to be able to serialize and deserialize them
- * <ul>
- *     <li>primitive type wrappers (Number and Character and Boolean)</li>
- *     <li>CharSequence</li>
- *     <li>Lists or Arrays of the above types (at your discretion)</li>
- *     <li>Map containing the above types</li>
- * </ul>
+ *
+ *     - primitive type wrappers (Number and Character and Boolean)
+ *     - CharSequence
+ *     - Lists or Arrays of the above types (at your discretion)
+ *     - Map containing the above types
+ *
  * If you do not want to use this facility you can create your own complex object serializer and use that instead
  *
- * @param <T> the type of data that your serializer outputs and accepts as input
+ * @param T the type of data that your serializer outputs and accepts as input
  */
 public interface Serializer<T> {
     /**
@@ -59,7 +58,7 @@ public interface Serializer<T> {
      *
      * @return the serialized data
      */
-    T serialize(@NotNull Tree config);
+    public fun serialize(config: Tree): T
 
     /**
      * Return a new tree with the data in it
@@ -67,5 +66,5 @@ public interface Serializer<T> {
      * @param src the serialized data
      * @return the tree created from the data
      */
-    Tree deserialize(T src);
+    public fun deserialize(src: T): Tree
 }

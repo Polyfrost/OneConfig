@@ -24,30 +24,22 @@
  * <https://polyfrost.org/legal/oneconfig/additional-terms>
  */
 
-package org.polyfrost.oneconfig.api.config.v1.collect;
+package org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import org.polyfrost.oneconfig.api.config.v1.Tree;
+import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter
+import java.awt.Color
 
 /**
- * This functional interface represents a 'translator' which will take an object and return a {@link Tree} representing the serializable representation of the object
- * <br>
- * Changes to the tree should be reflected in the object and changes to the object in the tree
+ * The only bundled adapter in the config system which makes colors a lot more readable when serialized
  */
-@FunctionalInterface
-public interface PropertyCollector {
-    /**
-     * Attempt to collect the properties of the given object
-     *
-     * @param src the object to collect from
-     * @return the tree or null if this collector cannot parse it
-     *         <br>
-     *         If null is returned the next collector will be tried
-     *         <br>
-     *         This operation should be fail-fast
-     */
-    @Nullable
-    Tree collect(@NotNull Object src);
+public open class ColorAdapter : Adapter<Color, IntArray>() {
+    override fun deserialize(`in`: IntArray): Color = Color(`in`[0], `in`[1], `in`[2], `in`[3])
 
+    override fun serialize(`in`: Color): IntArray = intArrayOf(`in`.red, `in`.green, `in`.blue, `in`.alpha)
+
+    override val targetClass: Class<Color>
+        get() = Color::class.java
+
+    override val outputClass: Class<IntArray>
+        get() = IntArray::class.java
 }
