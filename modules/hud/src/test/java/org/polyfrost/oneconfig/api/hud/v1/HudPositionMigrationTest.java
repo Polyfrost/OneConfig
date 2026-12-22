@@ -12,8 +12,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -58,47 +56,7 @@ class HudPositionMigrationTest {
         }
         HudManager.guiScreenWidth = 960f;
         HudManager.guiScreenHeight = 540f;
-        resetManager();
-    }
-
-    private static void resetManager() throws Exception {
-        HudManager.INSTANCE.getActiveInstances().clear();
-        set("registryTree", null);
-        set("init", false);
-        for (Hud p : new ArrayList<>(HudManager.INSTANCE.providers())) {
-            Field f = findField(p.getClass(), "tree");
-            f.setAccessible(true);
-            f.set(p, null);
-        }
-    }
-
-    private static void set(String name, Object v) throws Exception {
-        Field f = HudManager.class.getDeclaredField(name);
-        f.setAccessible(true);
-        f.set(HudManager.INSTANCE, v);
-    }
-
-    private static void relaunch() throws Exception {
-        resetManager();
-        HudManager.INSTANCE.initialize();
-    }
-
-    private static Field findField(Class<?> cls, String name) throws Exception {
-        for (Class<?> c = cls; c != null; c = c.getSuperclass()) {
-            try { return c.getDeclaredField(name); } catch (NoSuchFieldException ignored) { }
-        }
-        throw new NoSuchFieldException(name + " not found on " + cls);
-    }
-
-    private static Path hudFile() throws Exception {
-        Path folder = ConfigManager.active().getFolder().resolve("huds");
-        try (Stream<Path> s = Files.walk(folder)) {
-            List<Path> hits = s.filter(Files::isRegularFile)
-                    .filter(p -> p.getFileName().toString().contains("mig-hud"))
-                    .collect(Collectors.toList());
-            assertEquals(1, hits.size(), "expected exactly one saved mig-hud config");
-            return hits.get(0);
-        }
+        HudRestartSupport.resetManager();
     }
 
     @Test
@@ -106,7 +64,7 @@ class HudPositionMigrationTest {
         HudManager.INSTANCE.initialize();
         ConfigManager.active().saveAll();
 
-        Path file = hudFile();
+        Path file = HudRestartSupport.hudFile("mig-hud");
         List<String> lines = Files.readAllLines(file);
         List<String> out = new ArrayList<>();
         for (String line : lines) {
@@ -121,7 +79,7 @@ class HudPositionMigrationTest {
         System.out.println("=== rewritten old-schema file ===");
         System.out.println(String.join("\n", out));
 
-        relaunch();
+        HudRestartSupport.relaunch();
 
         Hud hud = HudManager.INSTANCE.getHudsOfType(MigHud.class).get(0);
         System.out.println("AFTER LOAD posSchema=" + hud.getPosSchema()

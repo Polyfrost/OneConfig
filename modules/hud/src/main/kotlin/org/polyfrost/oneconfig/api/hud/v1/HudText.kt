@@ -10,6 +10,7 @@ import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.format.Style
 import net.kyori.adventure.text.format.TextDecoration
 import org.polyfrost.compose.composables.NodeBox
+import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.padding
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
@@ -57,6 +58,18 @@ public fun Hud.HudCellText(lines: List<List<List<TextRun>>>, alignColumns: Boole
     HudRunText({ emptyList() }, alignColumns, { lines })
 }
 
+internal class OuterBox(val modifier: PolyModifier, val aligned: Boolean)
+
+/** The background box a HUD draws its text in, which is sized with aligned content when the HUD has a fixed size or size limits and wraps its content otherwise */
+internal fun Hud.outerBox(): OuterBox {
+    val background = hudBackground()
+    return if (usesStaticSize && staticW > 0f && staticH > 0f) {
+        OuterBox(background.size(staticW, staticH), aligned = true)
+    } else {
+        OuterBox(sizeConstraints(background), aligned = hasSizeLimits)
+    }
+}
+
 @Composable
 internal fun Hud.HudRunText(
     lines: () -> List<List<TextRun>>,
@@ -65,11 +78,9 @@ internal fun Hud.HudRunText(
 ) {
     val contentAlign = alignment
     val padInsets = PolyInsets(padLeft, padTop, padRight, padBottom)
-    val isStaticValid = staticWidth && staticW > 0f && staticH > 0f
-    val bgModifier = hudBackground()
-    val outerModifier =
-        if (isStaticValid) bgModifier.size(staticW, staticH).padding(padInsets)
-        else bgModifier.padding(padInsets)
+    val box = outerBox()
+    val aligned = box.aligned
+    val outerModifier = box.modifier.padding(padInsets)
 
     val faces = HudFonts.keysOf(this)
     val spec = RunTextSpec(
@@ -86,7 +97,7 @@ internal fun Hud.HudRunText(
         shadowY = shadowOffsetY,
         case = caseType,
         alignColumns = alignColumns,
-        lineAlign = if (isStaticValid) horizontalFactor(contentAlign) else 0f,
+        lineAlign = if (aligned) horizontalFactor(contentAlign) else 0f,
     )
 
     NodeBox(modifier = outerModifier) {
@@ -96,7 +107,7 @@ internal fun Hud.HudRunText(
                 set(lines) { this.lines = it }
                 set(cells) { this.cells = it }
                 set(spec) { this.spec = it }
-                set(if (isStaticValid) contentAlign else PolyAlign.TopLeft) { style.align = it }
+                set(if (aligned) contentAlign else PolyAlign.TopLeft) { style.align = it }
             },
         )
     }

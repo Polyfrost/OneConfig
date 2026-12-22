@@ -15,12 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `EffectCatalog`, `ItemCatalog`, `EffectIcon`, `ItemIcon`, `ItemIconHandle` and the `rememberEffectCatalog`, `rememberItemCatalog` and `rememberItemIconHandle` helpers, for listing effects and items and drawing their icons. They are experimental
 - API: `KeybindManager.isTriggeredByKey`, the keyboard counterpart of `isTriggeredByMouse`
 - API: `PlayerHead` takes `layered`, `ring` and `ringWidth`
+- API: `Hud.supportsSizeLimits`, `minW`, `maxW`, `minH`, `maxH`, `fitContent`, `sizeConstraints`, `isFixedW`, `isFixedH` and `hasSizeLimits`, which size a HUD by a range instead of one fixed size. `TextHud` opts in, and other HUDs keep `staticWidth`, `staticW` and `staticH`. They are experimental
 
 ### Changed
 - The sidebar and Quick Search show shortcuts as key caps, and the sidebar now shows one for Edit HUD
 - Changed options show a reset button beside their title instead of the more actions button. Right-click an option for the full menu
 - Player heads are drawn in 3D. Skins without a hat layer stay flat
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
+- Text HUDs take a minimum and maximum width and height in the HUD editor, with an option to scale the content down to fit. Shift-dragging a text HUD's corner moves those limits
+- A text HUD saved with a fixed size loads with its width and height limited to that size
+- On a text HUD, `staticW` and `staticH` read the fixed size, and writing one while that axis is fixed resizes it
 
 ### Fixed
 - The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G

@@ -540,4 +540,19 @@ class HudFrameCacheTest {
             HudManager.INSTANCE.getActiveInstances().removeAll(huds);
         }
     }
+
+    @Test
+    void layoutSettlesAFixedSizeRequestedBeforeTheFirstFrame() throws Exception {
+        ConfigManager.active();
+        CacheHud hud = new CacheHud();
+        hud.setStaticWidth(true);
+        assertFalse(hud.isFixedW());
+
+        Method layout = HudManager.class.getDeclaredMethod("layout", Hud.class, float.class, float.class, float.class);
+        layout.setAccessible(true);
+        layout.invoke(HudManager.INSTANCE, hud, 960f, 540f, 1f);
+
+        assertTrue(hud.isFixedW());
+        assertTrue(hud.isFixedH());
+    }
 }
