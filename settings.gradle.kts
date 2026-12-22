@@ -18,7 +18,6 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version ("1.0.0")
 }
 
-
 interface ModLoader {
     val name: String
     fun buildFile(version: String): String

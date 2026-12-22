@@ -80,7 +80,10 @@ public final class Platform {
     }
 
     public static PlayerPlatform player() {
-        return playerPlatform == null ? playerPlatform = load(PlayerPlatform.class) : playerPlatform;
+        if (playerPlatform == null) {
+            playerPlatform = load(PlayerPlatform.class);
+        }
+        return playerPlatform;
     }
 
     private static <T> T load(Class<T> cls) {

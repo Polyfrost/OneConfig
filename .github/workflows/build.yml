@@ -115,6 +115,7 @@ jobs:
       - *checkout
       - *setup-java
       - *setup-gradle
+      - *setup-gradle-mirrors
 
       - name: Check
         run: ./gradlew --continue polyCheck

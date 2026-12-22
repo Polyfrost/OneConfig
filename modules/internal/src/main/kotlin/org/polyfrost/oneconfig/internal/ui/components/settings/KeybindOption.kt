@@ -34,7 +34,7 @@ internal fun writeKeybind(prop: Property<*>, keys: IntArray?, mouse: IntArray?, 
 internal fun Property<*>.isKeybind(): Boolean =
     runCatching { get() is OneConfigKeybind }.getOrDefault(false) || getMetadata<Any?>("default") is OneConfigKeybind
 
-// metadata is stored untyped, and the caller names the type it stored
+// callers only pass keybind properties, whose value may be null
 @Suppress("UNCHECKED_CAST")
 internal fun resetKeybind(prop: Property<*>, def: OneConfigKeybind?) {
     if (def == null) {

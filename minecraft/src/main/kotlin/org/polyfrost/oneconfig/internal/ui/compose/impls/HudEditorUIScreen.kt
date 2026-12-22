@@ -111,7 +111,9 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
     *///?}
 
     @Volatile private var closeRequested = false
+
     @Volatile private var closeRequestedAt = 0L
+
     @Volatile private var closeAnimationMs = 0L
 
     private fun beginClose() {
