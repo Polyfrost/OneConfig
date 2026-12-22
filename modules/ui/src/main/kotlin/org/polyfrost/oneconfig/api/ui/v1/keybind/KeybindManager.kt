@@ -8,7 +8,6 @@ import org.polyfrost.oneconfig.api.event.v1.events.MouseInputEvent
 import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.event.v1.events.WindowFocusEvent
-import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.internal.keybindBridge
 import org.polyfrost.oneconfig.api.ui.v1.internal.loadBridge
@@ -265,14 +264,11 @@ public object KeybindManager {
         tappedMouse.clear()
         val typing = TextInputFocus.isTyping
         val captured = isInputCaptured()
-        val inScreen = Platform.screen().current<Any?>() != null
-        val leftClick = Platform.compatibility().keys().mouseButtonLeft
         for (bind in binds) {
             // action is @Transient, so deserializers that skip the constructor (e.g. Gson) leave it null
             @Suppress("SENSELESS_COMPARISON")
             if (bind.action == null) continue
-            val blocked = captured || (typing && !bind.firesWhileTyping) || (inScreen && isPlainClick(bind, leftClick))
-            val triggered = !blocked && bind.test(keys, mouse, mods)
+            val triggered = !captured && (!typing || bind.firesWhileTyping) && bind.test(keys, mouse, mods)
             val wasActive = bind in activeBinds
             try {
                 if (triggered && !wasActive) {
@@ -286,11 +282,6 @@ public object KeybindManager {
                 LOGGER.error("Keybind action threw an exception", t)
             }
         }
-    }
-
-    private fun isPlainClick(bind: OneConfigKeybind, button: Int): Boolean {
-        val mouse = bind.mouseBtns ?: return false
-        return bind.keyCodes?.isNotEmpty() != true && bind.mods == KeyModifiers.NONE && mouse.isNotEmpty() && mouse.all { it == button }
     }
 
     private fun clearState() {

@@ -182,6 +182,7 @@ public final class ConfigManager {
         ObjectSerializer.INSTANCE.registerTypeAdapter(new PolyColorAdapter());
         ObjectSerializer.INSTANCE.registerTypeAdapter(new OneConfigKeybindAdapter());
         registerCollector(new OneConfigCollector());
+        MenuLockingKeybindReset.register();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             ConfigManager current = active;
             if (current != null) current.onClose();
@@ -522,6 +523,7 @@ public final class ConfigManager {
                     LOGGER.error("Failed to rebind external tree {} onto profile {}", t.getID(), profile, ex);
                 }
             }
+            MenuLockingKeybindReset.applyDefaults(active);
         } finally {
             if (wasRebinding) REBINDING_PROFILES.set(Boolean.TRUE);
             else REBINDING_PROFILES.remove();
@@ -780,7 +782,7 @@ public final class ConfigManager {
     }
 
     // the Default profile is the shared config folder, so only these top-level entries are OneConfig's
-    private static Set<String> ownedProfileEntries() {
+    static Set<String> ownedProfileEntries() {
         activeLocked();
         Set<String> entries = new HashSet<>();
         // HUD files belong to OneConfig even when their providing mod is not present in this run,
@@ -1598,7 +1600,10 @@ public final class ConfigManager {
     }
 
     private void runPendingMigrations() {
-        if (this == active && MigrationRunner.beforeLoad(getFolder())) reloadLoadedTrees();
+        if (this == active && MigrationRunner.beforeLoad(getFolder())) {
+            reloadLoadedTrees();
+            MenuLockingKeybindReset.applyDefaults(this);
+        }
     }
 
     private void reloadLoadedTrees() {

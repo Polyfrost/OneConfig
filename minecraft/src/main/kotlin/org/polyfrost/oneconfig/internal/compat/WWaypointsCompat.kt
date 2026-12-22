@@ -24,6 +24,7 @@ import org.polyfrost.oneconfig.api.config.v1.dsl.visualizer
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi
+import org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec
@@ -1092,11 +1093,11 @@ object WWaypointsCompat {
         return when (key.type) {
             //~ if !sdl 'Type.KEYBOARD' -> 'Type.KEYSYM'
             InputConstants.Type.KEYBOARD if key.value > 0 ->
-                OneConfigKeybind(intArrayOf(key.value), null, KeyModifiers.NONE, 0L) { true }
+                BindNotInScreen(intArrayOf(key.value), null, KeyModifiers.NONE, 0L) { true }
             //~ if !sdl 'key.value > 0' -> 'key.value >= 0'
             InputConstants.Type.MOUSE if key.value > 0 ->
-                OneConfigKeybind(null, intArrayOf(key.value), KeyModifiers.NONE, 0L) { true }
-            else -> OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { true }
+                BindNotInScreen(null, intArrayOf(key.value), KeyModifiers.NONE, 0L) { true }
+            else -> BindNotInScreen(null, null, KeyModifiers.NONE, 0L) { true }
         }
     }
 

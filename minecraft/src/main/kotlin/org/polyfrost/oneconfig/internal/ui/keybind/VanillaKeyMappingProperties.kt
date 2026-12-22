@@ -12,6 +12,7 @@ import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.config.v1.dsl.visualizer
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindMetadata
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
@@ -125,17 +126,17 @@ object VanillaKeyMappingProperties {
         return toKeybind(key)
     }
 
-    private fun toKeybind(key: InputConstants.Key): OneConfigKeybind {
+    internal fun toKeybind(key: InputConstants.Key): OneConfigKeybind {
         if (key == InputConstants.UNKNOWN) return unbound()
         val value = key.value
         return when {
-            key.type == InputConstants.Type.MOUSE -> OneConfigKeybind(null, intArrayOf(value), KeyModifiers.NONE, 0L, NO_OP)
-            value >= 0 -> OneConfigKeybind(intArrayOf(value), null, KeyModifiers.NONE, 0L, NO_OP)
+            key.type == InputConstants.Type.MOUSE -> BindNotInScreen(null, intArrayOf(value), KeyModifiers.NONE, 0L, NO_OP)
+            value >= 0 -> BindNotInScreen(intArrayOf(value), null, KeyModifiers.NONE, 0L, NO_OP)
             else -> unbound()
         }
     }
 
-    private fun unbound(): OneConfigKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L, NO_OP)
+    private fun unbound(): OneConfigKeybind = BindNotInScreen(null, null, KeyModifiers.NONE, 0L, NO_OP)
 
     private fun write(mapping: KeyMapping, bind: OneConfigKeybind?) {
         val key = when {

@@ -35,7 +35,9 @@ import com.electronwill.nightconfig.toml.TomlWriter;
 import com.electronwill.nightconfig.yaml.YamlFormat;
 import com.electronwill.nightconfig.yaml.YamlParser;
 import com.electronwill.nightconfig.yaml.YamlWriter;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.polyfrost.oneconfig.api.config.v1.Node;
 import org.polyfrost.oneconfig.api.config.v1.Properties;
 import org.polyfrost.oneconfig.api.config.v1.Property;
@@ -50,6 +52,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import static org.polyfrost.oneconfig.api.config.v1.Tree.tree;
 
@@ -203,6 +206,24 @@ public class NightConfigSerializer implements FileSerializer<String> {
             cfg = reader.parse(src);
         }
         return read(cfg, tree());
+    }
+
+    /**
+     * Edits the raw entries of a file, so that values this run has no class for are kept as they are
+     *
+     * @param edit returns whether it changed anything
+     * @return the new contents, or null if nothing changed
+     */
+    @ApiStatus.Internal
+    public @Nullable String edit(@NotNull String src, @NotNull Predicate<Config> edit) {
+        Config cfg;
+        synchronized (reader) {
+            cfg = reader.parse(src);
+        }
+        if (!edit.test(cfg)) return null;
+        synchronized (writer) {
+            return writer.writeToString(cfg);
+        }
     }
 
     private static class BackedConfig extends AbstractConfig {

@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.api.ui.v1.keybind
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.OverwriteMergeable
 import kotlin.experimental.and
 
@@ -165,6 +166,15 @@ public open class OneConfigKeybind(
     }
 
     public companion object {
+        /**
+         * Whether [bind] set to these inputs would take every click in menus, which leaves no way to change it back
+         */
+        @InternalOneConfigUiApi
+        @JvmStatic
+        public fun wouldLockMenus(bind: OneConfigKeybind?, keyCodes: IntArray?, mouseBtns: IntArray?, mods: Byte): Boolean =
+            bind !is BindNotInScreen && (keyCodes == null || keyCodes.isEmpty()) && mods == KeyModifiers.NONE &&
+                mouseBtns?.singleOrNull() == Platform.compatibility().keys().mouseButtonLeft
+
         /** Human-readable name for a key code */
         @JvmStatic
         public fun keyName(key: Int): String = Platform.compatibility().keys().keyName(key)
