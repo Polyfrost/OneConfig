@@ -113,7 +113,7 @@ object LegacyHudRenderer {
                 *///?} else {
                 /*GlStateManager.pushMatrix()
                 try {
-                    GlStateManager.translatef(hud.x, hud.y, 0f)
+                    GlStateManager.translatef(hud.frameX, hud.frameY, 0f)
                     if (hudScale != 1f) GlStateManager.scalef(hudScale, hudScale, 1f)
                     hud.render()
                 } finally {
