@@ -167,6 +167,35 @@ class MenuLockingKeybindResetTest {
     }
 
     @Test
+    void aBindClearedToNullGetsItsDefault() {
+        Property<OneConfigKeybind> cleared = Properties.simple("cleared", null, null, null, OneConfigKeybind.class);
+        cleared.addMetadata("default", new OneConfigKeybind(new int[]{K}, null, KeyModifiers.NONE, 0L, pressed -> true));
+        Tree tree = Tree.tree("cleared_binds");
+        tree.put(cleared);
+
+        MenuLockingKeybindReset.applyDefaults(tree, List.of(List.of("cleared")));
+
+        assertArrayEquals(new int[]{K}, cleared.get().getKeyCodes());
+    }
+
+    @Test
+    void anUnreadableFolderDoesNotKeepTheOtherFilesFromBeingReset() throws IOException {
+        Path locked = Files.createDirectories(folder.resolve("huds/locked"));
+        try {
+            assumeTrue(locked.toFile().setReadable(false) && !Files.isReadable(locked));
+            write(CONFIG, "{\"left\": " + LEFT_CLICK + "}");
+
+            MigrationRunner.profileOpened(folder);
+
+            assertFalse(read(CONFIG).contains("mouseBtns"));
+            Path store = folder.resolve("oneconfig-migrations.json");
+            assertFalse(Files.exists(store) && readFrom(store).contains("\"oneconfig\""));
+        } finally {
+            locked.toFile().setReadable(true);
+        }
+    }
+
+    @Test
     void aShareCodeCannotBringALeftClickBack() {
         Tree theirs = Tree.tree("theirs");
         theirs.put(Properties.simple("bound", null, null, new OneConfigKeybind(null, new int[]{LEFT}, KeyModifiers.NONE, 0L, pressed -> true)));

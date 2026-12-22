@@ -35,6 +35,7 @@ final class MenuLockingKeybindReset {
     private static final Map<Path, List<List<String>>> REMOVED = new HashMap<>();
 
     private final OneConfigKeybindAdapter adapter = new OneConfigKeybindAdapter();
+    private IOException failure;
 
     private MenuLockingKeybindReset() {
     }
@@ -80,6 +81,10 @@ final class MenuLockingKeybindReset {
             Property<?> property = (Property<?>) node;
             Object current = property.get();
             Object def = property.getMetadata("default");
+            if (current == null && def instanceof OneConfigKeybind) {
+                property.setAsReferential(org.polyfrost.oneconfig.api.config.v1.Config.copyDefault(def.getClass(), def));
+                continue;
+            }
             // one that never fires in screens can be a live view of a vanilla control, which writing would rebind
             if (!(current instanceof OneConfigKeybind) || current instanceof BindNotInScreen) continue;
             OneConfigKeybind bind = (OneConfigKeybind) current;
@@ -119,7 +124,6 @@ final class MenuLockingKeybindReset {
     private void run(MigrationScope scope) {
         Path root = scope.getProfileFolder();
         Set<String> owned = isShared(root) ? ConfigManager.ownedProfileEntries() : null;
-        IOException failure = null;
         for (Path file : files(root, owned)) {
             List<List<String>> removed;
             try {
@@ -168,7 +172,7 @@ final class MenuLockingKeybindReset {
      * looked into. Its top-level files are all looked at because the ones OneConfig saves may not be listed as its own
      * yet, and the class name of a saved keybind tells them from those of other mods.
      */
-    private static List<Path> files(Path root, @Nullable Set<String> owned) {
+    private List<Path> files(Path root, @Nullable Set<String> owned) {
         List<Path> entries = new ArrayList<>();
         try {
             try (Stream<Path> children = Files.list(root)) {
@@ -181,6 +185,10 @@ final class MenuLockingKeybindReset {
             for (Path entry : entries) {
                 try (Stream<Path> walk = Files.walk(entry)) {
                     walk.filter(Files::isRegularFile).forEach(files::add);
+                } catch (IOException e) {
+                    failure = e;
+                } catch (UncheckedIOException e) {
+                    failure = e.getCause();
                 }
             }
             return files;
