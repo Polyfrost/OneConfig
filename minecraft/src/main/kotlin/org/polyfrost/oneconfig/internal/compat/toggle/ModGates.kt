@@ -428,7 +428,7 @@ internal object ModGates {
 
     /**
      * Undoes [dropController]. Has to run after Controlify polled its devices, which it does not do while off:
-     * buttons pressed in the meantime would count as pressed now and an unplugged controller as connected
+     * buttons pressed in the meantime would count as pressed now and an unplugged controller as connected.
      */
     @JvmStatic
     fun restoreController(controlify: Any) {
