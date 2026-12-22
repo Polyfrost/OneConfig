@@ -86,6 +86,7 @@ class HudModCardDataTest {
         ConfigData card = registryCardFor(TestHud.class);
 
         assertEquals("HUD Card Test HUD", card.getTitle());
+        assertEquals(OWNER_ID, card.getCopyId());
         assertEquals("combat", card.getIcon());
         assertEquals(Config.Category.HUD, card.getCategory());
         assertEquals(

@@ -84,10 +84,12 @@ internal fun hudModCardConfigs(): List<ConfigData> = synchronized(cardCache) {
 
 internal class HudModCardData(
     val hud: Hud,
-    private val ownerId: String,
+    val ownerId: String,
     val owner: ConfigData?,
     override val id: String,
 ) : ConfigData {
+    override val copyId: String = ownerId
+
     override val title: Any
         get() = withHudSuffix(localizedValue(hud.title) ?: hud.title)
 

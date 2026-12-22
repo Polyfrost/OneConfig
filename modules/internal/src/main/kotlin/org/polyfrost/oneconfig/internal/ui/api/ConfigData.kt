@@ -14,6 +14,7 @@ enum class ConfigSource {
 
 interface ConfigData {
     val id: String
+    val copyId: String get() = id
     val title: Any
     val icon: String?
     val authors: String? get() = null
