@@ -64,6 +64,7 @@ import java.util.function.Supplier;
 @ApiStatus.Internal
 public final class CompatSnapshotStore {
     static final String FILE_NAME = "compat-snapshots.json";
+    static final String BASELINE_FILE_NAME = "compat-baseline.json";
     static final int MAX_QUARANTINED = 3;
     static final Set<String> FILE_NAMES = ConcurrentHashMap.newKeySet();
 

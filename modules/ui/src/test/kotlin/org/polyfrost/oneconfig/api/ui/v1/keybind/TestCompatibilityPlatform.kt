@@ -34,7 +34,6 @@ private fun modifierOnlyKeys() = Proxy.newProxyInstance(Keys::class.java.classLo
         "getKeyRightControl" -> 345
         "getKeyRightAlt" -> 346
         "getKeyRightSuper" -> 347
-        "getMouseButtonLeft" -> 1
         else -> throw UnsupportedOperationException("${method.name} is not available in tests")
     }
 } as Keys
