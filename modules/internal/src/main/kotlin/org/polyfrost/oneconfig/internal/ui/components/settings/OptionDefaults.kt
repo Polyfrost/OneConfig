@@ -6,10 +6,12 @@ import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.config.v1.get
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.ui.api.settings.DropdownOptionData
 import org.polyfrost.oneconfig.internal.ui.api.settings.RadioButtonOptionData
 import org.polyfrost.oneconfig.internal.ui.components.translated
+import java.awt.Color
 import java.util.Locale
 import java.util.Objects
 
@@ -17,11 +19,31 @@ private const val MAX_TEXT_DEFAULT_LENGTH = 24
 
 internal fun optionDiffersFromDefault(prop: Property<*>): Boolean {
     val value = runCatching { prop.get() }.getOrNull()
-    if (value is OneConfigKeybind || TreeList.of(prop)?.canReset == false) return false
+    if (TreeList.of(prop)?.canReset == false) return false
     val default = prop.getMetadata<Any?>("default")
-        ?: return prop.getMetadata<Boolean>("defaultNull") == true && value != null && prop.type != Void.TYPE && prop.type != Void::class.java
+    if (value is OneConfigKeybind || default is OneConfigKeybind) {
+        if (default == null && prop.getMetadata<Boolean>("defaultNull") != true) return false
+        return !sameKeys(value as? OneConfigKeybind, default as? OneConfigKeybind)
+    }
+    if (default == null) {
+        return prop.getMetadata<Boolean>("defaultNull") == true && value != null && prop.type != Void.TYPE && prop.type != Void::class.java
+    }
     return sameValue(value, default) == false
 }
+
+internal fun withLinkedOptions(prop: Property<*>): Set<Property<*>> {
+    val seen = identitySet()
+    fun add(option: Property<*>) {
+        if (seen.add(option)) option.getMetadata<Collection<Property<*>>>("resetWith")?.forEach(::add)
+    }
+    add(prop)
+    return seen
+}
+
+private fun sameKeys(a: OneConfigKeybind?, b: OneConfigKeybind?): Boolean =
+    a?.keyCodes?.toSet().orEmpty() == b?.keyCodes?.toSet().orEmpty() &&
+        a?.mouseBtns?.toSet().orEmpty() == b?.mouseBtns?.toSet().orEmpty() &&
+        (a?.mods ?: KeyModifiers.NONE) == (b?.mods ?: KeyModifiers.NONE)
 
 private fun sameValue(a: Any?, b: Any?): Boolean? = when {
     a === b -> true
@@ -31,16 +53,23 @@ private fun sameValue(a: Any?, b: Any?): Boolean? = when {
     a is Number && b is Number -> a.toDouble() == b.toDouble()
     a is Boolean || a is String || a is Char || a is Enum<*> -> a == b
     a.javaClass.isArray && b.javaClass.isArray && a.javaClass.componentType.isPrimitive -> Objects.deepEquals(a, b)
+    a is Array<*> && b is Array<*> && (a.asList() + b.asList()).all(::isSimple) -> a.contentEquals(b)
     a is Collection<*> && b is Collection<*> && (a + b).all(::isSimple) -> a == b
     else -> null
 }
 
 private fun isSimple(value: Any?): Boolean =
-    value == null || value is Number || value is Boolean || value is String || value is Char || value is Enum<*>
+    value == null || value is Number || value is Boolean || value is String || value is Char || value is Enum<*> ||
+        value is PolyColor || value is Color
 
 internal fun optionDefaultLabel(prop: Property<*>): String? {
-    val default = prop.getMetadata<Any?>("default") ?: return null
-    if (default is OneConfigKeybind || prop.getMetadata<Any?>("secure") == true) return null
+    if (prop.getMetadata<Any?>("secure") == true) return null
+    val default = prop.getMetadata<Any?>("default")
+    if (prop.isKeybind() && (default != null || prop.getMetadata<Boolean>("defaultNull") == true)) {
+        val bound = (default as? OneConfigKeybind)?.takeIf { it.isBound }
+        return bound?.displayName() ?: translated("oneconfig.keybind.none", "None")
+    }
+    if (default == null) return null
     choiceLabel(prop, default)?.let { return it }
     return when (default) {
         is Boolean -> if (default) translated("oneconfig.control.on", "On") else translated("oneconfig.control.off", "Off")

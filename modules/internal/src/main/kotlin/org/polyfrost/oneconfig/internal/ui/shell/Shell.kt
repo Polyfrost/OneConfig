@@ -70,13 +70,15 @@ import org.polyfrost.design.ui.internal.themes.glassOpacity
 import org.polyfrost.design.ui.internal.themes.surfaceOpacity
 import org.polyfrost.design.ui.internal.util.cachedDropShadow
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import org.polyfrost.oneconfig.internal.OneConfigConfig
+import org.polyfrost.oneconfig.internal.ui.components.ComboCaps
+import org.polyfrost.oneconfig.internal.ui.components.CompactKeyCapHeight
 import org.polyfrost.oneconfig.internal.ui.components.ContentSlide
 import org.polyfrost.oneconfig.internal.ui.components.GlobalSearchBar
 import org.polyfrost.oneconfig.internal.ui.components.Header
 import org.polyfrost.oneconfig.internal.ui.components.Sidebar
 import org.polyfrost.oneconfig.internal.ui.components.SidebarWidth
 import org.polyfrost.oneconfig.internal.ui.components.Text
+import org.polyfrost.oneconfig.internal.ui.components.hudEditorKeyHint
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
@@ -395,8 +397,7 @@ private fun MinimalShell() {
             ) {
                 // navigating leaves the minimal menu, so this expands into the full menu on Preferences
                 MinimalAction("cog", translated("oneconfig.minimal.settings", "Settings")) { shell.navigation.navigate(PreferencesGraph) }
-                val keybind = OneConfigConfig.oneConfigKeybind
-                MinimalAction("hud", translated("oneconfig.sidebar.edit_hud", "Edit HUD"), keybind.displayName().takeIf { keybind.isBound }) {
+                MinimalAction("hud", translated("oneconfig.sidebar.edit_hud", "Edit HUD"), hudEditorKeyHint()) {
                     HudManager.openEditor()
                 }
             }
@@ -423,11 +424,6 @@ private fun MinimalAction(icon: String, label: String, keyHint: String? = null, 
     ) {
         Icon(icon, color = color, modifier = Modifier.size(14.dp))
         Text(label, color = color, fontSize = 12.sp)
-        keyHint?.let {
-            Text(
-                it, color = theme.textColorSecondary, fontSize = 11.sp,
-                modifier = Modifier.border(1.dp, theme.borderColor, theme.buttonShape).padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
+        keyHint?.let { ComboCaps(it, CompactKeyCapHeight) }
     }
 }

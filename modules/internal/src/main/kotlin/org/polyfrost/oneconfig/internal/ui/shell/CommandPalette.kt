@@ -69,7 +69,6 @@ import org.polyfrost.design.ui.internal.components.rememberInteractionSource
 import org.polyfrost.design.ui.internal.themes.Accent
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.ui.v1.keybind.trackTextInputFocus
-import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.resolve
@@ -454,5 +453,3 @@ private fun openOption(row: SearchRow, anchor: Any?, navigation: ShellNavigation
         else -> navigation.navigate(ModConfigRoute(id))
     }
 }
-
-internal fun paletteKeyHint(): String? = OneConfigConfig.paletteKeybind?.takeIf { it.isBound }?.displayName()
