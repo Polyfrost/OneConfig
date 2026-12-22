@@ -23,7 +23,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -130,6 +132,21 @@ class MenuLockingKeybindResetTest {
                 Files.deleteIfExists(file);
             }
         }
+    }
+
+    @Test
+    void aBindThatNeverFiresInScreensIsNotSet() {
+        BindNotInScreen control = new BindNotInScreen(null, new int[]{LEFT}, KeyModifiers.NONE, 0L, pressed -> true);
+        AtomicInteger writes = new AtomicInteger();
+        Property<OneConfigKeybind> view = Properties.functional(() -> control, value -> writes.incrementAndGet(), "attack", null, null, OneConfigKeybind.class);
+        view.addMetadata("default", new OneConfigKeybind(new int[]{K}, null, KeyModifiers.NONE, 0L, pressed -> true));
+        Tree tree = Tree.tree("controls");
+        tree.put(view);
+
+        MenuLockingKeybindReset.applyDefaults(tree, List.of(List.of("attack")));
+
+        assertEquals(0, writes.get());
+        assertArrayEquals(new int[]{LEFT}, control.getMouseBtns());
     }
 
     @Test
