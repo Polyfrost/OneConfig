@@ -21,10 +21,8 @@ import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.get
 import org.gradle.kotlin.dsl.getByType
-import org.gradle.kotlin.dsl.maven
 import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
-import org.gradle.kotlin.dsl.repositories
 import org.gradle.kotlin.dsl.withType
 import org.gradle.plugins.signing.SigningExtension
 import org.gradle.testing.base.TestingExtension
@@ -42,17 +40,8 @@ class OneConfigModulePlugin : Plugin<Project> {
         pluginManager.apply("maven-publish")
         pluginManager.apply("signing")
 
-        repositories {
-            mavenCentral()
-            maven("https://maven.fabricmc.net/releases")
-            maven("https://maven.ornithemc.net/releases")
-            maven("https://repo.polyfrost.org/releases")
-            maven("https://repo.polyfrost.org/snapshots")
-            google()
-            mavenLocal {
-                content { includeGroup("org.polyfrost.design") }
-            }
-        }
+        oneConfigRepositories()
+        mojangRepository()
         pluginManager.apply(OneConfigLintPlugin::class.java)
 
         configure<JavaPluginExtension> {
