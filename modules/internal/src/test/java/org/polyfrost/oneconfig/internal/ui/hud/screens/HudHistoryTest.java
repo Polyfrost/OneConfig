@@ -27,7 +27,6 @@
 package org.polyfrost.oneconfig.internal.ui.hud.screens;
 
 import kotlin.Pair;
-import kotlin.Unit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -251,7 +250,7 @@ class HudHistoryTest {
         List<Hud> both = Arrays.asList(first, second);
         history.poll(false);
         List<Property<?>> props = Arrays.asList(first.getTree().getProp("brackets"), second.getTree().getProp("brackets"));
-        Property<Object> proxy = new SharedProperty("brackets", props).proxy(() -> Unit.INSTANCE);
+        Property<Object> proxy = new SharedProperty("brackets", props).proxy();
 
         proxy.set(true);
         settle();
