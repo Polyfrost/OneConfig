@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - HUD elements, entity rendering, incoming packets and keybind conflict checks no longer allocate on every call when Polydium is installed
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 - API: Most of OneConfig is now written in Kotlin. Compiled mods keep working, but Kotlin code can see stricter null types
+- API: Removed the empty `TableHelper()` and `WrappingUtils()` constructors and the protected field `HypixelUtils.InfoBase.packet`. Use `getPacket()` instead of the field
 
 ### Fixed
 - The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G
