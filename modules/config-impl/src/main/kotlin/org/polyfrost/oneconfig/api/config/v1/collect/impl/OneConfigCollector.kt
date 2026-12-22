@@ -27,7 +27,7 @@
 package org.polyfrost.oneconfig.api.config.v1.collect.impl
 
 import org.polyfrost.oneconfig.api.config.v1.Config
-import org.polyfrost.oneconfig.api.config.v1.Node.Companion.strv
+import org.polyfrost.oneconfig.api.config.v1.Node.strv
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.SliderBounds

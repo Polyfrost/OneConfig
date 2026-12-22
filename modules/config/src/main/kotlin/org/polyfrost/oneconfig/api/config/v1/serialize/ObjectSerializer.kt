@@ -53,8 +53,8 @@ public open class ObjectSerializer private constructor() {
     // adapters are keyed by their target class, so the one found fits the type
     @Suppress("UNCHECKED_CAST")
     public open fun registerTypeAdapter(adapter: Adapter<*, *>) {
-        if (this.adapters.put(adapter.targetClass, adapter as Adapter<Any, Any>) != null) {
-            LOGGER.warn("Failed to register type adapter: An adapter for type {} is already registered", adapter.targetClass)
+        if (this.adapters.put(adapter.getTargetClass(), adapter as Adapter<Any, Any>) != null) {
+            LOGGER.warn("Failed to register type adapter: An adapter for type {} is already registered", adapter.getTargetClass())
         }
     }
 
@@ -289,7 +289,7 @@ public open class ObjectSerializer private constructor() {
         val ad = getAdapter(cls) as Adapter<Any, Any?>?
         if (ad != null) {
             val value = `in`["value"] ?: `in`
-            val out: Any? = ad.deserialize(richCast(value, ad.outputClass))
+            val out: Any? = ad.deserialize(richCast(value, ad.getOutputClass()))
             if (out == null) throw SerializationException("Failed to deserialize " + value + ": adapter for it (" + cls + ") returned null")
             return out
         }

@@ -82,11 +82,9 @@ public open class PolyColorAdapter : Adapter<PolyColor, Any>() {
         throw IllegalArgumentException("Unsupported PolyColor value: " + `in`)
     }
 
-    override val targetClass: Class<PolyColor>
-        get() = PolyColor::class.java
+    override fun getTargetClass(): Class<PolyColor> = PolyColor::class.java
 
-    override val outputClass: Class<Any>
-        get() = Any::class.java
+    override fun getOutputClass(): Class<Any> = Any::class.java
 
     private companion object {
 

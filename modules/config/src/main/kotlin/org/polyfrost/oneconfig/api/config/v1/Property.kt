@@ -308,7 +308,7 @@ public abstract class Property<T> protected constructor(
             val adapter = ObjectSerializer.INSTANCE.getAdapter(type)
             if (adapter != null) {
                 try {
-                    val out = (adapter as Adapter<*, Any?>).deserialize(WrappingUtils.richCast(`in`, adapter.outputClass))
+                    val out = (adapter as Adapter<*, Any?>).deserialize(WrappingUtils.richCast(`in`, adapter.getOutputClass()))
                     if (out != null) return out
                 } catch (e: RuntimeException) {
                     LOGGER.debug("failed to coerce legacy value {} for property {}", `in`, this.id, e)
@@ -380,6 +380,8 @@ public abstract class Property<T> protected constructor(
             return unappliedStored
         }
 
+    // called from Tree, which is Java
+    @JvmName("keepUnappliedStoredValue")
     internal fun keepUnappliedStoredValue(stored: Node): Boolean {
         if (stored !is Property<*> || !isImmutableScalar(type)) return false
         val raw = stored.get()

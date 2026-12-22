@@ -42,7 +42,7 @@ import com.electronwill.nightconfig.yaml.YamlWriter
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
-import org.polyfrost.oneconfig.api.config.v1.Tree.Companion.tree
+import org.polyfrost.oneconfig.api.config.v1.Tree.tree
 import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils
@@ -55,8 +55,7 @@ public open class NightConfigSerializer public constructor(
 ) : FileSerializer<String> {
     private val formats: Array<String> = arrayOf(*formats)
 
-    override val extensions: Array<String>
-        get() = formats
+    override fun getExtensions(): Array<String> = formats
 
     override fun serialize(config: Tree): String {
         val cfg = Config.inMemory()

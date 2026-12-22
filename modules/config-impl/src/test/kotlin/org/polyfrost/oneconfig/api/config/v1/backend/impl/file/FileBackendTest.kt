@@ -102,8 +102,7 @@ class FileBackendTest {
 
         // stateless, so only the file writes race (the bundled NightConfig writers are not thread-safe)
         private val RAW = object : FileSerializer<String> {
-            override val extensions: Array<String>
-                get() = arrayOf(".txt")
+            override fun getExtensions(): Array<String> = arrayOf(".txt")
 
             override fun serialize(config: Tree): String = config.getProp("value")?.get() as String
 
