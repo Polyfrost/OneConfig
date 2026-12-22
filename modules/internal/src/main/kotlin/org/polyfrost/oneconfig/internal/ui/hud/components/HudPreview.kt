@@ -75,6 +75,7 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
     private val consumers = ArrayList<() -> Boolean>()
     private var disposed = false
     private var layoutFailing = false
+    private var fittedFixed = false
 
     private val static: Boolean get() = hud.staticWidth && hud.staticW > 0f && hud.staticH > 0f
     private val boundsWidth: Float get() = if (static) hud.staticW else MEASURE_BOUNDS
@@ -100,20 +101,28 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
     fun measure() {
         hud.updateForPreview()
         runtime.frame(boundsWidth, boundsHeight)
-        naturalWidth = if (static) hud.staticW else runtime.root.width
-        naturalHeight = if (static) hud.staticH else runtime.root.height
+        fitContent()
         // Zero-size previews still count as measured so they don't block shortcut navigation
         measured = true
     }
 
     fun layout() {
         // hidden previews keep their size, the next update after they are shown lays them out
-        if (ready && viewers.isEmpty()) return
+        if (!isShown()) return
         layoutIfChanged(false)
+        fitContent()
+    }
+
+    private fun fitContent() {
+        val fixed = static
+        val width = if (fixed) hud.staticW else runtime.root.width
+        val height = if (fixed) hud.staticH else runtime.root.height
         // Values like FPS widen after the first measure. Never shrink, or the library reflows
         // whenever a value flips between digit counts.
-        naturalWidth = if (static) hud.staticW else maxOf(naturalWidth, runtime.root.width)
-        naturalHeight = if (static) hud.staticH else maxOf(naturalHeight, runtime.root.height)
+        val grow = !fixed && !fittedFixed
+        naturalWidth = if (grow) maxOf(naturalWidth, width) else width
+        naturalHeight = if (grow) maxOf(naturalHeight, height) else height
+        fittedFixed = fixed
     }
 
     fun dispose() {

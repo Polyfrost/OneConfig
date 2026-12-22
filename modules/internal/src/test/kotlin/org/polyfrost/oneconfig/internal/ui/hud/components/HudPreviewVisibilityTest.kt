@@ -178,16 +178,29 @@ class HudPreviewVisibilityTest {
     @Test
     fun previewsOfAScreenThatIsNotShowingAreNotUpdated() {
         val hud = TrackedHud(0)
-        scene(listOf(hud), { HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp)) }) { frame ->
+        lateinit var state: HudPreviewState
+        scene(listOf(hud), {
+            state = rememberHudPreview(hud)
+            HudPreviewCanvas(state, 1f, false, Modifier.size(100.dp))
+        }) { frame ->
             repeat(3) { frame() }
             assertTrue(previewed(hud))
 
             // a kept screen gets no frames while another one shows
             screenActive = false
             assertFalse(previewed(hud))
+            hud.staticWidth = true
+            hud.staticW = 80f
+            hud.staticH = 80f
+            HudManager.previewRevision.intValue++
+            Snapshot.sendApplyNotifications()
+            repeat(2) { frame() }
+            assertEquals(50f, state.naturalWidth, "a kept screen is not laid out")
 
             screenActive = true
             assertTrue(previewed(hud))
+            repeat(2) { frame() }
+            assertEquals(80f, state.naturalWidth)
         }
     }
 
@@ -254,6 +267,12 @@ class HudPreviewVisibilityTest {
             hud.staticW = 40f
             repeat(2) { frame() }
             assertEquals(40f, state.naturalWidth, "a fixed size can shrink")
+
+            hud.staticWidth = false
+            side = 30f
+            Snapshot.sendApplyNotifications()
+            repeat(4) { frame() }
+            assertEquals(30f, state.naturalWidth, "the fixed size is dropped with fixed sizing")
             assertEquals(hud.updates, hud.drawnUpdates)
         }
     }
