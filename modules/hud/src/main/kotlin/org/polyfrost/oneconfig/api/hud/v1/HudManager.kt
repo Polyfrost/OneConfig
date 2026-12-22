@@ -255,8 +255,6 @@ public object HudManager {
     private var wasEditing = false
     private var wasEditorOpen = false
 
-    private val showingPreviews get() = isConfigUiOpen || isEditorOpen
-
     @ApiStatus.Internal
     public val previewRevision: MutableIntState = mutableIntStateOf(0)
 
@@ -726,7 +724,6 @@ public object HudManager {
             if (it.mergeLinkX?.parent === hud || it.mergeLinkY?.parent === hud) cleanup { it.clearMergeLink() }
         }
         lastMergeKey = null
-        notShowing.remove(hud)
         if (delete) cleanup { dropSuppressionsOf(hud) }
         cleanup { invalidate() }
         try { hud.remove() } catch (_: Throwable) {}
@@ -960,16 +957,16 @@ public object HudManager {
 
     private fun updateAndAdvance() {
         var providerContent = false
-        if (showingPreviews) for (hud in hudProviders.values) {
+        if (isEditing) for (hud in hudProviders.values) {
             val stamp = hud.contentStamp
             updateIfDue(hud)
             if (hud.contentStamp != stamp) providerContent = true
         }
         if (PolyComposeHost.frameWithReport()) {
             contentDirty = true
-            if (showingPreviews) renderRevision.intValue++
+            if (isEditing) renderRevision.intValue++
         }
-        if (showingPreviews) {
+        if (isEditing) {
             PolyComposeHost.previews.frame(notify = false)
             if (PolyComposeHost.previews.appliedChange || providerContent) previewRevision.intValue++
         }
@@ -1026,9 +1023,16 @@ public object HudManager {
         return layout(hud, screenWidth, screenHeight, scale)
     }
 
-    private fun shouldDraw(hud: Hud): Boolean {
+    /** Whether [hud], one of the [activeInstances], should be drawn right now */
+    @JvmStatic
+    public fun shouldDraw(hud: Hud): Boolean = passesVisibilityRules(hud) && (isPreviewing(hud) || shouldShow(hud))
+
+    /** Everything [shouldDraw] checks apart from [Hud.shouldShow], which needs the HUD to be updated first */
+    @ApiStatus.Internal
+    @JvmStatic
+    public fun passesVisibilityRules(hud: Hud): Boolean {
         if (!isPreviewing(hud) && ((hud.frameHidden && !drawsWhileHidden(hud)) || isSuppressed(hud))) return false
-        return isShown(hud)
+        return allowedOnScreen(hud)
     }
 
     private fun drawsWhileHidden(hud: Hud): Boolean = try {
@@ -1039,7 +1043,7 @@ public object HudManager {
     }
 
     private fun keepsBackgroundOnly(hud: Hud): Boolean =
-        !isPreviewing(hud) && hud.frameHidden && !isSuppressed(hud) && hud.keepsHiddenBackground && isShown(hud)
+        !isPreviewing(hud) && hud.frameHidden && !isSuppressed(hud) && hud.keepsHiddenBackground && allowedOnScreen(hud)
 
     private class Suppression(owner: Hud, val target: String, val reason: String) : AutoCloseable {
         private val ownerRef = WeakReference(owner)
@@ -1071,9 +1075,7 @@ public object HudManager {
 
     private val frameClaims = ArrayList<Suppression>()
 
-    private val notShowing: MutableSet<Hud> = Collections.newSetFromMap(IdentityHashMap())
-
-    private fun isOwnerShown(hud: Hud): Boolean = !hud.frameHidden && isShown(hud) && hud !in notShowing
+    private fun isOwnerShown(hud: Hud): Boolean = !hud.frameHidden && allowedOnScreen(hud) && shouldShow(hud)
 
     private fun refreshSuppressed() {
         if (suppressions.isEmpty()) {
@@ -1175,8 +1177,8 @@ public object HudManager {
 
     internal val previewSession: Int get() = previewSessionId
 
-    /** Everything [shouldDraw] checks apart from the HUD's own hidden flag */
-    private fun isShown(hud: Hud): Boolean {
+    /** Whether the current game state lets [hud] show */
+    private fun allowedOnScreen(hud: Hud): Boolean {
         if (isPreviewing(hud)) return true
         if (isGuiHidden) return false
         if (allHudsHiddenByKey) return false
@@ -1278,11 +1280,11 @@ public object HudManager {
             val hud = instances[i]
             hud.frameUnderChat = false
             if (hud is LegacyHudMarker) continue
-            val visible = shouldDraw(hud)
+            val visible = passesVisibilityRules(hud)
             val backgroundOnly = !visible && keepsBackgroundOnly(hud)
             if (visible || backgroundOnly) {
                 updateIfDue(hud)
-                val show = isPreviewing(hud) || showsLive(hud)
+                val show = isPreviewing(hud) || shouldShow(hud)
                 if (!show) {
                     hud.setVisible(false)
                     continue
@@ -1324,15 +1326,11 @@ public object HudManager {
         return volatileContent
     }
 
-    private fun showsLive(hud: Hud): Boolean {
-        val show = try {
-            hud.shouldShow()
-        } catch (e: Throwable) {
-            LOGGER.error("Failed to check whether HUD ${hud.title} should show", e)
-            true
-        }
-        if (show) notShowing.remove(hud) else notShowing.add(hud)
-        return show
+    private fun shouldShow(hud: Hud): Boolean = try {
+        hud.shouldShow()
+    } catch (e: Throwable) {
+        LOGGER.error("Failed to check whether HUD ${hud.title} should show", e)
+        true
     }
 
     private inline fun prepareFrame(
@@ -1368,7 +1366,7 @@ public object HudManager {
         layoutAll(huds, screenWidth, screenHeight, scale)
         if (relaidOut) {
             contentDirty = true
-            if (showingPreviews) renderRevision.intValue++
+            if (isEditing) renderRevision.intValue++
         }
         updateBackgroundGroups(huds, screenWidth, screenHeight, scale)
         assignChatLayers()
@@ -1793,11 +1791,11 @@ public object HudManager {
                 val hud = instances[i]
                 if (hud is LegacyHudMarker) continue
                 val previewing = isPreviewing(hud)
-                val visible = previewing || inWorld && shouldDraw(hud)
+                val visible = previewing || inWorld && passesVisibilityRules(hud)
                 val backgroundOnly = !visible && inWorld && keepsBackgroundOnly(hud)
                 if (visible || backgroundOnly) {
                     updateIfDue(hud)
-                    if (previewing || showsLive(hud)) {
+                    if (previewing || shouldShow(hud)) {
                         hud.setVisible(visible)
                         prepareOrder.add(hud)
                         continue
