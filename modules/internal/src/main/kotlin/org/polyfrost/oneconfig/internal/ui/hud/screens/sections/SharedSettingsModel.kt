@@ -339,7 +339,7 @@ internal object SharedOptions {
  */
 internal class SharedProperty(val id: String, val props: List<Property<*>>) {
     /** The property standing in for all of them, which shows the first HUD's value and writes to every HUD */
-    fun proxy(onWrite: () -> Unit = {}): Property<Any?> = SharedProperties.proxy(this, onWrite)
+    fun proxy(): Property<Any?> = SharedProperties.proxy(this)
 
     fun resolve(): SharedValue<Any?> {
         val values = props.map(::comparable)
@@ -429,12 +429,12 @@ internal object SharedProperties {
     /**
      * A property that shows the first HUD's value and writes every HUD's own property when it is set
      *
-     * Each HUD is written through its property rather than its field so the option's callbacks run, and
-     * [onWrite] runs once they all have
+     * Each HUD is written through its property rather than its field so the option's callbacks run. It has no
+     * default of its own, as the HUDs can each have a different one, so resetting it resets every HUD's property
      */
     @JvmStatic
     @Suppress("UNCHECKED_CAST")
-    fun proxy(shared: SharedProperty, onWrite: () -> Unit = {}): Property<Any?> {
+    fun proxy(shared: SharedProperty): Property<Any?> {
         val first = shared.props.first() as Property<Any?>
         val proxy = Properties.functional(
             Supplier { first.get() },
@@ -444,7 +444,6 @@ internal object SharedProperties {
                         (prop as Property<Any?>).setAs(Config.copyDefault(prop.type, value))
                     }
                 }
-                onWrite()
             },
             first.id,
             first.title,
@@ -452,6 +451,9 @@ internal object SharedProperties {
             first.type as Class<Any?>,
         )
         first.getMetadata()?.let { proxy.addMetadata(it) }
+        proxy.removeMetadata("default")
+        proxy.removeMetadata("defaultNull")
+        proxy.addMetadata("resetWith", shared.props)
         proxy.addDisplayCondition(Supplier { worstDisplay(shared) })
         return proxy
     }
