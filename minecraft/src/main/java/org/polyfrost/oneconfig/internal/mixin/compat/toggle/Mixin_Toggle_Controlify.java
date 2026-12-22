@@ -22,6 +22,11 @@ public class Mixin_Toggle_Controlify {
         ci.cancel();
     }
 
+    @Inject(method = {"tick", "update"}, at = @At("TAIL"), require = 0)
+    private void oneconfig$controllerBack(CallbackInfo ci) {
+        ModGates.restoreController(this);
+    }
+
     @Inject(method = {"fixedUpdate", "postUpdate"}, at = @At("HEAD"), cancellable = true, require = 0)
     private void oneconfig$noControllerUpdates(CallbackInfo ci) {
         if (!ModToggles.isEnabled("controlify")) ci.cancel();
