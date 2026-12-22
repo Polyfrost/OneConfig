@@ -30,16 +30,15 @@ import org.gradle.kotlin.dsl.exclude
 import org.gradle.kotlin.dsl.get
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.invoke
-import org.gradle.kotlin.dsl.maven
 import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
-import org.gradle.kotlin.dsl.repositories
 import org.gradle.kotlin.dsl.withType
 import org.gradle.language.jvm.tasks.ProcessResources
 import org.gradle.plugins.signing.SigningExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import org.polyfrost.gradle.ModRepositories
 import org.polyfrost.gradle.Standalone
 
 class OneConfigSetupPlugin : Plugin<Project> {
@@ -50,33 +49,12 @@ class OneConfigSetupPlugin : Plugin<Project> {
         pluginManager.apply("com.google.devtools.ksp")
         pluginManager.apply("maven-publish")
 
-        repositories {
-            fun scopedMaven(url: String, vararg groups: String) = maven(url) {
-                content { for (group in groups) includeGroupAndSubgroups(group) }
-            }
+        val stonecutter = project.extensions.getByName("stonecutter") as StonecutterBuildExtension
+        val isOrnithe = stonecutter.current.project.substringAfterLast("-") == "ornithe"
 
-            mavenCentral()
-            maven("https://maven.fabricmc.net/releases")
-            maven("https://maven.ornithemc.net/releases")
-            scopedMaven("https://repo.polyfrost.org/releases", "org.polyfrost")
-            scopedMaven("https://repo.polyfrost.org/snapshots", "org.polyfrost")
-            scopedMaven("https://repo.hypixel.net/repository/Hypixel/", "net.hypixel")
-            scopedMaven("https://maven.deftu.dev/releases", "dev.deftu")
-            scopedMaven("https://maven.notenoughupdates.org/releases/", "org.notenoughupdates")
-            scopedMaven("https://maven.teamresourceful.com/repository/maven-releases", "com.teamresourceful")
-            scopedMaven("https://maven.isxander.dev/releases", "dev.isxander")
-            scopedMaven("https://api.modrinth.com/maven", "maven.modrinth") // some yacl versions only exist here and not on the official repo
-            scopedMaven("https://jitpack.io", "com.github")
-            scopedMaven("https://maven.terraformersmc.com/releases", "com.terraformersmc")
-            scopedMaven("https://maven.teamresourceful.com/repository/maven-public/", "me.owdding", "tech.thatgravyboat")
-            scopedMaven("https://maven.azureaaron.net/releases", "net.azureaaron")
-            scopedMaven("https://maven.bawnorton.com/releases", "com.github.bawnorton")
-            scopedMaven("https://redirector.kotlinlang.org/maven/compose-dev", "org.jetbrains")
-            scopedMaven("https://central.sonatype.com/repository/maven-snapshots/", "net.kyori")
-            scopedMaven("https://maven.azureaaron.net/snapshots", "net.azureaaron")
-            google()
-            mavenLocal()
-        }
+        oneConfigRepositories(lwjglFromCentral = isOrnithe)
+        compatRepositories()
+        ModRepositories.restrictLoom(repositories)
         pluginManager.apply(OneConfigLintPlugin::class.java)
 
         val polyComposeVersion = versionedCatalog.versions["polycompose"].requiredVersion
@@ -93,8 +71,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
         }
         registerMixins(sourceSets.getByName("main"))
 
-        val stonecutter = project.extensions.getByName("stonecutter") as StonecutterBuildExtension
-        val isOrnithe = stonecutter.current.project.substringAfterLast("-") == "ornithe"
         val enableMoulRelocatorKsp = !isOrnithe && versionedCatalog.has("moulconfig")
 
         if (!isOrnithe) {
@@ -432,14 +408,8 @@ private fun Project.registerMixins(main: SourceSet) {
         mixin("mixins.oneconfigv1.json", "mixins.oneconfigv1.json") { env("CLIENT") }
         mixin("mixins.oneconfigv1.init.json", "mixins.oneconfigv1.init.json")
     }
-    // Fletching Table adds an unfiltered mavenLocal() and its snapshot repo
+    // Fletching Table adds an unfiltered mavenLocal() and its snapshot repo, which is already there with a filter
     repositories.removeIf { it !in ownRepositories }
-    repositories {
-        exclusiveContent {
-            forRepository { maven("https://maven.kikugie.dev/snapshots") }
-            filter { includeGroup("dev.kikugie.fletching-table") }
-        }
-    }
 }
 
 private fun Project.handleApiDep(dependency: String, isMod: Boolean = false, transitive: Boolean = false, bundle: Boolean = true) {

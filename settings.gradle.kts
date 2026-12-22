@@ -1,11 +1,15 @@
 pluginManagement {
     repositories {
-        maven("https://maven.kikugie.dev/snapshots")
-
-        mavenLocal()
-
         mavenCentral()
-        gradlePluginPortal()
+        exclusiveContent {
+            forRepository { maven("https://maven.kikugie.dev/releases") { name = "KikuGie" } }
+            filter { includeGroupAndSubgroups("dev.kikugie") }
+        }
+        exclusiveContent {
+            // the portal redirects whatever it doesn't host to Maven Central, past the mirror CI sets up
+            forRepository { gradlePluginPortal() }
+            filter { includeGroupAndSubgroups("org.gradle.toolchains") }
+        }
     }
 
     plugins {

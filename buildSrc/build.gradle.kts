@@ -11,29 +11,52 @@ plugins {
 }
 
 repositories {
+    mavenCentral()
     exclusiveContent {
         forRepositories(
             mavenLocal(),
-            maven("https://repo.polyfrost.org/releases"),
-            maven("https://repo.polyfrost.org/snapshots"),
+            maven("https://repo.polyfrost.org/releases") { name = "PolyfrostReleases" },
+            maven("https://repo.polyfrost.org/snapshots") { name = "PolyfrostSnapshots" },
         )
         filter { includeGroupAndSubgroups("org.polyfrost") }
     }
     exclusiveContent {
-        // the snapshots repo hosts Fletching Table, which polyfrost-gradle depends on
-        forRepositories(maven("https://maven.kikugie.dev/releases"), maven("https://maven.kikugie.dev/snapshots"))
-        filter { includeGroupAndSubgroups("dev.kikugie") }
+        forRepository { maven("https://maven.fabricmc.net/") { name = "FabricMC" } }
+        filter { includeGroupAndSubgroups("net.fabricmc") }
     }
     exclusiveContent {
-        forRepositories(maven("https://maven.deftu.dev/releases"), maven("https://maven.deftu.dev/snapshots"))
-        filter { includeGroup("dev.deftu") }
+        forRepository { maven("https://maven.ornithemc.net/releases") { name = "OrnitheMC" } }
+        filter {
+            includeGroup("ploceus")
+            includeGroupAndSubgroups("net.ornithemc")
+            includeGroup("io.github.gaming32")
+        }
     }
-    mavenCentral()
-    gradlePluginPortal()
-    maven("https://maven.fabricmc.net/")
-    maven("https://maven.ornithemc.net/releases")
-    maven("https://maven.modmuss50.me/releases")
+    exclusiveContent {
+        forRepository { maven("https://maven.kikugie.dev/releases") { name = "KikuGie" } }
+        filter {
+            includeGroup("dev.kikugie")
+            includeGroup("dev.kikugie.stonecutter")
+        }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.kikugie.dev/snapshots") { name = "KikuGieSnapshots" } }
+        filter { includeGroup("dev.kikugie.fletching-table") }
+    }
+    exclusiveContent {
+        // the portal redirects whatever it doesn't host to Maven Central, past the mirror CI sets up
+        forRepository { gradlePluginPortal() }
+        filter {
+            includeGroup("me.modmuss50")
+            includeGroup("me.modmuss50.mod-publish-plugin")
+            includeGroup("net.ltgt.gradle")
+            includeGroup("org.jetbrains.intellij.plugins")
+            includeGroup("org.gradle.toolchains")
+            includeGroup("gradle.plugin.org.jetbrains.gradle.plugin.idea-ext")
+        }
+    }
 }
+
 fun plugin(provider: Provider<PluginDependency>): Provider<String> = provider.map {
     "${it.pluginId}:${it.pluginId}.gradle.plugin:${it.version}"
 }
