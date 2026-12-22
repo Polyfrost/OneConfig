@@ -1,7 +1,5 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.toggle;
 
-import org.polyfrost.lint.annotations.AllowInjector;
-
 import org.polyfrost.oneconfig.api.toggle.v1.ModToggle;
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,7 +15,6 @@ public class Mixin_Toggle_WWaypointsToasts {
     @Unique
     private static final ModToggle oneconfig$toggle = ModToggles.handle("wwaypoints");
 
-    @AllowInjector.CancellableInject(reason = "ToggleHooks only fit-checks @Inject and @ModifyReturnValue hooks against the installed mod")
     @Inject(method = "render", at = @At("HEAD"), cancellable = true, require = 0)
     private static void oneconfig$hideWhileOff(CallbackInfo ci) {
         if (!oneconfig$toggle.isEnabled()) ci.cancel();

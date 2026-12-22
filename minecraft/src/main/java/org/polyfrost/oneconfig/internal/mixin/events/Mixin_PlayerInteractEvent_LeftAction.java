@@ -1,7 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.events;
 
 import org.jspecify.annotations.Nullable;
-import org.polyfrost.lint.annotations.AllowInjector;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -29,7 +28,6 @@ public abstract class Mixin_PlayerInteractEvent_LeftAction {
     @Nullable
     private PlayerInteractEvent oneconfig$lastAttackEvent;
 
-    @AllowInjector.CancellableInject(reason = "Keeps its injector order on startAttack so other mods' handlers see cancels as before")
     @Inject(
             method = "startAttack",
             at = @At("HEAD"),
@@ -57,7 +55,6 @@ public abstract class Mixin_PlayerInteractEvent_LeftAction {
         }
     }
 
-    @AllowInjector.CancellableInject(reason = "Keeps its injector order on continueAttack so other mods' handlers see cancels as before")
     @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
     private void oneconfig$onBlockClickPacketCallback(boolean leftClick, CallbackInfo ci) {
         if (oneconfig$lastAttackEvent != null && oneconfig$lastAttackEvent.getAction() == PlayerInteractEvent.Action.LEFT && oneconfig$lastAttackEvent.cancelled) {
