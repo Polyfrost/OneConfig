@@ -257,7 +257,7 @@ public object HudManager {
 
     private val showingPreviews get() = isConfigUiOpen || isEditorOpen
 
-    private val previewedProviders: MutableMap<Hud, HudPreviewSource> = IdentityHashMap()
+    private val previewed: MutableMap<Hud, HudPreviewSource> = IdentityHashMap()
 
     @ApiStatus.Internal
     public val previewRevision: MutableIntState = mutableIntStateOf(0)
@@ -962,7 +962,7 @@ public object HudManager {
 
     private fun updateAndAdvance() {
         if (showingPreviews) for (hud in hudProviders.values) {
-            if (hud is LegacyHudMarker || shownPreview(hud) != null) updateIfDue(hud)
+            if (hud is LegacyHudMarker || previewed[hud]?.isShown() == true) updateIfDue(hud)
         }
         if (PolyComposeHost.frameWithReport()) {
             contentDirty = true
@@ -971,8 +971,8 @@ public object HudManager {
         if (showingPreviews) {
             PolyComposeHost.previews.frame(notify = false)
             var changed = false
-            for (hud in hudProviders.values) {
-                val preview = shownPreview(hud) ?: continue
+            for ((hud, preview) in previewed) {
+                if (!preview.isShown()) continue
                 val stamp = hud.contentStamp
                 val contentChanged = stamp != hud.previewedStamp
                 hud.previewedStamp = stamp
@@ -981,8 +981,6 @@ public object HudManager {
             if (changed) previewRevision.intValue++
         }
     }
-
-    private fun shownPreview(hud: Hud): HudPreviewSource? = previewedProviders[hud]?.takeIf { it.isShown() }
 
     private fun layout(hud: Hud, screenWidth: Float, screenHeight: Float, scale: Float): RootNode {
         val hudScale = hud.frameEffectiveScale
@@ -1009,11 +1007,15 @@ public object HudManager {
         return root
     }
 
-    /** Sets the preview of the provider [hud], which is updated every frame while it is shown in the menu or the HUD editor, `null` for none */
+    /**
+     * Sets the preview of [hud], which follows the content of [hud] while it is shown in the menu or the HUD editor, `null` for none
+     *
+     * A provider is also updated every frame while its preview is shown
+     */
     @ApiStatus.Internal
     @InternalOneConfigUiApi
     public fun setPreviewed(hud: Hud, preview: HudPreviewSource?) {
-        if (preview != null) previewedProviders[hud] = preview else previewedProviders.remove(hud)
+        if (preview != null) previewed[hud] = preview else previewed.remove(hud)
     }
 
     @ApiStatus.Internal

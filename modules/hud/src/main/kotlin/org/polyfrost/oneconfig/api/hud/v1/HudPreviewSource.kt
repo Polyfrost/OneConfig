@@ -29,7 +29,7 @@ package org.polyfrost.oneconfig.api.hud.v1
 import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 
-/** A preview of a HUD provider that [HudManager] updates while it is shown */
+/** A preview of a HUD that [HudManager] keeps up to date while it is shown */
 @ApiStatus.Internal
 @InternalOneConfigUiApi
 public interface HudPreviewSource {

@@ -99,7 +99,7 @@ class HudPreviewVisibilityTest {
     } as PolyRenderer
 
     @Suppress("UNCHECKED_CAST")
-    private val previews = HudManager::class.java.getDeclaredField("previewedProviders").apply { isAccessible = true }.get(HudManager) as Map<Hud, HudPreviewSource>
+    private val previews = HudManager::class.java.getDeclaredField("previewed").apply { isAccessible = true }.get(HudManager) as Map<Hud, HudPreviewSource>
 
     private fun previewed(hud: Hud): Boolean = previews[hud]?.isShown() == true
 
@@ -295,6 +295,41 @@ class HudPreviewVisibilityTest {
             assertEquals("1", shown.measuredText)
             assertEquals("0", hidden.measuredText, "a preview that is not on screen is not polled")
             assertEquals(revision + 1, HudManager.previewRevision.intValue, "changed text redraws the previews")
+        }
+    }
+
+    @Test
+    fun previewOfAPlacedCloneFollowsItsText() {
+        val hud = PlainFieldHud("placed")
+        scene(emptyList(), { HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp)) }) { frame ->
+            repeat(3) { frame() }
+            hud.text = "1"
+            frame()
+            assertEquals("1", hud.measuredText, "a HUD that is not a registered provider is polled too")
+        }
+    }
+
+    @Test
+    fun fixedSizeIsDroppedWhenFixedSizingEndsWhileHidden() {
+        val hud = TrackedHud(0, changes = false)
+        hud.staticWidth = true
+        hud.staticW = 120f
+        hud.staticH = 60f
+        lateinit var state: HudPreviewState
+        scene(listOf(hud), {
+            state = rememberHudPreview(hud)
+            HudPreviewCanvas(state, 1f, false, Modifier.size(100.dp))
+        }) { frame ->
+            repeat(3) { frame() }
+            assertEquals(120f, state.naturalWidth)
+
+            screenActive = false
+            hud.staticWidth = false
+            HudManager.previewRevision.intValue++
+            repeat(2) { frame() }
+            screenActive = true
+            repeat(2) { frame() }
+            assertEquals(50f, state.naturalWidth)
         }
     }
 

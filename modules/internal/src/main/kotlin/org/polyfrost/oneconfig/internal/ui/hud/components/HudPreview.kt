@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
@@ -106,7 +105,7 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
         measured = true
     }
 
-    fun fitContent() {
+    private fun fitContent() {
         val fixed = static
         val width = if (fixed) hud.staticW else runtime.root.width
         val height = if (fixed) hud.staticH else runtime.root.height
@@ -131,7 +130,10 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
     // text is read outside composition and can come from plain fields, which nothing reports as changed
     override fun layoutIfChanged(contentChanged: Boolean): Boolean = try {
         if (contentChanged) runtime.contentChanged()
-        runtime.layoutIfChanged(boundsWidth, boundsHeight).also { layoutFailing = false }
+        val changed = runtime.layoutIfChanged(boundsWidth, boundsHeight)
+        if (changed) fitContent()
+        layoutFailing = false
+        changed
     } catch (failure: Throwable) {
         if (failure.isFatalPreviewFailure()) throw failure
         if (!layoutFailing) LOGGER.error("Failed to lay out HUD preview for ${hud.title}", failure)
@@ -204,7 +206,6 @@ internal fun rememberHudPreview(hud: Hud): HudPreviewState {
     }
     LaunchedEffect(state) {
         if (!state.ready) state.measure()
-        snapshotFlow { HudManager.previewRevision.intValue }.collect { state.fitContent() }
     }
     return state
 }
