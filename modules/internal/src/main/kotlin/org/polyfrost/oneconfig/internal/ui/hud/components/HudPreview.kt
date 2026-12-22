@@ -79,8 +79,6 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
     private val static: Boolean get() = hud.staticWidth && hud.staticW > 0f && hud.staticH > 0f
     private val boundsWidth: Float get() = if (static) hud.staticW else MEASURE_BOUNDS
     private val boundsHeight: Float get() = if (static) hud.staticH else MEASURE_BOUNDS
-    private val contentWidth: Float get() = if (static) hud.staticW else runtime.root.width
-    private val contentHeight: Float get() = if (static) hud.staticH else runtime.root.height
 
     fun attach(screenActive: () -> Boolean) {
         consumers.add(screenActive)
@@ -102,8 +100,8 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
     fun measure() {
         hud.updateForPreview()
         runtime.frame(boundsWidth, boundsHeight)
-        naturalWidth = contentWidth
-        naturalHeight = contentHeight
+        naturalWidth = if (static) hud.staticW else runtime.root.width
+        naturalHeight = if (static) hud.staticH else runtime.root.height
         // Zero-size previews still count as measured so they don't block shortcut navigation
         measured = true
     }
@@ -114,8 +112,8 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
         layoutIfChanged(false)
         // Values like FPS widen after the first measure. Never shrink, or the library reflows
         // whenever a value flips between digit counts.
-        naturalWidth = maxOf(naturalWidth, contentWidth)
-        naturalHeight = maxOf(naturalHeight, contentHeight)
+        naturalWidth = if (static) hud.staticW else maxOf(naturalWidth, runtime.root.width)
+        naturalHeight = if (static) hud.staticH else maxOf(naturalHeight, runtime.root.height)
     }
 
     fun dispose() {
@@ -136,6 +134,7 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
         if (failure.isFatalPreviewFailure()) throw failure
         if (!layoutFailing) LOGGER.error("Failed to lay out HUD preview for ${hud.title}", failure)
         layoutFailing = true
+        runtime.invalidateLayout()
         false
     }
 

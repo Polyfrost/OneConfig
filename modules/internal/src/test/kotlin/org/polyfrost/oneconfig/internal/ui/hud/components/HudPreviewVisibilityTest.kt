@@ -71,7 +71,11 @@ class HudPreviewVisibilityTest {
     private class PlainFieldHud(id: String) : Hud(id = id, title = id, category = Category.INFO) {
         var text = "0"
         var measuredText = ""
-        private val supplier: () -> String = { text.also { measuredText = it } }
+        var failure: Throwable? = null
+        private val supplier: () -> String = {
+            failure?.let { throw it }
+            text.also { measuredText = it }
+        }
 
         override fun update(): Boolean = false
 
@@ -246,6 +250,10 @@ class HudPreviewVisibilityTest {
             repeat(4) { frame() }
             assertEquals(80f, state.naturalWidth, "the fixed size wins over the content size")
             assertEquals(60f, state.naturalHeight)
+
+            hud.staticW = 40f
+            repeat(2) { frame() }
+            assertEquals(40f, state.naturalWidth, "a fixed size can shrink")
             assertEquals(hud.updates, hud.drawnUpdates)
         }
     }
@@ -259,15 +267,32 @@ class HudPreviewVisibilityTest {
             rememberHudPreview(hidden)
         }) { frame ->
             repeat(3) { frame() }
+            val revision = HudManager.previewRevision.intValue
+            repeat(3) { frame() }
+            assertEquals(revision, HudManager.previewRevision.intValue, "unchanged text does not redraw the previews")
+
             shown.text = "1"
             hidden.text = "1"
             frame()
             assertEquals("1", shown.measuredText)
             assertEquals("0", hidden.measuredText, "a preview that is not on screen is not polled")
+            assertEquals(revision + 1, HudManager.previewRevision.intValue, "changed text redraws the previews")
+        }
+    }
 
-            val revision = HudManager.previewRevision.intValue
+    @Test
+    fun previewIsLaidOutAgainAfterItsTextFailed() {
+        val hud = PlainFieldHud("failing")
+        scene(listOf(hud), { HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp)) }) { frame ->
             repeat(3) { frame() }
-            assertEquals(revision, HudManager.previewRevision.intValue, "unchanged text does not redraw the previews")
+            val revision = HudManager.previewRevision.intValue
+            hud.failure = IllegalStateException("test")
+            repeat(2) { frame() }
+            assertEquals(revision, HudManager.previewRevision.intValue)
+
+            hud.failure = null
+            frame()
+            assertEquals(revision + 1, HudManager.previewRevision.intValue)
         }
     }
 
