@@ -169,6 +169,7 @@ private fun applyTree(
 }
 
 @Suppress("UNCHECKED_CAST")
+@OptIn(InternalOneConfigUiApi::class)
 private fun applyValue(prop: Property<*>, raw: Any?): Boolean = try {
     val current = prop.get()
     val plain = toPlain(raw)
@@ -176,6 +177,9 @@ private fun applyValue(prop: Property<*>, raw: Any?): Boolean = try {
     when {
         plain == null -> applyNull(prop as Property<Any?>, current)
         value == null -> false
+        value is OneConfigKeybind && OneConfigKeybind.wouldLockMenus(
+            current as? OneConfigKeybind ?: value, value.keyCodes, value.mouseBtns, value.mods,
+        ) -> false
         value is OneConfigKeybind && current is OneConfigKeybind -> applyKeybind(prop as Property<Any?>, current, value)
         else -> !(prop as Property<Any?>).set(clampToRange(prop, value))
     }
@@ -207,9 +211,7 @@ private fun applyNull(prop: Property<Any?>, current: Any?): Boolean {
     return true
 }
 
-@OptIn(InternalOneConfigUiApi::class)
 private fun applyKeybind(prop: Property<Any?>, current: OneConfigKeybind, imported: OneConfigKeybind): Boolean {
-    if (OneConfigKeybind.wouldLockMenus(current, imported.keyCodes, imported.mouseBtns, imported.mods)) return false
     val next = current.copyWith(imported.keyCodes, imported.mouseBtns, imported.mods)
     next.durationNanos = imported.durationNanos
     if (prop.set(next)) return false
