@@ -38,7 +38,6 @@ import org.polyfrost.compose.composables.NodeCanvas
 import org.polyfrost.compose.composables.NodeMcText
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.size
-import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
@@ -78,7 +77,7 @@ class HudPreviewVisibilityTest {
 
         @Composable
         override fun Content() {
-            NodeBox(PolyModifier.size(50f, 50f)) { NodeMcText(text = supplier, color = PolyColor.WHITE) }
+            NodeBox(PolyModifier.size(50f, 50f)) { NodeMcText(text = supplier, outlineColor = null) }
         }
     }
 
