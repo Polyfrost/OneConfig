@@ -1425,17 +1425,13 @@ public abstract class Hud(
     public val isCollapsed: Boolean get() = _collapsed.value && !HudManager.ignoreCollapse
 
     @Transient
-    private var collapsedState: MutableState<Boolean>? = null
-    @Transient
     private var collapsedWritten = false
 
     // runs for every HUD each frame, so skip the snapshot read when nothing changed
     internal fun setCollapsed(collapsed: Boolean) {
-        val state = _collapsed
-        if (state === collapsedState && collapsed == collapsedWritten) return
-        collapsedState = state
+        if (collapsed == collapsedWritten) return
         collapsedWritten = collapsed
-        state.put(collapsed)
+        _collapsed.put(collapsed)
     }
 
     private var _groupPath: MutableState<String> = mutableStateOf("")
@@ -2404,6 +2400,7 @@ public abstract class Hud(
         _anchorOffsetY = mutableStateOf(this@Hud.anchorOffsetY)
         _groupPath = mutableStateOf(this@Hud.groupPath)
         _collapsed = mutableStateOf(false)
+        collapsedWritten = false
         _padTop = mutableStateOf(this@Hud.padTop)
         _padBottom = mutableStateOf(this@Hud.padBottom)
         _padLeft = mutableStateOf(this@Hud.padLeft)
