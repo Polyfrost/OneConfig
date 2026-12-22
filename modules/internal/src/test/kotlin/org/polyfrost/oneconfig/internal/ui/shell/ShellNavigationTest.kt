@@ -93,6 +93,16 @@ class ShellNavigationTest {
     }
 
     @Test
+    fun openingAQuickSearchResultForgetsTheTabTheMenuWasClosedOn() {
+        navigation.switchCategory(MODS_PAGE_KEY, "QOL")
+        shell.layout.updateMinimal(true)
+        open(ModConfigRoute("mod"))
+        navigation.back()
+        assertEquals(ModsGraph, navigation.currentRoute)
+        assertNull(modsTab)
+    }
+
+    @Test
     fun settingsTabsStillAddABackStep() {
         open(ModConfigRoute("mod"))
         navigation.selectCategory("mod", "General")

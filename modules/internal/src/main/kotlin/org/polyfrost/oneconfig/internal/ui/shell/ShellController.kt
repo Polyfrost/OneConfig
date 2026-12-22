@@ -402,6 +402,7 @@ class ShellNavigation internal constructor(
     fun navigate(route: Any, clearSearch: Boolean = true, animate: Boolean = ThemeConfig.showPageAnimations) {
         pendingJump = queuedJump
         queuedJump = null
+        val tabIsStale = transitions.awaitingInitialRoute || layout.minimal
         // the menu's own opening navigation keeps the minimal search bar, anything after it is the user opening a result
         if (!transitions.awaitingInitialRoute) layout.updateMinimal(false)
         if (route == currentEntry.route) {
@@ -414,8 +415,8 @@ class ShellNavigation internal constructor(
         transitions.prepare(animate, back = false)
         host.navigate(route)
         forwardStack.clear()
-        // the menu opening on another page leaves the tab of the last time it was open behind
-        if (clearSearch && transitions.awaitingInitialRoute) clearModsTab()
+        // a menu opening on another page or on Quick Search never showed the tab it was last closed on
+        if (clearSearch && tabIsStale) clearModsTab()
         backStack.addLast(currentEntry.withCurrentState())
         if (clearSearch && route == ModsGraph) clearModsTab()
         currentEntry = entryFor(route, query)
