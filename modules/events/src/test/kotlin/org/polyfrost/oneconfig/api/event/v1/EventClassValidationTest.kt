@@ -68,21 +68,21 @@ class EventClassValidationTest {
     }
 
     // the collector only looks at the signatures of these
-    @Suppress("UnusedParameter", "EmptyFunctionBlock")
+    @Suppress("UnusedParameter", "EmptyFunctionBlock") // only the signatures matter
     class BadSubscriber {
         @Subscribe
         fun onTick(event: TickEvent) {
         }
     }
 
-    @Suppress("UnusedParameter", "EmptyFunctionBlock")
+    @Suppress("UnusedParameter", "EmptyFunctionBlock") // only the signatures matter
     class NotAnEventSubscriber {
         @Subscribe
         fun onSomething(value: String) {
         }
     }
 
-    @Suppress("UnusedParameter", "EmptyFunctionBlock")
+    @Suppress("UnusedParameter", "EmptyFunctionBlock") // only the signatures matter
     class GoodSubscriber {
         @Subscribe
         fun onTick(event: TickEvent.End) {

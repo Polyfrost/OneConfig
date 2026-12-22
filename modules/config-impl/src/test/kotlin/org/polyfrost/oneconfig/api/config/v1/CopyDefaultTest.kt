@@ -60,7 +60,7 @@ class CopyDefaultTest {
     }
 
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // a copy has the type of what it was made from
     fun copiesEntriesInsideContainers() {
         val inner = ArrayList<String>(Arrays.asList("one"))
         val original = ArrayList<List<String>>(Collections.singletonList(inner))
@@ -71,7 +71,7 @@ class CopyDefaultTest {
     }
 
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // a copy has the type of what it was made from
     fun copiesValuesInsideMaps() {
         val inner = ArrayList<String>(Arrays.asList("one"))
         val original = LinkedHashMap<String, List<String>>()

@@ -253,7 +253,7 @@ public abstract class Property<T> protected constructor(
         return true
     }
 
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // the other node is an option of the same type, so its callbacks fit
     override fun overwrite(with: Node, preserveMissingOptions: Boolean, skipOverwritten: Boolean, root: Tree?) {
         require(with is Property<*>) { "Cannot overwrite a property with a non-property" }
         require(this.id == with.id) { "ID should be the same for overwrite" }

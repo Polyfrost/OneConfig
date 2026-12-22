@@ -61,7 +61,7 @@ class EventRegisterConcurrencyTest {
             return removing
         }
 
-        @Suppress("UNCHECKED_CAST")
+        @Suppress("UNCHECKED_CAST") // both test event classes are events
         override fun getEventClass(): Class<Event> = (if (removing) RemovalEvent::class.java else TestEvent::class.java) as Class<Event>
 
         override fun getPriority(): Int = priority

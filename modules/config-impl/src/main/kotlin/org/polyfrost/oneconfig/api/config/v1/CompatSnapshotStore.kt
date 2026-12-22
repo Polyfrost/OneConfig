@@ -298,7 +298,7 @@ public class CompatSnapshotStore {
 
     private class BackedConfig(map: MutableMap<String, Any?>) : AbstractConfig(map) {
 
-        @Suppress("UNCHECKED_CAST")
+        @Suppress("UNCHECKED_CAST") // the caller names the type it stored under this path
         override fun <T> set(path: List<String>, value: Any): T {
             val key = if (path.size == 1) path[0] else path.joinToString(".")
             return valueMap().put(key, value) as T

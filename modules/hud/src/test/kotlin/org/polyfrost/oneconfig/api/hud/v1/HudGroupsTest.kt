@@ -1036,7 +1036,7 @@ class HudGroupsTest {
     }
 
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // reflection only hands out Any
     fun inGameTheGroupBackgroundKeepsTheStyleOfAHiddenMember() {
         val group = requireNotNull(HudGroups.group(Arrays.asList(a, b)))
         HudGroups.setSingleBackground(group, true)
