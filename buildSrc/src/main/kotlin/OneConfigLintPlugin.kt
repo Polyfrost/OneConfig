@@ -12,9 +12,9 @@ class OneConfigLintPlugin : Plugin<Project> {
         configure<PolyfrostStandaloneExtension> {
             modId = "oneconfig"
         }
-        // the checks on parameters stay, since other mods' Java code calls into OneConfig
+        // released mods and mixins may pass null where it does no harm, and a check would crash them
         tasks.withType<KotlinCompile>().configureEach {
-            compilerOptions.freeCompilerArgs.addAll("-Xno-call-assertions", "-Xno-receiver-assertions")
+            compilerOptions.freeCompilerArgs.addAll("-Xno-param-assertions", "-Xno-call-assertions", "-Xno-receiver-assertions")
         }
     }
 }
