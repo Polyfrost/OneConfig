@@ -993,7 +993,7 @@ internal fun SettingEntryRow(node: SettingNode, compact: Boolean = false) {
     when (node) {
         is SettingNode.Leaf -> SettingRow(node.prop, compact = compact)
         is SettingNode.Accordion -> key(System.identityHashCode(node.tree)) {
-            CompositionLocalProvider(LocalSubmenuPath provides childPath(LocalSubmenuPath.current, node.tree.id)) {
+            CompositionLocalProvider(LocalSubmenuPath provides childPath(LocalSubmenuPath.current, node.tree.id.orEmpty())) {
                 AccordionRow(node, compact = compact)
             }
         }
@@ -1797,8 +1797,10 @@ private fun SettingContentBody(prop: Property<*>, nested: Boolean, compact: Bool
 }
 
 /** Tells [content] whether to stack, which a slider has to know before it is laid out as it fills the row once stacked */
+// only the option's type and the window's width pick the branch, and neither changes while a control is in use
+@Suppress("ContentSlotReused")
 @Composable
-private fun StackingBox(prop: Property<*>, compact: Boolean, modifier: Modifier, content: @Composable (stacked: Boolean) -> Unit) {
+private fun StackingBox(prop: Property<*>, compact: Boolean, modifier: Modifier = Modifier, content: @Composable (stacked: Boolean) -> Unit) {
     if (compact || sliderTrailingWidth(prop) == null) {
         Box(modifier) { content(compact) }
         return
@@ -1868,7 +1870,7 @@ private fun SettingLabel(
     prop: Property<*>,
     nested: Boolean,
     enabled: Boolean,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val theme = LocalTheme.current
     Row(

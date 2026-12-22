@@ -2023,7 +2023,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                             Snapshot.withMutableSnapshot {
                                 targets.forEach { it.locked = lock }
                             }
-                            OneConfigConfig.INSTANCE.save()
+                            OneConfigConfig.INSTANCE?.save()
                         }
                     }
 
