@@ -9,6 +9,7 @@ import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.oneconfig.api.toggle.v1.ModToggle
 import org.polyfrost.oneconfig.api.ui.v1.internal.modIdKeys
 import org.polyfrost.oneconfig.api.ui.v1.internal.normaliseModId
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -37,6 +38,9 @@ public object ModToggles {
     private var store: Store? = null
 
     private val handles = HashMap<String, ManagedToggle>()
+
+    // ids as passed to isEnabled, which mixins call every frame with a few constant ids
+    private val normalisedIds = ConcurrentHashMap<String, String>()
 
     private val listeners = CopyOnWriteArrayList<Listener>()
 
@@ -118,7 +122,9 @@ public object ModToggles {
     @JvmStatic
     public fun isEnabled(modId: String): Boolean {
         val off = disabled
-        return off.isEmpty() || normaliseModId(modId) !in off
+        if (off.isEmpty()) return true
+        val key = normalisedIds[modId] ?: normaliseModId(modId).also { normalisedIds[modId] = it }
+        return key !in off
     }
 
     @JvmStatic

@@ -156,6 +156,9 @@ public object HudManager {
 
     @Volatile @JvmField internal var systemReposition = false
 
+    // set by Hud.posSchema and never cleared, as a HUD can get its old position long before it joins activeInstances
+    @Volatile @JvmField internal var oldPositionsSeen = false
+
     @ExperimentalOneConfigUiApi
     @get:JvmName("isSystemPosition")
     @JvmStatic
@@ -2245,7 +2248,7 @@ public object HudManager {
     }
 
     private fun migratePositions(screenWidth: Float, screenHeight: Float) {
-        if (screenWidth <= 0f || screenHeight <= 0f) return
+        if (!oldPositionsSeen || screenWidth <= 0f || screenHeight <= 0f) return
         val gridW = screenWidth / GRID_SIZE
         val gridH = screenHeight / GRID_SIZE
         var migrated = false

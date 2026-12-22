@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Player heads are drawn in 3D. Skins without a hat layer stay flat
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
+- HUDs and turned-off mods do slightly less work each frame
 
 ### Fixed
 - Mods using other config libraries no longer re-save on every launch

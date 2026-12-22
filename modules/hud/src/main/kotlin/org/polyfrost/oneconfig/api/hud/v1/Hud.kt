@@ -649,6 +649,10 @@ public abstract class Hud(
 
     @set:ApiStatus.Internal
     public var posSchema: Int = POS_SCHEMA
+        set(v) {
+            field = v
+            if (v < POS_SCHEMA) HudManager.oldPositionsSeen = true
+        }
 
     @get:ApiStatus.Internal
     public var layoutRefW: Float
@@ -1564,8 +1568,9 @@ public abstract class Hud(
 
     public var keepBgWhenHidden: Boolean get() = _keepBgWhenHidden.value; set(v) { _keepBgWhenHidden.put(v) }
 
+    /** Whether this HUD leaves its background behind when hidden. The caller checks that it is hidden */
     internal val keepsHiddenBackground: Boolean
-        get() = effectivelyHidden && keepBgWhenHidden && showBackground &&
+        get() = keepBgWhenHidden && showBackground &&
             (mergeBackground || HudGroups.wholeGroupBackgroundOf(this) != null) &&
             hasBackground() && canMergeBackground() && this !is LegacyHudMarker
 
