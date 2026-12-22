@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.PopupProperties
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.polyfrost.design.ui.components.ArrowDirection
 import org.polyfrost.design.ui.components.ArrowKey
 import org.polyfrost.design.ui.components.Chip
@@ -87,6 +90,7 @@ import org.polyfrost.oneconfig.internal.ui.components.settings.writeKeybind
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindEntry
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindGroup
+import java.awt.GraphicsEnvironment
 import java.awt.im.InputContext
 import java.util.Locale
 import java.util.ServiceLoader
@@ -125,7 +129,18 @@ enum class KeyboardLayout(
 private object KeymapStore {
     var layout by mutableStateOf<KeyboardLayout?>(null)
     var selected by mutableStateOf<String?>(null)
-    val detected: KeyboardLayout by lazy { detectLayout() }
+
+    private val printed = printedLayout()
+    private val inputLocale by lazy { windowsInputLocale() }
+
+    var detected by mutableStateOf(printed ?: localeLayout(Locale.getDefault()))
+        private set
+
+    suspend fun readInputLocale() {
+        if (printed != null) return
+        val locale = withContext(Dispatchers.Default) { inputLocale } ?: return
+        detected = localeLayout(locale)
+    }
 }
 
 private class KeySpec(
@@ -160,29 +175,29 @@ private object KeymapCodec {
     fun mouse(name: String): Int? = runCatching { codec?.mouseButton("key.mouse.$name") }.getOrNull()
 }
 
-private fun detectLayout(): KeyboardLayout {
+private fun printedLayout(): KeyboardLayout? {
     fun printed(position: String): String? = KeymapCodec.key(position)
         ?.let { runCatching { OneConfigKeybind.keyName(it) }.getOrNull() }
         ?.trim()?.uppercase()
-    when {
-        printed("q") == "A" -> return KeyboardLayout.Azerty
-        printed("y") == "Z" -> return KeyboardLayout.Qwertz
-        printed("e") == "." -> return KeyboardLayout.Dvorak
-        printed("s") == "R" -> return KeyboardLayout.Colemak
-    }
-    val locale = inputLocale()
     return when {
-        locale.language == "fr" && locale.country != "CA" -> KeyboardLayout.Azerty
-        locale.language == "de" || locale.country in setOf("DE", "AT", "CH") -> KeyboardLayout.Qwertz
-        locale.country in setOf("GB", "IE") -> KeyboardLayout.UkQwerty
-        else -> KeyboardLayout.UsQwerty
+        printed("q") == "A" -> KeyboardLayout.Azerty
+        printed("y") == "Z" -> KeyboardLayout.Qwertz
+        printed("e") == "." -> KeyboardLayout.Dvorak
+        printed("s") == "R" -> KeyboardLayout.Colemak
+        else -> null
     }
 }
 
-private fun inputLocale(): Locale {
-    val mac = System.getProperty("os.name").orEmpty().lowercase().contains("mac")
-    if (mac) return Locale.getDefault()
-    return runCatching { InputContext.getInstance()?.locale }.getOrNull() ?: Locale.getDefault()
+private fun localeLayout(locale: Locale): KeyboardLayout = when {
+    locale.language == "fr" && locale.country != "CA" -> KeyboardLayout.Azerty
+    locale.language == "de" || locale.country in setOf("DE", "AT", "CH") -> KeyboardLayout.Qwertz
+    locale.country in setOf("GB", "IE") -> KeyboardLayout.UkQwerty
+    else -> KeyboardLayout.UsQwerty
+}
+
+private fun windowsInputLocale(): Locale? {
+    if (!System.getProperty("os.name").orEmpty().startsWith("Windows") || GraphicsEnvironment.isHeadless()) return null
+    return runCatching { InputContext.getInstance()?.locale }.getOrNull()
 }
 
 private class RowBuilder(private val y: Float, private val keys: MutableList<KeySpec>) {
@@ -338,6 +353,7 @@ fun KeybindKeymap(groups: List<KeybindGroup>, allGroups: List<KeybindGroup>, mod
     val conflictRevision = KeybindConflicts.revision.intValue
     val index = remember(groups, conflictRevision) { buildIndex(groups) }
     val conflicting: Set<Any> = KeybindConflicts.conflictingProps()
+    LaunchedEffect(Unit) { KeymapStore.readInputLocale() }
     val layout = KeymapStore.layout ?: KeymapStore.detected
 
     fun target(spec: KeySpec): KeyTarget {
@@ -380,7 +396,7 @@ fun KeybindKeymap(groups: List<KeybindGroup>, allGroups: List<KeybindGroup>, mod
                     for (block in chosen) {
                         for (spec in block.keys) {
                             val target = target(spec)
-                            PlacedKey(spec, target, target.state(conflicting), unit, left)
+                            key(spec.id) { PlacedKey(spec, target, target.state(conflicting), unit, left) }
                         }
                         left += block.width + BLOCK_GAP
                     }
