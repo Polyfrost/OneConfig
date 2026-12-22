@@ -523,7 +523,6 @@ public final class ConfigManager {
                     LOGGER.error("Failed to rebind external tree {} onto profile {}", t.getID(), profile, ex);
                 }
             }
-            MenuLockingKeybindReset.applyDefaults(active);
         } finally {
             if (wasRebinding) REBINDING_PROFILES.set(Boolean.TRUE);
             else REBINDING_PROFILES.remove();
@@ -1602,7 +1601,7 @@ public final class ConfigManager {
     private void runPendingMigrations() {
         if (this == active && MigrationRunner.beforeLoad(getFolder())) {
             reloadLoadedTrees();
-            MenuLockingKeybindReset.applyDefaults(this);
+            MenuLockingKeybindReset.afterReload(this);
         }
     }
 
@@ -1622,10 +1621,8 @@ public final class ConfigManager {
         if (this == active && !Boolean.TRUE.equals(t.getMetadata(CompatSnapshots.SNAPSHOT_METADATA))) {
             Config.captureDefaults(t);
         }
-        List<List<String>> reset = this == active && savesOwnFile(t)
-                ? MenuLockingKeybindReset.resetUnlisted(this, t.getID()) : Collections.emptyList();
+        if (this == active && savesOwnFile(t)) MenuLockingKeybindReset.beforeLoad(this, t);
         Backend.RegistrationResult result = backend.register(t);
-        if (!reset.isEmpty()) MenuLockingKeybindReset.applyDefaults(result.get(), reset);
         if (this == active) {
             Tree registered = result.get();
             // trees the backend never writes to their own file must not claim a top-level name another mod may own

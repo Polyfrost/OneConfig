@@ -65,7 +65,7 @@ class MenuLockingKeybindResetTest {
 
     @Test
     void savedLeftClickGoesBackToTheDefaultTheModSet() throws IOException {
-        BindConfig config = new BindConfig("");
+        BindConfig config = new BindConfig("", ".json");
         write(config.id, "{\"rebound\": " + LEFT_CLICK + ", \"leftByDefault\": " + LEFT_CLICK
                 + ", \"unboundByDefault\": " + LEFT_CLICK + ", \"volume\": 7}");
 
@@ -84,19 +84,36 @@ class MenuLockingKeybindResetTest {
 
     @Test
     void switchingProfilesAppliesTheDefaultAndNotThePreviousProfilesBind() throws IOException {
-        BindConfig config = new BindConfig("");
+        BindConfig config = new BindConfig("", ".json");
         write(config.id, "{\"rebound\": " + LEFT_CLICK + ", \"leftByDefault\": " + LEFT_CLICK + ", \"volume\": 7}");
         ConfigManager.openProfile(OTHER_PROFILE);
         config.initialize(false);
         config.rebound.setKeyCodes(new int[]{74});
         config.leftByDefault.setMouseBtns(new int[]{RIGHT});
 
+        config.loaded = null;
         ConfigManager.openProfile(PROFILE);
 
+        assertArrayEquals(new int[]{K}, config.loaded);
         assertEquals(7, config.volume);
         assertArrayEquals(new int[]{K}, config.rebound.getKeyCodes());
         assertNull(config.rebound.getMouseBtns());
         assertArrayEquals(new int[]{LEFT}, config.leftByDefault.getMouseBtns());
+    }
+
+    @Test
+    void switchingToAProfileWithNothingButALeftClickSavesTheDefault() throws IOException {
+        BindConfig config = new BindConfig("", ".toml");
+        write(config.id, "[rebound]\nclass = \"" + BIND + "\"\nmouseBtns = [1]\n");
+        ConfigManager.openProfile(OTHER_PROFILE);
+        config.initialize(false);
+        config.rebound.setKeyCodes(new int[]{74});
+
+        ConfigManager.openProfile(PROFILE);
+        ConfigManager.openProfile(OTHER_PROFILE);
+        ConfigManager.openProfile(PROFILE);
+
+        assertArrayEquals(new int[]{K}, config.rebound.getKeyCodes());
     }
 
     @Test
@@ -232,7 +249,7 @@ class MenuLockingKeybindResetTest {
     void aFolderOneConfigDidNotKnowIsResetWhenItsConfigRegisters() throws IOException {
         Path root = ConfigManager.profileDir("");
         Path nested = root.resolve("oc_left_click_unlisted");
-        BindConfig config = new BindConfig("oc_left_click_unlisted/");
+        BindConfig config = new BindConfig("oc_left_click_unlisted/", ".json");
         try {
             Files.createDirectories(nested);
             writeTo(root.resolve(config.id), "{\"rebound\": " + LEFT_CLICK + ", \"volume\": 7}");
@@ -315,9 +332,16 @@ class MenuLockingKeybindResetTest {
         @Slider(title = "Volume")
         int volume = 3;
 
+        private int[] loaded;
+
         // an initialized config is bound again on every later profile switch, so each has a file of its own
-        private BindConfig(String folder) {
-            super(folder + "oc_left_click_test_" + configs++ + ".json", "Left Click Test", Category.OTHER);
+        private BindConfig(String folder, String extension) {
+            super(folder + "oc_left_click_test_" + configs++ + extension, "Left Click Test", Category.OTHER);
+        }
+
+        @Override
+        protected void onInitialized(Tree tree) {
+            loaded = rebound.getKeyCodes();
         }
     }
 

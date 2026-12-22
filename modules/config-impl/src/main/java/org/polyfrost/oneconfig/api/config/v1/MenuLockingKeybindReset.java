@@ -47,24 +47,30 @@ final class MenuLockingKeybindReset {
     }
 
     /**
-     * Gives the trees already loaded the defaults of the keybinds removed from their files, as loading a file leaves
-     * whatever it does not have at the value from the profile before
+     * Gives a tree about to load the defaults of the keybinds removed from its file, as loading leaves whatever the file
+     * does not have at the value from the profile before
      */
-    static void applyDefaults(ConfigManager manager) {
-        Map<Path, List<List<String>>> reset;
-        synchronized (REMOVED) {
-            reset = new HashMap<>(REMOVED);
-            REMOVED.clear();
-        }
+    static void beforeLoad(ConfigManager manager, Tree tree) {
         Path root = manager.getFolder().toAbsolutePath().normalize();
-        reset.forEach((file, paths) -> {
-            if (!file.startsWith(root)) return;
-            String id = relative(root, file);
-            // getting a tree that is not loaded yet would load it without its config, which then saves its defaults over it
-            if (!manager.exists(id)) return;
-            Tree tree = manager.get(id);
-            applyDefaults(tree, paths);
-        });
+        Path file = root.resolve(tree.getID()).normalize();
+        List<List<String>> removed;
+        synchronized (REMOVED) {
+            removed = REMOVED.remove(file);
+        }
+        applyDefaults(tree, removed != null ? removed : resetUnlisted(root, file));
+    }
+
+    /** Does the same for the trees that were already loaded when the reset ran */
+    static void afterReload(ConfigManager manager) {
+        Path root = manager.getFolder().toAbsolutePath().normalize();
+        for (Tree tree : new ArrayList<>(manager.trees())) {
+            if (tree.getID() == null) continue;
+            List<List<String>> removed;
+            synchronized (REMOVED) {
+                removed = REMOVED.remove(root.resolve(tree.getID()).normalize());
+            }
+            if (removed != null) applyDefaults(tree, removed);
+        }
     }
 
     static void applyDefaults(Tree tree, List<List<String>> paths) {
@@ -92,11 +98,9 @@ final class MenuLockingKeybindReset {
      * Resets the files of a folder in the Default profile that was not known to be OneConfig's when the rest of the
      * profile was looked into, called before the first config in it loads
      *
-     * @return the paths of the keybinds removed from the file of the config with the given ID
+     * @return the paths of the keybinds removed from the given file
      */
-    static List<List<String>> resetUnlisted(ConfigManager manager, String id) {
-        Path root = manager.getFolder().toAbsolutePath().normalize();
-        Path file = root.resolve(id).normalize();
+    private static List<List<String>> resetUnlisted(Path root, Path file) {
         if (!isShared(root) || !file.startsWith(root) || root.equals(file.getParent())) return Collections.emptyList();
         Path folder = root.resolve(root.relativize(file).getName(0));
         if (!Files.isDirectory(folder) || ConfigManager.ownedProfileEntries().contains(folder.getFileName().toString())) {
@@ -183,10 +187,6 @@ final class MenuLockingKeybindReset {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-    }
-
-    private static String relative(Path root, Path file) {
-        return root.relativize(file).toString().replace('\\', '/');
     }
 
     private static NightConfigSerializer serializer(String name) {
