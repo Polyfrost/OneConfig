@@ -8,7 +8,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Keybind;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider;
-import org.polyfrost.oneconfig.api.config.v1.migrate.MigrationRunner;
 import org.polyfrost.oneconfig.api.platform.v1.CompatibilityPlatform;
 import org.polyfrost.oneconfig.api.platform.v1.Keys;
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo;
@@ -22,10 +21,10 @@ import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
@@ -33,13 +32,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class MenuLockingKeybindResetTest {
     private static final String PROFILE = "oc_test_left_click";
     private static final String OTHER_PROFILE = "oc_test_left_click_other";
-    private static final String CONFIG = "oc_left_click_test.json";
     private static int configs;
     private static final int LEFT = 1;
     private static final int RIGHT = 3;
@@ -53,7 +49,7 @@ class MenuLockingKeybindResetTest {
     void setUp() throws IOException {
         ConfigManager.openProfile("");
         deleteProfiles();
-        Files.createDirectories(folder.resolve("huds"));
+        Files.createDirectories(folder);
         Files.createDirectories(ConfigManager.PROFILES_DIR.resolve(OTHER_PROFILE));
     }
 
@@ -102,52 +98,6 @@ class MenuLockingKeybindResetTest {
     }
 
     @Test
-    void aBindMissingFromTheFileIsNotTakenFromThePreviousProfile() throws IOException {
-        BindConfig config = new BindConfig("", ".json");
-        write(config.id, "{\"volume\": 7, \"leftByDefault\": " + bind(BIND, "\"keyCodes\": [74]") + "}");
-        MigrationRunner.profileOpened(folder);
-        ConfigManager.openProfile(OTHER_PROFILE);
-        config.initialize(false);
-        config.rebound.setKeyCodes(new int[]{74});
-        config.unboundByDefault.setKeyCodes(new int[]{74});
-
-        ConfigManager.openProfile(PROFILE);
-
-        assertArrayEquals(new int[]{K}, config.rebound.getKeyCodes());
-        assertFalse(config.unboundByDefault.isBound());
-        assertArrayEquals(new int[]{74}, config.leftByDefault.getKeyCodes());
-        assertNull(config.leftByDefault.getMouseBtns());
-        assertEquals(7, config.volume);
-    }
-
-    @Test
-    void aCallbackThatSavesDoesNotWriteOverTheFileBeforeItIsRead() throws IOException {
-        String id = "oc_left_click_saving.json";
-        write(id, "{\"volume\": 7}");
-        ConfigManager.openProfile(OTHER_PROFILE);
-        Tree tree = Tree.tree(id);
-        Property<OneConfigKeybind> missing = Properties.simple("missing", null, null, new OneConfigKeybind(new int[]{K}, null, KeyModifiers.NONE, 0L, pressed -> true));
-        Property<Integer> volume = Properties.simple("volume", null, null, 3);
-        tree.put(missing, volume);
-        ConfigManager.active().register(tree);
-        try {
-            missing.get().setKeyCodes(new int[]{74});
-            missing.addCallback(value -> {
-                ConfigManager.active().save(tree);
-                return false;
-            });
-
-            ConfigManager.openProfile(PROFILE);
-
-            assertArrayEquals(new int[]{K}, missing.get().getKeyCodes());
-            assertEquals(7, volume.get());
-            assertEquals(7, parsed(id).getInt("volume"));
-        } finally {
-            ConfigManager.active().unregister(id);
-        }
-    }
-
-    @Test
     void switchingToAProfileWithNothingButALeftClickSavesTheDefault() throws IOException {
         BindConfig config = new BindConfig("", ".toml");
         write(config.id, "[rebound]\nclass = \"" + BIND + "\"\nmouseBtns = [1]\n");
@@ -163,82 +113,78 @@ class MenuLockingKeybindResetTest {
     }
 
     @Test
-    void inTheDefaultProfileOtherModsFilesAreLeftAlone() throws IOException {
-        Path root = ConfigManager.profileDir("");
-        Path store = root.resolve("oneconfig-migrations.json");
-        Path owned = root.resolve("oc_left_click_owned/nested.json");
-        Path unlisted = root.resolve("oc_left_click_unlisted.json");
-        Path foreign = root.resolve("oc_left_click_foreign.json");
-        Path foreignNested = root.resolve("oc_left_click_foreign/nested.json");
-        String saved = "{\"left\": " + LEFT_CLICK + "}";
-        String other = "{ \"left\": {\"class\": \"other.Keybind\", \"mouseBtns\": [1]}}";
-        ConfigManager.active().register(Tree.tree("oc_left_click_owned/nested.json"));
+    void onlySavedLeftClicksAreReset() throws IOException {
+        String id = "oc_left_click_kinds.json";
+        write(id, "{\"left\": " + LEFT_CLICK + ", \"page\": {\"left\": " + LEFT_CLICK + "}"
+                + ", \"entries\": [{\"left\": " + LEFT_CLICK + "}]"
+                + ", \"right\": " + bind(BIND, "\"mouseBtns\": [" + RIGHT + "]")
+                + ", \"ctrlLeft\": " + bind(BIND, "\"mouseBtns\": [1], \"mods\": 2")
+                + ", \"keyAndLeft\": " + bind(BIND, "\"keyCodes\": [74], \"mouseBtns\": [1]")
+                + ", \"notInScreen\": " + LEFT_CLICK + "}");
+        List<Entry> entries = new ArrayList<>();
+        Tree tree = Tree.tree(id);
+        tree.put(saved("left"), saved("right"), saved("ctrlLeft"), saved("keyAndLeft"), Tree.tree("page").put(saved("left")));
+        tree.put(Properties.simple("notInScreen", null, null, new BindNotInScreen(new int[]{K}, null, KeyModifiers.NONE, 0L, pressed -> true)));
+        tree.put(TreeList.property("entries", null, null, () -> entries, value -> {
+            List<Entry> copy = new ArrayList<>(value);
+            entries.clear();
+            entries.addAll(copy);
+        }, Entry::new, (entry, index) -> Tree.tree().put(entry.left)));
+        ConfigManager.openProfile(PROFILE);
+        try {
+            ConfigManager.active().register(tree);
+
+            assertArrayEquals(new int[]{K}, bindOf(tree, "left").getKeyCodes());
+            assertNull(bindOf(tree, "left").getMouseBtns());
+            assertArrayEquals(new int[]{K}, bindOf((Tree) tree.get("page"), "left").getKeyCodes());
+            assertEquals(1, entries.size());
+            assertArrayEquals(new int[]{K}, entries.get(0).left.get().getKeyCodes());
+            assertNull(entries.get(0).left.get().getMouseBtns());
+            assertArrayEquals(new int[]{RIGHT}, bindOf(tree, "right").getMouseBtns());
+            assertArrayEquals(new int[]{LEFT}, bindOf(tree, "ctrlLeft").getMouseBtns());
+            assertArrayEquals(new int[]{LEFT}, bindOf(tree, "keyAndLeft").getMouseBtns());
+            assertArrayEquals(new int[]{LEFT}, bindOf(tree, "notInScreen").getMouseBtns());
+        } finally {
+            ConfigManager.active().unregister(id);
+        }
+    }
+
+    @Test
+    void savesTheResetInEveryFormatAndOnlyInTheFileOfTheConfig() throws IOException {
+        String others = "{ \"left\":" + LEFT_CLICK + "}";
+        write("other.json", others);
+        for (String extension : new String[]{".json", ".toml", ".yml"}) {
+            BindConfig config = new BindConfig("", extension);
+            write(config.id, extension.equals(".json") ? "{\"unboundByDefault\": " + LEFT_CLICK + "}"
+                    : extension.equals(".toml") ? "[unboundByDefault]\nclass = \"" + BIND + "\"\nmouseBtns = [1]\n"
+                    : "unboundByDefault:\n  class: " + BIND + "\n  mouseBtns: [1]\n");
+            ConfigManager.openProfile(PROFILE);
+
+            config.initialize(false);
+
+            assertFalse(config.unboundByDefault.isBound());
+            Tree saved = ConfigManager.active().load(config.id);
+            assertFalse(bindOf(saved, "unboundByDefault").isBound());
+        }
+        assertEquals(others, read("other.json"));
+    }
+
+    @Test
+    void aConfigIsResetOnceInEachProfile() throws IOException {
+        BindConfig config = new BindConfig("", ".json");
+        String left = "{\"rebound\": " + LEFT_CLICK + "}";
+        write(config.id, left);
+        writeTo(ConfigManager.PROFILES_DIR.resolve(OTHER_PROFILE).resolve(config.id), left);
+        ConfigManager.openProfile(PROFILE);
+        config.initialize(false);
+        assertArrayEquals(new int[]{K}, config.rebound.getKeyCodes());
+
         ConfigManager.openProfile(OTHER_PROFILE);
-        try {
-            Files.deleteIfExists(store);
-            Files.createDirectories(owned.getParent());
-            Files.createDirectories(foreignNested.getParent());
-            writeTo(owned, saved);
-            writeTo(unlisted, saved);
-            writeTo(foreign, other);
-            writeTo(foreignNested, saved);
+        assertArrayEquals(new int[]{K}, config.rebound.getKeyCodes());
+        write(config.id, left);
+        ConfigManager.openProfile(PROFILE);
 
-            ConfigManager.openProfile("");
-
-            assertFalse(readFrom(owned).contains("mouseBtns"));
-            assertFalse(readFrom(unlisted).contains("mouseBtns"));
-            assertEquals(other, readFrom(foreign));
-            assertEquals(saved, readFrom(foreignNested));
-        } finally {
-            ConfigManager.active().delete("oc_left_click_owned/nested.json");
-            for (Path file : new Path[]{owned, unlisted, foreign, foreignNested, owned.getParent(), foreignNested.getParent()}) {
-                Files.deleteIfExists(file);
-            }
-        }
-    }
-
-    @Test
-    void aBindThatNeverFiresInScreensIsNotSet() {
-        BindNotInScreen control = new BindNotInScreen(null, new int[]{LEFT}, KeyModifiers.NONE, 0L, pressed -> true);
-        AtomicInteger writes = new AtomicInteger();
-        Property<OneConfigKeybind> view = Properties.functional(() -> control, value -> writes.incrementAndGet(), "attack", null, null, OneConfigKeybind.class);
-        view.addMetadata("default", new OneConfigKeybind(new int[]{K}, null, KeyModifiers.NONE, 0L, pressed -> true));
-        Tree tree = Tree.tree("controls");
-        tree.put(view);
-
-        MenuLockingKeybindReset.applyDefaults(tree, List.of(List.of("attack")));
-
-        assertEquals(0, writes.get());
-        assertArrayEquals(new int[]{LEFT}, control.getMouseBtns());
-    }
-
-    @Test
-    void aBindClearedToNullGetsItsDefault() {
-        Property<OneConfigKeybind> cleared = Properties.simple("cleared", null, null, null, OneConfigKeybind.class);
-        cleared.addMetadata("default", new OneConfigKeybind(new int[]{K}, null, KeyModifiers.NONE, 0L, pressed -> true));
-        Tree tree = Tree.tree("cleared_binds");
-        tree.put(cleared);
-
-        MenuLockingKeybindReset.applyDefaults(tree, List.of(List.of("cleared")));
-
-        assertArrayEquals(new int[]{K}, cleared.get().getKeyCodes());
-    }
-
-    @Test
-    void anUnreadableFolderDoesNotKeepTheOtherFilesFromBeingReset() throws IOException {
-        Path locked = Files.createDirectories(folder.resolve("huds/locked"));
-        try {
-            assumeTrue(locked.toFile().setReadable(false) && !Files.isReadable(locked));
-            write(CONFIG, "{\"left\": " + LEFT_CLICK + "}");
-
-            MigrationRunner.profileOpened(folder);
-
-            assertFalse(read(CONFIG).contains("mouseBtns"));
-            Path store = folder.resolve("oneconfig-migrations.json");
-            assertFalse(Files.exists(store) && readFrom(store).contains("\"oneconfig\""));
-        } finally {
-            locked.toFile().setReadable(true);
-        }
+        assertArrayEquals(new int[]{LEFT}, config.rebound.getMouseBtns());
     }
 
     @Test
@@ -259,156 +205,16 @@ class MenuLockingKeybindResetTest {
         assertNull(mine.getProp("empty").get());
     }
 
-    @Test
-    void onlySavedLeftClicksAreRemoved() throws IOException {
-        String kept = "\"right\": " + bind(BIND, "\"mouseBtns\": [" + RIGHT + "]")
-                + ", \"ctrlLeft\": " + bind(BIND, "\"mouseBtns\": [1], \"mods\": 2")
-                + ", \"keyAndLeft\": " + bind(BIND, "\"keyCodes\": [75], \"mouseBtns\": [1]")
-                + ", \"unsupportedKeyAndLeft\": " + bind(BIND, "\"keyCodes\": [\"key.keyboard.nonsense\"], \"mouseBtns\": [1]")
-                + ", \"notInScreen\": " + bind(BindNotInScreen.class.getName(), "\"mouseBtns\": [1]")
-                + ", \"hudToggleAllKeybind\": " + LEFT_CLICK
-                + ", \"unbound\": {\"class\": \"" + BIND + "\"}"
-                + ", \"missingMod\": {\"class\": \"gone.Type\", \"x\": null}, \"dotted.key\": [1, 2.5, null]";
-        write(CONFIG, "{\"left\": " + LEFT_CLICK + ", \"page\": {\"left\": " + LEFT_CLICK + ", \"on\": true}, " + kept + "}");
-        write("expected.json", "{\"page\": {\"on\": true}, " + kept + "}");
-        write("huds/hud.json", "{\"visibility\": " + LEFT_CLICK + ", \"x\": 1}");
-
-        MigrationRunner.profileOpened(folder);
-
-        assertEquals(parsed("expected.json"), parsed(CONFIG));
-        assertEquals(1, parsed("huds/hud.json").size());
+    private static Property<OneConfigKeybind> saved(String id) {
+        return Properties.simple(id, null, null, new OneConfigKeybind(new int[]{K}, null, KeyModifiers.NONE, 0L, pressed -> true));
     }
 
-    @Test
-    void readsEveryFormatConfigsAreSavedIn() throws IOException {
-        write("a.toml", "x = 1\n[left]\nclass = \"" + BIND + "\"\nmouseBtns = [1]\n");
-        write("b.yml", "x: 1\nleft:\n  class: " + BIND + "\n  mouseBtns: [1]\n");
-
-        MigrationRunner.profileOpened(folder);
-
-        assertFalse(read("a.toml").contains("mouseBtns"));
-        assertTrue(read("a.toml").contains("x = 1"));
-        assertFalse(read("b.yml").contains("mouseBtns"));
-        assertTrue(read("b.yml").contains("x: 1"));
+    private static OneConfigKeybind bindOf(Tree tree, String id) {
+        return (OneConfigKeybind) tree.getProp(id).get();
     }
 
-    @Test
-    void leavesOtherFilesAsTheyAre() throws IOException {
-        String vanilla = "{\"minecraft\": {\"key.attack\": " + LEFT_CLICK + "}}";
-        write(CompatSnapshotStore.FILE_NAME, vanilla);
-        write(CompatSnapshotStore.BASELINE_FILE_NAME, vanilla);
-        write("broken.json", "{\"left\": " + LEFT_CLICK);
-        write("notes.txt", LEFT_CLICK);
-        write("untouched.json", "{ \"right\":" + bind(BIND, "\"mouseBtns\": [3]") + "}");
-
-        MigrationRunner.profileOpened(folder);
-
-        assertEquals(vanilla, read(CompatSnapshotStore.FILE_NAME));
-        assertEquals(vanilla, read(CompatSnapshotStore.BASELINE_FILE_NAME));
-        assertEquals("{\"left\": " + LEFT_CLICK, read("broken.json"));
-        assertEquals(LEFT_CLICK, read("notes.txt"));
-        assertEquals("{ \"right\":" + bind(BIND, "\"mouseBtns\": [3]") + "}", read("untouched.json"));
-    }
-
-    @Test
-    void runsOncePerProfile() throws IOException {
-        MigrationRunner.profileOpened(folder);
-        String later = "{\"left\": " + LEFT_CLICK + "}";
-        write(CONFIG, later);
-
-        MigrationRunner.profileOpened(folder);
-
-        assertEquals(later, read(CONFIG));
-    }
-
-    @Test
-    void aFolderOneConfigDidNotKnowIsResetWhenItsConfigRegisters() throws IOException {
-        Path root = ConfigManager.profileDir("");
-        Path nested = root.resolve("oc_left_click_unlisted");
-        BindConfig config = new BindConfig("oc_left_click_unlisted/", ".json");
-        try {
-            Files.createDirectories(nested);
-            writeTo(root.resolve(config.id), "{\"rebound\": " + LEFT_CLICK + ", \"volume\": 7}");
-            writeTo(nested.resolve("sibling.json"), "{\"left\": " + LEFT_CLICK + "}");
-            Files.createDirectories(nested.resolve("m"));
-            for (String name : new String[]{"a.json", "m", "z.json"}) {
-                if (!name.equals("m")) writeTo(nested.resolve(name), "{}");
-                assumeTrue(nested.resolve(name).toFile().setReadable(false) && !Files.isReadable(nested.resolve(name)));
-            }
-
-            config.initialize(false);
-
-            assertArrayEquals(new int[]{K}, config.rebound.getKeyCodes());
-            assertNull(config.rebound.getMouseBtns());
-            assertEquals(7, config.volume);
-            assertFalse(readFrom(nested.resolve("sibling.json")).contains("mouseBtns"));
-        } finally {
-            ConfigManager.active().delete(config.id);
-            for (String name : new String[]{"a.json", "m", "z.json", "sibling.json"}) Files.deleteIfExists(nested.resolve(name));
-            Files.deleteIfExists(root.resolve(config.id));
-            Files.deleteIfExists(nested);
-        }
-    }
-
-    @Test
-    void aFolderFirstUsedInANamedProfileIsResetInTheDefaultProfileToo() throws IOException {
-        Path root = ConfigManager.profileDir("");
-        BindConfig config = new BindConfig("oc_left_click_named/", ".json");
-        Path nested = root.resolve("oc_left_click_named");
-        try {
-            Files.createDirectories(nested);
-            writeTo(root.resolve(config.id), "{\"rebound\": " + LEFT_CLICK + ", \"volume\": 7}");
-
-            ConfigManager.openProfile(PROFILE);
-            config.initialize(false);
-            ConfigManager.openProfile("");
-
-            assertArrayEquals(new int[]{K}, config.rebound.getKeyCodes());
-            assertNull(config.rebound.getMouseBtns());
-            assertEquals(7, config.volume);
-        } finally {
-            ConfigManager.active().delete(config.id);
-            Files.deleteIfExists(root.resolve(config.id));
-            Files.deleteIfExists(nested);
-        }
-    }
-
-    @Test
-    void aLoadedConfigGetsItsDefaultWhenAnotherFileCouldNotBeRead() throws IOException {
-        BindConfig config = new BindConfig("", ".json");
-        ConfigManager.openProfile(PROFILE);
-        config.initialize(false);
-        config.rebound.setKeyCodes(null);
-        config.rebound.setMouseBtns(new int[]{LEFT});
-        write(config.id, "{\"rebound\": " + LEFT_CLICK + "}");
-        write("locked.json", "{}");
-        Path locked = folder.resolve("locked.json");
-        assumeTrue(locked.toFile().setReadable(false) && !Files.isReadable(locked));
-        Files.deleteIfExists(folder.resolve("oneconfig-migrations.json"));
-
-        MigrationRunner.profileOpened(folder);
-        ConfigManager.active().exists(config.id);
-
-        assertArrayEquals(new int[]{K}, config.rebound.getKeyCodes());
-        assertNull(config.rebound.getMouseBtns());
-    }
-
-    @Test
-    void anUnreadableFileOfAnotherModDoesNotRepeatTheReset() throws IOException {
-        Path root = ConfigManager.profileDir("");
-        Path store = root.resolve("oneconfig-migrations.json");
-        Path foreign = root.resolve("oc_left_click_unreadable.json");
-        try {
-            writeTo(foreign, "{}");
-            assumeTrue(foreign.toFile().setReadable(false) && !Files.isReadable(foreign));
-            Files.deleteIfExists(store);
-
-            MigrationRunner.profileOpened(root);
-
-            assertTrue(readFrom(store).contains("\"oneconfig\""));
-        } finally {
-            Files.deleteIfExists(foreign);
-        }
+    private static final class Entry {
+        final Property<OneConfigKeybind> left = saved("left");
     }
 
     private static String bind(String type, String inputs) {

@@ -182,7 +182,6 @@ public final class ConfigManager {
         ObjectSerializer.INSTANCE.registerTypeAdapter(new PolyColorAdapter());
         ObjectSerializer.INSTANCE.registerTypeAdapter(new OneConfigKeybindAdapter());
         registerCollector(new OneConfigCollector());
-        MenuLockingKeybindReset.register();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             ConfigManager current = active;
             if (current != null) current.onClose();
@@ -781,7 +780,7 @@ public final class ConfigManager {
     }
 
     // the Default profile is the shared config folder, so only these top-level entries are OneConfig's
-    static Set<String> ownedProfileEntries() {
+    private static Set<String> ownedProfileEntries() {
         activeLocked();
         Set<String> entries = new HashSet<>();
         // HUD files belong to OneConfig even when their providing mod is not present in this run,
@@ -1599,9 +1598,7 @@ public final class ConfigManager {
     }
 
     private void runPendingMigrations() {
-        if (this != active) return;
-        if (MigrationRunner.beforeLoad(getFolder())) reloadLoadedTrees();
-        MenuLockingKeybindReset.afterMigrations(this);
+        if (this == active && MigrationRunner.beforeLoad(getFolder())) reloadLoadedTrees();
     }
 
     private void reloadLoadedTrees() {
@@ -1620,21 +1617,19 @@ public final class ConfigManager {
         if (this == active && !Boolean.TRUE.equals(t.getMetadata(CompatSnapshots.SNAPSHOT_METADATA))) {
             Config.captureDefaults(t);
         }
-        if (this == active && savesOwnFile(t)) MenuLockingKeybindReset.beforeLoad(this, t);
         Backend.RegistrationResult result = backend.register(t);
         if (this == active) {
             Tree registered = result.get();
             // trees the backend never writes to their own file must not claim a top-level name another mod may own
-            if (savesOwnFile(registered)) rememberProfileEntry(registered.getID());
+            if (registered != null && registered.getID() != null
+                    && !Boolean.TRUE.equals(registered.getMetadata(Backend.UI_ONLY_METADATA))
+                    && registered.getMetadata("custom_save") == null) {
+                rememberProfileEntry(registered.getID());
+                if (result.state == Backend.RegistrationResult.LOADED) MenuLockingKeybindReset.afterLoad(this, registered);
+            }
             notifyTreeRegistered(registered);
         }
         return result;
-    }
-
-    private static boolean savesOwnFile(@Nullable Tree tree) {
-        return tree != null && tree.getID() != null
-                && !Boolean.TRUE.equals(tree.getMetadata(Backend.UI_ONLY_METADATA))
-                && tree.getMetadata("custom_save") == null;
     }
 
     private static void notifyTreeRegistered(Tree tree) {
