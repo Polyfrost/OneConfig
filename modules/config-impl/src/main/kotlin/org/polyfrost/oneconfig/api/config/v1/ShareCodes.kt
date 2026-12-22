@@ -237,7 +237,7 @@ private fun decodeAs(target: Class<*>, plain: Any?, current: Any?): Any? {
     }
     if (target.isInstance(plain)) return plain
     asChar(target, plain)?.let { return it }
-    adapterFor(target)?.let { return it.deserialize(WrappingUtils.richCast(plain, it.outputClass)) }
+    adapterFor(target)?.let { return it.deserialize(WrappingUtils.richCast(plain, it.getOutputClass())) }
     return WrappingUtils.richCast(plain, target).takeIf { target.isInstance(it) }
         ?: throw IllegalArgumentException("cannot read ${plain.javaClass.name} as ${target.name}")
 }
@@ -263,7 +263,7 @@ private fun decodeElement(element: Class<*>, item: Any?): Any? {
     if (Enum::class.java.isAssignableFrom(element)) return enumConstant(element, item)
     if (element.isInstance(item) || element == Any::class.java) return item
     asChar(element, item)?.let { return it }
-    adapterFor(element)?.let { return it.deserialize(WrappingUtils.richCast(item, it.outputClass)) }
+    adapterFor(element)?.let { return it.deserialize(WrappingUtils.richCast(item, it.getOutputClass())) }
     return WrappingUtils.richCast(item, element)
 }
 
@@ -283,7 +283,7 @@ private fun taggedClass(map: Map<String, Any?>): Class<*> {
 }
 
 private fun deserializeTagged(target: Class<*>, map: Map<String, Any?>, cls: Class<*>): Any {
-    val allowed = if (target == Any::class.java) cls.isEnum || adapterFor(cls)?.targetClass == cls else target.isAssignableFrom(cls)
+    val allowed = if (target == Any::class.java) cls.isEnum || adapterFor(cls)?.getTargetClass() == cls else target.isAssignableFrom(cls)
     require(allowed) { "${cls.name} is not a ${target.name}" }
     // as the class that was checked, which looking its name up again might not give
     return ObjectSerializer.INSTANCE.deserialize(map, cls)

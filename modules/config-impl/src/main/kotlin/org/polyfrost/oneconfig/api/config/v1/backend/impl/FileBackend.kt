@@ -268,7 +268,7 @@ public open class FileBackend public constructor(
         get() = byExtension.values
 
     public open fun addSerializer(serializer: FileSerializer<String>) {
-        for (ext in serializer.extensions) {
+        for (ext in serializer.getExtensions()) {
             val out = byExtension.putIfAbsent(ext, serializer)
             if (out != null) LOGGER.warn("Serializer already registered for extension {}", ext)
         }

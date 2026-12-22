@@ -71,20 +71,20 @@ public abstract class Adapter<Type, Output> {
      * Due to Java type erasure this method is used to get the type of the adapter
      * This is used internally to get what type adapter to use
      */
-    public abstract val targetClass: Class<Type>
+    public abstract fun getTargetClass(): Class<Type>
 
     /**
      * Due to Java type erasure this method is used to get the type of the adapter
      * This is used internally to get what type adapter to use
      */
-    public abstract val outputClass: Class<Output>
+    public abstract fun getOutputClass(): Class<Output>
 
     final override fun equals(other: Any?): Boolean {
         if (other is Adapter<*, *>) {
-            return other.targetClass === this.targetClass
+            return other.getTargetClass() === this.getTargetClass()
         }
         return false
     }
 
-    final override fun hashCode(): Int = targetClass.hashCode()
+    final override fun hashCode(): Int = getTargetClass().hashCode()
 }

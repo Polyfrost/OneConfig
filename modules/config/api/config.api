@@ -36,7 +36,6 @@ public final class org/polyfrost/oneconfig/api/config/v1/MetaKeysKt {
 }
 
 public abstract class org/polyfrost/oneconfig/api/config/v1/Node {
-	public static final field Companion Lorg/polyfrost/oneconfig/api/config/v1/Node$Companion;
 	protected static final field LOGGER Lorg/apache/logging/log4j/Logger;
 	public field description Ljava/lang/Object;
 	public fun <init> (Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V
@@ -46,7 +45,6 @@ public abstract class org/polyfrost/oneconfig/api/config/v1/Node {
 	public final fun consumeMetadata (Ljava/lang/String;)Ljava/lang/Object;
 	public abstract fun deepEquals (Ljava/lang/Object;)Z
 	public fun getID ()Ljava/lang/String;
-	public final synthetic fun getId ()Ljava/lang/String;
 	public final fun getMetadata ()Ljava/util/Map;
 	public final fun getMetadata (Ljava/lang/String;)Ljava/lang/Object;
 	public final fun getOrPutMetadata (Ljava/lang/String;Ljava/util/function/Supplier;)Ljava/lang/Object;
@@ -57,13 +55,8 @@ public abstract class org/polyfrost/oneconfig/api/config/v1/Node {
 	public abstract fun overwrite (Lorg/polyfrost/oneconfig/api/config/v1/Node;ZZLorg/polyfrost/oneconfig/api/config/v1/Tree;)V
 	public final fun removeMetadata (Ljava/lang/String;)Z
 	public fun setID (Ljava/lang/String;)V
-	public final synthetic fun setId (Ljava/lang/String;)V
 	public fun setTitle (Ljava/lang/Object;)V
-	public static final fun strv (Ljava/lang/Object;)Ljava/lang/Object;
-}
-
-public final class org/polyfrost/oneconfig/api/config/v1/Node$Companion {
-	public final fun strv (Ljava/lang/Object;)Ljava/lang/Object;
+	public static fun strv (Ljava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class org/polyfrost/oneconfig/api/config/v1/Properties {
@@ -155,16 +148,15 @@ public final class org/polyfrost/oneconfig/api/config/v1/Property$KtProperty : o
 }
 
 public class org/polyfrost/oneconfig/api/config/v1/Tree : org/polyfrost/oneconfig/api/config/v1/Node, java/io/Serializable {
-	public static final field Companion Lorg/polyfrost/oneconfig/api/config/v1/Tree$Companion;
 	public final field map Ljava/util/Map;
 	public fun <init> (Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/util/Map;)V
-	public static final fun beginFailureCollection ()V
-	public static final fun collectFailures (Ljava/lang/Runnable;)Ljava/util/List;
+	public static fun beginFailureCollection ()V
+	public static fun collectFailures (Ljava/lang/Runnable;)Ljava/util/List;
 	public fun contentToString ()Ljava/lang/String;
 	public fun deepEquals (Ljava/lang/Object;)Z
-	public static final fun endFailureCollection ()Ljava/util/List;
+	public static fun endFailureCollection ()Ljava/util/List;
 	public fun equals (Ljava/lang/Object;)Z
-	public static final fun evaluatePath (Lorg/polyfrost/oneconfig/api/config/v1/Tree;Lorg/polyfrost/oneconfig/api/config/v1/Node;)Ljava/lang/String;
+	public static fun evaluatePath (Lorg/polyfrost/oneconfig/api/config/v1/Tree;Lorg/polyfrost/oneconfig/api/config/v1/Node;)Ljava/lang/String;
 	public fun get (Ljava/lang/Iterable;)Lorg/polyfrost/oneconfig/api/config/v1/Node;
 	public fun get (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Node;
 	public fun get ([Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Node;
@@ -182,20 +174,10 @@ public class org/polyfrost/oneconfig/api/config/v1/Tree : org/polyfrost/oneconfi
 	public fun remove (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Node;
 	public fun set (Ljava/lang/String;Lorg/polyfrost/oneconfig/api/config/v1/Node;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
 	public fun toString ()Ljava/lang/String;
-	public static final fun tree ()Lorg/polyfrost/oneconfig/api/config/v1/Tree;
-	public static final fun tree (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
-	public static final fun tree (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
+	public static fun tree ()Lorg/polyfrost/oneconfig/api/config/v1/Tree;
+	public static fun tree (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
+	public static fun tree (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
 	public fun unpack ()Ljava/util/Map;
-}
-
-public final class org/polyfrost/oneconfig/api/config/v1/Tree$Companion {
-	public final fun beginFailureCollection ()V
-	public final fun collectFailures (Ljava/lang/Runnable;)Ljava/util/List;
-	public final fun endFailureCollection ()Ljava/util/List;
-	public final fun evaluatePath (Lorg/polyfrost/oneconfig/api/config/v1/Tree;Lorg/polyfrost/oneconfig/api/config/v1/Node;)Ljava/lang/String;
-	public final fun tree ()Lorg/polyfrost/oneconfig/api/config/v1/Tree;
-	public final fun tree (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
-	public final fun tree (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
 }
 
 public abstract class org/polyfrost/oneconfig/api/config/v1/backend/Backend {

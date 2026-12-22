@@ -37,9 +37,7 @@ public open class ColorAdapter : Adapter<Color, IntArray>() {
 
     override fun serialize(`in`: Color): IntArray = intArrayOf(`in`.red, `in`.green, `in`.blue, `in`.alpha)
 
-    override val targetClass: Class<Color>
-        get() = Color::class.java
+    override fun getTargetClass(): Class<Color> = Color::class.java
 
-    override val outputClass: Class<IntArray>
-        get() = IntArray::class.java
+    override fun getOutputClass(): Class<IntArray> = IntArray::class.java
 }

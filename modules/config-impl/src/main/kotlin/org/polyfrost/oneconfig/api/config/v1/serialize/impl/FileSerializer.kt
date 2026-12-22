@@ -29,5 +29,5 @@ package org.polyfrost.oneconfig.api.config.v1.serialize.impl
 import org.polyfrost.oneconfig.api.config.v1.serialize.Serializer
 
 public interface FileSerializer<T> : Serializer<T> {
-    public val extensions: Array<String>
+    public fun getExtensions(): Array<String>
 }

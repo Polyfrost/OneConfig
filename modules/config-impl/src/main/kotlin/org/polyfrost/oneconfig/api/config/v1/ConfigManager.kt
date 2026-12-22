@@ -1275,7 +1275,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
             val dot = name.lastIndexOf('.')
             val extension = if (dot == -1) ".yml" else name.substring(dot)
             for (serializer in active().backend.serializers) {
-                if (serializer.extensions.asList().contains(extension)) return serializer
+                if (serializer.getExtensions().asList().contains(extension)) return serializer
             }
             return null
         }

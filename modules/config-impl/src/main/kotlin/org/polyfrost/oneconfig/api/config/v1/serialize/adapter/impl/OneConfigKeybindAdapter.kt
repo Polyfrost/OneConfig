@@ -50,11 +50,9 @@ public class OneConfigKeybindAdapter : Adapter<OneConfigKeybind, Map<*, *>> {
         return out
     }
 
-    override val targetClass: Class<OneConfigKeybind>
-        get() = OneConfigKeybind::class.java
+    override fun getTargetClass(): Class<OneConfigKeybind> = OneConfigKeybind::class.java
 
-    override val outputClass: Class<Map<*, *>>
-        get() = Map::class.java
+    override fun getOutputClass(): Class<Map<*, *>> = Map::class.java
 
     private fun encode(values: IntArray, keyboard: Boolean): List<Any> {
         val codec = codec()
