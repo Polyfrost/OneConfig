@@ -59,7 +59,7 @@ open class I18nPlatformImpl : I18nPlatform {
         //return L10n.has(key)
     }
 
-    override fun getUnformattedText(component: Any): String {
+    override fun getUnformattedText(component: Any?): String {
         val s = when (component) {
             is Component -> component.string
 
@@ -78,7 +78,7 @@ open class I18nPlatformImpl : I18nPlatform {
 
             is net.kyori.adventure.text.Component -> Platform.compatibility().resolveComponent(component)
 
-            else -> component.toString()
+            else -> component?.toString()
         }
         return ChatFormatting.stripFormatting(s).orEmpty()
     }

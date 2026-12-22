@@ -48,7 +48,7 @@ public interface I18nPlatform {
     public fun hasTranslation(key: String): Boolean = false
 
     /**
-     * Return the given component with all formatting codes removed
+     * Return the given component with all formatting codes removed, or an empty string for null
      */
-    public fun getUnformattedText(component: Any): String
+    public fun getUnformattedText(component: Any?): String
 }

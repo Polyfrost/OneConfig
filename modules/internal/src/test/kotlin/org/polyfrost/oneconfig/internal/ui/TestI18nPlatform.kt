@@ -34,5 +34,5 @@ import org.polyfrost.oneconfig.api.platform.v1.I18nPlatform
 class TestI18nPlatform : I18nPlatform {
     override fun translate(key: String, fallback: String?, vararg args: Any?): Any = fallback ?: key
 
-    override fun getUnformattedText(component: Any): String = component.toString()
+    override fun getUnformattedText(component: Any?): String = component?.toString().orEmpty()
 }
