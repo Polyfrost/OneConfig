@@ -451,7 +451,7 @@ internal object SharedProperties {
             first.description,
             first.type as Class<Any?>,
         )
-        first.getMetadata()?.let { proxy.addMetadata(it) }
+        first.metadata?.let { proxy.addMetadata(it) }
         proxy.removeMetadata("default")
         proxy.removeMetadata("defaultNull")
         proxy.addMetadata("resetWith", shared.props)
