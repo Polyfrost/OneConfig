@@ -278,7 +278,7 @@ public open class ObjectSerializer private constructor() {
      * that has to look at that class first
      */
     @ApiStatus.Internal
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // serialized config data is untyped
     public open fun deserialize(`in`: Map<String, @JvmSuppressWildcards Any?>, cls: Class<*>): Any {
         try {
             // only found so far, and initializing it may be what registers its adapter

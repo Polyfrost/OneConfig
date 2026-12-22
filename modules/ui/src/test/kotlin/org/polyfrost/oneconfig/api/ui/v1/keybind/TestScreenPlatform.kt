@@ -46,7 +46,7 @@ class TestScreenPlatform : ScreenPlatform {
         current = screen
     }
 
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // the caller names the screen type it expects
     override fun <T> current(): T = current as T
 
     companion object {

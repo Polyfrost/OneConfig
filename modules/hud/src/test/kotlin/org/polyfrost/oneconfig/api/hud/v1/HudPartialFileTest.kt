@@ -112,7 +112,7 @@ class HudPartialFileTest {
             ConfigManager.active().delete(ID)
         }
 
-        @Suppress("UNCHECKED_CAST")
+        @Suppress("UNCHECKED_CAST") // the field is declared as a Set
         @JvmStatic
         private fun knownProviders(): MutableSet<String> {
             val f = HudManager::class.java.getDeclaredField("knownProviders")

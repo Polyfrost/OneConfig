@@ -105,7 +105,7 @@ class ObjectSerializerTest {
     }
 
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // the assertions above each cast establish that it is a map
     fun testColor() {
         val color = Color(20, 55, 3, 100)
         val colorTest = objectSerializer.serialize(color, false)
@@ -124,7 +124,7 @@ class ObjectSerializerTest {
 
     // custom object with no registered adapter
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // the assertions above each cast establish that it is a map
     fun testObject() {
         val dimension = Dimension(10, 20)
         val dimensionTest = objectSerializer.serialize(dimension, false, false)
@@ -188,7 +188,7 @@ class ObjectSerializerTest {
     }
 
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // the assertions above each cast establish that it is a map
     fun testEnum() {
         val enumTest = objectSerializer.serialize(TestEnum.TEST1, false, false)
         assertInstanceOf(HashMap::class.java, enumTest)
@@ -204,7 +204,7 @@ class ObjectSerializerTest {
     }
 
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // the assertions above each cast establish that it is a map
     fun testEnumWithBody() {
         val test = objectSerializer.serialize(BodyEnum.WITH_BODY, false, false)
         assertInstanceOf(HashMap::class.java, test)
@@ -287,7 +287,7 @@ class ObjectSerializerTest {
 
     // as Hotwire does for the classes of a mod it runs as a copy, which are gone after a restart
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // the assertions above each cast establish that it is a map
     fun classesAreSavedUnderTheNamesTheyAreFoundByLater() {
         val savedName = ObjectSerializer.savedName
         val runningClass = ObjectSerializer.runningClass

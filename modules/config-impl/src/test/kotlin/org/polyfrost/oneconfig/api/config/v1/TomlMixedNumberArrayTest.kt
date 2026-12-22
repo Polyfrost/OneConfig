@@ -41,7 +41,7 @@ class TomlMixedNumberArrayTest {
 
     // TOML parses small integers as Integer and large ones as Long, so this array holds both
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // NightConfigSerializer.ALL is declared with a wildcard type
     fun mixedMagnitudeLongArrayLoads() {
         val dir = Files.createTempDirectory("oc-toml-mixed")
         Files.write(dir.resolve("mixed.toml"), "values = [1, 3000000000]\n".toByteArray(StandardCharsets.UTF_8))

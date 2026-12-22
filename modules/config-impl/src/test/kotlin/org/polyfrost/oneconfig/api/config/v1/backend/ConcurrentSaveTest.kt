@@ -47,7 +47,7 @@ class ConcurrentSaveTest {
 
     // closing the OneConfig screen saves on a worker while the game thread may be saving the same trees
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // NightConfigSerializer.ALL holds only string serializers
     fun concurrentSavesNeitherFailNorLeaveAnOlderValue() {
         val backend = FileBackend(tempDir, *NightConfigSerializer.ALL as Array<FileSerializer<String>>)
         val holder = Holder()

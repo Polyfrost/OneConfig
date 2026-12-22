@@ -99,7 +99,7 @@ class WatcherUpdateThreadTest {
     }
 
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // every NightConfig serializer writes strings
     fun requestUpdateAppliesOnUiThread() {
         val dir = tempDir
         val backend = OpenBackend(dir)
@@ -129,7 +129,7 @@ class WatcherUpdateThreadTest {
     }
 
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // every NightConfig serializer writes strings
     fun closedWatcherCannotOverwriteReboundProfile() {
         val oldDir = Files.createDirectory(tempDir.resolve("old"))
         val newDir = Files.createDirectory(tempDir.resolve("new"))
@@ -162,7 +162,7 @@ class WatcherUpdateThreadTest {
 
     @ParameterizedTest
     @ValueSource(strings = ["tree", "id", "all"])
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // every NightConfig serializer writes strings
     fun newerSaveInvalidatesQueuedUpdate(saveMethod: String) {
         val file = tempDir.resolve("watch.json")
         Files.writeString(file, "{ \"flag\": false }")
@@ -201,7 +201,7 @@ class WatcherUpdateThreadTest {
     }
 
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // every NightConfig serializer writes strings
     fun closedWatcherCannotRestoreDeletedFile() {
         val file = tempDir.resolve("watch.json")
         Files.writeString(file, "{ \"flag\": false }")
@@ -223,7 +223,7 @@ class WatcherUpdateThreadTest {
     }
 
     @Test
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // every NightConfig serializer writes strings
     fun watcherSkipsSubFoldersUiOnlyTreesAndUnchangedContent() {
         val watched = tempDir.resolve("watch.json")
         val sentinel = tempDir.resolve("sentinel.json")

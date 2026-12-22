@@ -82,7 +82,8 @@ class FileBackendTest {
         Files.writeString(dir.resolve("bad.json"), broken)
         // a non-empty directory in the way makes the usual move to bad.json.corrupted fail
         Files.writeString(Files.createDirectory(dir.resolve("bad.json.corrupted")).resolve("keep"), "")
-        @Suppress("UNCHECKED_CAST") val serializers = NightConfigSerializer.ALL as Array<FileSerializer<String>>
+        @Suppress("UNCHECKED_CAST") // ALL only holds string serializers
+        val serializers = NightConfigSerializer.ALL as Array<FileSerializer<String>>
         val backend = FileBackend(dir, *serializers)
         val tree = Tree.tree("bad.json")
         tree.put(Properties.simple("flag", null, null, false))

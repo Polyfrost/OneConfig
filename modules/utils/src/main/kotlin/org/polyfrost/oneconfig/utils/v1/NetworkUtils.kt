@@ -89,7 +89,7 @@ public object NetworkUtils {
     public fun getString(url: String): String? = getString(url, DEF_AGENT, 5000, false)
 
     @ApiStatus.Experimental
-    @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION") // the replacement goes through URI, which rejects URLs that callers can currently pass
     @JvmStatic
     public fun post(url: String, body: ByteArray, contentType: String, headers: Map<String, String>, timeoutMillis: Int): String? {
         var connection: HttpURLConnection? = null
@@ -228,7 +228,7 @@ public object NetworkUtils {
     @JvmStatic
     public fun setupConnection(url: String): InputStream = setupConnection(url, DEF_AGENT, 5000, false)
 
-    @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION") // the replacement goes through URI, which rejects URLs that callers can currently pass
     @Throws(IOException::class)
     @JvmStatic
     public fun setupConnection(url: String, userAgent: String, timeout: Int, useCaches: Boolean): InputStream {
