@@ -40,6 +40,7 @@ import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.polyfrost.gradle.ModRepositories
 import org.polyfrost.gradle.Standalone
+import org.polyfrost.gradle.features.RelaxMixinConfig
 
 class OneConfigSetupPlugin : Plugin<Project> {
     override fun apply(target: Project): Unit = with(target) {
@@ -389,6 +390,13 @@ class OneConfigSetupPlugin : Plugin<Project> {
 
         tasks.withType<Jar>().configureEach {
             exclude("org/polyfrost/oneconfig/test/**")
+        }
+
+        // a clash with another mod should cost players one feature instead of the game; dev runs and tests stay strict
+        tasks.named<Jar>("jar") {
+            inputs.property("mixinRequirements", "relaxed")
+            filteringCharset = "UTF-8"
+            filesMatching("mixins.oneconfigv1*.json") { filter(RelaxMixinConfig::class.java) }
         }
     }
 }
