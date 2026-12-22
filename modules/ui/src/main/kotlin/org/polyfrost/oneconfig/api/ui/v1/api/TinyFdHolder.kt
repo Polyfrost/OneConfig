@@ -24,57 +24,10 @@
  * <https://polyfrost.org/legal/oneconfig/additional-terms>
  */
 
-package org.polyfrost.oneconfig.api.ui.v1.keybind;
+package org.polyfrost.oneconfig.api.ui.v1.api
 
-import org.jetbrains.annotations.Nullable;
-import org.polyfrost.oneconfig.api.platform.v1.ScreenPlatform;
+import java.util.ServiceLoader
 
-public class TestScreenPlatform implements ScreenPlatform {
-    private static Object current;
-
-    public static void setCurrent(@Nullable Object screen) {
-        current = screen;
-    }
-
-    @Override
-    public int viewportWidth() {
-        return 1920;
-    }
-
-    @Override
-    public int viewportHeight() {
-        return 1080;
-    }
-
-    @Override
-    public int windowWidth() {
-        return 1920;
-    }
-
-    @Override
-    public int windowHeight() {
-        return 1080;
-    }
-
-    @Override
-    public int guiWidth() {
-        return 1920;
-    }
-
-    @Override
-    public int guiHeight() {
-        return 1080;
-    }
-
-    @Override
-    public void display(@Nullable Object screen, int frames) {
-        current = screen;
-    }
-
-    @Override
-    // the caller names the screen type it expects
-    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
-    public <T> T current() {
-        return (T) current;
-    }
+internal object TinyFdHolder {
+    @JvmField internal val INSTANCE: TinyFdApi = ServiceLoader.load(TinyFdApi::class.java, TinyFdApi::class.java.classLoader).iterator().next()
 }

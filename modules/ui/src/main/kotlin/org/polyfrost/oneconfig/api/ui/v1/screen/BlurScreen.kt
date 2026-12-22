@@ -24,13 +24,13 @@
  * <https://polyfrost.org/legal/oneconfig/additional-terms>
  */
 
-package org.polyfrost.oneconfig.api.ui.v1.api;
+package org.polyfrost.oneconfig.api.ui.v1.screen
 
-import java.util.ServiceLoader;
-
-final class TinyFdHolder {
-    static final TinyFdApi INSTANCE = ServiceLoader.load(TinyFdApi.class, TinyFdApi.class.getClassLoader()).iterator().next();
-
-    private TinyFdHolder() {
-    }
+public fun interface BlurScreen {
+    /**
+     * Return true to blur the background of the screen
+     *
+     * note this is only checked when the screen is first loaded
+     */
+    public fun hasBackgroundBlur(): Boolean
 }

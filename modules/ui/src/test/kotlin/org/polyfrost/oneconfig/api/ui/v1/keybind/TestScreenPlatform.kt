@@ -24,13 +24,37 @@
  * <https://polyfrost.org/legal/oneconfig/additional-terms>
  */
 
-package org.polyfrost.oneconfig.api.ui.v1.screen;
+package org.polyfrost.oneconfig.api.ui.v1.keybind
 
-public interface BlurScreen {
-    /**
-     * Return true to blur the background of the screen
-     * <p>
-     * <b>note this is only checked when the screen is first loaded</b>
-     */
-    boolean hasBackgroundBlur();
+import org.polyfrost.oneconfig.api.platform.v1.ScreenPlatform
+
+class TestScreenPlatform : ScreenPlatform {
+
+    override fun viewportWidth(): Int = 1920
+
+    override fun viewportHeight(): Int = 1080
+
+    override fun windowWidth(): Int = 1920
+
+    override fun windowHeight(): Int = 1080
+
+    override fun guiWidth(): Int = 1920
+
+    override fun guiHeight(): Int = 1080
+
+    override fun display(screen: Any?, frames: Int) {
+        current = screen
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    override fun <T> current(): T = current as T
+
+    companion object {
+        private var current: Any? = null
+
+        @JvmStatic
+        fun setCurrent(screen: Any?) {
+            current = screen
+        }
+    }
 }

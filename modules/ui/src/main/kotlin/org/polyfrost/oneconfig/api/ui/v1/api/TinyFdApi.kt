@@ -24,45 +24,29 @@
  * <https://polyfrost.org/legal/oneconfig/additional-terms>
  */
 
-package org.polyfrost.oneconfig.api.ui.v1.api;
+package org.polyfrost.oneconfig.api.ui.v1.api
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import java.nio.file.Path;
+import java.nio.file.Path
 
 /**
  * API for native file dialogs and message boxes
- * <p>
+ *
  * Backed by TinyFD before Minecraft 26.3 and by SDL from then on
- * <p>
+ *
  * Every method blocks the calling thread until the dialog is closed so call them from a background thread
- * <br>File dialogs leave the render thread free meanwhile whereas message boxes on Minecraft 26.3 and above
+ * File dialogs leave the render thread free meanwhile whereas message boxes on Minecraft 26.3 and above
  * block it until they are closed
  */
 // public API that mods already use, so it keeps its shape
-@SuppressWarnings("unused")
+@Suppress("unused")
 public interface TinyFdApi {
-    static TinyFdApi getInstance() {
-        return TinyFdHolder.INSTANCE;
-    }
-
-    String QUESTION_ICON = "question";
-    String ERROR_ICON = "error";
-    String WARNING_ICON = "warning";
-    String INFO_ICON = "info";
-
-    String OK_DIALOG = "ok";
-    String OK_CANCEL_DIALOG = "okcancel";
-    String YES_NO_DIALOG = "yesno";
-    String YES_NO_CANCEL_DIALOG = "yesnocancel";
 
     /**
      * Open a save file selection prompt
-     * <p>
-     * Same as {@link #openFileSelector(String, String, String[], String)} but says save instead of open
+     *
+     * Same as [openFileSelector] but says save instead of open
      */
-    Path openSaveSelector(@Nullable String title, @Nullable String defaultFilePath, String[] filterPatterns, @Nullable String filterDescription);
+    public fun openSaveSelector(title: String?, defaultFilePath: String?, filterPatterns: Array<String>?, filterDescription: String?): Path?
 
     /**
      * Open a file selection prompt
@@ -73,42 +57,65 @@ public interface TinyFdApi {
      * @param filterDescription the description for said filter such as "Images"
      * @return the selected file or null if the user cancelled
      */
-    @Nullable
-    Path openFileSelector(@Nullable String title, @Nullable String defaultFilePath, String[] filterPatterns, @Nullable String filterDescription);
+    public fun openFileSelector(title: String?, defaultFilePath: String?, filterPatterns: Array<String>?, filterDescription: String?): Path?
 
     /**
      * Open a multi file selection prompt
-     * <p>
-     * Same as {@link #openFileSelector(String, String, String[], String)} but allows the user to select multiple files
+     *
+     * Same as [openFileSelector] but allows the user to select multiple files
      */
-    Path[] openMultiFileSelector(@Nullable String title, @Nullable String defaultFilePath, String[] filterPatterns, @Nullable String filterDescription);
+    public fun openMultiFileSelector(title: String?, defaultFilePath: String?, filterPatterns: Array<String>?, filterDescription: String?): Array<Path>?
 
     /**
      * Open a folder selection prompt
-     * <p>
-     * Same as {@link #openFileSelector(String, String, String[], String)} but allows the user to select a folder
+     *
+     * Same as [openFileSelector] but allows the user to select a folder
      */
-    Path openFolderSelector(@Nullable String title, @Nullable String defaultFolderPath);
+    public fun openFolderSelector(title: String?, defaultFolderPath: String?): Path?
 
     /**
      * Shows a message box
      *
      * @param message      the message which may contain \n and \t
      * @param dialog       the type of message box to show
-     *                     <ul><li>{@link #OK_DIALOG}</li><li>{@link #OK_CANCEL_DIALOG}</li><li>{@link #YES_NO_DIALOG}</li><li>{@link #YES_NO_CANCEL_DIALOG}</li></ul>
+     * - [OK_DIALOG]
+     * - [OK_CANCEL_DIALOG]
+     * - [YES_NO_DIALOG]
+     * - [YES_NO_CANCEL_DIALOG]
      * @param icon         the icon to use
-     *                     <ul><li>{@link #QUESTION_ICON}</li><li>{@link #ERROR_ICON}</li><li>{@link #WARNING_ICON}</li><li>{@link #INFO_ICON}</li></ul>
+     * - [QUESTION_ICON]
+     * - [ERROR_ICON]
+     * - [WARNING_ICON]
+     * - [INFO_ICON]
      * @param defaultValue the default value to return if the user closes the dialog without clicking a button
-     * @return true if the user clicked the "ok" or "yes" button <br>false for "cancel" or "no"
+     * @return true if the user clicked the "ok" or "yes" button false for "cancel" or "no"
      */
-    boolean showMessageBox(String title, String message, @NotNull String dialog, String icon, boolean defaultValue);
+    public fun showMessageBox(title: String?, message: String?, dialog: String, icon: String?, defaultValue: Boolean): Boolean
 
     /**
      * Shows a notification
      *
      * @param icon the icon to use
-     *             <ul><li>{@link #QUESTION_ICON}</li><li>{@link #ERROR_ICON}</li><li>{@link #WARNING_ICON}</li><li>{@link #INFO_ICON}</li></ul>
-     * @return 0 if the user clicked the "ok" button <br>1 for "cancel"
+     * - [QUESTION_ICON]
+     * - [ERROR_ICON]
+     * - [WARNING_ICON]
+     * - [INFO_ICON]
+     * @return 0 if the user clicked the "ok" button 1 for "cancel"
      */
-    int showNotification(String title, String message, String icon);
+    public fun showNotification(title: String, message: String, icon: String?): Int
+
+    public companion object {
+        @JvmStatic
+        public fun getInstance(): TinyFdApi = TinyFdHolder.INSTANCE
+
+        public const val QUESTION_ICON: String = "question"
+        public const val ERROR_ICON: String = "error"
+        public const val WARNING_ICON: String = "warning"
+        public const val INFO_ICON: String = "info"
+
+        public const val OK_DIALOG: String = "ok"
+        public const val OK_CANCEL_DIALOG: String = "okcancel"
+        public const val YES_NO_DIALOG: String = "yesno"
+        public const val YES_NO_CANCEL_DIALOG: String = "yesnocancel"
+    }
 }
