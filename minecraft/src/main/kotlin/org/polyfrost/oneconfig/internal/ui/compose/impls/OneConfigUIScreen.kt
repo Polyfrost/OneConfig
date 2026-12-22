@@ -312,8 +312,9 @@ class OneConfigUIScreen @JvmOverloads constructor(
         // what Hotwire's own screen changed, such as an update it queued for the next launch, tells the Hotwire pages nothing
         HotwireBridge.invalidate()
 
-        val isResume = resumeNext
+        val isResume = resumeNext || (!openNext && !shell.layout.minimal)
         resumeNext = false
+        openNext = false
         shell.layout.updateMinimal(minimalNext)
         minimalNext = false
         val (target, targetRestoring) = when {
@@ -326,8 +327,6 @@ class OneConfigUIScreen @JvmOverloads constructor(
                 resolved to (opening.restored && resolved === opening.route)
             }
         }
-        if (openNext && !targetRestoring) shell.navigation.clearModsTab()
-        openNext = false
         route = target
         restoring = targetRestoring
         openRevision++

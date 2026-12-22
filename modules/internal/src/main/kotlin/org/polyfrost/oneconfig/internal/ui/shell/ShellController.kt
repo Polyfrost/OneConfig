@@ -362,9 +362,11 @@ class ShellNavigation internal constructor(
     /** True once a nav host is attached meaning the OC UI is open and navigable */
     val isReady: Boolean get() = host?.currentDestination != null
 
-    fun attach(controller: NavHostController) {
+    /** [restoring] keeps the Mods tab for a menu that opens on the page the user was already on */
+    fun attach(controller: NavHostController, restoring: Boolean = false) {
         if (host === controller) return
         host = controller
+        if (!restoring) clearModsTab()
         reset()
     }
 
@@ -434,8 +436,7 @@ class ShellNavigation internal constructor(
         rememberCategory(pageKey, category)
     }
 
-    /** Has the Mods page open on All */
-    fun clearModsTab() {
+    private fun clearModsTab() {
         selectedCategories.remove(MODS_PAGE_KEY)
         if (currentEntry.categoryKey == MODS_PAGE_KEY) currentEntry = currentEntry.copy(category = null)
     }

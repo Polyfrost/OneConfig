@@ -60,7 +60,7 @@ class ShellNavigationTest {
     @Test
     fun reopeningTheMenuOnAModKeepsTheModsTabBehindIt() {
         navigation.switchCategory(MODS_PAGE_KEY, "QOL")
-        navigation.attach(host())
+        navigation.attach(host(), restoring = true)
         assertEquals("QOL", modsTab)
         navigation.navigate(ModConfigRoute("mod"), clearSearch = false, animate = false)
         open(ModsGraph)
@@ -73,18 +73,7 @@ class ShellNavigationTest {
     @Test
     fun openingTheMenuFreshOpensAll() {
         navigation.switchCategory(MODS_PAGE_KEY, "QOL")
-        navigation.clearModsTab()
         navigation.attach(host())
-        assertNull(modsTab)
-        open(ModConfigRoute("mod"))
-        navigation.back()
-        assertNull(modsTab)
-    }
-
-    @Test
-    fun clearingTheModsTabOnTheModsPageLastsThroughBack() {
-        navigation.switchCategory(MODS_PAGE_KEY, "QOL")
-        navigation.clearModsTab()
         assertNull(modsTab)
         open(ModConfigRoute("mod"))
         navigation.back()
