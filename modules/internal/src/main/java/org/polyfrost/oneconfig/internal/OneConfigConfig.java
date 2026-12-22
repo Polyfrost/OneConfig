@@ -291,13 +291,6 @@ public class OneConfigConfig extends Config {
     public static boolean restoreHudEditor = false;
 
     @Switch(
-        title = "oneconfig.preferences.show_option_action_buttons.title",
-        subcategory = "oneconfig.preferences.category.gui",
-        description = "oneconfig.preferences.show_option_action_buttons.description"
-    )
-    public static boolean showOptionActionButtons = true;
-
-    @Switch(
         title = "oneconfig.preferences.instant_search.title",
         subcategory = "oneconfig.preferences.category.search",
         description = "oneconfig.preferences.instant_search.description"

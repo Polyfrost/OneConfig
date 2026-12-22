@@ -48,6 +48,7 @@ import org.polyfrost.oneconfig.internal.ui.search.SubcategoryGroup
 import org.polyfrost.oneconfig.internal.ui.search.nodeGroup
 import org.polyfrost.oneconfig.internal.ui.themes.UiFonts
 import java.util.function.Consumer
+import java.util.function.Predicate
 
 /** Counts edits so rows read the HUDs again after one, since plain HUD fields cannot tell compose they changed */
 private class SharedEdits {
@@ -408,7 +409,7 @@ private fun SharedPropertyRows(huds: List<Hud>, query: String, edits: SharedEdit
     val revision = rememberDisplayRevision(huds)
     val shared = remember(huds, revision) { SharedProperties.find(huds) }
     if (shared.isEmpty()) return
-    val proxies = remember(shared) { shared.associateWith { it.proxy(onWrite = edits::bump) } }
+    val proxies = remember(shared) { shared.associateWith { it.proxy() } }
     DisposableEffect(proxies) {
         val listeners = proxies.map { (option, proxy) ->
             Consumer<Property.Display> { proxy.revaluateDisplay() }.also { listener ->
@@ -418,6 +419,12 @@ private fun SharedPropertyRows(huds: List<Hud>, query: String, edits: SharedEdit
         onDispose {
             proxies.keys.forEachIndexed { index, option -> option.props.forEach { it.removeDisplayListener(listeners[index]) } }
         }
+    }
+    DisposableEffect(shared) {
+        val listener = Predicate<Any?> { edits.bump(); false }
+        val props = shared.flatMap { it.props }.map { Property.recast<Any?>(it) }
+        props.forEach { it.addCallback(listener) }
+        onDispose { props.forEach { it.removeCallback(listener) } }
     }
     val bySharedProp = remember(proxies) { proxies.entries.associate { (option, proxy) -> proxy to (option to proxy) } }
     val categories = remember(proxies) {
