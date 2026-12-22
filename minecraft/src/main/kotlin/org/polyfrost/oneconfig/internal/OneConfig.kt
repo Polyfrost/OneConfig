@@ -90,6 +90,7 @@ import org.polyfrost.oneconfig.internal.ui.compose.impls.HudEditorUIScreen
 import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen
 import org.polyfrost.oneconfig.internal.ui.hud.BuiltinHudRegistrar
 import org.polyfrost.oneconfig.internal.ui.hud.LegacyHudRenderer
+import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindConflicts
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindProviderRegistry
 import org.polyfrost.oneconfig.internal.ui.keybind.MinecraftKeybindProfiles
@@ -175,7 +176,13 @@ open class OneConfig : ClientModInitializer {
         private const val CONTROLLER_CATEGORY = "oneconfig.controller.category"
         private var initialized = false
         private val HUD_CACHE_LOADED = FabricLoader.getInstance().isModLoaded("gnetum")
-        private val HUD_CACHE_RENDERING: Field? = if (HUD_CACHE_LOADED) findHudCacheRendering() else null
+        //? if >= 1.21.10 {
+        private val HUD_CACHE_RENDERING: Field? = if (HUD_CACHE_LOADED) findHudCacheField("rendering", Boolean::class.javaPrimitiveType) else null
+        //?} else {
+        /*private val HUD_CACHE_RENDERING: Field? = null
+        private val HUD_CACHE_INJECTING: Field? = if (HUD_CACHE_LOADED) findHudCacheField("renderingGuiInjection", Boolean::class.javaPrimitiveType) else null
+        *///?}
+        private val HUD_CACHE_PASS: Field? = if (HUD_CACHE_LOADED) findHudCacheField("pass", Int::class.javaPrimitiveType) else null
         private val HUD_CACHE_DEFERS: MethodHandle? = if (HUD_CACHE_RENDERING != null) findHudCacheDefers() else null
         private var hudSubmitted = false
         private var hudSubmittedDeferred = false
@@ -409,17 +416,15 @@ open class OneConfig : ClientModInitializer {
             //submitHudLayer(HudManager.LAYER_UNDER_CHAT)
         }
 
-        private fun findHudCacheRendering(): Field? {
-            //? if >= 1.21.10 {
+        private fun findHudCacheField(name: String, type: Class<*>?): Field? {
             try {
-                val field = Class.forName("me.decce.gnetum.Gnetum").getField("rendering")
-                if (field.type === Boolean::class.javaPrimitiveType && Modifier.isStatic(field.modifiers)) return field
+                val field = Class.forName("me.decce.gnetum.Gnetum").getField(name)
+                if (field.type === type && Modifier.isStatic(field.modifiers)) return field
             } catch (e: ReflectiveOperationException) {
-                LOGGER.warn("Gnetum is loaded but its render state is unavailable, HUDs stay above chat", e)
+                LOGGER.warn("Gnetum is loaded but its {} state is unavailable, HUDs may draw above chat or lose their outlines in the editor", name, e)
             } catch (e: LinkageError) {
-                LOGGER.warn("Gnetum is loaded but its render state is unavailable, HUDs stay above chat", e)
+                LOGGER.warn("Gnetum is loaded but its {} state is unavailable, HUDs may draw above chat or lose their outlines in the editor", name, e)
             }
-            //?}
             return null
         }
 
@@ -445,12 +450,49 @@ open class OneConfig : ClientModInitializer {
             }
         }
 
-        private fun isHudCacheRendering(): Boolean {
+        private fun isHudCacheRendering(): Boolean = readHudCacheFlag(HUD_CACHE_RENDERING)
+
+        private fun readHudCacheFlag(field: Field?): Boolean {
             try {
-                return HUD_CACHE_RENDERING != null && HUD_CACHE_RENDERING.getBoolean(null)
+                return field != null && field.getBoolean(null)
             } catch (_: IllegalAccessException) {
                 return false
             }
+        }
+
+        private fun hudCachePass(): Int {
+            try {
+                return HUD_CACHE_PASS?.getInt(null) ?: VanillaHudFootprint.FULL_CAPTURE
+            } catch (_: IllegalAccessException) {
+                return VanillaHudFootprint.FULL_CAPTURE
+            }
+        }
+
+        //? if < 1.21.10 {
+        /*@JvmStatic
+        fun beginHudCacheCapture() {
+            if (HUD_CACHE_PASS == null || HUD_CACHE_INJECTING == null || !HudManager.isEditorOpen) return
+            VanillaHudFootprint.begin(false, hudCachePass())
+        }
+        *///?}
+
+        @JvmStatic
+        fun beginVanillaHudCapture() {
+            if (!HudManager.isEditorOpen) return
+            //? if >= 1.21.10 {
+            VanillaHudFootprint.begin(false, if (isHudCacheRendering()) hudCachePass() else VanillaHudFootprint.FULL_CAPTURE)
+            //?} else {
+            /*if (readHudCacheFlag(HUD_CACHE_INJECTING)) return
+            VanillaHudFootprint.dropCycle()
+            VanillaHudFootprint.begin()
+            *///?}
+        }
+
+        @JvmStatic
+        fun endVanillaHudCapture() {
+            //? if < 1.21.10
+            //if (readHudCacheFlag(HUD_CACHE_INJECTING)) return
+            VanillaHudFootprint.end(HudManager.guiScreenWidth, HudManager.guiScreenHeight)
         }
 
         @JvmStatic

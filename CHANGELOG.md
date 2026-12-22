@@ -140,6 +140,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `ChatEvent.Receive` now fires for messages with click events that Adventure can't convert, like opening a file. Edits to these messages are ignored
 - API: a `LegacyHud` now hides when another HUD replaces it
 - API: Canceling a chat message that a `ChatEvent.Send` listener sends no longer cancels the message it is handling too
+- Vanilla HUD outlines in the HUD editor no longer flicker with Gnetum, or disappear on 1.21.1
 
 ## [1.12.1] - 2026-12-17
 

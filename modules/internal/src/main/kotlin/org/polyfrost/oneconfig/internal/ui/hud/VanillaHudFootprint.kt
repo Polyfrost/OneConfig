@@ -11,6 +11,8 @@ object VanillaHudFootprint {
     private const val MAX_RECTS = 1024
     private const val MAX_SCREEN_SHARE = 0.4f
 
+    const val FULL_CAPTURE: Int = -1
+
     var supported: Boolean = false
         private set
 
@@ -18,6 +20,9 @@ object VanillaHudFootprint {
     private var sampling = false
     private val pending = FloatArray(MAX_RECTS * 4)
     private var pendingCount = 0
+    private var capturePass = FULL_CAPTURE
+    private var cycleOpen = false
+    private val cycle = LinkedHashSet<Rect>()
 
     var rects: List<Rect> by mutableStateOf(emptyList())
         private set
@@ -33,9 +38,10 @@ object VanillaHudFootprint {
 
     @JvmStatic
     @JvmOverloads
-    fun begin(sample: Boolean = false) {
+    fun begin(sample: Boolean = false, pass: Int = FULL_CAPTURE) {
         capturing = true
         sampling = sample
+        capturePass = pass
         pendingCount = 0
     }
 
@@ -84,13 +90,33 @@ object VanillaHudFootprint {
             if (next != sampleRects) Snapshot.withMutableSnapshot { sampleRects = next }
             return
         }
+        if (capturePass == FULL_CAPTURE) {
+            publish(next, guiWidth, guiHeight)
+            return
+        }
+        if (capturePass <= 1) {
+            if (cycleOpen) publish(cycle.toList(), guiWidth, guiHeight)
+            cycle.clear()
+            cycleOpen = capturePass == 1
+        }
+        if (cycleOpen) cycle.addAll(next)
+    }
+
+    private fun publish(next: List<Rect>, guiWidth: Float, guiHeight: Float) {
         measuredWidth = guiWidth
         measuredHeight = guiHeight
         if (next != rects) Snapshot.withMutableSnapshot { rects = next }
     }
 
     @JvmStatic
-    fun clearSamples() {
+    fun dropCycle() {
+        cycleOpen = false
+        cycle.clear()
+    }
+
+    @JvmStatic
+    fun reset() {
+        dropCycle()
         if (sampleRects.isNotEmpty()) Snapshot.withMutableSnapshot { sampleRects = emptyList() }
     }
 }
