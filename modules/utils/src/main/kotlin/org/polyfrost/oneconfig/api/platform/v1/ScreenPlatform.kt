@@ -81,17 +81,17 @@ public interface ScreenPlatform {
      */
     public fun screenToMcScale(): Float = surfaceRatio() / Platform.compatibility().options().guiScale
 
-    public fun showMessage(message: String) {
+    public fun showMessage(message: String?) {
     }
 
     public fun narratorActive(): Boolean = false
 
-    public fun narrate(text: String, interrupt: Boolean) {
+    public fun narrate(text: String?, interrupt: Boolean) {
     }
 
     public fun display(screen: Any?, frames: Int)
 
-    public fun display(screen: Any) {
+    public fun display(screen: Any?) {
         display(screen, 1)
     }
 

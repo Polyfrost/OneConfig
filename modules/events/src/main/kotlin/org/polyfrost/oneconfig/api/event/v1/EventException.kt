@@ -31,11 +31,11 @@ package org.polyfrost.oneconfig.api.event.v1
  */
 public open class EventException : RuntimeException {
 
-    public constructor(message: String) : super(message)
+    public constructor(message: String?) : super(message)
 
-    public constructor(message: String, cause: Throwable) : super(message, cause)
+    public constructor(message: String?, cause: Throwable?) : super(message, cause)
 
-    public constructor(cause: Throwable) : super(cause)
+    public constructor(cause: Throwable?) : super(cause)
 
     public constructor() : super()
 
