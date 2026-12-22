@@ -401,11 +401,6 @@ class OneConfigUIScreen @JvmOverloads constructor(
 
     private fun handleOneConfigKeybind(onRelease: Boolean = false): Boolean {
         if (closeRequested) return cancelClose()
-        // the minimal menu's footer advertises this keybind as opening the HUD editor
-        if (shell.layout.minimal) {
-            HudManager.openEditor()
-            return true
-        }
         if (OneConfigConfig.keybindClosesGui) {
             if (!onRelease) OneConfigConfig.notifyKeybindClosedGui()
             beginClose()
