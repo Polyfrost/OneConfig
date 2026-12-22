@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Resetting a setting for several HUDs at once now gives each HUD its own default
 - Sliders placed below their title now fill the row
 - Keybind Closes Menu now also applies to Quick Search
+- Controlify 4.0.0 and newer has a working on/off switch on its mod card again, and older versions get their controller back when switched on again
 
 ## [1.12.1] - 2026-12-16
 
