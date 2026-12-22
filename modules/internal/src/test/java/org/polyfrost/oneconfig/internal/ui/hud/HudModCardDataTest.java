@@ -35,6 +35,8 @@ import org.polyfrost.oneconfig.api.config.v1.Config;
 import org.polyfrost.oneconfig.api.hud.v1.Hud;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
 import org.polyfrost.oneconfig.api.hud.v1.TextHud;
+import org.polyfrost.oneconfig.api.toggle.v1.ModToggle;
+import org.polyfrost.oneconfig.api.ui.v1.ModToggles;
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData;
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry;
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource;
@@ -47,6 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HudModCardDataTest {
@@ -56,6 +59,7 @@ class HudModCardDataTest {
     private static final String NAMESPACED_OWNER_ID = "hud-card-namespaced";
     /** Present in ConfigRegistry's hidden mod card list */
     private static final String HIDDEN_OWNER_ID = "walksylib";
+    private static final String TOGGLE_OWNER_ID = "hud-card-toggle";
     private static final String HUD_ID = "hud-card-test-provider";
 
     private final TestHud hud = new TestHud();
@@ -212,6 +216,21 @@ class HudModCardDataTest {
     }
 
     @Test
+    void compatHudCardUsesTheOwnerModToggle() {
+        ArmorTestHud armorHud = new ArmorTestHud();
+        armorHud.setConfigId(TOGGLE_OWNER_ID);
+        ModToggle toggle = ModToggles.handle(TOGGLE_OWNER_ID);
+        ModToggles.register(TOGGLE_OWNER_ID, toggle);
+        HudManager.INSTANCE.getActiveInstances().add(armorHud);
+
+        try {
+            assertSame(toggle, generatedCardFor(ArmorTestHud.class).getToggle());
+        } finally {
+            HudManager.INSTANCE.getActiveInstances().remove(armorHud);
+        }
+    }
+
+    @Test
     void hudsOwnedByAHiddenModAreNotShownAsModCards() {
         HudManager.register(hud, HIDDEN_OWNER_ID);
 
@@ -292,6 +311,17 @@ class HudModCardDataTest {
     private static final class CompatTestHud extends TextHud {
         private CompatTestHud() {
             super("compat-hud-card-test", "Compat HUD Card Test", Hud.Category.Companion.getCOMPAT(), "Test", "");
+        }
+
+        @Override
+        protected String getText() {
+            return "HUD";
+        }
+    }
+
+    private static final class ArmorTestHud extends TextHud {
+        private ArmorTestHud() {
+            super("ukus_armor_hud", "Armor HUD Card Test", Hud.Category.Companion.getCOMPAT(), "Test", "");
         }
 
         @Override
