@@ -1424,11 +1424,17 @@ public abstract class Hud(
     @Transient
     private var _collapsed: MutableState<Boolean> = mutableStateOf(false)
 
+    /** Same as [_collapsed], without the cost of a state read for every HUD each frame */
+    @Transient
+    private var lastCollapsed = false
+
     /** Whether this HUD currently measures 0 by 0 because it is not being drawn, which needs [collapsesWhenNotShown] */
     @get:ApiStatus.Experimental
     public val isCollapsed: Boolean get() = _collapsed.value && !HudManager.ignoreCollapse
 
     internal fun setCollapsed(collapsed: Boolean) {
+        if (collapsed == lastCollapsed) return
+        lastCollapsed = collapsed
         _collapsed.put(collapsed)
     }
 
@@ -2399,6 +2405,7 @@ public abstract class Hud(
         _anchorOffsetY = mutableStateOf(this@Hud.anchorOffsetY)
         _groupPath = mutableStateOf(this@Hud.groupPath)
         _collapsed = mutableStateOf(false)
+        lastCollapsed = false
         _padTop = mutableStateOf(this@Hud.padTop)
         _padBottom = mutableStateOf(this@Hud.padBottom)
         _padLeft = mutableStateOf(this@Hud.padLeft)
