@@ -129,7 +129,11 @@ class OneConfigUIScreen @JvmOverloads constructor(
         private var sharedScreen: OneConfigUIScreen? = null
 
         private fun shared(): OneConfigUIScreen =
-            sharedScreen ?: run { ClassPreloader.recordFirstOpen(); dropPrerasteredLater(); OneConfigUIScreen() }.also { sharedScreen = it }
+            sharedScreen ?: run {
+                ClassPreloader.recordFirstOpen()
+                dropPrerasteredLater()
+                OneConfigUIScreen()
+            }.also { sharedScreen = it }
 
         @JvmStatic
         fun forRoute(route: Any?): OneConfigUIScreen = shared().also {
@@ -182,7 +186,8 @@ class OneConfigUIScreen @JvmOverloads constructor(
             val route = shell.navigation.lastRoute
             // "Reopen HUD editor" is off by default so the editor is never restored as a page
             if (route == null || !OneConfigConfig.remembersPageClosedAt(shell.session.lastClosedAt) ||
-                (route === HudEditorRoute && !OneConfigConfig.restoreHudEditor)) return OpeningRoute(ModsGraph)
+                (route === HudEditorRoute && !OneConfigConfig.restoreHudEditor)
+            ) return OpeningRoute(ModsGraph)
             return OpeningRoute(route, restored = true)
         }
 
@@ -215,7 +220,10 @@ class OneConfigUIScreen @JvmOverloads constructor(
             if (!warmStopped) {
                 val start = System.nanoTime()
                 val more = try {
-                    warm?.let { it.frame(); it.frames < WARM_FRAMES } ?: (createWarmScene()?.also { warm = it } != null)
+                    warm?.let {
+                        it.frame()
+                        it.frames < WARM_FRAMES
+                    } ?: (createWarmScene()?.also { warm = it } != null)
                 } catch (t: Throwable) {
                     LOGGER.warn("Failed to warm the OneConfig UI after {} frames; it will start cold", warm?.frames ?: 0, t)
                     false
@@ -259,8 +267,11 @@ class OneConfigUIScreen @JvmOverloads constructor(
     }
 
     @Volatile private var closeRequested = false
+
     @Volatile private var closeRequestedAt = 0L
+
     @Volatile private var closeAnimationMs = 0L
+
     @Volatile private var openedAt = 0L
 
     private fun beginClose() {
@@ -278,7 +289,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         // Resume the opening blur animation from current blur intensity
         val now = System.currentTimeMillis()
         val blurProgress = if (closeAnimationMs <= 0L) 0f
-            else 1f - easeOutExpo((now - closeRequestedAt).toFloat() / closeAnimationMs)
+        else 1f - easeOutExpo((now - closeRequestedAt).toFloat() / closeAnimationMs)
         openedAt = now - (blurProgress.coerceIn(0f, 1f) * OPEN_ANIMATION_MS).toLong()
 
         closeRequested = false
@@ -324,8 +335,11 @@ class OneConfigUIScreen @JvmOverloads constructor(
         shell.layout.updateOptions(screenOptions)
         val (target, targetRestoring) = when {
             isResume -> (shell.navigation.lastRoute?.takeIf { it !== HudEditorRoute } ?: ModsGraph) to true
+
             initialRoute != null -> initialRoute to false
+
             initialTreeId != null -> ModConfigRoute(initialTreeId, initialCategory) to false
+
             else -> {
                 val opening = resolveOpeningRoute()
                 val resolved = opening.route.takeIf { it !== HudEditorRoute } ?: ModsGraph
@@ -344,13 +358,15 @@ class OneConfigUIScreen @JvmOverloads constructor(
             shell.session.updatePlayerName("Player")
         }
         val keepFocus = if (shell.search.fieldFocused) SearchFocus.Focus else SearchFocus.Unfocus
-        shell.search.requestFocus(when {
-            shell.layout.minimal -> SearchFocus.SelectAll
-            isResume -> keepFocus
-            OneConfigConfig.instantSearch -> SearchFocus.SelectAll
-            targetRestoring -> keepFocus
-            else -> SearchFocus.Unfocus
-        })
+        shell.search.requestFocus(
+            when {
+                shell.layout.minimal -> SearchFocus.SelectAll
+                isResume -> keepFocus
+                OneConfigConfig.instantSearch -> SearchFocus.SelectAll
+                targetRestoring -> keepFocus
+                else -> SearchFocus.Unfocus
+            }
+        )
         try {
             val loaderStr = Platform.loader().loaderString
             val parts = loaderStr.split("-", limit = 2)
@@ -466,6 +482,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
                     shell.navigation.back()
                     return true
                 }
+
                 //~ if < 1.21.11 && > 1.8.9 'InputConstants.MOUSE_BUTTON_5' -> 'GLFW.GLFW_MOUSE_BUTTON_5'
                 InputConstants.MOUSE_BUTTON_5 -> {
                     if (KeybindManager.hasTriggeredMouseBind(button)) return true

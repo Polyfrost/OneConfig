@@ -31,30 +31,30 @@ public class Mixin_HudBelowChat {
     //? if >= 26.4 {
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Hud;extractChat(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
-    private void submitHudBelowChat(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    private void oneconfig$submitHudBelowChat(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         OneConfig.submitHudBelowChat(graphics);
     }
     //?} elif >= 26.2 {
     /*@Inject(method = "extractRenderState", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Hud;extractChat(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
-    private void submitHudBelowChat(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void oneconfig$submitHudBelowChat(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         OneConfig.submitHudBelowChat(graphics);
     }
     *///?} elif >= 26.1 {
     /*@Inject(method = "extractRenderState", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Gui;extractChat(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"))
-    private void submitHudBelowChat(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void oneconfig$submitHudBelowChat(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         OneConfig.submitHudBelowChat(graphics);
     }
     *///?} elif >= 1.21.8 {
     /*@Inject(method = "render", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Gui;renderChat(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V"))
-    private void submitHudBelowChat(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void oneconfig$submitHudBelowChat(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         OneConfig.submitHudBelowChat(graphics);
     }
     *///?} elif > 1.8.9 {
     /*@Inject(method = "renderChat", at = @At("HEAD"))
-    private void submitHudBelowChat(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void oneconfig$submitHudBelowChat(GuiGraphics graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         OneConfig.submitHudBelowChat(graphics);
     }
     *///?} else {
@@ -66,7 +66,7 @@ public class Mixin_HudBelowChat {
             ),
             at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/GlStateManager;pushMatrix()V", ordinal = 0)
     )
-    private void submitHudBelowChat(float tickDelta, CallbackInfo ci) {
+    private void oneconfig$submitHudBelowChat(float tickDelta, CallbackInfo ci) {
         OneConfig.submitHudBelowChat();
     }
     *///?}

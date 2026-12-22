@@ -486,17 +486,17 @@ class ProfileManagerTest {
         Tree nested = Tree.tree("auth").put(nestedKey, Properties.simple("host", "Host", "", "example.com"));
         AtomicReference<List<String[]>> accounts = new AtomicReference<>(new ArrayList<>(List.<String[]>of(new String[]{"work", "list-secret"})));
         Property<List<String[]>> list = TreeList.property(
-            "accounts", "Accounts", null,
-            accounts::get, accounts::set,
-            () -> new String[]{"", ""},
-            (entry, ignored) -> {
-                Property<String> entrySecret = Properties.functional(() -> entry[1], v -> entry[1] = v, "secret", null, null, String.class);
-                entrySecret.addMetadata("secure", true);
-                return Tree.tree("account").put(
-                    Properties.functional(() -> entry[0], v -> entry[0] = v, "label", null, null, String.class),
-                    entrySecret
-                );
-            }
+                "accounts", "Accounts", null,
+                accounts::get, accounts::set,
+                () -> new String[]{"", ""},
+                (entry, ignored) -> {
+                    Property<String> entrySecret = Properties.functional(() -> entry[1], v -> entry[1] = v, "secret", null, null, String.class);
+                    entrySecret.addMetadata("secure", true);
+                    return Tree.tree("account").put(
+                            Properties.functional(() -> entry[0], v -> entry[0] = v, "label", null, null, String.class),
+                            entrySecret
+                    );
+                }
         );
         Tree tree = Tree.tree(SECURE_CONFIG).put(key, Properties.simple("name", "Name", "", "shared-name"), nested, list);
         try {

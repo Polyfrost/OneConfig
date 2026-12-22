@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils
 import java.util.ArrayDeque
 import java.util.IdentityHashMap
+import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.BiFunction
@@ -136,7 +137,7 @@ public class TreeList<T> private constructor(
         if (key != null && i18n.hasTranslation(key)) return i18n.translateString(key, number)
         if (key == null && i18n.hasTranslation(DEFAULT_TITLE_KEY)) return i18n.translateString(DEFAULT_TITLE_KEY, number)
         val pattern = key ?: DEFAULT_TITLE
-        return runCatching { pattern.format(number) }.getOrDefault(pattern)
+        return runCatching { pattern.format(Locale.getDefault(Locale.Category.FORMAT), number) }.getOrDefault(pattern)
     }
 
     public fun toggleOf(entry: T): Property<Boolean>? = treeOf(entry)?.let(::entryToggle)

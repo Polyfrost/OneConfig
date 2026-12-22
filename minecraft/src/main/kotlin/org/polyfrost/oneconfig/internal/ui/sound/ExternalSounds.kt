@@ -83,7 +83,7 @@ object ExternalSounds {
     fun request(files: Collection<String>): CompletableFuture<Set<String>> {
         val pending = files.associateWith { rel -> checks.computeIfAbsent(rel, ::check) }
         return CompletableFuture.allOf(*pending.values.toTypedArray())
-            .thenApply { pending.filterValues { it.join() }.keys }
+            .thenApply { pending.filterValues { check -> check.join() }.keys }
     }
 
     private fun check(rel: String): CompletableFuture<Boolean> {

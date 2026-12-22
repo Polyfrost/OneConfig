@@ -38,8 +38,8 @@ public final class ModMenuShimLoader {
         Files.createDirectories(dir);
         Path out = dir.resolve("modmenu-api-shim.jar");
         String resource = "intermediary".equals(FabricLoader.getInstance().getMappingResolver().getCurrentRuntimeNamespace())
-            ? INTERMEDIARY_SHIM_RESOURCE
-            : SHIM_RESOURCE;
+                ? INTERMEDIARY_SHIM_RESOURCE
+                : SHIM_RESOURCE;
         try (InputStream stream = ModMenuShimLoader.class.getClassLoader().getResourceAsStream(resource)) {
             if (stream == null) {
                 throw new IllegalStateException("Missing " + resource);
