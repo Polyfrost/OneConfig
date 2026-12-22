@@ -72,7 +72,7 @@ public class Mixin_HudBelowChat {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;pushMatrix()V", ordinal = 0)
     )
     private void submitHudBelowChat(float tickDelta, CallbackInfo ci) {
-        OneConfig.renderBelowChat();
+        OneConfig.submitHudBelowChat();
     }
     *///?}
 }
