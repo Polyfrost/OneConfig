@@ -88,34 +88,55 @@ class MenuLockingKeybindResetTest {
     }
 
     @Test
-    void inTheDefaultProfileOnlyFilesOneConfigSavedAreEdited() throws IOException {
+    void inTheDefaultProfileOtherModsFilesAreLeftAlone() throws IOException {
         Path root = ConfigManager.profileDir("");
         Path store = root.resolve("oneconfig-migrations.json");
         Path owned = root.resolve("oc_left_click_owned/nested.json");
+        Path unlisted = root.resolve("oc_left_click_unlisted.json");
         Path foreign = root.resolve("oc_left_click_foreign.json");
         Path foreignNested = root.resolve("oc_left_click_foreign/nested.json");
         String saved = "{\"left\": " + LEFT_CLICK + "}";
-        Tree tree = Tree.tree("oc_left_click_owned/nested.json");
-        ConfigManager.active().register(tree);
+        String other = "{ \"left\": {\"class\": \"other.Keybind\", \"mouseBtns\": [1]}}";
+        ConfigManager.active().register(Tree.tree("oc_left_click_owned/nested.json"));
         ConfigManager.openProfile(OTHER_PROFILE);
         try {
             Files.deleteIfExists(store);
-            for (Path file : new Path[]{owned, foreign, foreignNested}) {
-                Files.createDirectories(file.getParent());
-                Files.write(file, saved.getBytes(StandardCharsets.UTF_8));
-            }
+            Files.createDirectories(owned.getParent());
+            Files.createDirectories(foreignNested.getParent());
+            writeTo(owned, saved);
+            writeTo(unlisted, saved);
+            writeTo(foreign, other);
+            writeTo(foreignNested, saved);
 
             ConfigManager.openProfile("");
 
-            assertFalse(new String(Files.readAllBytes(owned), StandardCharsets.UTF_8).contains("mouseBtns"));
-            assertEquals(saved, new String(Files.readAllBytes(foreign), StandardCharsets.UTF_8));
-            assertEquals(saved, new String(Files.readAllBytes(foreignNested), StandardCharsets.UTF_8));
+            assertFalse(readFrom(owned).contains("mouseBtns"));
+            assertFalse(readFrom(unlisted).contains("mouseBtns"));
+            assertEquals(other, readFrom(foreign));
+            assertEquals(saved, readFrom(foreignNested));
         } finally {
-            ConfigManager.active().delete(tree.getID());
-            for (Path file : new Path[]{owned, foreign, foreignNested, owned.getParent(), foreignNested.getParent()}) {
+            ConfigManager.active().delete("oc_left_click_owned/nested.json");
+            for (Path file : new Path[]{owned, unlisted, foreign, foreignNested, owned.getParent(), foreignNested.getParent()}) {
                 Files.deleteIfExists(file);
             }
         }
+    }
+
+    @Test
+    void aShareCodeCannotBringALeftClickBack() {
+        ConfigManager.openProfile(PROFILE);
+        BindConfig config = new BindConfig();
+        config.initialize(false);
+        config.rebound.setKeyCodes(null);
+        config.rebound.setMouseBtns(new int[]{LEFT});
+        String code = ShareCodes.toShareCode(config.tree, "");
+        config.rebound.setKeyCodes(new int[]{74});
+        config.rebound.setMouseBtns(null);
+
+        ShareCodes.applyShareCode(config.tree, code, "");
+
+        assertArrayEquals(new int[]{74}, config.rebound.getKeyCodes());
+        assertNull(config.rebound.getMouseBtns());
     }
 
     @Test
@@ -185,11 +206,19 @@ class MenuLockingKeybindResetTest {
     }
 
     private void write(String file, String text) throws IOException {
-        Files.write(folder.resolve(file), text.getBytes(StandardCharsets.UTF_8));
+        writeTo(folder.resolve(file), text);
     }
 
     private String read(String file) throws IOException {
-        return new String(Files.readAllBytes(folder.resolve(file)), StandardCharsets.UTF_8);
+        return readFrom(folder.resolve(file));
+    }
+
+    private static void writeTo(Path file, String text) throws IOException {
+        Files.write(file, text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String readFrom(Path file) throws IOException {
+        return new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
     }
 
     private UnmodifiableConfig parsed(String file) throws IOException {
