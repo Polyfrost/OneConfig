@@ -40,6 +40,7 @@ import org.polyfrost.compose.runtime.PolyComposeRuntime
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.hud.v1.HudPreviewSource
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.localizedValue
 
@@ -60,7 +61,7 @@ private fun Hud.updateForPreview() {
     }
 }
 
-internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRuntime) {
+internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRuntime) : HudPreviewSource {
     var naturalWidth by mutableStateOf(0f)
         internal set
     var naturalHeight by mutableStateOf(0f)
@@ -74,6 +75,13 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
     private val consumers = ArrayList<() -> Boolean>()
     private var disposed = false
     private var skippedLayout = false
+    private var layoutFailing = false
+
+    private val static: Boolean get() = hud.staticWidth && hud.staticW > 0f && hud.staticH > 0f
+    private val boundsWidth: Float get() = if (static) hud.staticW else MEASURE_BOUNDS
+    private val boundsHeight: Float get() = if (static) hud.staticH else MEASURE_BOUNDS
+    private val contentWidth: Float get() = if (static) hud.staticW else runtime.root.width
+    private val contentHeight: Float get() = if (static) hud.staticH else runtime.root.height
 
     fun attach(screenActive: () -> Boolean) {
         consumers.add(screenActive)
@@ -94,22 +102,16 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
         viewers.remove(screenActive)
     }
 
-    fun measure(static: Boolean) {
+    fun measure() {
         hud.updateForPreview()
-        if (static) {
-            runtime.frame(hud.staticW, hud.staticH)
-            naturalWidth = hud.staticW
-            naturalHeight = hud.staticH
-        } else {
-            runtime.frame(MEASURE_BOUNDS, MEASURE_BOUNDS)
-            naturalWidth = runtime.root.width
-            naturalHeight = runtime.root.height
-        }
+        runtime.frame(boundsWidth, boundsHeight)
+        naturalWidth = contentWidth
+        naturalHeight = contentHeight
         // Zero-size previews still count as measured so they don't block shortcut navigation
         measured = true
     }
 
-    fun layout(static: Boolean) {
+    fun layout() {
         // hidden previews keep their size, the next update after they are shown lays them out
         if (ready && viewers.isEmpty()) {
             skippedLayout = true
@@ -117,12 +119,11 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
         }
         skippedLayout = false
         // text is read outside composition, so even fixed-size previews need a layout pass to pick up new values
-        if (static) return runtime.layout(hud.staticW, hud.staticH)
-        runtime.layout(MEASURE_BOUNDS, MEASURE_BOUNDS)
+        runtime.layout(boundsWidth, boundsHeight)
         // Values like FPS widen after the first measure. Never shrink, or the library reflows
         // whenever a value flips between digit counts.
-        naturalWidth = maxOf(naturalWidth, runtime.root.width)
-        naturalHeight = maxOf(naturalHeight, runtime.root.height)
+        naturalWidth = maxOf(naturalWidth, contentWidth)
+        naturalHeight = maxOf(naturalHeight, contentHeight)
     }
 
     fun dispose() {
@@ -131,12 +132,22 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
         runtime.dispose()
     }
 
-    val static: Boolean get() = hud.staticWidth && hud.staticW > 0f && hud.staticH > 0f
-
     // a screen that is kept while another one shows gets no frames, so each update asks its screen instead of being told
     // a zero-size preview has no canvas yet, and only gets one once an update gives it content
+    override fun isShown(): Boolean = viewers.any { it() } || (!ready && consumers.any { it() })
+
+    // text suppliers can read plain fields, which nothing reports as changed
+    override fun layoutIfChanged(): Boolean = try {
+        runtime.layoutIfChanged(boundsWidth, boundsHeight).also { layoutFailing = false }
+    } catch (failure: Throwable) {
+        if (failure.isFatalPreviewFailure()) throw failure
+        if (!layoutFailing) LOGGER.error("Failed to lay out HUD preview for ${hud.title}", failure)
+        layoutFailing = true
+        false
+    }
+
     init {
-        HudManager.setPreviewed(hud) { viewers.any { it() } || (!ready && consumers.any { it() }) }
+        HudManager.setPreviewed(hud, this)
     }
 }
 
@@ -198,9 +209,8 @@ internal fun rememberHudPreview(hud: Hud): HudPreviewState {
         onDispose { state.detach(screenActive) }
     }
     LaunchedEffect(state) {
-        val static = state.static
-        if (!state.ready) state.measure(static)
-        snapshotFlow { HudManager.previewRevision.intValue }.collect { state.layout(static) }
+        if (!state.ready) state.measure()
+        snapshotFlow { HudManager.previewRevision.intValue }.collect { state.layout() }
     }
     return state
 }

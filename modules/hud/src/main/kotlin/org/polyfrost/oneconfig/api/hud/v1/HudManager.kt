@@ -257,7 +257,7 @@ public object HudManager {
 
     private val showingPreviews get() = isConfigUiOpen || isEditorOpen
 
-    private val previewedProviders: MutableMap<Hud, BooleanSupplier> = IdentityHashMap()
+    private val previewedProviders: MutableMap<Hud, HudPreviewSource> = IdentityHashMap()
 
     @ApiStatus.Internal
     public val previewRevision: MutableIntState = mutableIntStateOf(0)
@@ -963,9 +963,10 @@ public object HudManager {
     private fun updateAndAdvance() {
         var providerContent = false
         if (showingPreviews) for (hud in hudProviders.values) {
-            if (hud !is LegacyHudMarker && previewedProviders[hud]?.asBoolean != true) continue
+            val preview = previewedProviders[hud]?.takeIf { it.isShown() }
+            if (preview == null && hud !is LegacyHudMarker) continue
             updateIfDue(hud)
-            if (hud.contentStamp != hud.previewedStamp) providerContent = true
+            if (hud.contentStamp != hud.previewedStamp || preview?.layoutIfChanged() == true) providerContent = true
             hud.previewedStamp = hud.contentStamp
         }
         if (PolyComposeHost.frameWithReport()) {
@@ -1003,11 +1004,11 @@ public object HudManager {
         return root
     }
 
-    /** Sets what decides whether the provider [hud] is updated every frame while the menu or the HUD editor is open, `null` for never */
+    /** Sets the preview of the provider [hud], which is updated every frame while it is shown in the menu or the HUD editor, `null` for none */
     @ApiStatus.Internal
     @InternalOneConfigUiApi
-    public fun setPreviewed(hud: Hud, previewed: BooleanSupplier?) {
-        if (previewed != null) previewedProviders[hud] = previewed else previewedProviders.remove(hud)
+    public fun setPreviewed(hud: Hud, preview: HudPreviewSource?) {
+        if (preview != null) previewedProviders[hud] = preview else previewedProviders.remove(hud)
     }
 
     @ApiStatus.Internal

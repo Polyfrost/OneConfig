@@ -35,14 +35,15 @@ import org.polyfrost.compose.backend.PolyCanvas
 import org.polyfrost.compose.backend.PolyCompose
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.NodeCanvas
+import org.polyfrost.compose.composables.NodeMcText
 import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.hud.v1.HudPreviewSource
 import java.lang.reflect.Proxy
-import java.util.function.BooleanSupplier
 
 private val VIEWPORT = IntSize(100, 200)
 
@@ -67,6 +68,18 @@ class HudPreviewVisibilityTest {
         }
     }
 
+    private class PlainFieldHud(id: String) : Hud(id = id, title = id, category = Category.INFO) {
+        var text = "0"
+        var measuredText = ""
+
+        override fun update(): Boolean = false
+
+        @Composable
+        override fun Content() {
+            NodeMcText(text = { text.also { measuredText = it } })
+        }
+    }
+
     private val renderer = Proxy.newProxyInstance(PolyRenderer::class.java.classLoader, arrayOf(PolyRenderer::class.java)) { proxy, method, args ->
         if (method.name == "live") {
             @Suppress("UNCHECKED_CAST")
@@ -82,7 +95,7 @@ class HudPreviewVisibilityTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun previewed(hud: Hud): Boolean =
-        (HudManager::class.java.getDeclaredField("previewedProviders").apply { isAccessible = true }.get(HudManager) as Map<Hud, BooleanSupplier>)[hud]?.asBoolean == true
+        (HudManager::class.java.getDeclaredField("previewedProviders").apply { isAccessible = true }.get(HudManager) as Map<Hud, HudPreviewSource>)[hud]?.isShown() == true
 
     private var screenActive = true
 
@@ -226,12 +239,34 @@ class HudPreviewVisibilityTest {
 
             side = 50f
             hud.staticWidth = true
-            hud.staticW = 50f
-            hud.staticH = 50f
+            hud.staticW = 80f
+            hud.staticH = 60f
             Snapshot.sendApplyNotifications()
             repeat(4) { frame() }
-            assertEquals(50f, state.naturalWidth)
+            assertEquals(80f, state.naturalWidth, "the fixed size wins over the content size")
+            assertEquals(60f, state.naturalHeight)
             assertEquals(hud.updates, hud.drawnUpdates)
+        }
+    }
+
+    @Test
+    fun visiblePlainFieldTextIsLaidOutWhenItChanges() {
+        val shown = PlainFieldHud("shown")
+        val hidden = PlainFieldHud("hidden")
+        scene(listOf(shown, hidden), {
+            HudPreviewCanvas(rememberHudPreview(shown), 1f, false, Modifier.size(100.dp))
+            rememberHudPreview(hidden)
+        }) { frame ->
+            repeat(3) { frame() }
+            shown.text = "1"
+            hidden.text = "1"
+            frame()
+            assertEquals("1", shown.measuredText)
+            assertEquals("0", hidden.measuredText, "a preview that is not on screen is not polled")
+
+            val revision = HudManager.previewRevision.intValue
+            repeat(3) { frame() }
+            assertEquals(revision, HudManager.previewRevision.intValue, "unchanged text does not redraw the previews")
         }
     }
 
