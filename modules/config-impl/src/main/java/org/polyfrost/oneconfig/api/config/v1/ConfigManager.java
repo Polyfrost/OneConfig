@@ -1599,10 +1599,9 @@ public final class ConfigManager {
     }
 
     private void runPendingMigrations() {
-        if (this == active && MigrationRunner.beforeLoad(getFolder())) {
-            reloadLoadedTrees();
-            MenuLockingKeybindReset.afterReload(this);
-        }
+        if (this != active) return;
+        if (MigrationRunner.beforeLoad(getFolder())) reloadLoadedTrees();
+        MenuLockingKeybindReset.afterMigrations(this);
     }
 
     private void reloadLoadedTrees() {
