@@ -313,7 +313,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         // what Hotwire's own screen changed, such as an update it queued for the next launch, tells the Hotwire pages nothing
         HotwireBridge.invalidate()
 
-        val isResume = resumeNext || (!openNext && !shell.layout.minimal)
+        val isResume = resumeNext || (this === sharedScreen && !openNext &&!shell.layout.minimal)
         resumeNext = false
         openNext = false
         shell.layout.updateMinimal(minimalNext)

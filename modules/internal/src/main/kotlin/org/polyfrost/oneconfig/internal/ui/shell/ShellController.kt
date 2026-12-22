@@ -414,6 +414,8 @@ class ShellNavigation internal constructor(
         transitions.prepare(animate, back = false)
         host.navigate(route)
         forwardStack.clear()
+        // the menu opening on another page leaves the tab of the last time it was open behind
+        if (clearSearch && transitions.awaitingInitialRoute) clearModsTab()
         backStack.addLast(currentEntry.withCurrentState())
         if (clearSearch && route == ModsGraph) clearModsTab()
         currentEntry = entryFor(route, query)
