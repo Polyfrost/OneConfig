@@ -31,6 +31,7 @@ package org.polyfrost.oneconfig.api.hud.v1
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateObserver
@@ -129,8 +130,12 @@ public object HudManager {
         private set
 
     /** The HUDs selected in the HUD editor, empty while it is closed */
-    @Volatile public var editorSelection: Set<Hud> = emptySet()
-        @ApiStatus.Internal set
+    public var editorSelection: Set<Hud>
+        get() = editorSelectionState.value
+        @ApiStatus.Internal set(value) {
+            editorSelectionState.value = Collections.unmodifiableSet(value)
+        }
+    private val editorSelectionState = mutableStateOf<Set<Hud>>(emptySet())
 
     /** `true` while OneConfig draws vanilla HUD elements off-screen to measure them for the HUD editor */
     @Volatile @JvmField public var isSamplingVanilla: Boolean = false

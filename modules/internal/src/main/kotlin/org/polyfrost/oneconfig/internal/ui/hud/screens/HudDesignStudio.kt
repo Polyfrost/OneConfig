@@ -1617,9 +1617,6 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         derivedStateOf { HudManager.instancesRevision.intValue.let { hasTourMergePair() } }
     }
 
-    SideEffect { HudManager.editorSelection = selectedHuds }
-    DisposableEffect(Unit) { onDispose { HudManager.editorSelection = emptySet() } }
-
     // the active HUD of a selection driving the settings panel resize handles action bar and keybinds
     fun primaryHud(): Hud? = selectedHuds.lastOrNull()
 
@@ -1875,6 +1872,10 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     }
 
     fun mouseGestureActive() = isDragging || isResizing || marqueeActive || pendingPress != null
+
+    val publishedSelection = if (pointerDown || mouseGestureActive()) null else selectedHuds
+    SideEffect { publishedSelection?.let { HudManager.editorSelection = it } }
+    DisposableEffect(Unit) { onDispose { HudManager.editorSelection = emptySet() } }
 
     fun endMoveSession() {
         val source = moveSource ?: return
@@ -2774,7 +2775,6 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 canvasMenu.close()
                 return@safePointerEvent
             }
-            val s = Platform.screen().screenToMcScale()
             val actionPressed = KeybindUtils.isActionModifierPressed(event.keyboardModifiers)
             val shift = event.keyboardModifiers.isShiftPressed
             val held = if (actionPressed || shift) null else {
@@ -2834,8 +2834,6 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                         selectionBefore = selectionBefore,
                         cyclesOnClick = held != null && stepInto == null && !actionPressed && !shift,
                     )
-                    dragOffsetX = pos.x * s - hit.x
-                    dragOffsetY = pos.y * s - hit.y
                     hoveredHud = hit
                 } else {
                     selectedHuds = if (actionPressed || shift) selectedHuds else emptySet()
@@ -2892,7 +2890,10 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     HudManager.setMergeExclusions(if (detach) dragSet else emptySet())
                     for (hud in dragSet) hud.onEditorDragStart()
                     beginHudSnap(dragSnapper, dragSet, press.hud)
+                    val s = Platform.screen().screenToMcScale()
                     Snapshot.withMutableSnapshot {
+                        dragOffsetX = press.origin.x * s - press.hud.x
+                        dragOffsetY = press.origin.y * s - press.hud.y
                         pendingPress = null
                         dragTookWholeMerge = !detach && dragSet.size > movable.size
                         isDragging = true
@@ -2948,6 +2949,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                         dragTookWholeMerge = false
                         dragSnapper.end()
                     }
+                    HudManager.editorSelection = selectedHuds
                     for (hud in dropped) hud.onEditorDragEnd()
                     return@safePointerEvent
                 }
@@ -3089,7 +3091,19 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 dragTookWholeMerge = false
                 dragSnapper.end()
             }
-            if (wasDragging) for (hud in wasDraggedGroup) hud.onEditorDragEnd()
+            if (wasDragging) {
+                if (wasDraggedHud != null) {
+                    Snapshot.withMutableSnapshot {
+                        // a shape dragged as a whole leaves only the grabbed HUD selected so grabbing it again
+                        // pulls that one out instead of moving the shape a second time
+                        if (wasCluster) selectedHuds = unitOf(wasDraggedHud, enteredGroup)
+                        else if (wasDraggedGroup.isNotEmpty()) selectedHuds = wasDraggedGroup
+                        closeLibrary()
+                    }
+                }
+                HudManager.editorSelection = selectedHuds
+                for (hud in wasDraggedGroup) hud.onEditorDragEnd()
+            }
             if (!wasDragging || wasDraggedHud == null) {
                 // skip releases of presses that were already handled
                 if (event.changes.any { it.isConsumed } || pressWasSecondary || !pressOnCanvas) return@safePointerEvent
@@ -3109,13 +3123,6 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 }
             } else {
                 UiSounds.play(UiSoundEvent.HUD_DRAG_END)
-                Snapshot.withMutableSnapshot {
-                    // a shape dragged as a whole leaves only the grabbed HUD selected so grabbing it again
-                    // pulls that one out instead of moving the shape a second time
-                    if (wasCluster) selectedHuds = unitOf(wasDraggedHud, enteredGroup)
-                    else if (wasDraggedGroup.isNotEmpty()) selectedHuds = wasDraggedGroup
-                    closeLibrary()
-                }
             }
         }
 
