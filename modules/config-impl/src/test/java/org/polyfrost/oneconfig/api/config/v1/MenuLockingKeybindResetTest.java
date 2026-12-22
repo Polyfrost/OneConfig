@@ -121,6 +121,33 @@ class MenuLockingKeybindResetTest {
     }
 
     @Test
+    void aCallbackThatSavesDoesNotWriteOverTheFileBeforeItIsRead() throws IOException {
+        String id = "oc_left_click_saving.json";
+        write(id, "{\"volume\": 7}");
+        ConfigManager.openProfile(OTHER_PROFILE);
+        Tree tree = Tree.tree(id);
+        Property<OneConfigKeybind> missing = Properties.simple("missing", null, null, new OneConfigKeybind(new int[]{K}, null, KeyModifiers.NONE, 0L, pressed -> true));
+        Property<Integer> volume = Properties.simple("volume", null, null, 3);
+        tree.put(missing, volume);
+        ConfigManager.active().register(tree);
+        try {
+            missing.get().setKeyCodes(new int[]{74});
+            missing.addCallback(value -> {
+                ConfigManager.active().save(tree);
+                return false;
+            });
+
+            ConfigManager.openProfile(PROFILE);
+
+            assertArrayEquals(new int[]{K}, missing.get().getKeyCodes());
+            assertEquals(7, volume.get());
+            assertEquals(7, parsed(id).getInt("volume"));
+        } finally {
+            ConfigManager.active().unregister(id);
+        }
+    }
+
+    @Test
     void switchingToAProfileWithNothingButALeftClickSavesTheDefault() throws IOException {
         BindConfig config = new BindConfig("", ".toml");
         write(config.id, "[rebound]\nclass = \"" + BIND + "\"\nmouseBtns = [1]\n");
@@ -303,8 +330,9 @@ class MenuLockingKeybindResetTest {
             Files.createDirectories(nested);
             writeTo(root.resolve(config.id), "{\"rebound\": " + LEFT_CLICK + ", \"volume\": 7}");
             writeTo(nested.resolve("sibling.json"), "{\"left\": " + LEFT_CLICK + "}");
-            for (String name : new String[]{"a.json", "z.json"}) {
-                writeTo(nested.resolve(name), "{}");
+            Files.createDirectories(nested.resolve("m"));
+            for (String name : new String[]{"a.json", "m", "z.json"}) {
+                if (!name.equals("m")) writeTo(nested.resolve(name), "{}");
                 assumeTrue(nested.resolve(name).toFile().setReadable(false) && !Files.isReadable(nested.resolve(name)));
             }
 
@@ -316,7 +344,7 @@ class MenuLockingKeybindResetTest {
             assertFalse(readFrom(nested.resolve("sibling.json")).contains("mouseBtns"));
         } finally {
             ConfigManager.active().delete(config.id);
-            for (String name : new String[]{"a.json", "z.json", "sibling.json"}) Files.deleteIfExists(nested.resolve(name));
+            for (String name : new String[]{"a.json", "m", "z.json", "sibling.json"}) Files.deleteIfExists(nested.resolve(name));
             Files.deleteIfExists(root.resolve(config.id));
             Files.deleteIfExists(nested);
         }
