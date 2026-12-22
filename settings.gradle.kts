@@ -108,6 +108,11 @@ dependencyResolutionManagement {
     }
 }
 
+// the release tasks need this in every project but the root
+gradle.lifecycle.beforeProject {
+    if (path != ":") pluginManager.apply("org.polyfrost.release.project")
+}
+
 include(":modules")
 project(":modules").apply {
     buildFileName = "root.gradle.kts"

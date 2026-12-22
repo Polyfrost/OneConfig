@@ -55,7 +55,7 @@ class OneConfigFabricPlugin : Plugin<Project> {
         val loom = extensions.getByName<LoomGradleExtensionAPI>("loom")
         loom.apply {
             accessWidenerPath = sc.process(
-                rootProject.file("minecraft/src/main/resources/oneconfigv1.classtweaker"),
+                rootDir.resolve("minecraft/src/main/resources/oneconfigv1.classtweaker"),
                 "build/processed.classtweaker",
             )
             runConfigs["client"].apply {

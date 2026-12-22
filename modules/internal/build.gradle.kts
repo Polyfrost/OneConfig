@@ -50,7 +50,7 @@ kotlin {
 }
 
 tasks.processResources {
-    from(rootProject.file("CHANGELOG.md")) {
+    from(rootDir.resolve("CHANGELOG.md")) {
         into("assets/oneconfig")
     }
 }

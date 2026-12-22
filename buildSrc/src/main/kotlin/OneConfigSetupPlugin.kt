@@ -78,7 +78,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
             val compileModMenuApiShimJava = tasks.register<JavaCompile>("compileModMenuApiShimJava") {
                 val mainSourceSet = sourceSets.named("main").get()
                 javaCompiler.set(tasks.named<JavaCompile>("compileJava").flatMap { it.javaCompiler })
-                source(rootProject.projectDir.resolve("minecraft/src/modMenuShim/java"))
+                source(rootDir.resolve("minecraft/src/modMenuShim/java"))
                 classpath = files(mainSourceSet.output.classesDirs, mainSourceSet.compileClasspath)
                 destinationDirectory.set(modMenuShimClasses)
                 dependsOn(tasks.named("compileJava"), tasks.named("compileKotlin"))
