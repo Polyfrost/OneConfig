@@ -9,13 +9,21 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
-@Mixin(targets = "dev.isxander.controlify.Controlify", remap = false)
+@Mixin(
+    targets = {"dev.isxander.controlify.Controlify", "dev.isxander.controlify.impl.Controlify"},
+    remap = false
+)
 public class Mixin_Toggle_Controlify {
 
-    @Inject(method = "tick", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = {"tick", "update"}, at = @At("HEAD"), cancellable = true, require = 0)
     private void oneconfig$noController(CallbackInfo ci) {
         if (ModToggles.isEnabled("controlify")) return;
         ModGates.dropController(this);
         ci.cancel();
+    }
+
+    @Inject(method = {"fixedUpdate", "postUpdate"}, at = @At("HEAD"), cancellable = true, require = 0)
+    private void oneconfig$noControllerUpdates(CallbackInfo ci) {
+        if (!ModToggles.isEnabled("controlify")) ci.cancel();
     }
 }

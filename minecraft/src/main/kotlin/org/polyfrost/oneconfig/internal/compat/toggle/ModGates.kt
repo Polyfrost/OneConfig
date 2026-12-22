@@ -101,13 +101,7 @@ internal object ModGates {
         Gate("gammautils", onToggle = {
             callStatic("io.github.sjouwer.gammautils.statuseffect.StatusEffectManager", "updateAllEffects")
         }),
-        Gate("controlify", onToggle = { enabled ->
-            val controlify = callStatic("dev.isxander.controlify.Controlify", "instance")
-            if (enabled && controlify != null) {
-                controlify.javaClass.getMethod("applyControllerSelection", Boolean::class.javaPrimitiveType)
-                    .invoke(controlify, true)
-            }
-        }),
+        Gate("controlify", onToggle = { enabled -> if (enabled) restoreController() }),
         Gate("tooltipscroll", onToggle = { callStatic("com.provismet.tooltipscroll.ScrollTracker", "reset") }),
         Gate("wwaypoints"),
         Gate("appleskin"),
@@ -407,16 +401,34 @@ internal object ModGates {
         Class.forName(name, false, ModGates::class.java.classLoader)
     }.isSuccess
 
+    private var droppedController: Any? = null
+
     @JvmStatic
     fun dropController(controlify: Any) {
         try {
             val current = controlify.javaClass.getMethod("getCurrentController").invoke(controlify) as? Optional<*>
             if (current?.isPresent != true) return
-            controlify.javaClass.methods
-                .first { it.name == "setCurrentController" && it.parameterCount == 2 }
-                .invoke(controlify, null, true)
+            droppedController = current.get()
+            setController(controlify, null)
         } catch (_: Throwable) {
         }
+    }
+
+    private fun restoreController() {
+        val dropped = droppedController
+        droppedController = null
+        val moved = "dev.isxander.controlify.impl.Controlify"
+        val type = if (classExists(moved)) moved else "dev.isxander.controlify.Controlify"
+        val controlify = callStatic(type, "instance") ?: return
+        // builds before 3.2.0 cannot select a controller on their own
+        val select = controlify.javaClass.methods.firstOrNull { it.name == "applyControllerSelection" }
+        if (select != null) select.invoke(controlify, true) else if (dropped != null) setController(controlify, dropped)
+    }
+
+    private fun setController(controlify: Any, controller: Any?) {
+        controlify.javaClass.methods
+            .first { it.name == "setCurrentController" && it.parameterCount == 2 }
+            .invoke(controlify, controller, true)
     }
 
     @JvmStatic
