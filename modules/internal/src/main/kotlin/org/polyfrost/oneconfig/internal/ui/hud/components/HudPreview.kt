@@ -106,14 +106,7 @@ internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRun
         measured = true
     }
 
-    fun layout() {
-        // hidden previews keep their size, the next update after they are shown lays them out
-        if (!isShown()) return
-        layoutIfChanged(false)
-        fitContent()
-    }
-
-    private fun fitContent() {
+    fun fitContent() {
         val fixed = static
         val width = if (fixed) hud.staticW else runtime.root.width
         val height = if (fixed) hud.staticH else runtime.root.height
@@ -211,7 +204,7 @@ internal fun rememberHudPreview(hud: Hud): HudPreviewState {
     }
     LaunchedEffect(state) {
         if (!state.ready) state.measure()
-        snapshotFlow { HudManager.previewRevision.intValue }.collect { state.layout() }
+        snapshotFlow { HudManager.previewRevision.intValue }.collect { state.fitContent() }
     }
     return state
 }

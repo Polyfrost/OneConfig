@@ -961,15 +961,8 @@ public object HudManager {
     }
 
     private fun updateAndAdvance() {
-        var providerContent = false
         if (showingPreviews) for (hud in hudProviders.values) {
-            val preview = previewedProviders[hud]?.takeIf { it.isShown() }
-            if (preview == null && hud !is LegacyHudMarker) continue
-            updateIfDue(hud)
-            val stamp = hud.contentStamp
-            val contentChanged = stamp != hud.previewedStamp
-            hud.previewedStamp = stamp
-            if (preview?.layoutIfChanged(contentChanged) ?: contentChanged) providerContent = true
+            if (hud is LegacyHudMarker || shownPreview(hud) != null) updateIfDue(hud)
         }
         if (PolyComposeHost.frameWithReport()) {
             contentDirty = true
@@ -977,9 +970,20 @@ public object HudManager {
         }
         if (showingPreviews) {
             PolyComposeHost.previews.frame(notify = false)
-            if (PolyComposeHost.previews.appliedChange || providerContent) previewRevision.intValue++
+            var changed = false
+            for (hud in hudProviders.values) {
+                val preview = shownPreview(hud)
+                if (preview == null && hud !is LegacyHudMarker) continue
+                val stamp = hud.contentStamp
+                val contentChanged = stamp != hud.previewedStamp
+                hud.previewedStamp = stamp
+                if (preview?.layoutIfChanged(contentChanged) ?: contentChanged) changed = true
+            }
+            if (changed) previewRevision.intValue++
         }
     }
+
+    private fun shownPreview(hud: Hud): HudPreviewSource? = previewedProviders[hud]?.takeIf { it.isShown() }
 
     private fun layout(hud: Hud, screenWidth: Float, screenHeight: Float, scale: Float): RootNode {
         val hudScale = hud.frameEffectiveScale

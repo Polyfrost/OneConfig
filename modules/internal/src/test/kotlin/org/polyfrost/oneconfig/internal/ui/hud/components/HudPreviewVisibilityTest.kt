@@ -99,8 +99,9 @@ class HudPreviewVisibilityTest {
     } as PolyRenderer
 
     @Suppress("UNCHECKED_CAST")
-    private fun previewed(hud: Hud): Boolean =
-        (HudManager::class.java.getDeclaredField("previewedProviders").apply { isAccessible = true }.get(HudManager) as Map<Hud, HudPreviewSource>)[hud]?.isShown() == true
+    private val previews = HudManager::class.java.getDeclaredField("previewedProviders").apply { isAccessible = true }.get(HudManager) as Map<Hud, HudPreviewSource>
+
+    private fun previewed(hud: Hud): Boolean = previews[hud]?.isShown() == true
 
     private var screenActive = true
 
@@ -172,12 +173,13 @@ class HudPreviewVisibilityTest {
             assertTrue(huds[0].updates > before, "updates resume once it is shown again")
             assertEquals(huds[0].updates, huds[0].drawnUpdates, "and the canvas draws them")
         }
-        assertFalse(huds.any(::previewed))
+        assertFalse(huds.any { it in previews }, "released previews are not kept")
     }
 
     @Test
     fun previewsOfAScreenThatIsNotShowingAreNotUpdated() {
-        val hud = TrackedHud(0)
+        var side by mutableStateOf(50f)
+        val hud = TrackedHud(0) { side }
         lateinit var state: HudPreviewState
         scene(listOf(hud), {
             state = rememberHudPreview(hud)
@@ -189,13 +191,10 @@ class HudPreviewVisibilityTest {
             // a kept screen gets no frames while another one shows
             screenActive = false
             assertFalse(previewed(hud))
-            hud.staticWidth = true
-            hud.staticW = 80f
-            hud.staticH = 80f
-            HudManager.previewRevision.intValue++
+            side = 80f
             Snapshot.sendApplyNotifications()
             repeat(2) { frame() }
-            assertEquals(50f, state.naturalWidth, "a kept screen is not laid out")
+            assertEquals(50f, state.runtime.root.width, "a kept screen is not laid out")
 
             screenActive = true
             assertTrue(previewed(hud))
@@ -338,6 +337,7 @@ class HudPreviewVisibilityTest {
             Snapshot.sendApplyNotifications()
             repeat(3) { frame() }
             assertEquals(50f, first.naturalWidth, "a hidden preview is not laid out")
+            assertEquals(50f, first.runtime.root.width)
             list.dispatchRawDelta(-200f)
             repeat(3) { frame() }
             assertEquals(80f, first.naturalWidth, "a preview that skipped layout while hidden is laid out again once shown")
