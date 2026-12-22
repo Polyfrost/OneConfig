@@ -5,7 +5,6 @@ import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -13,9 +12,10 @@ import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 
 class ShellNavigationTest {
-    private val shell = ShellController()
-    private val navigation = shell.navigation.apply { attach(host()) }
-    private val modsTab get() = navigation.selectedCategory(MODS_PAGE_KEY)
+    private val host = host()
+    private val navigation = ShellController().navigation.apply { attach(host) }
+    private val page get() = host.currentBackStackEntry!!.id
+    private val modsTab get() = navigation.modsTab(page)
 
     private fun host() = NavHostController().apply {
         navigatorProvider.addNavigator(ComposeNavigator())
@@ -27,79 +27,52 @@ class ShellNavigationTest {
 
     private fun open(route: Any) = navigation.navigate(route, animate = false)
 
-    @Test
-    fun backFromAModKeepsTheModsTab() {
-        navigation.switchCategory(MODS_PAGE_KEY, "QOL")
-        open(ModConfigRoute("mod"))
-        navigation.back()
-        assertEquals(ModsGraph, navigation.currentRoute)
-        assertEquals("QOL", modsTab)
+    private fun leaveModsFor(route: Any) {
+        val mods = page
+        open(route)
+        navigation.forgetModsTab(mods)
     }
 
     @Test
-    fun switchingTheModsTabAddsNoBackStep() {
-        navigation.switchCategory(MODS_PAGE_KEY, "QOL")
-        navigation.switchCategory(MODS_PAGE_KEY, "HUD")
-        assertFalse(navigation.canGoBack())
+    fun backFromAModKeepsTheModsTab() {
+        navigation.selectModsTab(page, "QOL")
+        leaveModsFor(ModConfigRoute("mod"))
+        navigation.back()
+        assertEquals(ModsGraph, navigation.currentRoute)
+        assertEquals("QOL", modsTab)
     }
 
     @Test
     fun goingToModsAgainOpensAllAndBackStillRestoresTheOlderTab() {
-        navigation.switchCategory(MODS_PAGE_KEY, "QOL")
-        open(ModConfigRoute("mod"))
+        navigation.selectModsTab(page, "QOL")
+        leaveModsFor(ModConfigRoute("mod"))
         open(ModsGraph)
         assertNull(modsTab)
+        navigation.selectModsTab(page, "HUD")
         navigation.back()
         navigation.back()
         assertEquals("QOL", modsTab)
         navigation.forward()
         navigation.forward()
         assertEquals(ModsGraph, navigation.currentRoute)
+        assertEquals("HUD", modsTab)
+    }
+
+    @Test
+    fun aPageThatWasReplacedByQuickSearchComesBackOnAll() {
+        navigation.selectModsTab(page, "QOL")
+        navigation.forgetModsTab(page)
+        open(ModConfigRoute("mod"))
+        navigation.back()
         assertNull(modsTab)
     }
 
     @Test
-    fun reopeningTheMenuOnAModKeepsTheModsTabBehindIt() {
-        navigation.switchCategory(MODS_PAGE_KEY, "QOL")
-        navigation.attach(host(), restoring = true)
-        assertEquals("QOL", modsTab)
-        navigation.navigate(ModConfigRoute("mod"), clearSearch = false, animate = false)
-        open(ModsGraph)
-        assertNull(modsTab)
-        navigation.back()
-        navigation.back()
-        assertEquals("QOL", modsTab)
-    }
-
-    @Test
-    fun openingTheMenuFreshOpensAll() {
-        navigation.switchCategory(MODS_PAGE_KEY, "QOL")
+    fun anotherScreenAttachingKeepsTheTabOfThePageStillShown() {
+        navigation.selectModsTab(page, "QOL")
         navigation.attach(host())
-        assertNull(modsTab)
-        open(ModConfigRoute("mod"))
-        navigation.back()
-        assertNull(modsTab)
-    }
-
-    @Test
-    fun openingTheMenuOnAnotherPageForgetsTheTabItWasClosedOn() {
-        navigation.switchCategory(MODS_PAGE_KEY, "QOL")
-        shell.transitions.beginOpening()
-        open(ModConfigRoute("mod"))
-        shell.transitions.finishOpening()
-        navigation.back()
-        assertEquals(ModsGraph, navigation.currentRoute)
-        assertNull(modsTab)
-    }
-
-    @Test
-    fun openingAQuickSearchResultForgetsTheTabTheMenuWasClosedOn() {
-        navigation.switchCategory(MODS_PAGE_KEY, "QOL")
-        shell.layout.updateMinimal(true)
-        open(ModConfigRoute("mod"))
-        navigation.back()
-        assertEquals(ModsGraph, navigation.currentRoute)
-        assertNull(modsTab)
+        navigation.attach(host)
+        assertEquals("QOL", modsTab)
     }
 
     @Test

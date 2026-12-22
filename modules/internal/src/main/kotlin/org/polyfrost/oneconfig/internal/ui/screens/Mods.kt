@@ -63,6 +63,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation.NavBackStackEntry
 import kotlinx.coroutines.delay
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.design.ui.a11y.A11yRole
@@ -146,7 +148,6 @@ import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.HotwireGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
-import org.polyfrost.oneconfig.internal.ui.shell.MODS_PAGE_KEY
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.ShellNavigation
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
@@ -195,9 +196,11 @@ private fun DecoratedModsPage(decorators: List<ModsPageDecorator>, index: Int) {
 @Composable
 private fun ModsPage() {
     val navigation = LocalShell.current.navigation
-    val activeCategory = navigation.selectedCategory(MODS_PAGE_KEY)
-        ?.let { name -> ModCategory.entries.firstOrNull { it.name == name } }
-        ?: ModCategory.All
+    val entryId = (LocalLifecycleOwner.current as? NavBackStackEntry)?.id.orEmpty()
+    DisposableEffect(entryId) {
+        onDispose { navigation.forgetModsTab(entryId) }
+    }
+    val activeCategory = navigation.modsTab(entryId)?.let(ModCategory::valueOf) ?: ModCategory.All
 
     Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
         val cards = ConfigRegistry.modCardConfigs
@@ -214,7 +217,7 @@ private fun ModsPage() {
             TabStrip(
                 tabs,
                 activeCategory,
-                { navigation.switchCategory(MODS_PAGE_KEY, it.name) },
+                { navigation.selectModsTab(entryId, it.name) },
                 Modifier.padding(horizontal = PageGutter),
             )
         }
