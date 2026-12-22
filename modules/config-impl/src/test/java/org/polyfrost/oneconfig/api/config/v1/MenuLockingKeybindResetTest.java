@@ -220,6 +220,7 @@ class MenuLockingKeybindResetTest {
                 + ", \"keyAndLeft\": " + bind(BIND, "\"keyCodes\": [75], \"mouseBtns\": [1]")
                 + ", \"unsupportedKeyAndLeft\": " + bind(BIND, "\"keyCodes\": [\"key.keyboard.nonsense\"], \"mouseBtns\": [1]")
                 + ", \"notInScreen\": " + bind(BindNotInScreen.class.getName(), "\"mouseBtns\": [1]")
+                + ", \"hudToggleAllKeybind\": " + LEFT_CLICK
                 + ", \"unbound\": {\"class\": \"" + BIND + "\"}"
                 + ", \"missingMod\": {\"class\": \"gone.Type\", \"x\": null}, \"dotted.key\": [1, 2.5, null]";
         write(CONFIG, "{\"left\": " + LEFT_CLICK + ", \"page\": {\"left\": " + LEFT_CLICK + ", \"on\": true}, " + kept + "}");
@@ -296,6 +297,49 @@ class MenuLockingKeybindResetTest {
             Files.deleteIfExists(root.resolve(config.id));
             Files.deleteIfExists(nested);
         }
+    }
+
+    @Test
+    void aFolderFirstUsedInANamedProfileIsResetInTheDefaultProfileToo() throws IOException {
+        Path root = ConfigManager.profileDir("");
+        BindConfig config = new BindConfig("oc_left_click_named/", ".json");
+        Path nested = root.resolve("oc_left_click_named");
+        try {
+            Files.createDirectories(nested);
+            writeTo(root.resolve(config.id), "{\"rebound\": " + LEFT_CLICK + ", \"volume\": 7}");
+
+            ConfigManager.openProfile(PROFILE);
+            config.initialize(false);
+            ConfigManager.openProfile("");
+
+            assertArrayEquals(new int[]{K}, config.rebound.getKeyCodes());
+            assertNull(config.rebound.getMouseBtns());
+            assertEquals(7, config.volume);
+        } finally {
+            ConfigManager.active().delete(config.id);
+            Files.deleteIfExists(root.resolve(config.id));
+            Files.deleteIfExists(nested);
+        }
+    }
+
+    @Test
+    void aLoadedConfigGetsItsDefaultWhenAnotherFileCouldNotBeRead() throws IOException {
+        BindConfig config = new BindConfig("", ".json");
+        ConfigManager.openProfile(PROFILE);
+        config.initialize(false);
+        config.rebound.setKeyCodes(null);
+        config.rebound.setMouseBtns(new int[]{LEFT});
+        write(config.id, "{\"rebound\": " + LEFT_CLICK + "}");
+        write("locked.json", "{}");
+        Path locked = folder.resolve("locked.json");
+        assumeTrue(locked.toFile().setReadable(false) && !Files.isReadable(locked));
+        Files.deleteIfExists(folder.resolve("oneconfig-migrations.json"));
+
+        MigrationRunner.profileOpened(folder);
+        ConfigManager.active().exists(config.id);
+
+        assertArrayEquals(new int[]{K}, config.rebound.getKeyCodes());
+        assertNull(config.rebound.getMouseBtns());
     }
 
     @Test

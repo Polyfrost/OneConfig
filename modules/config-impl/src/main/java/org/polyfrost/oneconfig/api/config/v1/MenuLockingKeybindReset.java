@@ -19,6 +19,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -32,6 +33,8 @@ import java.util.stream.Stream;
  */
 final class MenuLockingKeybindReset {
     private static final String KEYBIND_CLASS = OneConfigKeybind.class.getName();
+    /** OneConfig's own bind that hides every HUD, which can be saved as a plain keybind but never fires in screens */
+    private static final String HUD_TOGGLE = "hudToggleAllKeybind";
     private static final Map<Path, List<List<String>>> REMOVED = new HashMap<>();
 
     private final OneConfigKeybindAdapter adapter = new OneConfigKeybindAdapter();
@@ -52,17 +55,20 @@ final class MenuLockingKeybindReset {
      * does not have at the value from the profile before
      */
     static void beforeLoad(ConfigManager manager, Tree tree) {
-        Path root = manager.getFolder().toAbsolutePath().normalize();
-        Path file = root.resolve(tree.getID()).normalize();
+        resetUnlisted(tree.getID());
+        Path file = manager.getFolder().toAbsolutePath().normalize().resolve(tree.getID()).normalize();
         List<List<String>> removed;
         synchronized (REMOVED) {
             removed = REMOVED.remove(file);
         }
-        applyDefaults(tree, removed != null ? removed : resetUnlisted(root, file));
+        if (removed != null) applyDefaults(tree, removed);
     }
 
-    /** Does the same for the trees that were already loaded when the reset ran */
-    static void afterReload(ConfigManager manager) {
+    /** Does the same for the trees that were already loaded when the reset ran, also when it could not read every file */
+    static void afterMigrations(ConfigManager manager) {
+        synchronized (REMOVED) {
+            if (REMOVED.isEmpty()) return;
+        }
         Path root = manager.getFolder().toAbsolutePath().normalize();
         for (Tree tree : new ArrayList<>(manager.trees())) {
             if (tree.getID() == null) continue;
@@ -101,45 +107,43 @@ final class MenuLockingKeybindReset {
 
     /**
      * Resets the files of a folder in the Default profile that was not known to be OneConfig's when the rest of the
-     * profile was looked into, called before the first config in it loads
-     *
-     * @return the paths of the keybinds removed from the given file
+     * profile was looked into, called before the first config in it loads in any profile
      */
-    private static List<List<String>> resetUnlisted(Path root, Path file) {
-        if (!isShared(root) || !file.startsWith(root) || root.equals(file.getParent())) return Collections.emptyList();
-        Path folder = root.resolve(root.relativize(file).getName(0));
-        if (!Files.isDirectory(folder) || ConfigManager.ownedProfileEntries().contains(folder.getFileName().toString())) {
-            return Collections.emptyList();
-        }
+    private static void resetUnlisted(String id) {
+        Path file = Paths.get(id).normalize();
+        String name = file.getName(0).toString();
+        if (file.getNameCount() == 1 || name.equals("..") || ConfigManager.ownedProfileEntries().contains(name)) return;
+        Path folder = ConfigManager.profileDir("").toAbsolutePath().normalize().resolve(name);
+        if (!Files.isDirectory(folder)) return;
         MenuLockingKeybindReset reset = new MenuLockingKeybindReset();
-        Map<Path, List<List<String>>> removed = new HashMap<>();
         try (Stream<Path> walk = Files.walk(folder)) {
-            for (Path path : (Iterable<Path>) walk.filter(Files::isRegularFile)::iterator) removed.put(path, reset.resetFile(path));
+            for (Path path : (Iterable<Path>) walk.filter(Files::isRegularFile)::iterator) reset.resetAndRecord(path);
         } catch (IOException | UncheckedIOException e) {
             ConfigManager.LOGGER.warn("Could not check the keybinds in {}", folder, e);
         }
-        return removed.getOrDefault(file, Collections.emptyList());
     }
 
     private void run(MigrationScope scope) {
         Path root = scope.getProfileFolder();
         Set<String> owned = isShared(root) ? ConfigManager.ownedProfileEntries() : null;
         for (Path file : files(root, owned)) {
-            List<List<String>> removed;
             try {
-                removed = resetFile(file);
+                resetAndRecord(file);
             } catch (IOException e) {
                 if (owned == null || owned.contains(root.relativize(file).getName(0).toString())) failure = e;
                 else ConfigManager.LOGGER.warn("Could not check the keybinds in {}", file, e);
-                continue;
-            }
-            if (removed.isEmpty()) continue;
-            synchronized (REMOVED) {
-                REMOVED.put(file, removed);
             }
         }
         // leaves the step pending so that the files that could not be read are tried again
         if (failure != null) throw new UncheckedIOException(failure);
+    }
+
+    private void resetAndRecord(Path file) throws IOException {
+        List<List<String>> removed = resetFile(file);
+        if (removed.isEmpty()) return;
+        synchronized (REMOVED) {
+            REMOVED.put(file, removed);
+        }
     }
 
     private static boolean isShared(Path root) {
@@ -216,6 +220,7 @@ final class MenuLockingKeybindReset {
                 List<String> child = new ArrayList<>(path);
                 child.add(entry.getKey());
                 Object saved = entry.getRawValue();
+                if (HUD_TOGGLE.equals(entry.getKey())) continue;
                 if (locksMenus(saved)) {
                     config.remove(Collections.singletonList(entry.getKey()));
                     removed.add(child);
