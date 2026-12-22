@@ -163,7 +163,7 @@ class MixinAuditTest {
                 Bootstrap.bootStrap()
             } catch (t: Throwable) {
                 println("[mixin-audit] Minecraft bootstrap did not complete, continuing anyway:")
-                t.printStackTrace(System.out)
+                println(t.stackTraceToString())
             }
         }
 

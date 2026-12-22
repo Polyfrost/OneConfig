@@ -9,6 +9,8 @@ import org.spongepowered.asm.mixin.injection.Inject
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable
 
+// the nested classes are only read as bytecode by ToggleHooks
+@Suppress("EmptyFunctionBlock", "FunctionOnlyReturningConstant", "UnusedParameter", "UnusedPrivateFunction")
 class ToggleHooksTest {
 
     @Test
@@ -37,7 +39,6 @@ class ToggleHooksTest {
         assertFalse(ToggleHooks.fits(Target::class.java.name, OneOfTwoFits::class.java.name))
     }
 
-    // only read as bytecode by ToggleHooks
     class Target {
 
         fun tick() {
@@ -49,7 +50,6 @@ class ToggleHooksTest {
         }
     }
 
-    // only read as bytecode by ToggleHooks
     class Fitting {
 
         @Inject(method = ["tick", "update"], at = [At("HEAD")], require = 0)
@@ -64,21 +64,18 @@ class ToggleHooksTest {
         }
     }
 
-    // only read as bytecode by ToggleHooks
     class FindsNothing {
         @Inject(method = ["renamed"], at = [At("HEAD")], require = 0)
         private fun renamed(ci: CallbackInfo) {
         }
     }
 
-    // only read as bytecode by ToggleHooks
     class InstanceOntoStatic {
         @Inject(method = ["isEnabled"], at = [At("HEAD")], require = 0)
         private fun enabled(cir: CallbackInfoReturnable<Boolean>) {
         }
     }
 
-    // only read as bytecode by ToggleHooks
     object WrongReturnType {
         @Inject(method = ["isEnabled"], at = [At("HEAD")], require = 0)
         @JvmStatic
@@ -86,14 +83,12 @@ class ToggleHooksTest {
         }
     }
 
-    // only read as bytecode by ToggleHooks
     class ReturnsNothing {
         @Inject(method = ["tick"], at = [At("HEAD")], require = 0)
         private fun tick(cir: CallbackInfoReturnable<Boolean>) {
         }
     }
 
-    // only read as bytecode by ToggleHooks
     class OneOfTwoFits {
         @Inject(method = ["tick"], at = [At("HEAD")], require = 0)
         private fun tick(ci: CallbackInfo) {
