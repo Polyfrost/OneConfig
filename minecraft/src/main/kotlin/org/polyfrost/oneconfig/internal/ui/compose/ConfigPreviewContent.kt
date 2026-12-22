@@ -48,9 +48,12 @@ import org.polyfrost.compose.minecraft.mixin.render.GuiRendererAccessor
 //?}
 
 //? if >= 26.1 {
+import net.minecraft.client.renderer.ProjectionMatrixBuffer
 import net.minecraft.client.renderer.state.gui.GuiRenderState
-//?} elif >= 1.21.8
-//import net.minecraft.client.gui.render.state.GuiRenderState
+//?} elif >= 1.21.8 {
+/*import net.minecraft.client.gui.render.state.GuiRenderState
+import net.minecraft.client.renderer.CachedOrthoProjectionMatrixBuffer
+*///?}
 
 //? if >= 1.21.8 && < 26.2
 //import net.minecraft.client.renderer.fog.FogRenderer
@@ -67,6 +70,13 @@ internal object ConfigPreviewContent {
 
     //? if >= 1.21.8
     private var state: GuiRenderState? = null
+
+    // VulkanMod uploads buffers before anything it draws in a frame, so sharing the GUI's projection would draw the
+    // preview with the size of the window
+    //? if >= 26.1 {
+    private val projection by lazy { ProjectionMatrixBuffer("oneconfig_preview") }
+    //?} elif >= 1.21.8
+    //private val projection by lazy { CachedOrthoProjectionMatrixBuffer("oneconfig_preview", 1000f, 11000f, true) }
 
     val content: @Composable (Any, Float, Shape, Modifier) -> Unit = { callback, glow, shape, modifier -> Content(callback, glow, shape, modifier) }
 
@@ -211,6 +221,8 @@ internal object ConfigPreviewContent {
             val accessor = renderer as GuiRendererAccessor
             val previous = accessor.`polycompose$getRenderState`()
             accessor.`polycompose$setRenderState`(state)
+            val guiProjection = renderer.guiProjectionMatrixBuffer
+            renderer.guiProjectionMatrixBuffer = projection
             try {
                 preview.render(graphics, guiWidth, guiHeight, mx, my, tickDelta)
                 //? if >= 26.1 {
@@ -224,6 +236,7 @@ internal object ConfigPreviewContent {
                 //?} else
                 //renderer.render(gameRenderer.`polycompose$getFogRenderer`().getBuffer(FogRenderer.FogMode.NONE))
             } finally {
+                renderer.guiProjectionMatrixBuffer = guiProjection
                 accessor.`polycompose$setRenderState`(previous)
                 state.reset()
             }
