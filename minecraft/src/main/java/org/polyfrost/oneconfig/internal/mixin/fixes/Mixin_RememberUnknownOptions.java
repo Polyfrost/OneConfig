@@ -8,6 +8,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import org.apache.logging.log4j.Logger;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindBridgeImpl;
 import org.lwjgl.opengl.DisplayMode;
 import org.polyfrost.oneconfig.internal.legacy.LegacyOptionsFormat;
@@ -146,7 +147,8 @@ public abstract class Mixin_RememberUnknownOptions {
         method = "load",
         at = @At(value = "INVOKE", target = "Ljava/io/BufferedReader;readLine()Ljava/lang/String;", remap = false)
     )
-    private String oneconfig$readModernFormats(String line) {
+    @Nullable
+    private String oneconfig$readModernFormats(@Nullable String line) {
         if (line == null) return null;
         if (line.startsWith(oneconfig$LEGACY_PACKS_PREFIX)) return line.substring(oneconfig$LEGACY_PACKS_PREFIX.length());
         if (oneconfig$legacyPackKeys.contains(oneconfig$keyOf(line))) return "";
@@ -267,6 +269,7 @@ public abstract class Mixin_RememberUnknownOptions {
     }
 
     @Unique
+    @Nullable
     private static String oneconfig$keyOf(String line) {
         int colon = line.startsWith(oneconfig$KEY_PREFIX) ? line.lastIndexOf(':') : line.indexOf(':');
         return colon > 0 ? line.substring(0, colon) : null;

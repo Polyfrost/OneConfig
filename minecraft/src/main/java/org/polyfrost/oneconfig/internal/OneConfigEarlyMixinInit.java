@@ -9,6 +9,7 @@ import com.llamalad7.mixinextras.MixinExtrasBootstrap;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.loader.api.FabricLoader;
+import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -45,6 +46,7 @@ public class OneConfigEarlyMixinInit implements IMixinConfigPlugin {
     }
 
     @Override
+    @Nullable
     public String getRefMapperConfig() {
         return null;
     }
@@ -60,6 +62,7 @@ public class OneConfigEarlyMixinInit implements IMixinConfigPlugin {
     }
 
     @Override
+    @Nullable
     public List<String> getMixins() {
         MixinSquaredBootstrap.reOrderExtensions();
         return null;

@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.keybind;
 
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.lint.annotations.AllowInjector;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -44,6 +45,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform;
 @Mixin(KeyBindsScreen.class)
 public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
     @Shadow
+    @Nullable
     public KeyMapping selectedKey;
     //? if > 1.8.9
     @Shadow private KeyBindsList keyBindsList;
@@ -55,6 +57,7 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
     @Unique
     private boolean oneconfig$recording = false;
     @Unique
+    @Nullable
     private KeyMapping oneconfig$target = null;
 
     //? if >=1.21.10 {
@@ -248,7 +251,7 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
     }
 
     @Unique
-    private static int[] oneconfig$toArray(Set<Integer> set) {
+    private static int @Nullable [] oneconfig$toArray(Set<Integer> set) {
         if (set.isEmpty()) return null;
         int[] out = new int[set.size()];
         int i = 0;
