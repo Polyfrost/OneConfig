@@ -34,12 +34,12 @@ import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.NumberField
 import org.polyfrost.design.ui.components.RadioGroup
-import org.polyfrost.design.ui.components.Switch
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.design.ui.theme.FontProblemReason
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.internal.ui.components.Switch
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.settings.Dropdown
 import org.polyfrost.oneconfig.internal.ui.fonts.fontFileDrop

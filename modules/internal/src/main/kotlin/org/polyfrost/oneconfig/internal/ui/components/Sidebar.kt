@@ -88,6 +88,8 @@ import org.polyfrost.oneconfig.internal.ui.navigation.sidebarSections
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShellNavController
 import org.polyfrost.oneconfig.internal.ui.shell.paletteKeyHint
+import org.polyfrost.oneconfig.internal.ui.themes.CatTheme
+import org.polyfrost.oneconfig.internal.ui.themes.PeekingCat
 
 internal val SidebarWidth = 264.dp
 
@@ -111,11 +113,16 @@ fun Sidebar(background: Boolean = true) {
     ) {
         Navigation(Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                TopOptionsSection()
+            Box(Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = if (CatTheme.enabled) 30.dp else 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    TopOptionsSection()
+                }
+                if (CatTheme.enabled) {
+                    PeekingCat(Modifier.align(Alignment.BottomStart).padding(start = 18.dp))
+                }
             }
             Account()
         }

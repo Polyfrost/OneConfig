@@ -35,7 +35,6 @@ import org.polyfrost.design.ui.components.MenuCustomItem
 import org.polyfrost.design.ui.components.MenuEntry
 import org.polyfrost.design.ui.components.MenuSeparator
 import org.polyfrost.design.ui.components.MoreButton
-import org.polyfrost.design.ui.components.Switch
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.design.ui.internal.components.blockInteraction
@@ -56,6 +55,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.menu.OptionMenuContributors
 import org.polyfrost.oneconfig.internal.ui.api.settings.BooleanOptionData
 import org.polyfrost.oneconfig.internal.ui.api.shown
+import org.polyfrost.oneconfig.internal.ui.components.Switch
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import java.util.Collections

@@ -10,9 +10,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.polyfrost.design.ui.components.ControlSize
-import org.polyfrost.design.ui.components.RangeSlider
 import org.polyfrost.oneconfig.internal.ui.api.settings.RangeListOptionData
 import org.polyfrost.oneconfig.internal.ui.api.settings.RangeOptionData
+import org.polyfrost.oneconfig.internal.ui.components.RangeSlider
 
 /**
  * A user-editable list of ranges where each row is a [RangeOption]
