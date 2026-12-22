@@ -29,6 +29,9 @@ package org.polyfrost.oneconfig.api.config.v1;
 import org.junit.jupiter.api.Test;
 import org.polyfrost.compose.render.PolyColor;
 import org.polyfrost.oneconfig.api.config.v1.backend.Backend;
+import org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen;
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers;
+import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -37,8 +40,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -236,5 +241,20 @@ class CompatSnapshotsTest {
         assertEquals(0x80FF0000, ((PolyColor) CompatSnapshots.coerceStored(PolyColor.Companion.rgba(0, 0, 0, 255), 0x80FF0000)).getRawArgb());
         assertEquals(3, CompatSnapshots.coerceStored(1.0, 3));
         assertNull(CompatSnapshots.coerceStored(true, 5), "unrelated types must not be applied");
+    }
+
+    @Test
+    void aStoredKeybindTakesTheTypeOfItsRow() {
+        OneConfigKeybind stored = new OneConfigKeybind(new int[]{72}, null, KeyModifiers.CTRL, 5L, pressed -> true);
+        BindNotInScreen live = new BindNotInScreen(new int[]{71}, null, KeyModifiers.NONE, 0L, pressed -> true);
+
+        Object applied = CompatSnapshots.coerceStored(live, stored);
+
+        BindNotInScreen bind = assertInstanceOf(BindNotInScreen.class, applied);
+        assertArrayEquals(new int[]{72}, bind.getKeyCodes());
+        assertEquals(KeyModifiers.CTRL, bind.getMods());
+        assertEquals(5L, bind.getDurationNanos());
+        assertArrayEquals(new int[]{71}, live.getKeyCodes());
+        assertEquals(CompatSnapshots.trySerialize(stored), CompatSnapshots.trySerialize(bind));
     }
 }
