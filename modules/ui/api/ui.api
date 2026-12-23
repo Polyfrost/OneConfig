@@ -381,6 +381,83 @@ public abstract interface class org/polyfrost/oneconfig/api/ui/v1/api/TinyFdApi 
 	public abstract fun showNotification (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
 }
 
+public final class org/polyfrost/oneconfig/api/ui/v1/catalog/EffectCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectCatalog;
+	public final fun effects ()Ljava/util/List;
+	public final fun icon (Ljava/lang/String;)Lorg/polyfrost/compose/render/PolyBitmap;
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/catalog/EffectCatalogKt {
+	public static final fun EffectIcon (Ljava/lang/String;Landroidx/compose/ui/Modifier;FLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun normalizeEffectId (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun normalizeEffectIds (Ljava/lang/Iterable;)Ljava/util/List;
+	public static final fun rememberEffectCatalog (Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)Ljava/util/List;
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/catalog/EffectCategory : java/lang/Enum {
+	public static final field BENEFICIAL Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectCategory;
+	public static final field HARMFUL Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectCategory;
+	public static final field NEUTRAL Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectCategory;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectCategory;
+	public static fun values ()[Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectCategory;
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/catalog/EffectDescriptor : org/polyfrost/oneconfig/api/ui/v1/components/PickerEntry {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectCategory;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectCategory;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectCategory;)Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectDescriptor;
+	public static synthetic fun copy$default (Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectDescriptor;Ljava/lang/String;Ljava/lang/String;Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectCategory;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectDescriptor;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCategory ()Lorg/polyfrost/oneconfig/api/ui/v1/catalog/EffectCategory;
+	public fun getDisplayName ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/catalog/ItemCatalog {
+	public static final field $stable I
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/ui/v1/catalog/ItemCatalog;
+	public final fun items ()Ljava/util/List;
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/catalog/ItemCatalogKt {
+	public static final fun ItemIcon (Ljava/lang/String;Landroidx/compose/ui/Modifier;ZFLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ItemIcon (Lorg/polyfrost/oneconfig/api/ui/v1/catalog/ItemIconHandle;Landroidx/compose/ui/Modifier;ZFLjava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun rememberItemCatalog (Ljava/lang/Object;Landroidx/compose/runtime/Composer;II)Ljava/util/List;
+	public static final fun rememberItemIconHandle (Ljava/lang/Object;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)Lorg/polyfrost/oneconfig/api/ui/v1/catalog/ItemIconHandle;
+	public static final fun rememberItemIconHandle (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Lorg/polyfrost/oneconfig/api/ui/v1/catalog/ItemIconHandle;
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/catalog/ItemDescriptor : org/polyfrost/oneconfig/api/ui/v1/components/PickerEntry {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/ui/v1/catalog/ItemDescriptor;
+	public static synthetic fun copy$default (Lorg/polyfrost/oneconfig/api/ui/v1/catalog/ItemDescriptor;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/ui/v1/catalog/ItemDescriptor;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getDisplayName ()Ljava/lang/String;
+	public fun getId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class org/polyfrost/oneconfig/api/ui/v1/catalog/ItemIconHandle : java/lang/AutoCloseable {
+	public abstract fun close ()V
+	public abstract fun draw (Lorg/polyfrost/compose/render/RenderContext;FFFFF)Z
+	public static synthetic fun draw$default (Lorg/polyfrost/oneconfig/api/ui/v1/catalog/ItemIconHandle;Lorg/polyfrost/compose/render/RenderContext;FFFFFILjava/lang/Object;)Z
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/catalog/ItemIconHandle$DefaultImpls {
+	public static synthetic fun draw$default (Lorg/polyfrost/oneconfig/api/ui/v1/catalog/ItemIconHandle;Lorg/polyfrost/compose/render/RenderContext;FFFFFILjava/lang/Object;)Z
+}
+
 public final class org/polyfrost/oneconfig/api/ui/v1/components/KeybindFieldsKt {
 	public static final fun KeybindField (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;Lkotlin/jvm/functions/Function1;Landroidx/compose/ui/Modifier;ZLjava/lang/Boolean;ZLandroidx/compose/foundation/interaction/MutableInteractionSource;Lorg/polyfrost/design/ui/components/ControlSize;Landroidx/compose/runtime/Composer;II)V
 }
@@ -390,13 +467,21 @@ public final class org/polyfrost/oneconfig/api/ui/v1/components/NotificationsCen
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/components/OptionWidthKt {
+	public static final fun ProvideOptionWidth-kHDZbjc (FLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
 	public static final fun getCurrentOptionWidth (Landroidx/compose/runtime/Composer;I)F
 	public static final fun getCurrentOptionWidthOrNull (Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/unit/Dp;
 }
 
+public abstract interface class org/polyfrost/oneconfig/api/ui/v1/components/PickerEntry {
+	public abstract fun getDisplayName ()Ljava/lang/String;
+	public abstract fun getId ()Ljava/lang/String;
+}
+
 public final class org/polyfrost/oneconfig/api/ui/v1/components/PlayerHeadKt {
-	public static final fun PlayerHead-AjpBEmI (FLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
-	public static final fun PlayerHead-jfnsLPA (Ljava/util/UUID;FLandroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun PlayerHead-1Nfyk00 (Ljava/util/UUID;FLandroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;ZZLandroidx/compose/ui/graphics/Color;FLandroidx/compose/runtime/Composer;II)V
+	public static final synthetic fun PlayerHead-AjpBEmI (FLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+	public static final fun PlayerHead-IpYmZw4 (FLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;ZLandroidx/compose/ui/graphics/Color;FLandroidx/compose/runtime/Composer;II)V
+	public static final synthetic fun PlayerHead-jfnsLPA (Ljava/util/UUID;FLandroidx/compose/ui/Modifier;Ljava/lang/String;Landroidx/compose/ui/graphics/Shape;Ljava/lang/String;ZLandroidx/compose/runtime/Composer;II)V
 	public static final synthetic fun PlayerHead-rAjV9yQ (Ljava/util/UUID;FLandroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
 	public static final synthetic fun PlayerHead-uFdPcIQ (Ljava/util/UUID;FLandroidx/compose/ui/Modifier;Landroidx/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;I)V
 	public static final fun PlayerHeadStack-DzVHIIc (Ljava/util/List;FLandroidx/compose/ui/Modifier;ILandroidx/compose/runtime/Composer;II)V
@@ -450,6 +535,15 @@ public final class org/polyfrost/oneconfig/api/ui/v1/components/PlayerSkinLayers
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/components/PropertyOptionKt {
+	public static final fun PropertyOption (Lorg/polyfrost/oneconfig/api/config/v1/Property;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/components/TilePickerKt {
+	public static final fun TilePicker-9sO5GWs (Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function5;Landroidx/compose/ui/Modifier;ILkotlin/jvm/functions/Function0;ZFFFLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun toggleEntry (Ljava/util/List;Ljava/lang/String;I)Ljava/util/List;
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/config/PropertyStates {
@@ -548,6 +642,7 @@ public final class org/polyfrost/oneconfig/api/ui/v1/keybind/KeybindManager {
 	public static final fun hasTriggeredMouseBind (I)Z
 	public static final fun isInputCaptured ()Z
 	public static final fun isRegistered (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;)Z
+	public static final fun isTriggeredByKey (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;I)Z
 	public static final fun isTriggeredByMouse (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;I)Z
 	public static final fun notifyMenuEdit (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;)V
 	public static final fun rebindFromMinecraft (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;[I)Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;

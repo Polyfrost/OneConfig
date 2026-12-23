@@ -38,6 +38,16 @@ object OneConfigComposeHooks {
         HudManager.render(stable, HudManager.guiScreenWidth, HudManager.guiScreenHeight, volatile)
     }
 
+    @JvmField
+    val drawHudsUnderChat: (RenderContext, RenderContext) -> Unit = { stable, volatile ->
+        HudManager.render(stable, HudManager.guiScreenWidth, HudManager.guiScreenHeight, volatile, HudManager.LAYER_UNDER_CHAT)
+    }
+
+    @JvmField
+    val drawHudsOverChat: (RenderContext, RenderContext) -> Unit = { stable, volatile ->
+        HudManager.render(stable, HudManager.guiScreenWidth, HudManager.guiScreenHeight, volatile, HudManager.LAYER_OVER_CHAT)
+    }
+
     private object ToastInput : GameInputLayer {
         override val order: Int get() = GameInputLayer.ABOVE_HUD_LAYERS
         override fun consumeButton(button: Int, pressed: Boolean): Boolean = NotificationsRenderer.consumeMouseButton(button, pressed)

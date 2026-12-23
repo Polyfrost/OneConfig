@@ -78,7 +78,9 @@ import org.polyfrost.design.ui.internal.components.canRenderIcon
 import org.polyfrost.design.ui.internal.components.rememberInteractionSource
 import org.polyfrost.design.ui.internal.components.rememberSvgResourcePainter
 import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.DEFAULT_PAGE_OPACITY
 import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.surfaceOpacity
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
@@ -110,6 +112,7 @@ import org.polyfrost.oneconfig.internal.ui.search.SearchRow
 import org.polyfrost.oneconfig.internal.ui.search.SearchScope
 import org.polyfrost.oneconfig.internal.ui.search.isShownKeybind
 import org.polyfrost.oneconfig.internal.ui.search.leadsTo
+import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
 import kotlin.math.roundToInt
 
@@ -125,7 +128,6 @@ private val LAUNCHER_CONTROL = 40.dp
 private val ISLAND_LEADING_WIDTH = 172.dp
 private val ISLAND_PILL_RADIUS = 26.dp
 private val ISLAND_PANEL_RADIUS = 20.dp
-private val ISLAND_GLASS_ALPHA = 0.66f
 private val BRAND_BLUE_SOFT = Color(0xFF5187F1)
 private val LAUNCHER_GLASS = Color(0x9911171C)
 private val LAUNCHER_SHADOW = Color(0x2E000000)
@@ -148,7 +150,7 @@ internal class IslandHudInfo(
 @Composable
 internal fun Modifier.islandGlass(shape: Shape): Modifier {
     val theme = LocalTheme.current
-    val fill = if (theme.isMinecraftStyle) theme.pageBackground else theme.pageBackground.copy(alpha = ISLAND_GLASS_ALPHA)
+    val fill = theme.surfaceOpacity(theme.pageBackground, LocalShell.current.appearance.pageOpacity, DEFAULT_PAGE_OPACITY)
     return this
         .then(
             if (theme.shadowEnabled) Modifier.shadow(16.dp, shape, clip = false, ambientColor = theme.shadowColor, spotColor = theme.shadowColor)

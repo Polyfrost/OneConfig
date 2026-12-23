@@ -793,8 +793,12 @@ internal fun unitOf(hud: Hud, entered: HudGroup?): Set<Hud> {
 private fun unitLocked(hud: Hud, entered: HudGroup?): Boolean = unitOf(hud, entered).all { it.locked }
 
 /** Every HUD that can be picked and moved at the level the user is working at */
-private fun movableHuds(entered: HudGroup?): Set<Hud> =
-    HudManager.activeInstances.filterNot { unitLocked(it, entered) }.flatMapTo(LinkedHashSet()) { unitOf(it, entered) }
+private fun movableHuds(entered: HudGroup?): Set<Hud> {
+    val group = entered?.takeIf { it.huds.isNotEmpty() }
+    return HudManager.activeInstances
+        .filter { (group == null || it in group) && !unitLocked(it, group) }
+        .flatMapTo(LinkedHashSet()) { unitOf(it, group) }
+}
 
 private fun canvasUnits(entered: HudGroup?): List<Set<Hud>> {
     val seen = HashSet<Hud>()

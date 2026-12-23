@@ -5,7 +5,9 @@ package org.polyfrost.oneconfig.api.ui.v1.components
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -34,6 +37,7 @@ import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.host.controller.isFromController
 import org.polyfrost.design.ui.a11y.A11yRole
@@ -43,6 +47,8 @@ import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.EscapeCloses
 import org.polyfrost.design.ui.components.FieldDefaults
 import org.polyfrost.design.ui.components.Icon
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.SelectDefaults
 import org.polyfrost.design.ui.components.Text
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.components.formControlString
@@ -60,6 +66,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.TextInputFocus
 private const val RECORDING_FILL_ALPHA = 0.2f
 private const val HOVER_FILL_ALPHA = 0.8f
 private const val HOVER_BORDER_ALPHA = 0.2f
+private val UNBIND_BUTTON_SIZE = 22.dp
 
 @ExperimentalOneConfigUiApi
 @Composable
@@ -77,6 +84,8 @@ public fun KeybindField(
     val accent = PolyTheme.accent
     val latestKeybind by rememberUpdatedState(keybind)
     val latestOnChange by rememberUpdatedState(onChange)
+    // onChange may edit the same instance in place, so every write has to count as a change
+    var shownKeybind by remember(keybind) { mutableStateOf(keybind, neverEqualPolicy()) }
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     val focusRequester = remember { FocusRequester() }
@@ -96,6 +105,7 @@ public fun KeybindField(
         }
         recording = false
         latestOnChange(result)
+        shownKeybind = current
     }
 
     fun clear() = emit(null, null, KeyModifiers.NONE)
@@ -181,18 +191,23 @@ public fun KeybindField(
     )
     val metrics = ControlDefaults.metrics(size)
 
+    val boundKeybind = shownKeybind?.takeIf { it.isBound }
     val shown = when {
         recording && recordedKeys.isEmpty() && recordedMouse.isEmpty() -> formControlString("oneconfig.keybind.recording", "Press keys...")
         recording -> (recordedKeys.map(OneConfigKeybind::keyName) + recordedMouse.map(::mouseButtonName)).joinToString(" + ")
-        keybind != null && keybind.isBound -> keybind.displayName()
+        boundKeybind != null -> boundKeybind.displayName()
         else -> formControlString("oneconfig.keybind.none", "None")
     }
     val shape = FieldDefaults.shape
     val typography = theme.typography
+    val unbindable = !recording && boundKeybind != null
+    var unbindFocused by remember { mutableStateOf(false) }
+    val unbindAlpha by Motion.animateFloatAsState(if (hovered && enabled || unbindFocused) 1f else 0f, label = "keybindUnbind")
 
-    Row(
+    Box(
         modifier = modifier
             .graphicsLayer { alpha = if (enabled) 1f else theme.disabledAlpha }
+            .defaultMinSize(minWidth = SelectDefaults.minWidth)
             .heightIn(min = size.height)
             .onPreviewKeyEvent { event ->
                 if (recording && event.isFromController) {
@@ -212,20 +227,40 @@ public fun KeybindField(
                 interactionSource = source,
                 indication = false,
             )
-            .padding(horizontal = theme.spacing.l, vertical = theme.spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(theme.spacing.m),
+            .padding(vertical = theme.spacing.xs),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon("keyboard", null, Modifier.size(metrics.iconSize), tint = content)
-        Text(
-            shown,
-            Modifier,
-            content,
-            PolyTheme.typography.body.copy(fontSize = typography.label.fontSize, fontWeight = typography.label.fontWeight ?: FontWeight.Normal),
-            Int.MAX_VALUE,
-            TextOverflow.Clip,
-            textAlign = TextAlign.Start,
-        )
+        Row(
+            Modifier.padding(horizontal = theme.spacing.xs + UNBIND_BUTTON_SIZE + theme.spacing.xxs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(theme.spacing.m),
+        ) {
+            Icon("keyboard", null, Modifier.size(metrics.iconSize), tint = content)
+            Text(
+                shown,
+                Modifier,
+                content,
+                PolyTheme.typography.body.copy(fontSize = typography.label.fontSize, fontWeight = typography.label.fontWeight ?: FontWeight.Normal),
+                Int.MAX_VALUE,
+                TextOverflow.Clip,
+                textAlign = TextAlign.Start,
+            )
+        }
+        if (unbindable) {
+            IconButton(
+                "close",
+                formControlString("oneconfig.menu.option.unbind", "Unbind"),
+                {
+                    // the button goes away once unbound, which would leave the keyboard with nothing focused
+                    focusRequester.requestFocus()
+                    clear()
+                },
+                Modifier.align(Alignment.CenterEnd).padding(end = theme.spacing.xs).size(UNBIND_BUTTON_SIZE).graphicsLayer { alpha = unbindAlpha }.onFocusChanged { unbindFocused = it.hasFocus },
+                enabled = enabled,
+                size = ControlSize.Compact,
+                restTint = theme.textColorSecondary,
+            )
+        }
     }
 }
 

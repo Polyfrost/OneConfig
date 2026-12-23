@@ -1,8 +1,6 @@
 package org.polyfrost.oneconfig.internal.ui.components.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -13,12 +11,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
@@ -26,22 +23,20 @@ import androidx.compose.ui.unit.dp
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.ComponentLike
 import org.polyfrost.compose.render.PolyColor
-import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.Checkbox
 import org.polyfrost.design.ui.components.ControlDefaults
 import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.MenuAction
-import org.polyfrost.design.ui.components.MenuCustomItem
 import org.polyfrost.design.ui.components.MenuEntry
 import org.polyfrost.design.ui.components.MenuSeparator
-import org.polyfrost.design.ui.components.MoreButton
 import org.polyfrost.design.ui.components.Switch
 import org.polyfrost.design.ui.components.Text
+import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.components.contextMenu
 import org.polyfrost.design.ui.internal.components.blockInteraction
 import org.polyfrost.design.ui.internal.components.componentText
 import org.polyfrost.design.ui.internal.components.legacyText
-import org.polyfrost.design.ui.internal.themes.Accent
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.design.ui.internal.themes.updateAccent
 import org.polyfrost.design.ui.theme.PolyTheme
@@ -53,6 +48,7 @@ import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.config.v1.get
 import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.menu.OptionMenuContributors
 import org.polyfrost.oneconfig.internal.ui.api.settings.BooleanOptionData
 import org.polyfrost.oneconfig.internal.ui.api.shown
@@ -136,7 +132,9 @@ fun resetOption(prop: Property<*>, seen: MutableSet<Property<*>> = identitySet()
     }
     val def = prop.getMetadata<Any?>("default")
     val nullDefault = def == null && prop.getMetadata<Boolean>("defaultNull") == true
-    if (def != null) {
+    if ((def != null || nullDefault) && prop.isKeybind()) {
+        resetKeybind(prop, def as? OneConfigKeybind)
+    } else if (def != null) {
         (prop as Property<Any?>).setAsReferential(Config.copyDefault(prop.type, def))
         if (prop.type == PolyColor::class.java) updateAccent()
     } else if (nullDefault) {
@@ -158,7 +156,7 @@ internal fun treeHasDefault(tree: Tree, seen: MutableSet<Property<*>> = identity
 internal fun resetTree(tree: Tree, seen: MutableSet<Property<*>> = identitySet()) {
     for (node in tree.map.values) {
         when (node) {
-            is Property<*> -> if (!node.isKeybind()) resetOption(node, seen) else if (optionHasDefault(node, seen)) resetKeybindOption(node)
+            is Property<*> -> resetOption(node, seen)
             is Tree -> resetTree(node, seen)
         }
     }
@@ -173,8 +171,9 @@ fun Option(prop: Property<*>) {
             else -> null
         }
     }
+    // read outside the branch so the plain-text fallback also redraws after a reset
+    val epoch = resetEpochs[System.identityHashCode(prop)] ?: 0
     if (vis != null) {
-        val epoch = resetEpochs[System.identityHashCode(prop)] ?: 0
         val aware = remember(vis) { vis in enabledAwareVisualizers || Visualizer[vis.javaClass]?.let { it in enabledAwareVisualizers } == true }
         key(System.identityHashCode(prop), epoch) {
             if (aware) {
@@ -195,9 +194,10 @@ fun Option(prop: Property<*>) {
     }
     val value = prop.shown()
     Text(
-        when (value) {
-            is Boolean -> AnnotatedString(if (value) translated("oneconfig.control.on", "On") else translated("oneconfig.control.off", "Off"))
-            null -> AnnotatedString("—")
+        when {
+            prop.getMetadata<Any?>("secure") == true -> AnnotatedString("••••••")
+            value is Boolean -> AnnotatedString(if (value) translated("oneconfig.control.on", "On") else translated("oneconfig.control.off", "Off"))
+            value == null -> AnnotatedString("—")
             else -> value.asStyledLabel()
         },
         color = LocalTheme.current.textColorSecondary,
@@ -238,7 +238,7 @@ fun optionMenuEntries(
     onUnbind: (() -> Unit)? = null,
 ): List<MenuEntry> {
     val isKeybind = prop.isKeybind()
-    val reset = onReset ?: { if (isKeybind) resetKeybindOption(prop) else resetOption(prop) }
+    val reset = onReset ?: { resetOption(prop) }
     val builtIn = OptionMenuContributors.builtInEntries(prop, onReset = reset)
     val canReset = resetEnabled ?: optionHasDefault(prop)
     val entries = ArrayList<MenuEntry>(builtIn.size + 4)
@@ -280,54 +280,20 @@ private fun MenuAction.resetEntry(canReset: Boolean, defaultLabel: String?): Men
 
 @Stable
 class OptionMenuState internal constructor(private val prop: Property<*>) {
-    private var openCount by mutableIntStateOf(0)
-
     internal var onReset: (() -> Unit)? = null
     internal var resetEnabled: Boolean? = null
     internal var openPage: ((Property<*>) -> Unit)? = null
     internal var extraEntries: (() -> List<MenuEntry>)? = null
 
-    private val tracker = MenuCustomItem { TrackOpen() }
-
-    internal var buttonEntries: List<MenuEntry> by mutableStateOf(deferredEntries(), neverEqualPolicy())
-        private set
-
-    val isOpen: Boolean get() = openCount > 0
-
     fun entries(): List<MenuEntry> {
         val extras = extraEntries?.invoke().orEmpty()
-        return jumpEntries() + optionMenuEntries(prop, onReset, resetEnabled) + (if (extras.isEmpty()) emptyList() else listOf(MenuSeparator) + extras) + tracker
+        return jumpEntries() + optionMenuEntries(prop, onReset, resetEnabled) + (if (extras.isEmpty()) emptyList() else listOf(MenuSeparator) + extras)
     }
 
     private fun jumpEntries(): List<MenuEntry> {
         val open = openPage ?: return emptyList()
         return listOf(MenuAction(translated("oneconfig.search.jump_to_option", "Jump to option"), { open(prop) }, icon = "external-link"), MenuSeparator)
     }
-
-    private fun deferredEntries(): List<MenuEntry> = DeferredMenuEntries(::entries)
-
-    @Composable
-    private fun TrackOpen() {
-        DisposableEffect(Unit) {
-            openCount++
-            onDispose {
-                openCount--
-                buttonEntries = deferredEntries()
-            }
-        }
-    }
-}
-
-private class DeferredMenuEntries(compute: () -> List<MenuEntry>) : AbstractList<MenuEntry>() {
-    private val entries by lazy(LazyThreadSafetyMode.NONE, compute)
-
-    override val size: Int get() = entries.size
-
-    override fun get(index: Int): MenuEntry = entries[index]
-
-    override fun equals(other: Any?): Boolean = other === this
-
-    override fun hashCode(): Int = System.identityHashCode(this)
 }
 
 /** Opens the full page of an option shown away from it, such as in search results, from its context menu */
@@ -346,50 +312,43 @@ fun Modifier.optionContextMenu(menu: OptionMenuState, enabled: Boolean = true): 
     contextMenu(enabled) { menu.entries() }
 
 @Composable
-fun OptionMoreButton(
-    menu: OptionMenuState,
-    hovered: Boolean,
-    modifier: Modifier = Modifier,
-    changed: Boolean = false,
-    enabled: Boolean = true,
-) {
-    val emphasis by Motion.animateFloatAsState(if (hovered && enabled || menu.isOpen) 1f else MORE_REST_ALPHA)
-    val description = if (changed) {
-        translated("oneconfig.option.more_actions.changed", "More actions. Changed from default. Right-click option as shortcut.")
-    } else {
-        translated("oneconfig.option.more_actions", "More actions. Right-click option as shortcut.")
-    }
-    Box(modifier) {
-        MoreButton(
-            menu.buttonEntries,
-            Modifier.graphicsLayer { alpha = emphasis }.blockInteraction(!enabled, keyboard = true),
-            contentDescription = description,
-        )
-        if (changed) {
-            Box(
-                Modifier.align(Alignment.TopEnd)
-                    .offset(x = (-3).dp, y = 3.dp)
-                    .size(CHANGED_DOT_SIZE)
-                    .background(Accent, LocalTheme.current.circleShape),
-            )
-        }
-    }
+internal fun OptionResetButton(prop: Property<*>, enabled: Boolean = true) {
+    val changed = rememberChangedFromDefault(prop)
+    var focused by remember(enabled) { mutableStateOf(false) }
+    // stays unseen until focus moves on, as removing it would send the keyboard back to the top of the screen
+    if (!enabled || !changed && !focused) return
+    val default = if (prop.getMetadata<Any?>("default") is Boolean) null else optionDefaultLabel(prop)
+    val label =
+        if (default == null) translated("oneconfig.menu.option.reset", "Reset to default")
+        else translated("oneconfig.option.reset_to", "Reset to default (%s)", default)
+    IconButton(
+        "refresh",
+        label,
+        { if (changed) resetOption(prop) },
+        Modifier.size(OPTION_RESET_WIDTH, OPTION_RESET_HEIGHT)
+            .graphicsLayer { alpha = if (changed) 1f else 0f }
+            .onFocusChanged { focused = it.hasFocus },
+        size = ControlSize.Compact,
+        tooltip = label.takeIf { changed },
+        tooltipPlacement = TooltipPlacement.AboveCenter,
+    )
 }
 
-private const val MORE_REST_ALPHA = 0.6f
-private val CHANGED_DOT_SIZE = 6.dp
+internal val OPTION_RESET_WIDTH = 24.dp
+private val OPTION_RESET_HEIGHT = 20.dp
 
 @Composable
 fun rememberChangedFromDefault(prop: Property<*>): Boolean {
     val epoch = resetEpochs[System.identityHashCode(prop)] ?: 0
     return key(System.identityHashCode(prop)) {
         var revision by remember { mutableIntStateOf(0) }
+        val options = remember { withLinkedOptions(prop) }
         DisposableEffect(Unit) {
-            val property = Property.recast<Any?>(prop)
+            val properties = options.map { Property.recast<Any?>(it) }
             val listener = Predicate<Any?> { revision++; false }
-            property.addCallback(listener)
-            onDispose { property.removeCallback(listener) }
+            properties.forEach { it.addCallback(listener) }
+            onDispose { properties.forEach { it.removeCallback(listener) } }
         }
-        remember(revision, epoch) { optionDiffersFromDefault(prop) }
+        remember(revision, epoch) { options.any(::optionDiffersFromDefault) }
     }
 }

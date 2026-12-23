@@ -14,6 +14,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
+import org.polyfrost.oneconfig.internal.OneConfig
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.design.ui.internal.components.BackdropUsers
@@ -92,7 +93,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
     override fun extractBeneathBlur(ctx: GuiGraphicsExtractor): Boolean {
         if (client.level != null) return false
         if (prepareHudsOffWorld()) BlazeHud.markDirty()
-        BlazeHud.render(ctx, OneConfigComposeHooks.drawHuds)
+        OneConfig.renderDefaultHud(ctx, HudManager.LAYER_ALL)
         return true
     }
     //?} else {
@@ -194,8 +195,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
             }
             return true
         }
-        val toggleKey = OneConfigConfig.oneConfigKeybind.keyCodes?.firstOrNull()
-        if (toggleKey != null && key == toggleKey && !KeybindRecordingBus.isRecording && !isModifierTapBind) {
+        if (!KeybindRecordingBus.isRecording && !isModifierTapBind && KeybindManager.isTriggeredByKey(OneConfigConfig.oneConfigKeybind, key)) {
             return handleOneConfigKeybind()
         }
         return false
