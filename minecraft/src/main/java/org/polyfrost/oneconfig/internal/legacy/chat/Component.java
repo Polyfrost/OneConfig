@@ -3,6 +3,12 @@ package org.polyfrost.oneconfig.internal.legacy.chat;
 //? if = 1.8.9 {
 /*import com.google.common.collect.Lists;
 import com.mojang.brigadier.Message;
+import dev.deftu.textile.MutableText;
+import dev.deftu.textile.minecraft.MCText;
+import dev.deftu.textile.minecraft.MCTextStyle;
+import dev.deftu.textile.minecraft.TextColor;
+import dev.deftu.textile.minecraft.TextColors;
+import dev.deftu.textile.minecraft.platform.adventure.AdventureText;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -14,8 +20,6 @@ import java.util.UUID;
 import net.minecraft.resource.Identifier;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.ChunkPos;
-import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import org.jspecify.annotations.Nullable;
 
 // getSiblings is a List<Text> on Text, whereas every sibling here is known to be a Component
@@ -30,26 +34,31 @@ public interface Component extends Message, FormattedText, Text {
         return FormattedText.super.getString();
     }
 
-    default net.kyori.adventure.text.Component asComponent() {
-        net.kyori.adventure.text.Component result = net.kyori.adventure.text.Component.empty();
+    default MutableText asTextile() {
+        MutableText result = MCText.empty();
         for (Component part : this.toFlatList()) {
             Style style = part.getStyle();
-            net.kyori.adventure.text.format.Style.Builder adventureStyle = net.kyori.adventure.text.format.Style.style();
+            MCTextStyle textStyle = new MCTextStyle()
+                    .bold(style.isBold())
+                    .italic(style.isItalic())
+                    .underlined(style.isUnderlined())
+                    .strikethrough(style.isStrikethrough())
+                    .obfuscated(style.isObfuscated())
+                    .insertion(style.getInsertion());
             Integer color = style.getRgbColor();
             if (color != null) {
-                adventureStyle.color(TextColor.color(color));
+                int rgb = color & 0xFFFFFF;
+                TextColor preset = TextColors.presetOrNull(rgb);
+                textStyle = textStyle.color(preset != null ? preset : new TextColor(rgb));
             }
-            adventureStyle.decoration(TextDecoration.BOLD, style.isBold());
-            adventureStyle.decoration(TextDecoration.ITALIC, style.isItalic());
-            adventureStyle.decoration(TextDecoration.UNDERLINED, style.isUnderlined());
-            adventureStyle.decoration(TextDecoration.STRIKETHROUGH, style.isStrikethrough());
-            adventureStyle.decoration(TextDecoration.OBFUSCATED, style.isObfuscated());
-            if (style.getInsertion() != null) {
-                adventureStyle.insertion(style.getInsertion());
-            }
-            result = result.append(net.kyori.adventure.text.Component.text(part.getString(), adventureStyle.build()));
+            result.append(MCText.literal(part.getString(), textStyle));
         }
         return result;
+    }
+
+    @Deprecated
+    default net.kyori.adventure.text.Component asComponent() {
+        return AdventureText.convert(this.asTextile());
     }
 
     default String getString(final int limit) {

@@ -1,6 +1,6 @@
 package org.polyfrost.oneconfig.internal.ui.search
 
-import net.kyori.adventure.text.ComponentLike
+import dev.deftu.textile.Text
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -11,6 +11,7 @@ import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudPreset
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.TreeConfigData
@@ -124,9 +125,12 @@ private fun treeDocuments(
         val nodeCategory = node.localizedGroup("category", "categoryKey", category)
         val nodeSubcategory = node.localizedGroup("subcategory", "subcategoryKey", subcategory)
         val searchTags = node.metadata?.get("searchTags")?.let {
-            if (it is Iterable<*>) it.mapNotNull {
-                if (it !is String && it !is ComponentLike) return@mapNotNull null
-                it.asRenderText()
+            if (it is Iterable<*>) it.mapNotNull { tag ->
+                when (val wrapped = tag?.let { Platform.compatibility().wrapPlatformText(it) }) {
+                    is String -> wrapped
+                    is Text -> wrapped.string
+                    else -> null
+                }
             } else if (it is String) listOf(it) else listOf()
         } ?: emptyList()
         documents += SearchDocument(

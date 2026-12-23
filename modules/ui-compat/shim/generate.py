@@ -679,7 +679,7 @@ def prop_names(d):
     return names
 
 
-SHIM_IMPORT = re.compile(r"org\.polyfrost\.oneconfig\.api\.(ui\.v1\.(a11y|components|theme|page|internal\.compat)\.|ui\.v1\.[A-Z]|notifications\.v1\.)")
+SHIM_IMPORT = re.compile(r"org\.polyfrost\.oneconfig\.api\.(ui\.v1\.(a11y|components|theme|page|internal\.compat)\.|ui\.v1\.[A-Z]|notifications\.v1\.|platform\.v1\.)")
 OPERATORS = {"getValue", "setValue", "provideDelegate"}
 IMPORT_GROUPS = ("java.", "javax.", "kotlin.")
 

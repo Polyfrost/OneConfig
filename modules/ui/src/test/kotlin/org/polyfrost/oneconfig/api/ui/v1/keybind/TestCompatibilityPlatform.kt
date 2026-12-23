@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.api.ui.v1.keybind
 
+import dev.deftu.textile.Text
 import net.kyori.adventure.text.Component
 import org.polyfrost.oneconfig.api.platform.v1.CompatibilityPlatform
 import org.polyfrost.oneconfig.api.platform.v1.Keys
@@ -8,7 +9,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Options
 import java.lang.reflect.Proxy
 
 class TestCompatibilityPlatform : CompatibilityPlatform {
-    override fun displayChatMessage(text: Component) = Unit
+    override fun displayChatMessage(text: Text) = Unit
     override fun getMods(): Set<ModInfo> = emptySet()
     override fun isDevelopment() = true
     override fun version() = "test"
@@ -17,8 +18,9 @@ class TestCompatibilityPlatform : CompatibilityPlatform {
     override fun keys(): Keys = TestKeys
     override fun windowHandle() = 0L
     override fun fps() = 0
-    override fun resolveComponent(component: Component) = component.toString()
-    override fun wrapPlatformComponent(component: Any) = component
+    override fun wrapPlatformText(text: Any) = text
+    override fun fromAdventure(component: Component): Text = Text.literal(component.toString())
+    override fun toAdventure(text: Text): Component = Component.text(text.string)
 }
 
 object TestKeys : Keys by modifierOnlyKeys()

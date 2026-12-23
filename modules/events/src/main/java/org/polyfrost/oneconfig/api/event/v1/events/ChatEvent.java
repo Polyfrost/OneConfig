@@ -26,6 +26,7 @@
 
 package org.polyfrost.oneconfig.api.event.v1.events;
 
+import dev.deftu.textile.Text;
 import net.kyori.adventure.text.Component;
 import org.polyfrost.oneconfig.api.platform.v1.Platform;
 
@@ -43,26 +44,47 @@ public abstract class ChatEvent extends Event.Cancellable {
     }
 
     public static final class Receive extends ChatEvent {
+        private Text text;
         private Component message;
 
+        public Receive(Text text) {
+            this.text = text;
+        }
+
+        @Deprecated
         public Receive(Component message) {
-            this.message = message;
+            setMessage(message);
         }
 
         public String getFullyUnformattedMessage() {
-            return Platform.i18n().getUnformattedText(message);
+            return Platform.i18n().getUnformattedText(text);
         }
 
+        public Text getText() {
+            return text;
+        }
+
+        public void setText(Text text) {
+            this.text = text;
+            this.message = null;
+        }
+
+        @Deprecated
         public Component getMessage() {
+            if (message == null) message = Platform.compatibility().toAdventure(text);
             return message;
         }
 
+        @Deprecated
         public void setMessage(Component message) {
+            if (message == this.message) return;
+            this.text = Platform.compatibility().fromAdventure(message);
             this.message = message;
         }
 
+        @Deprecated
         public Component component1() {
-            return message;
+            return getMessage();
         }
     }
 }

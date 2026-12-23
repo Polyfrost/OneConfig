@@ -4,11 +4,9 @@ package org.polyfrost.oneconfig.api.hud.v1
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ComposeNode
+import dev.deftu.textile.Text
+import dev.deftu.textile.minecraft.MCTextStyle
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.TextComponent
-import net.kyori.adventure.text.TranslatableComponent
-import net.kyori.adventure.text.format.Style
-import net.kyori.adventure.text.format.TextDecoration
 import org.polyfrost.compose.composables.NodeBox
 import org.polyfrost.compose.composables.padding
 import org.polyfrost.compose.composables.size
@@ -39,11 +37,16 @@ public data class TextRun(
 public fun List<TextRun>.plainText(): String = joinToString("") { it.text }
 
 @ExperimentalOneConfigUiApi
-public fun Component.toTextRuns(): List<TextRun> {
+public fun Text.toTextRuns(): List<TextRun> {
     val out = ArrayList<TextRun>()
-    appendRuns(this, Style.empty(), out)
+    runCatching { forEachRun { run -> appendLegacy(run.content, MCTextStyle.from(run.style), out) } }
     return out
 }
+
+@Deprecated("Use the overload that takes a Textile Text")
+@ExperimentalOneConfigUiApi
+public fun Component.toTextRuns(): List<TextRun> =
+    runCatching { Platform.compatibility().fromAdventure(this) }.getOrNull()?.toTextRuns().orEmpty()
 
 @ExperimentalOneConfigUiApi
 @Composable
@@ -128,49 +131,11 @@ private fun poppinsVariant(base: String, bold: Boolean, italic: Boolean): String
     return if (italic) "$weight-italic" else weight
 }
 
-private fun appendRuns(component: Component, inherited: Style, out: MutableList<TextRun>) {
-    val style = component.style().merge(inherited, Style.Merge.Strategy.IF_ABSENT_ON_TARGET)
-    if (component is TextComponent) {
-        if (component.content().isNotEmpty()) appendLegacy(component.content(), style, out)
-    } else if (component is TranslatableComponent && component.arguments().isNotEmpty()) {
-        appendTranslated(component, style, out)
-    } else {
-        val text = runCatching { Platform.compatibility().resolveComponent(component.children(emptyList())) }.getOrNull().orEmpty()
-        if (text.isNotEmpty()) appendLegacy(text, style, out)
-    }
-    for (child in component.children()) appendRuns(child, style, out)
-}
-
-private const val ARG_OPEN = ''
-private const val ARG_CLOSE = ''
-
-private fun appendTranslated(component: TranslatableComponent, style: Style, out: MutableList<TextRun>) {
-    val args = component.arguments()
-    val markers = args.indices.map { Component.text("$ARG_OPEN$it$ARG_CLOSE") }
-    val template = runCatching {
-        Platform.compatibility().resolveComponent(component.arguments(markers).children(emptyList()))
-    }.getOrNull().orEmpty()
-    var pos = 0
-    while (pos < template.length) {
-        val open = template.indexOf(ARG_OPEN, pos)
-        val close = if (open < 0) -1 else template.indexOf(ARG_CLOSE, open)
-        val index = if (close < 0) null else template.substring(open + 1, close).toIntOrNull()?.takeIf { it in args.indices }
-        if (index == null) {
-            if (pos < template.length) appendLegacy(template.substring(pos), style, out)
-            return
-        }
-        if (open > pos) appendLegacy(template.substring(pos, open), style, out)
-        val value = args[index].value()
-        appendRuns(if (value is Component) value else Component.text(value.toString()), style, out)
-        pos = close + 1
-    }
-}
-
-private fun appendLegacy(text: String, style: Style, out: MutableList<TextRun>) {
-    val baseColor = style.color()?.let { PolyColor(0xFF000000.toInt() or it.value()) }
-    val baseBold = style.hasDecoration(TextDecoration.BOLD)
-    val baseItalic = style.hasDecoration(TextDecoration.ITALIC)
-    val baseUnderline = style.hasDecoration(TextDecoration.UNDERLINED)
+private fun appendLegacy(text: String, style: MCTextStyle, out: MutableList<TextRun>) {
+    val baseColor = style.color?.let { PolyColor(0xFF000000.toInt() or it.rgb) }
+    val baseBold = style.isBold == true
+    val baseItalic = style.isItalic == true
+    val baseUnderline = style.isUnderlined == true
     if (LEGACY_CHAR !in text) {
         out.add(TextRun(text, baseColor, baseBold, baseItalic, baseUnderline))
         return

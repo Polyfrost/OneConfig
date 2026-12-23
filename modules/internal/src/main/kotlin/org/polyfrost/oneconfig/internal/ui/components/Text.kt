@@ -15,8 +15,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isUnspecified
 import androidx.compose.ui.unit.sp
-import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.ComponentLike
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.design.ui.internal.components.LegacyText
 import org.polyfrost.design.ui.internal.components.StyledText
@@ -26,14 +24,14 @@ import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.internal.ui.api.TextComponent
 import java.util.concurrent.ConcurrentHashMap
+import dev.deftu.textile.Text as TextileText
 
 fun Any.asRenderText(): String {
-    val comp: Any = Platform.compatibility().wrapPlatformComponent(this)
+    val comp: Any = Platform.compatibility().wrapPlatformText(this)
 
     return when (comp) {
         is String -> comp
-        is Component -> Platform.compatibility().resolveComponent(comp)
-        is ComponentLike -> comp.asComponent().asRenderText()
+        is TextileText -> comp.string
         else -> comp.toString()
     }
 }
@@ -82,9 +80,8 @@ private fun FamilyText(
     maxLines: Int,
     overflow: TextOverflow,
 ) {
-    when (val comp: Any = Platform.compatibility().wrapPlatformComponent(text)) {
-        is Component -> StyledText(componentText(comp), modifier, color, style, maxLines, overflow, true, textAlign, null, null)
-        is ComponentLike -> StyledText(componentText(comp.asComponent()), modifier, color, style, maxLines, overflow, true, textAlign, null, null)
+    when (val comp: Any = Platform.compatibility().wrapPlatformText(text)) {
+        is TextileText -> StyledText(componentText(comp), modifier, color, style, maxLines, overflow, true, textAlign, null, null)
         is String -> StyledText(legacyText(comp), modifier, color, style, maxLines, overflow, true, textAlign, null, null)
         is Iterable<*> -> {
             Column(modifier) {
@@ -113,9 +110,8 @@ fun Text(
     overflow: TextOverflow = TextOverflow.Clip,
     @IntroducedAt("1.6.0") colorProducer: ColorProducer? = null,
 ) {
-    when (val comp: Any = Platform.compatibility().wrapPlatformComponent(text)) {
-        is Component -> TextComponent(comp, modifier, color, fontSize, lineHeight, shift, fontWeight, textAlign, maxLines, overflow, colorProducer)
-        is ComponentLike -> TextComponent(comp.asComponent(), modifier, color, fontSize, lineHeight, shift, fontWeight, textAlign, maxLines, overflow, colorProducer)
+    when (val comp: Any = Platform.compatibility().wrapPlatformText(text)) {
+        is TextileText -> TextComponent(comp, modifier, color, fontSize, lineHeight, shift, fontWeight, textAlign, maxLines, overflow, colorProducer)
         is String -> LegacyText(comp, modifier, color, fontSize, lineHeight, shift, fontWeight, textAlign, maxLines, overflow, colorProducer)
         is Iterable<*> -> {
             Column(modifier) {

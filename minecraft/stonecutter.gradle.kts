@@ -97,10 +97,6 @@ stonecutter {
                     "org.polyfrost.oneconfig.internal.legacy.NativeImage"
                 )
                 replace(
-                    "net.kyori.adventure.platform.fabric.FabricClientAudiences",
-                    "org.polyfrost.oneconfig.internal.legacy.FabricClientAudiences"
-                )
-                replace(
                     "net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource",
                     "org.polyfrost.oneconfig.internal.legacy.command.FabricClientCommandSource"
                 )

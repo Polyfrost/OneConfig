@@ -26,6 +26,7 @@
 
 package org.polyfrost.oneconfig.api.platform.v1.internal;
 
+import dev.deftu.textile.Text;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
@@ -76,8 +77,7 @@ public class I18nPlatformImpl implements I18nPlatform {
                 sequence.accept(componentUtil.getFirst());
                 yield componentUtil.getSecond().invoke().getString();
             }
-            case net.kyori.adventure.text.Component adventure -> Platform.compatibility().resolveComponent(adventure);
-            default -> component.toString();
+            default -> Platform.compatibility().wrapPlatformText(component) instanceof Text text ? text.getString() : component.toString();
         };
         return ChatFormatting.stripFormatting(s);
     }

@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `KeybindManager.isTriggeredByKey`, the keyboard counterpart of `isTriggeredByMouse`
 - API: `PlayerHead` takes `layered`, `ring` and `ringWidth`
 - API: `HudManager.shouldDraw` says whether a HUD should be drawn right now
+- API: OneConfig includes [Textile](https://github.com/Deftu/Textile) for styled text
+- API: `ChatEvent.Receive` has `getText` and `setText`, which use Textile. `displayChatMessage` and `toTextRuns` accept Textile text too
 
 ### Changed
 - The sidebar and Quick Search show shortcuts as key caps, and the sidebar now shows one for Edit HUD
@@ -24,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - HUDs behind the OneConfig menu are blurred when Background Blur is on
 - Player heads are drawn in 3D. Skins without a hat layer stay flat
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
+
+### Deprecated
+- API: Everything that takes or returns an Adventure `Component`. It still works, but use the Textile versions in new code
 
 ### Fixed
 - The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G
