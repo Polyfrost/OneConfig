@@ -142,7 +142,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
     private var requestOpenCallback: (() -> Unit)? = null
 
     override fun init() {
-        if (shown) {
+        if (shown || Platform.screen().current<Any?>() !== this) {
             super.init()
             return
         }

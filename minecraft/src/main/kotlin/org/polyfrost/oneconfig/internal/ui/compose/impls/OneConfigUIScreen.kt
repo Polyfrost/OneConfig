@@ -302,7 +302,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
     }
 
     override fun init() {
-        if (shown) {
+        if (shown || Platform.screen().current<Any?>() !== this) {
             super.init()
             return
         }
