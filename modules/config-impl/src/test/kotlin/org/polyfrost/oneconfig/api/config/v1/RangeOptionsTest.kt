@@ -27,6 +27,7 @@
 package org.polyfrost.oneconfig.api.config.v1
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -75,6 +76,11 @@ class RangeOptionsTest {
         assertTrue(hasMessage(exception, "larger than its range"))
     }
 
+    @Test
+    fun acceptsNaNBoundsThatAProviderFillsInLater() {
+        assertNotNull(requireNotNull(OneConfigCollector().collect(PlaceholderBoundsConfig())).getProp("range"))
+    }
+
     // the options are read through reflection by the config system
     private class ValidRangeConfig : Config("range-options-test.json", "Range Options Test", Category.OTHER) {
         @RangeNumber(title = "Number", max = 1000000f) var number: IntArray = intArrayOf(10, 20)
@@ -102,6 +108,11 @@ class RangeOptionsTest {
     // the options are read through reflection by the config system
     private class BadStepConfig : Config("bad-range-step-test.json", "Bad Range Step Test", Category.OTHER) {
         @RangeSliderList(title = "Bad", min = 0f, max = 1f, step = 5f) var bad: FloatArray = floatArrayOf()
+    }
+
+    // the options are read through reflection by the config system
+    private class PlaceholderBoundsConfig : Config("placeholder-bounds-test.json", "Placeholder Bounds Test", Category.OTHER) {
+        @RangeSlider(title = "Range", max = Float.NaN, step = 1f) var range: FloatArray = floatArrayOf(1f, 2f)
     }
 
     private companion object {
