@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - The sidebar and Quick Search show shortcuts as key caps, and the sidebar now shows one for Edit HUD
 - Changed options show a reset button beside their title instead of the more actions button. Right-click an option for the full menu
+- The HUD editor follows the background opacity of the theme like the main menu
 - Player heads are drawn in 3D. Skins without a hat layer stay flat
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 
@@ -31,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SkyHanni 9.9.0+ no longer fails to start on 26.x without the standalone Hypixel Mod API (nested Hypixel Mod API is now 1.0.3)
 - Resetting a setting for several HUDs at once now gives each HUD its own default
 - Sliders placed below their title now fill the row
+- Select All inside a HUD group no longer selects HUDs outside the group
 - Keybind Closes Menu now also applies to Quick Search
 - Controlify 4.0.0 and newer has a working on/off switch on its mod card again, and older versions get their controller back when switched on again
 - API: a `LegacyHud` now hides when another HUD replaces it
