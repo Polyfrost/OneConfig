@@ -328,7 +328,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
         List<Integer> keys = new ArrayList<>();
         if (rawKeys != null) {
             for (int k : rawKeys) {
-                byte bit = KeyModifiers.of(k);
+                byte bit = KeyModifiers.forRecording(k);
                 if (bit != KeyModifiers.NONE) mods |= bit;
                 else keys.add(k);
             }
@@ -350,7 +350,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
 
     public static String fullComboText(int[] keys, int[] mouse, byte mods) {
         List<String> parts = new ArrayList<>();
-        if (KeyModifiers.INSTANCE.has(mods, KeyModifiers.CTRL)) parts.add("Ctrl");
+        if (KeyModifiers.INSTANCE.has(mods, KeyModifiers.CTRL)) parts.add(KeyModifiers.controlName(mods));
         if (KeyModifiers.INSTANCE.has(mods, KeyModifiers.SHIFT)) parts.add("Shift");
         if (KeyModifiers.INSTANCE.has(mods, KeyModifiers.ALT)) parts.add("Alt");
         if (KeyModifiers.INSTANCE.has(mods, KeyModifiers.META)) parts.add("Meta");
@@ -453,7 +453,7 @@ public final class MinecraftKeybindBridgeImpl implements MinecraftKeybindBridge 
     public static Component comboLabel(OneConfigKeybind bind, Component base) {
         StringBuilder prefix = new StringBuilder();
         byte mods = bind.getMods();
-        if (KeyModifiers.INSTANCE.has(mods, KeyModifiers.CTRL)) prefix.append("Ctrl + ");
+        if (KeyModifiers.INSTANCE.has(mods, KeyModifiers.CTRL)) prefix.append(KeyModifiers.controlName(mods)).append(" + ");
         if (KeyModifiers.INSTANCE.has(mods, KeyModifiers.SHIFT)) prefix.append("Shift + ");
         if (KeyModifiers.INSTANCE.has(mods, KeyModifiers.ALT)) prefix.append("Alt + ");
         if (KeyModifiers.INSTANCE.has(mods, KeyModifiers.META)) prefix.append("Meta + ");

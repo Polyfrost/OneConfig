@@ -21,7 +21,13 @@ class TestCompatibilityPlatform : CompatibilityPlatform {
     override fun wrapPlatformComponent(component: Any) = component
 }
 
-object TestKeys : Keys by modifierOnlyKeys()
+object TestKeys : Keys by modifierOnlyKeys() {
+    override fun keyName(key: Int) = when (key) {
+        keyLeftControl -> "Left Control"
+        keyRightControl -> "Right Control"
+        else -> key.toChar().toString()
+    }
+}
 
 // only the GLFW modifier codes KeyModifiers reads, so new Keys members don't need stubbing here
 private fun modifierOnlyKeys() = Proxy.newProxyInstance(Keys::class.java.classLoader, arrayOf(Keys::class.java)) { _, method, _ ->

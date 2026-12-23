@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 
 ### Fixed
+- Newly recorded Ctrl shortcuts distinguish Left Ctrl from Right Ctrl. Rebind an existing shortcut to make it use a specific side
 - The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G
 - Clearing or changing a OneConfig keybind no longer leaves its old key active
 - Mods using other config libraries no longer re-save on every launch
