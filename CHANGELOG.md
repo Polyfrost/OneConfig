@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The sidebar and Quick Search show shortcuts as key caps, and the sidebar now shows one for Edit HUD
 - Changed options show a reset button beside their title instead of the more actions button. Right-click an option for the full menu
 - The HUD editor follows the background opacity of the theme like the main menu
+- HUDs behind the OneConfig menu are blurred when Background Blur is on
 - Player heads are drawn in 3D. Skins without a hat layer stay flat
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 
