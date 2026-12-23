@@ -151,7 +151,7 @@ private fun Navigation(modifier: Modifier) {
                 if (hidden > 0) {
                     val source = rememberInteractionSource()
                     val hovered by source.collectIsHoveredAsState()
-                    val label = translated("oneconfig.sidebar.more", "+%s more", hidden)
+                    val label = translated("oneconfig.sidebar.more", "+{count} more", "count" to hidden)
                     Text(
                         label,
                         modifier = Modifier.padding(start = 26.dp, top = 6.dp)

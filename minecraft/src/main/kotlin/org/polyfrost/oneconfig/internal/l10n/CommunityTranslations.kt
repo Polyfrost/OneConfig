@@ -27,7 +27,9 @@ object CommunityTranslations {
     private val SAFE_NAME = Regex("[a-z0-9_-][a-z0-9_.-]*")
     private val LANGUAGE_NAME = Regex("[a-z0-9_]+")
     private val FORMAT_SPECIFIER = Regex("%(?:(\\d+)\\$)?[\\d.]*([A-Za-z%])")
+    private val NAMED_VALUE = Regex("\\{([A-Za-z0-9_.-]+)}")
     private val LANGUAGE_ALIASES = mapOf("nb_no" to "no_no")
+    private val PUBLISHED_KEYS = mapOf("key.mouse" to "oneconfig.key.mouse")
 
     private val cacheDir: Path = Paths.get("oneconfig", "translations")
     private val manifestFile: Path = cacheDir.resolve("manifest.json")
@@ -50,9 +52,12 @@ object CommunityTranslations {
                 for (language in wanted) {
                     for (namespace in manifest.files[language]?.keys.orEmpty()) {
                         if (namespace !in present) continue
-                        readTranslations(language, namespace, manifest.timestamp)?.forEach { (key, value) ->
+                        readTranslations(language, namespace, manifest.timestamp)?.forEach { (publishedKey, published) ->
+                            val isOwn = namespace == OneConfigTranslations.NAMESPACE
+                            val key = if (isOwn) PUBLISHED_KEYS[publishedKey] ?: publishedKey else publishedKey
                             val current = existing.apply(key)
-                            if (current == null || arity(current) == arity(value)) {
+                            val value = if (isOwn) withNames(current, published) else published.takeIf { current == null || arity(current) == arity(it) }
+                            if (value != null) {
                                 sink.accept(key, value)
                                 applied.add(namespace)
                             }
@@ -157,6 +162,25 @@ object CommunityTranslations {
             }.toMap()
         }.onFailure { LOGGER.warn("Failed to read translations from {}", file, it) }.getOrNull()
     }
+
+    private fun withNames(current: String?, value: String): String? {
+        val names = valueNames(current.orEmpty()).toList()
+        if (names.isEmpty() || NAMED_VALUE.containsMatchIn(value)) {
+            return value.takeIf { valueNames(it) == names.toSet() && !FORMAT_SPECIFIER.containsMatchIn(it) }
+        }
+        var next = 0
+        var isValid = true
+        val converted = FORMAT_SPECIFIER.replace(value) { match ->
+            val (position, specifier) = match.destructured
+            if (match.value == "%%") return@replace "%"
+            val name = names.getOrNull((position.toIntOrNull() ?: ++next) - 1)
+            if (name == null || (specifier != "s" && specifier != "d")) isValid = false
+            "{$name}"
+        }
+        return converted.takeIf { isValid && valueNames(it) == names.toSet() }
+    }
+
+    private fun valueNames(text: String): Set<String> = NAMED_VALUE.findAll(text).mapTo(LinkedHashSet()) { it.groupValues[1] }
 
     private fun arity(text: String): Int {
         var sequential = 0

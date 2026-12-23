@@ -100,7 +100,7 @@ fun ModSortControl(modifier: Modifier = Modifier) {
         AnchoredConfirm(
             expanded = confirming,
             onDismiss = { confirming = false },
-            text = translated("oneconfig.mods.sort.confirm.title", "Sort by %s?", mode.label()) +
+            text = translated("oneconfig.mods.sort.confirm.title", "Sort by {mode}?", "mode" to mode.label()) +
                 " " + mode.confirmation.orEmpty(),
             confirmLabel = mode.confirmLabel ?: translated("oneconfig.mods.sort.confirm", "Switch"),
             onConfirm = { apply(mode) },
@@ -124,7 +124,7 @@ private fun SortButton(label: String, open: Boolean, onClick: () -> Unit) {
         }
     )
     val shape = theme.buttonShape
-    val description = translated("oneconfig.mods.sort.button", "Sort mods: %s", label)
+    val description = translated("oneconfig.mods.sort.button", "Sort mods: {mode}", "mode" to label)
     Row(
         Modifier
             .height(SortButtonHeight)

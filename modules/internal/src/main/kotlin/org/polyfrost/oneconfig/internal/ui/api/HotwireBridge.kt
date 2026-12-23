@@ -236,8 +236,8 @@ abstract class HotwireBridge {
         val names = mods().associate { it.id to it.name }
         fun named(ids: List<String>) = ids.distinct().joinToString(", ") { names[it] ?: it }
         return listOfNotNull(
-            now.takeIf { it.isNotEmpty() }?.let { translated("oneconfig.page.hotwire.applied.now", "Applied now: %s.", named(it)) },
-            nextLaunch.takeIf { it.isNotEmpty() }?.let { translated("oneconfig.page.hotwire.applied.next_start", "Applies at next launch: %s.", named(it)) },
+            now.takeIf { it.isNotEmpty() }?.let { translated("oneconfig.page.hotwire.applied.now", "Applied now: {mods}.", "mods" to named(it)) },
+            nextLaunch.takeIf { it.isNotEmpty() }?.let { translated("oneconfig.page.hotwire.applied.next_start", "Applies at next launch: {mods}.", "mods" to named(it)) },
         ).joinToString(" ")
     }
 

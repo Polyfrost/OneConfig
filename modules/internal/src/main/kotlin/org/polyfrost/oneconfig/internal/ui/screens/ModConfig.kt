@@ -46,7 +46,7 @@ fun ModConfig(id: String, initialCategory: String? = null, submenu: String? = nu
             EmptyState(
                 translated("oneconfig.modconfig.unknown", "Mod not found"),
                 icon = "alert-circle",
-                text = translated("oneconfig.modconfig.unknown.text", "No mod with the id %s is loaded.", id),
+                text = translated("oneconfig.modconfig.unknown.text", "No mod with the id {id} is loaded.", "id" to id),
             )
         }
         tree?.getMetadata<Boolean>("ui_only") == true && externalOpen != null -> Box(

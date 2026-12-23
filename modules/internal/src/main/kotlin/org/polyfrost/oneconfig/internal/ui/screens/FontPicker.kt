@@ -48,16 +48,16 @@ private val FontRowHeight = ControlSize.Compact.height
 private const val FontSizeStep = 0.05f
 
 internal fun fontReasonText(reason: FontProblemReason, file: String, family: String): String = when (reason) {
-    FontProblemReason.UnsupportedType -> translated("oneconfig.themes.fonts.problem.unsupported_type", "%s isn't a TTF, OTF or TTC font.", file)
-    FontProblemReason.Missing -> translated("oneconfig.themes.fonts.problem.missing", "Can't find %s.", file)
-    FontProblemReason.OutsideFolder -> translated("oneconfig.themes.fonts.problem.outside_folder", "%s points outside its folder.", file)
-    FontProblemReason.TooLarge -> translated("oneconfig.themes.fonts.problem.too_large", "%s is over 10 MB.", file)
-    FontProblemReason.Unreadable -> translated("oneconfig.themes.fonts.problem.unreadable", "%s isn't a working font.", file)
-    FontProblemReason.FamilyNotFound -> translated("oneconfig.themes.fonts.problem.family_not_found", "Can't find the font %s.", family)
+    FontProblemReason.UnsupportedType -> translated("oneconfig.themes.fonts.problem.unsupported_type", "{file} isn't a TTF, OTF or TTC font.", "file" to file)
+    FontProblemReason.Missing -> translated("oneconfig.themes.fonts.problem.missing", "Can't find {file}.", "file" to file)
+    FontProblemReason.OutsideFolder -> translated("oneconfig.themes.fonts.problem.outside_folder", "{file} points outside its folder.", "file" to file)
+    FontProblemReason.TooLarge -> translated("oneconfig.themes.fonts.problem.too_large", "{file} is over 10 MB.", "file" to file)
+    FontProblemReason.Unreadable -> translated("oneconfig.themes.fonts.problem.unreadable", "{file} isn't a working font.", "file" to file)
+    FontProblemReason.FamilyNotFound -> translated("oneconfig.themes.fonts.problem.family_not_found", "Can't find the font {font}.", "font" to family)
     FontProblemReason.CannotSave -> if (file.isEmpty()) {
         translated("oneconfig.themes.fonts.problem.no_folder", "There's no fonts folder.")
     } else {
-        translated("oneconfig.themes.fonts.problem.cannot_save", "Can't save %s to the fonts folder.", file)
+        translated("oneconfig.themes.fonts.problem.cannot_save", "Can't save {file} to the fonts folder.", "file" to file)
     }
 }
 
@@ -137,7 +137,7 @@ internal fun FontSizeSlider(saved: Float, label: String, onCommit: (Float) -> Un
             Modifier.width(FontSizeSliderWidth),
             UiFonts.MIN_SIZE_ADJUST..UiFonts.MAX_SIZE_ADJUST,
             FontSizeStep,
-            contentDescription = translated("oneconfig.themes.fonts.size", "%s size", label),
+            contentDescription = translated("oneconfig.themes.fonts.size", "{size} size", "size" to label),
             onValueChangeFinished = { onCommit(adjust) },
             size = ControlSize.Compact,
         )

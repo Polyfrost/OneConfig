@@ -97,7 +97,7 @@ internal fun CardSection(
         },
         titleActions = {
             if (onReset != null && canReset) {
-                val label = translated("oneconfig.hud.panel.reset_card", "Reset %s", title)
+                val label = translated("oneconfig.hud.panel.reset_card", "Reset {name}", "name" to title)
                 IconButton(
                     "refresh",
                     label,

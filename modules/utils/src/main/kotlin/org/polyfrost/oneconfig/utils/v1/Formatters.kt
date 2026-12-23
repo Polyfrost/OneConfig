@@ -23,39 +23,39 @@ public object Formatters {
     private val english: Map<String, String> = mapOf(
         "${TIME}just_now" to "just now",
         "${TIME}moment" to "in a moment",
-        "${TIME}seconds_ago" to "%s seconds ago",
-        "${TIME}minute_ago" to "%s minute ago",
-        "${TIME}minutes_ago" to "%s minutes ago",
-        "${TIME}hour_ago" to "%s hour ago",
-        "${TIME}hours_ago" to "%s hours ago",
-        "${TIME}day_ago" to "%s day ago",
-        "${TIME}days_ago" to "%s days ago",
-        "${TIME}month_ago" to "%s month ago",
-        "${TIME}months_ago" to "%s months ago",
-        "${TIME}year_ago" to "%s year ago",
-        "${TIME}years_ago" to "%s years ago",
-        "${TIME}in_seconds" to "in %s seconds",
-        "${TIME}in_minute" to "in %s minute",
-        "${TIME}in_minutes" to "in %s minutes",
-        "${TIME}in_hour" to "in %s hour",
-        "${TIME}in_hours" to "in %s hours",
-        "${TIME}in_day" to "in %s day",
-        "${TIME}in_days" to "in %s days",
-        "${TIME}in_month" to "in %s month",
-        "${TIME}in_months" to "in %s months",
-        "${TIME}in_year" to "in %s year",
-        "${TIME}in_years" to "in %s years",
-        "${TIME}today_at" to "Today, %s",
-        "${TIME}yesterday_at" to "Yesterday, %s",
-        "${COUNT}thousand" to "%sK",
-        "${COUNT}million" to "%sM",
-        "${COUNT}billion" to "%sB",
-        "${COUNT}trillion" to "%sT",
-        "${SIZE}bytes" to "%s B",
-        "${SIZE}kilobytes" to "%s KB",
-        "${SIZE}megabytes" to "%s MB",
-        "${SIZE}gigabytes" to "%s GB",
-        "${SIZE}terabytes" to "%s TB",
+        "${TIME}seconds_ago" to "{count} seconds ago",
+        "${TIME}minute_ago" to "{count} minute ago",
+        "${TIME}minutes_ago" to "{count} minutes ago",
+        "${TIME}hour_ago" to "{count} hour ago",
+        "${TIME}hours_ago" to "{count} hours ago",
+        "${TIME}day_ago" to "{count} day ago",
+        "${TIME}days_ago" to "{count} days ago",
+        "${TIME}month_ago" to "{count} month ago",
+        "${TIME}months_ago" to "{count} months ago",
+        "${TIME}year_ago" to "{count} year ago",
+        "${TIME}years_ago" to "{count} years ago",
+        "${TIME}in_seconds" to "in {count} seconds",
+        "${TIME}in_minute" to "in {count} minute",
+        "${TIME}in_minutes" to "in {count} minutes",
+        "${TIME}in_hour" to "in {count} hour",
+        "${TIME}in_hours" to "in {count} hours",
+        "${TIME}in_day" to "in {count} day",
+        "${TIME}in_days" to "in {count} days",
+        "${TIME}in_month" to "in {count} month",
+        "${TIME}in_months" to "in {count} months",
+        "${TIME}in_year" to "in {count} year",
+        "${TIME}in_years" to "in {count} years",
+        "${TIME}today_at" to "Today, {time}",
+        "${TIME}yesterday_at" to "Yesterday, {time}",
+        "${COUNT}thousand" to "{count}K",
+        "${COUNT}million" to "{count}M",
+        "${COUNT}billion" to "{count}B",
+        "${COUNT}trillion" to "{count}T",
+        "${SIZE}bytes" to "{size} B",
+        "${SIZE}kilobytes" to "{size} KB",
+        "${SIZE}megabytes" to "{size} MB",
+        "${SIZE}gigabytes" to "{size} GB",
+        "${SIZE}terabytes" to "{size} TB",
     )
 
     @Volatile
@@ -87,8 +87,8 @@ public object Formatters {
         val today = now.atZone(zone).toLocalDate()
         val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(dateTime)
         val text = when (dateTime.toLocalDate()) {
-            today -> translate("${TIME}today_at", clock)
-            today.minusDays(1) -> translate("${TIME}yesterday_at", clock)
+            today -> translate("${TIME}today_at", "time" to clock)
+            today.minusDays(1) -> translate("${TIME}yesterday_at", "time" to clock)
             else -> DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).format(dateTime)
         }
         return text.replace(' ', ' ')
@@ -99,10 +99,10 @@ public object Formatters {
         val magnitude = abs(n.toDouble())
         return when {
             magnitude < 1e3 -> NumberFormat.getIntegerInstance(locale()).format(n)
-            magnitude < 1e6 -> translate("${COUNT}thousand", scaled(n / 1e3))
-            magnitude < 1e9 -> translate("${COUNT}million", scaled(n / 1e6))
-            magnitude < 1e12 -> translate("${COUNT}billion", scaled(n / 1e9))
-            else -> translate("${COUNT}trillion", scaled(n / 1e12))
+            magnitude < 1e6 -> translate("${COUNT}thousand", "count" to scaled(n / 1e3))
+            magnitude < 1e9 -> translate("${COUNT}million", "count" to scaled(n / 1e6))
+            magnitude < 1e12 -> translate("${COUNT}billion", "count" to scaled(n / 1e9))
+            else -> translate("${COUNT}trillion", "count" to scaled(n / 1e12))
         }
     }
 
@@ -113,11 +113,11 @@ public object Formatters {
     public fun size(bytes: Long): String {
         val magnitude = abs(bytes.toDouble())
         return when {
-            magnitude < KIB -> translate("${SIZE}bytes", NumberFormat.getIntegerInstance(locale()).format(bytes))
-            magnitude < MIB -> translate("${SIZE}kilobytes", scaled(bytes / KIB))
-            magnitude < GIB -> translate("${SIZE}megabytes", scaled(bytes / MIB))
-            magnitude < TIB -> translate("${SIZE}gigabytes", scaled(bytes / GIB))
-            else -> translate("${SIZE}terabytes", scaled(bytes / TIB))
+            magnitude < KIB -> translate("${SIZE}bytes", "size" to NumberFormat.getIntegerInstance(locale()).format(bytes))
+            magnitude < MIB -> translate("${SIZE}kilobytes", "size" to scaled(bytes / KIB))
+            magnitude < GIB -> translate("${SIZE}megabytes", "size" to scaled(bytes / MIB))
+            magnitude < TIB -> translate("${SIZE}gigabytes", "size" to scaled(bytes / GIB))
+            else -> translate("${SIZE}terabytes", "size" to scaled(bytes / TIB))
         }
     }
 
@@ -133,7 +133,7 @@ public object Formatters {
         } else {
             "${TIME}$unit${if (plural) "s" else ""}_ago"
         }
-        return translate(key, NumberFormat.getIntegerInstance(locale()).format(amount))
+        return translate(key, "count" to NumberFormat.getIntegerInstance(locale()).format(amount))
     }
 
     private fun scaled(value: Double): String {
@@ -143,11 +143,11 @@ public object Formatters {
         return format.format(value)
     }
 
-    private fun translate(key: String, vararg args: Any): String {
-        val translated = runCatching { Platform.i18n().translateString(key, *args) }.getOrNull()
-        if (translated != null && translated != key) return translated
+    private fun translate(key: String, vararg values: Pair<String, Any?>): String {
         val fallback = english[key] ?: return key
-        return if (args.isEmpty()) fallback else String.format(locale(), fallback, *args)
+        return runCatching { Platform.i18n().translateNamed(key, fallback, values.toMap()) }.getOrElse {
+            values.fold(fallback) { text, (name, value) -> text.replace("{$name}", value.toString()) }
+        }
     }
 
     private fun locale(): Locale {

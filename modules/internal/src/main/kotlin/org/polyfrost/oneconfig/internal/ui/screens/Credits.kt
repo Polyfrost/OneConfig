@@ -104,13 +104,21 @@ private fun translationCredit(): String {
     val credit = if (mods.isEmpty()) {
         i18n.translateString("oneconfig.credits.translations")
     } else {
-        i18n.translateString("oneconfig.credits.translations.mods", mods.joinToString(", "))
+        i18n.translateNamed(
+            "oneconfig.credits.translations.mods",
+            "All mod authors and Crowdin translators whose translations OneConfig downloads ({mods})",
+            mapOf("mods" to mods.joinToString(", ")),
+        )
     }
     val packs = TranslationCredits.packs
         .filter { pack -> loaded.any { it.id == pack.modId } }
-        .map { i18n.translateString("oneconfig.credits.translations.pack", it.name, it.author) }
+        .map { i18n.translateNamed("oneconfig.credits.translations.pack", "{name} by {author}", mapOf("name" to it.name, "author" to it.author)) }
     if (packs.isEmpty()) return credit
-    return i18n.translateString("oneconfig.credits.translations.packs", credit, packs.joinToString(", "))
+    return i18n.translateNamed(
+        "oneconfig.credits.translations.packs",
+        "{credit}, including {packs}",
+        mapOf("credit" to credit, "packs" to packs.joinToString(", ")),
+    )
 }
 
 private fun specialThanks() = listOf(
@@ -159,7 +167,7 @@ fun Credits() {
             }
             if (shownPeople.isEmpty() && shownThankedPeople.isEmpty() && shownThanks.isEmpty()) {
                 Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
-                    EmptyState(translated("oneconfig.credits.nomatch", "No credits match \"%s\"", query), icon = "search")
+                    EmptyState(translated("oneconfig.credits.nomatch", "No credits match \"{query}\"", "query" to query), icon = "search")
                 }
             }
             if (query.isEmpty()) Legal()

@@ -156,7 +156,7 @@ fun Changelog() {
             if (releases.isEmpty()) {
                 EmptyState(translated("oneconfig.changelog.empty", "No changelog was bundled with this build"))
             } else {
-                EmptyState(translated("oneconfig.changelog.nomatch", "No releases match \"%s\"", query), icon = "search")
+                EmptyState(translated("oneconfig.changelog.nomatch", "No releases match \"{query}\"", "query" to query), icon = "search")
             }
         }
         return

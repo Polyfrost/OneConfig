@@ -34,6 +34,7 @@ log4j-api = "2.0-beta9" # used because this is the version that 1.8.9 supports, 
 polycompose = "3.2.2"
 design = "0.2.0-SNAPSHOT"
 textile = "1.0.0-rc.1"
+textualizer = "1.0.0-rc.1"
 # keep in sync with PolyCompose, whose MC-agnostic polycompose-core doesn't expose these
 compose-navigation = "2.10.0-rc01"
 lifecycle = "2.11.0"

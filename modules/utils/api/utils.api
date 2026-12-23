@@ -85,6 +85,7 @@ public abstract interface class org/polyfrost/oneconfig/api/platform/v1/I18nPlat
 	public fun hasTranslation (Ljava/lang/String;)Z
 	public abstract fun translate (Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
 	public fun translate (Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/Object;
+	public fun translateNamed (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
 	public fun translateString (Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
 }
 

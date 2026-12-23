@@ -544,7 +544,7 @@ private fun islandSearchHits(query: String, providers: Collection<Hud>, hudLabel
             payload is HudPreset -> {
                 if (!HudGroups.canAdd(payload)) continue
                 val mod = payload.libraryConfigId?.let(::modNameFor)
-                val size = translated("oneconfig.hud.island.group_title", "%d HUDs", payload.members.size)
+                val size = translated("oneconfig.hud.island.group_title", "{count} HUDs", "count" to payload.members.size)
                 IslandHit("preset:${payload.id}", IslandHitKind.Huds, payload.name, listOfNotNull(mod, size).joinToString("  ·  "), payload.icon?.takeIf(::canRenderIcon) ?: "group", preset = payload)
             }
             SearchScope.Mods in document.scopes && payload is ConfigData -> {

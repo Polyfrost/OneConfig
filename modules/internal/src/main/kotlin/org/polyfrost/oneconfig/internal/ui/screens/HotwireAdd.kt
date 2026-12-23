@@ -382,7 +382,7 @@ private fun ModrinthSource(
                 if (browse.searched == search && browse.offset == browse.loadedFrom && loaded < browse.total) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         browse.moreFailed?.let {
-                            val failed = translated("oneconfig.page.hotwire.modrinth.more_failed", "Couldn't load more: %s", it)
+                            val failed = translated("oneconfig.page.hotwire.modrinth.more_failed", "Couldn't load more: {error}", "error" to it)
                             Announce(failed)
                             Text(failed, color = theme.textColorSecondary, fontSize = 12.sp)
                         }
@@ -395,18 +395,18 @@ private fun ModrinthSource(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(hit.title, color = theme.textColor, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        listOfNotNull(hit.author.takeIf { it.isNotBlank() }?.let { translated("oneconfig.header.byline", "by %s", it) }, hit.description).joinToString(" · "),
+                        listOfNotNull(hit.author.takeIf { it.isNotBlank() }?.let { translated("oneconfig.header.byline", "by {author}", "author" to it) }, hit.description).joinToString(" · "),
                         color = theme.textColorSecondary,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(translated("oneconfig.page.hotwire.modrinth.downloads", "%s downloads", "%,d".format(hit.downloads)), color = theme.textColorSecondary, fontSize = 12.sp)
+                Text(translated("oneconfig.page.hotwire.modrinth.downloads", "{count} downloads", "count" to "%,d".format(hit.downloads)), color = theme.textColorSecondary, fontSize = 12.sp)
                 // the button Hotwire's downloads warning promises beside each mod
                 IconButton(
                     "external-link",
-                    translated("oneconfig.page.hotwire.modrinth.open_named", "Open %s on Modrinth", hit.title),
+                    translated("oneconfig.page.hotwire.modrinth.open_named", "Open {name} on Modrinth", "name" to hit.title),
                     // off the game thread, which a browser launcher can hold for seconds
                     { CompletableFuture.runAsync { runCatching { NetworkUtils.browseLink("https://modrinth.com/project/${hit.projectId}") } } },
                 )
@@ -415,14 +415,14 @@ private fun ModrinthSource(
                         translated("oneconfig.page.hotwire.modrinth.update", "Update"),
                         { onUpdate(update, hit) },
                         style = ControlStyle.Primary,
-                        contentDescription = translated("oneconfig.page.hotwire.modrinth.update_named", "Update %s", hit.title),
+                        contentDescription = translated("oneconfig.page.hotwire.modrinth.update_named", "Update {name}", "name" to hit.title),
                     )
                 } else {
                     TextButton(
                         translated("oneconfig.page.hotwire.modrinth.install", "Install"),
                         { onInstall(hit) },
                         style = ControlStyle.Primary,
-                        contentDescription = translated("oneconfig.page.hotwire.modrinth.install_named", "Install %s", hit.title),
+                        contentDescription = translated("oneconfig.page.hotwire.modrinth.install_named", "Install {name}", "name" to hit.title),
                     )
                 }
             }
@@ -457,7 +457,7 @@ private fun UpdatesSource(bridge: HotwireBridge, onUpdate: (HotwireBridge.StoreU
                     translated("oneconfig.page.hotwire.modrinth.update", "Update"),
                     { onUpdate(update) },
                     style = ControlStyle.Primary,
-                    contentDescription = translated("oneconfig.page.hotwire.modrinth.update_named", "Update %s", update.name),
+                    contentDescription = translated("oneconfig.page.hotwire.modrinth.update_named", "Update {name}", "name" to update.name),
                 )
             }
         }
@@ -506,8 +506,8 @@ private fun PlanLoading(bridge: HotwireBridge, tag: String, onCancel: () -> Unit
         when {
             // a Modrinth plan asks Modrinth first, so there may not be a jar to read yet
             current == null -> translated("oneconfig.page.hotwire.switch.checking", "Checking what this changes…")
-            current.paused -> translated("oneconfig.page.hotwire.add.paused", "Paused at %s%%", percent)
-            else -> translated("oneconfig.page.hotwire.add.downloading", "Downloading… %s%%", percent)
+            current.paused -> translated("oneconfig.page.hotwire.add.paused", "Paused at {percent}%", "percent" to percent)
+            else -> translated("oneconfig.page.hotwire.add.downloading", "Downloading… {percent}%", "percent" to percent)
         },
         color = theme.textColorSecondary,
         fontSize = 14.sp,
@@ -576,7 +576,7 @@ private fun PlanCard(
             Text(
                 when {
                     done != null -> bridge.describe(done)
-                    working -> translated("oneconfig.page.hotwire.add.working", "Hotwire is working on it… %s%%", (fraction * 100).toInt())
+                    working -> translated("oneconfig.page.hotwire.add.working", "Hotwire is working on it… {percent}%", "percent" to (fraction * 100).toInt())
                     else -> translated("oneconfig.page.hotwire.add.waiting", "Waiting for Hotwire…")
                 },
                 color = theme.textColorSecondary,
