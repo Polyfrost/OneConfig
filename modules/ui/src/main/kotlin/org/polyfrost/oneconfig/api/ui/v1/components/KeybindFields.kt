@@ -276,7 +276,7 @@ private fun handleRecordingKey(
     if (event.awtKeyEventId() == java.awt.event.KeyEvent.KEY_TYPED) return true
     return when (event.type) {
         KeyEventType.KeyDown -> {
-            if (event.key == Key.Escape || (event.key == Key.Backspace && recordedKeys.isEmpty())) {
+            if (event.key == Key.Escape) {
                 clear()
                 return true
             }
