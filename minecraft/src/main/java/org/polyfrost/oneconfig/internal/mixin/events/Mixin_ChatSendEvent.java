@@ -1,14 +1,10 @@
 package org.polyfrost.oneconfig.internal.mixin.events;
 
-import org.jspecify.annotations.Nullable;
-
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.ChatEvent;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if > 1.8.9 {
@@ -23,9 +19,6 @@ import org.polyfrost.oneconfig.internal.legacy.command.ClientCommandInternals;
 //~ if = 1.8.9 'ClientPacketListener' -> 'LocalPlayer'
 @Mixin(ClientPacketListener.class)
 public abstract class Mixin_ChatSendEvent {
-    @Unique
-    private ChatEvent.@Nullable Send oneconfig$chatEvent;
-
     @Inject(
             method = "sendChat",
             at = @At("HEAD"),
@@ -33,7 +26,6 @@ public abstract class Mixin_ChatSendEvent {
     )
     public void oneconfig$chatCallback(String message, CallbackInfo ci) {
         ChatEvent.Send event = new ChatEvent.Send(message);
-        oneconfig$chatEvent = event;
         EventManager.INSTANCE.post(event);
 
         if (event.cancelled) {
@@ -42,20 +34,9 @@ public abstract class Mixin_ChatSendEvent {
         }
 
         //? if = 1.8.9 {
-        /*String commandMessage = event.message;
-        if (commandMessage.startsWith("/") && ClientCommandInternals.executeCommand(commandMessage.substring(1))) {
+        /*if (message.startsWith("/") && ClientCommandInternals.executeCommand(message.substring(1))) {
             ci.cancel();
         }
         *///?}
-    }
-
-    @ModifyVariable(
-            method = "sendChat",
-            at = @At("HEAD"),
-            ordinal = 0,
-            argsOnly = true
-    )
-    public String oneconfig$modifyMessage(String message) {
-        return oneconfig$chatEvent != null ? oneconfig$chatEvent.message : message;
     }
 }
