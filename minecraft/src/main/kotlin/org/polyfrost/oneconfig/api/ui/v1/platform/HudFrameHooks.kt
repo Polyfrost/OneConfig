@@ -29,6 +29,7 @@ internal object HudFrameHooks {
                 LOGGER.error("Failed to read the pointer for HUD click regions", e)
             }
         }
+        HudClickInput.beginFrame()
     }
 
     @JvmStatic

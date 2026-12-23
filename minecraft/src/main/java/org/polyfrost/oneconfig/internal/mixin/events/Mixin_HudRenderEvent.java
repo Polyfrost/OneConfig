@@ -3,8 +3,7 @@ package org.polyfrost.oneconfig.internal.mixin.events;
 
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
 //? if = 1.8.9 {
-/*import org.polyfrost.oneconfig.api.ui.v1.platform.HudFrameHooks;
-import org.polyfrost.oneconfig.internal.LegacyVanillaHudSampler;
+/*import org.polyfrost.oneconfig.internal.LegacyVanillaHudSampler;
 import org.polyfrost.oneconfig.internal.OneConfig;
 *///?}
 import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint;
@@ -48,10 +47,8 @@ public class Mixin_HudRenderEvent {
             //float partialTicks,
             CallbackInfo ci
     ) {
-        //? if = 1.8.9 {
-        /*HudFrameHooks.beginFrame(partialTicks);
-        OneConfig.prepareHud();
-        *///?}
+        //? if = 1.8.9
+        //OneConfig.prepareHud();
         if (HudManager.isHiddenByMenu()) {
             // on 1.8.9 the vanilla HUD also sets up the 2D projection for the screen drawn after it
             //? if = 1.8.9

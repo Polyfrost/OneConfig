@@ -129,6 +129,7 @@ public object HudClickInput {
     @Volatile private var active = false
     @Volatile private var anyScreen = false
     @Volatile private var pointerAt = 0L
+    private var drawn = false
     private val consumedPress = BooleanArray(BUTTONS.size)
     private val pressedRegion = arrayOfNulls<Region>(BUTTONS.size)
 
@@ -222,6 +223,21 @@ public object HudClickInput {
         }
     }
 
+    /**
+     * Marks the start of a frame.
+     */
+    public fun beginFrame() {
+        drawn = false
+    }
+
+    /**
+     * Marks that the current frame draws HUDs. Regions ignore the pointer after a frame that didn't,
+     * because HUDs keep their last visibility and regions when they stop being drawn.
+     */
+    public fun markDrawn() {
+        drawn = true
+    }
+
     public fun updatePointer(guiX: Float, guiY: Float, active: Boolean) {
         updatePointer(guiX, guiY, active, active)
     }
@@ -229,8 +245,8 @@ public object HudClickInput {
     public fun updatePointer(guiX: Float, guiY: Float, active: Boolean, anyScreen: Boolean) {
         pointerX = guiX
         pointerY = guiY
-        this.active = active
-        this.anyScreen = anyScreen || active
+        this.active = active && drawn
+        this.anyScreen = (anyScreen || active) && drawn
         pointerAt = System.nanoTime()
         if (!this.anyScreen || HudManager.isEditing) {
             idlePointer()
