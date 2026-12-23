@@ -13,11 +13,7 @@ plugins {
 repositories {
     mavenCentral()
     exclusiveContent {
-        forRepositories(
-            mavenLocal(),
-            maven("https://repo.polyfrost.org/releases") { name = "PolyfrostReleases" },
-            maven("https://repo.polyfrost.org/snapshots") { name = "PolyfrostSnapshots" },
-        )
+        forRepository { maven("https://repo.polyfrost.org/releases") { name = "PolyfrostReleases" } }
         filter { includeGroupAndSubgroups("org.polyfrost") }
     }
     exclusiveContent {
