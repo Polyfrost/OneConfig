@@ -27,6 +27,7 @@
 package org.polyfrost.oneconfig.api.platform.v1.internal
 
 import java.nio.file.Path
+import java.util.Collections
 import java.util.concurrent.CopyOnWriteArrayList
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
@@ -173,7 +174,7 @@ open class ScreenPlatformImpl : ScreenPlatform {
         pendingDropX = Float.NaN
         pendingDropY = Float.NaN
         if (paths.isEmpty()) return
-        val dropped = paths.toList()
+        val dropped = Collections.unmodifiableList(ArrayList(paths))
         runOnUiThread {
             val screen: Any? = current<Any>()
             if (screen !is OneConfigUIScreen && screen !is HudEditorUIScreen) return@runOnUiThread
