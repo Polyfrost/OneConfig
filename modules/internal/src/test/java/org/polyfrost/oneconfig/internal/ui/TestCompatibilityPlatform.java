@@ -26,6 +26,7 @@
 
 package org.polyfrost.oneconfig.internal.ui;
 
+import dev.deftu.textile.Text;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.polyfrost.oneconfig.api.platform.v1.CompatibilityPlatform;
@@ -40,7 +41,7 @@ public final class TestCompatibilityPlatform implements CompatibilityPlatform {
     public static Set<ModInfo> mods = Set.of();
 
     @Override
-    public void displayChatMessage(Component text) {
+    public void displayChatMessage(Text text) {
     }
 
     @Override
@@ -84,12 +85,17 @@ public final class TestCompatibilityPlatform implements CompatibilityPlatform {
     }
 
     @Override
-    public String resolveComponent(Component component) {
-        return PlainTextComponentSerializer.plainText().serialize(component);
+    public Object wrapPlatformText(Object text) {
+        return text;
     }
 
     @Override
-    public Object wrapPlatformComponent(Object component) {
-        return component;
+    public Text fromAdventure(Component component) {
+        return Text.literal(PlainTextComponentSerializer.plainText().serialize(component));
+    }
+
+    @Override
+    public Component toAdventure(Text text) {
+        return Component.text(text.getString());
     }
 }

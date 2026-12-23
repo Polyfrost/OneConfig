@@ -26,10 +26,10 @@
 
 package org.polyfrost.oneconfig.api.event.v1;
 
+import dev.deftu.textile.minecraft.MCText;
+import dev.deftu.textile.minecraft.TextColors;
 import kotlin.jvm.JvmClassMappingKt;
 import kotlin.reflect.KClass;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.polyfrost.oneconfig.api.event.v1.events.Event;
@@ -279,9 +279,10 @@ public final class EventManager {
                             .map(ModInfo::getName)
                             .collect(Collectors.joining(", "));
                     Platform.compatibility().displayChatMessage(
-                            Component.text(
-                                    "Something internally in the mod(s) " + blamed + " has failed. Please report this to their developers and attach the log."
-                            ).color(NamedTextColor.RED)
+                            MCText.literal(
+                                    "Something internally in the mod(s) " + blamed + " has failed. Please report this to their developers and attach the log.",
+                                    TextColors.RED
+                            )
                     );
                     unregister(handler);
                 }

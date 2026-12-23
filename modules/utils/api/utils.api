@@ -46,18 +46,20 @@ public final class org/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$PlayerInf
 }
 
 public abstract interface class org/polyfrost/oneconfig/api/platform/v1/CompatibilityPlatform {
+	public abstract fun displayChatMessage (Ldev/deftu/textile/Text;)V
 	public fun displayChatMessage (Ljava/lang/String;)V
-	public abstract fun displayChatMessage (Lnet/kyori/adventure/text/Component;)V
+	public fun displayChatMessage (Lnet/kyori/adventure/text/Component;)V
 	public abstract fun fps ()I
 	public abstract fun getMods ()Ljava/util/Set;
 	public abstract fun isDevelopment ()Z
 	public abstract fun keys ()Lorg/polyfrost/oneconfig/api/platform/v1/Keys;
 	public abstract fun loader ()Ljava/lang/String;
 	public abstract fun options ()Lorg/polyfrost/oneconfig/api/platform/v1/Options;
-	public abstract fun resolveComponent (Lnet/kyori/adventure/text/Component;)Ljava/lang/String;
+	public fun resolveComponent (Lnet/kyori/adventure/text/Component;)Ljava/lang/String;
 	public abstract fun version ()Ljava/lang/String;
 	public abstract fun windowHandle ()J
-	public abstract fun wrapPlatformComponent (Ljava/lang/Object;)Ljava/lang/Object;
+	public fun wrapPlatformComponent (Ljava/lang/Object;)Ljava/lang/Object;
+	public abstract fun wrapPlatformText (Ljava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class org/polyfrost/oneconfig/api/platform/v1/DesktopHelper {
