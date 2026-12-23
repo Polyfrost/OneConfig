@@ -33,8 +33,10 @@ internal object HudFrameHooks {
     }
 
     @JvmStatic
-    fun consumeButton(button: Int, pressed: Boolean): Boolean =
-        HudClickInput.consumeButton(
+    fun consumeButton(button: Int, pressed: Boolean): Boolean {
+        // the pointer may have moved since the frame started
+        feedPointer()
+        return HudClickInput.consumeButton(
             when (button) {
                 InputConstants.MOUSE_BUTTON_LEFT -> HudMouseButton.Left.ordinal
                 InputConstants.MOUSE_BUTTON_RIGHT -> HudMouseButton.Right.ordinal
@@ -43,6 +45,7 @@ internal object HudFrameHooks {
             },
             pressed,
         )
+    }
 
     private fun feedPointer() {
         val anyScreen = Minecraft.getInstance().isWindowActive && currentScreen() != null

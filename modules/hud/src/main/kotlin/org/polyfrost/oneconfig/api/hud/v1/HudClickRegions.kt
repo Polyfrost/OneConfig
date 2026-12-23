@@ -114,8 +114,6 @@ public object HudClickInput {
         val hovered = mutableStateOf(false)
     }
 
-    private const val STALE_NANOS = 250_000_000L
-
     private val BUTTONS = HudMouseButton.values()
 
     private val regions = IdentityHashMap<Hud, LinkedHashMap<String, Region>>()
@@ -128,7 +126,7 @@ public object HudClickInput {
     @Volatile private var pointerY = Float.NaN
     @Volatile private var active = false
     @Volatile private var anyScreen = false
-    @Volatile private var pointerAt = 0L
+    @Volatile private var frameStartNanos = System.nanoTime()
     private var drawn = false
     private val consumedPress = BooleanArray(BUTTONS.size)
     private val pressedRegion = arrayOfNulls<Region>(BUTTONS.size)
@@ -224,9 +222,11 @@ public object HudClickInput {
     }
 
     /**
-     * Marks the start of a frame.
+     * Marks the start of a frame. Regions expire by this time rather than the current one, because
+     * a HUD can't declare them again before the next frame, however long the current one takes.
      */
     public fun beginFrame() {
+        frameStartNanos = System.nanoTime()
         drawn = false
     }
 
@@ -247,7 +247,6 @@ public object HudClickInput {
         pointerY = guiY
         this.active = active && drawn
         this.anyScreen = (anyScreen || active) && drawn
-        pointerAt = System.nanoTime()
         if (!this.anyScreen || HudManager.isEditing) {
             idlePointer()
             return
@@ -407,7 +406,7 @@ public object HudClickInput {
     }
 
     private fun expired(region: Region): Boolean =
-        region.lifetime != Long.MAX_VALUE && System.nanoTime() - region.declaredNanos > region.lifetime
+        region.lifetime != Long.MAX_VALUE && frameStartNanos - region.declaredNanos > region.lifetime
 
     private fun isActive(hud: Hud): Boolean {
         val instances = HudManager.activeInstances
@@ -430,7 +429,6 @@ public object HudClickInput {
 
     private fun hits(region: Region): Boolean {
         if (!(if (region.anyScreen) anyScreen else active) || HudManager.isEditing) return false
-        if (System.nanoTime() - pointerAt > STALE_NANOS) return false
         if (region.w <= 0f || region.h <= 0f) return false
         val hud = region.hud
         if (stale(region)) return false

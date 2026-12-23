@@ -1,7 +1,9 @@
 package org.polyfrost.oneconfig.api.hud.v1
 
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
@@ -14,6 +16,7 @@ class HudClickInputTest {
     }
 
     private val hud = ClickHud()
+    private var clicks = 0
 
     @BeforeEach
     fun showHud() {
@@ -30,7 +33,7 @@ class HudClickInputTest {
 
     private fun drawHud() {
         HudClickInput.markDrawn()
-        hud.clickRegion("button", 0f, 0f, 20f, 20f) {}
+        hud.clickRegion("button", 0f, 0f, 20f, 20f) { clicks++ }
     }
 
     private fun movePointerOntoRegion() {
@@ -40,6 +43,30 @@ class HudClickInputTest {
     private fun beginFrame() {
         movePointerOntoRegion()
         HudClickInput.beginFrame()
+    }
+
+    @Test
+    fun clickDuringLongFrameRegisters() {
+        beginFrame()
+        drawHud()
+        Thread.sleep(LONG_FRAME_MILLIS)
+        movePointerOntoRegion()
+
+        assertTrue(HudClickInput.consumeButton(LEFT, true))
+        assertTrue(HudClickInput.consumeButton(LEFT, false))
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun regionExpiresOnceItsHudStopsDeclaringIt() {
+        beginFrame()
+        drawHud()
+        Thread.sleep(LONG_FRAME_MILLIS)
+        beginFrame()
+        HudClickInput.markDrawn()
+        movePointerOntoRegion()
+
+        assertFalse(HudClickInput.consumeButton(LEFT, true))
     }
 
     @Test
@@ -54,5 +81,6 @@ class HudClickInputTest {
 
     private companion object {
         private val LEFT = HudMouseButton.Left.ordinal
+        private const val LONG_FRAME_MILLIS = 300L
     }
 }
