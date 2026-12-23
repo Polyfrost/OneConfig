@@ -55,6 +55,8 @@ import org.polyfrost.oneconfig.api.event.v1.events.InitializationEvent;
 import org.polyfrost.oneconfig.api.event.v1.events.ResourceFinishedLoading;
 import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent;
 import org.polyfrost.oneconfig.api.event.v1.events.ShutdownEvent;
+//? if = 1.8.9
+//import org.polyfrost.oneconfig.api.event.v1.events.TickEvent;
 import org.polyfrost.oneconfig.api.event.v1.events.WorldEvent;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
 import org.polyfrost.oneconfig.api.hud.v1.HudViewport;
@@ -218,16 +220,16 @@ public class OneConfig implements ClientModInitializer {
         return true;
     }
 
+    private static boolean isHudEditor(Object screen) {
+        return screen instanceof HudEditorUIScreen;
+    }
+
     /**
      * Mirrors vanilla's tab list visibility check which is more than the keybind being held
      * <p>
      * In a single player world with no other listed players and no LIST scoreboard objective the
      * tab list stays hidden even while the key is down
      */
-    private static boolean isHudEditor(Object screen) {
-        return screen instanceof HudEditorUIScreen;
-    }
-
     private static boolean isTabListVisible() {
         BooleanSupplier override = HudManager.tabListVisibility;
         if (override != null) return override.getAsBoolean();
@@ -420,23 +422,6 @@ public class OneConfig implements ClientModInitializer {
         submitHud(graphics);
     }
 
-    //? if = 1.8.9 {
-    /*private static boolean hudPrepared = false;
-
-    public static void renderBelowChat() {
-        if (!HudManager.getHasUnderChatHuds()) return;
-        prepareHud();
-        hudPrepared = true;
-        submitHudBelowChat();
-    }
-
-    public static void renderAfterVanilla() {
-        if (!hudPrepared) prepareHud();
-        hudPrepared = false;
-        submitHudAfterVanilla();
-    }
-    *///?}
-
     /** Submits the legacy HUDs (unless the OneConfig menu draws them) and the GlHost HUD blit into the vanilla HUD */
     public static void submitHud(
             //? if > 1.8.9
@@ -558,6 +543,9 @@ public class OneConfig implements ClientModInitializer {
             showFirstLaunchNotification();
         });
         EventManager.register(WorldEvent.Unload.class, e -> HudManager.resetVisibilityKeys());
+        // vanilla skips the HUD while F1 hides it, so prepareHud never gets to set this
+        //? if = 1.8.9
+        //EventManager.register(TickEvent.End.class, e -> HudManager.isGuiHidden = Minecraft.getInstance().options.hideGui);
         // after loading finishes so translation keys are available
         EventManager.register(ResourceFinishedLoading.class, e -> SearchCorpus.INSTANCE.init());
         EventManager.register(ResourceFinishedLoading.class, e -> CompatLoader.INSTANCE.onResourcesLoaded());

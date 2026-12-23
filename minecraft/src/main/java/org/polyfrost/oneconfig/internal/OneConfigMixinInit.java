@@ -186,6 +186,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         //? if >= 26.4
         mixins.add("keybind.Mixin_KeybindRebindPoll");
 
+        //? if > 1.8.9
         mixins.add("render.Mixin_HudFrameState");
         mixins.add("render.Mixin_VanillaHudElements");
         //? if > 1.8.9 {
