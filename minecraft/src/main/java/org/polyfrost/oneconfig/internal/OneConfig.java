@@ -32,6 +32,7 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import com.mojang.brigadier.Command;
 import net.fabricmc.api.ClientModInitializer;
@@ -562,7 +563,7 @@ public class OneConfig implements ClientModInitializer {
         String title = Platform.i18n().translateString("oneconfig.notification.first_launch.title");
         String message = Controllers.isActive()
                 ? Platform.i18n().translateString("oneconfig.notification.first_launch.message_controller")
-                : Platform.i18n().translateString("oneconfig.notification.first_launch.message", keyName);
+                : Platform.i18n().translateNamed("oneconfig.notification.first_launch.message", "Press '{key}' to open OneConfig and access all your mod settings in one place.", Map.of("key", keyName));
         firstLaunchToast = Notifications.builder(title, message)
                 .icon(Notifications.icon("/assets/oneconfig/brand/oneconfig-icon.svg", 64))
                 .persistent()

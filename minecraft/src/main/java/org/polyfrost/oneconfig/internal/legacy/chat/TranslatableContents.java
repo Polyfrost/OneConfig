@@ -11,8 +11,10 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import net.minecraft.locale.I18n;
 import net.ornithemc.osl.text.impl.Locale;
 import org.jspecify.annotations.Nullable;
+import org.polyfrost.oneconfig.internal.l10n.OneConfigTranslations;
 
 public class TranslatableContents implements ComponentContents {
     public static final Object[] NO_ARGS = new Object[0];
@@ -41,7 +43,7 @@ public class TranslatableContents implements ComponentContents {
         Locale currentLocale = Locale.find();
         if (currentLocale != this.decomposedWith) {
             this.decomposedWith = currentLocale;
-            String translated = currentLocale.get(this.key);
+            String translated = OneConfigTranslations.has(this.key) ? I18n.translate(this.key) : currentLocale.get(this.key);
             String format;
             if (translated == null || translated.equals(this.key)) {
                 format = this.fallback != null ? this.fallback : this.key;

@@ -297,7 +297,7 @@ public class InputConstants {
                             : Component.translatable(translationKey);
                 }
         ),
-        MOUSE("key.mouse", (value, name) -> L10n.has(name) ? Component.translatable(name) : Component.translatable("key.mouse", value));
+        MOUSE("key.mouse", (value, name) -> L10n.has(name) ? Component.translatable(name) : Component.translatable("oneconfig.key.mouse", value));
 
         private static final String KEY_KEYBOARD_UNKNOWN = "key.keyboard.unknown";
         private final Int2ObjectMap<InputConstants.Key> map = new Int2ObjectOpenHashMap<>();

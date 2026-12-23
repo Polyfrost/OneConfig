@@ -532,7 +532,7 @@ private fun modCardMenu(mod: ConfigData, navigation: ShellNavigation): List<Menu
 internal fun confirmReset(mod: ConfigData, tree: Tree) {
     val ownSwitch = (mod.toggle as? PropertyModToggle)?.property
     Confirm.ask(
-        title = translated("oneconfig.mods.menu.reset.title", "Reset %s?", mod.title.asRenderText()),
+        title = translated("oneconfig.mods.menu.reset.title", "Reset {name}?", "name" to mod.title.asRenderText()),
         text = translated("oneconfig.mods.menu.reset.text", "Every setting of this mod goes back to its default. This can't be undone."),
         confirmLabel = translated("oneconfig.mods.menu.reset.confirm", "Reset settings"),
         onConfirm = { resetTree(tree, identitySet().also { seen -> ownSwitch?.let(seen::add) }) },

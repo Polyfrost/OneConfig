@@ -252,7 +252,7 @@ private fun CommandPalette(onClose: () -> Unit) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(theme.borderColor))
             if (hits.isEmpty()) {
                 Text(
-                    translated("oneconfig.palette.empty", "Nothing matches \"%s\"", query.trim()),
+                    translated("oneconfig.palette.empty", "Nothing matches \"{query}\"", "query" to query.trim()),
                     Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp),
                     color = theme.textColorSecondary,
                     fontSize = 13.sp,

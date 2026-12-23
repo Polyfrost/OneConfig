@@ -122,7 +122,7 @@ private fun copySettingsCode(config: ConfigData, tree: Tree) {
         .onSuccess {
             Notifications.success(
                 translated("oneconfig.header.mod.copied", "Settings code copied"),
-                translated("oneconfig.header.mod.copied.text", "Paste it into %s on another install to use the same settings.", title),
+                translated("oneconfig.header.mod.copied.text", "Paste it into {name} on another install to use the same settings.", "name" to title),
             )
         }
         .onFailure {
@@ -135,7 +135,7 @@ private fun copySettingsCode(config: ConfigData, tree: Tree) {
 
 private fun pasteSettingsCode(config: ConfigData, tree: Tree, code: String) {
     Confirm.ask(
-        title = translated("oneconfig.header.mod.paste.title", "Paste settings into %s?", config.title.asRenderText()),
+        title = translated("oneconfig.header.mod.paste.title", "Paste settings into {name}?", "name" to config.title.asRenderText()),
         text = translated(
             "oneconfig.header.mod.paste.text",
             "Settings in the code replace the ones you have now. Anything the code leaves out stays as it is.",
@@ -154,7 +154,7 @@ private fun applySettingsCode(config: ConfigData, tree: Tree, code: String) {
             Notifications.success(
                 translated("oneconfig.header.mod.pasted", "Settings pasted"),
                 if (result.applied.size == 1) translated("oneconfig.header.mod.pasted.one", "Applied 1 setting.")
-                else translated("oneconfig.header.mod.pasted.text", "Applied %s settings.", result.applied.size),
+                else translated("oneconfig.header.mod.pasted.text", "Applied {count} settings.", "count" to result.applied.size),
             )
         }
         ShareCodeResult.WrongPrefix -> Notifications.error(

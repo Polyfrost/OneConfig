@@ -365,7 +365,7 @@ private fun ConfigScreenContent(
                 entries.isNotEmpty() -> null
                 localSearchQuery.isBlank() -> ConfigEmpty(translated("oneconfig.search.no_settings", "No settings available."), "settings")
                 results == null -> ConfigEmpty(translated("oneconfig.search.searching", "Searching..."), null, LoadState.Loading)
-                else -> ConfigEmpty(translated("oneconfig.search.no_settings_match", "No settings match \"%s\"", localSearchQuery), "search")
+                else -> ConfigEmpty(translated("oneconfig.search.no_settings_match", "No settings match \"{query}\"", "query" to localSearchQuery), "search")
             }
 
             if (empty != null && header == null) {
@@ -753,7 +753,7 @@ private fun segmentShape(base: Shape, top: Boolean, bottom: Boolean): Shape {
 
 private fun optionCountLabel(count: Int): String =
     if (count == 1) translated("oneconfig.config.section.count.one", "1 option")
-    else translated("oneconfig.config.section.count", "%s options", count)
+    else translated("oneconfig.config.section.count", "{count} options", "count" to count)
 
 @Composable
 private fun SectionHeading(
@@ -1412,7 +1412,7 @@ private fun ownSwitchOf(configId: String?): Property<*>? =
 
 private fun confirmGroupReset(tree: Tree, skipped: List<Property<*>>) {
     Confirm.ask(
-        title = translated("oneconfig.group.menu.reset.title", "Reset %s?", tree.localizedTitle().asPlainLabel()),
+        title = translated("oneconfig.group.menu.reset.title", "Reset {name}?", "name" to tree.localizedTitle().asPlainLabel()),
         text = translated("oneconfig.group.menu.reset.text", "Every setting in this group goes back to its default. This can't be undone."),
         confirmLabel = translated("oneconfig.group.menu.reset.confirm", "Reset settings"),
         onConfirm = { resetTree(tree, identitySet().apply { addAll(skipped) }) },

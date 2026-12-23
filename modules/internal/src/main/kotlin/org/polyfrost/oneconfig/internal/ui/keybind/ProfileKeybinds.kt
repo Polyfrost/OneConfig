@@ -142,7 +142,7 @@ object ProfileKeybinds {
                     val name = profile.ifEmpty { translated("oneconfig.profiles.default", "Default") }
                     Notifications.info(
                         translated("oneconfig.profiles.switched.title", "Profile switched"),
-                        translated("oneconfig.profiles.switched.text", "Now using %s.", name),
+                        translated("oneconfig.profiles.switched.text", "Now using {name}.", "name" to name),
                     )
                 }
             } catch (t: Throwable) {

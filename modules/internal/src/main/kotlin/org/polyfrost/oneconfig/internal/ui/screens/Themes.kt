@@ -477,7 +477,7 @@ private class SoundThemeOption(
 )
 
 private val SoundThemeOptions = listOf(
-    SoundThemeOption(ThemeConfig.SOUND_THEME_MATCH, "match", "Match Theme", "Follows your theme, now %s"),
+    SoundThemeOption(ThemeConfig.SOUND_THEME_MATCH, "match", "Match Theme", "Follows your theme, now {theme}"),
     SoundThemeOption(ThemeConfig.SOUND_THEME_ONECONFIG, "oneconfig", "OneConfig", "Soft, modern interface sounds"),
     SoundThemeOption(ThemeConfig.SOUND_THEME_MINECRAFT, "minecraft", "Minecraft", "Classic Minecraft interface sounds"),
 )
@@ -533,7 +533,7 @@ private fun SoundThemeCard(option: SoundThemeOption, isSelected: Boolean, modifi
         val now = SoundThemeOptions.first {
             it.value == if (matched == UiSoundTheme.MINECRAFT) ThemeConfig.SOUND_THEME_MINECRAFT else ThemeConfig.SOUND_THEME_ONECONFIG
         }
-        translated("oneconfig.themes.sound_theme.${option.key}.caption", option.caption, translated("oneconfig.themes.sound_theme.${now.key}", now.title))
+        translated("oneconfig.themes.sound_theme.${option.key}.caption", option.caption, "theme" to translated("oneconfig.themes.sound_theme.${now.key}", now.title))
     } else {
         translated("oneconfig.themes.sound_theme.${option.key}.caption", option.caption)
     }

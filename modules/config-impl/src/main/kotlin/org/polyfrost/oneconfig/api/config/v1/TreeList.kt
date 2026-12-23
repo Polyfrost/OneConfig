@@ -134,9 +134,8 @@ public class TreeList<T> private constructor(
         val number = index + 1
         val i18n = Platform.i18n()
         if (key != null && i18n.hasTranslation(key)) return i18n.translateString(key, number)
-        if (key == null && i18n.hasTranslation(DEFAULT_TITLE_KEY)) return i18n.translateString(DEFAULT_TITLE_KEY, number)
-        val pattern = key ?: DEFAULT_TITLE
-        return runCatching { pattern.format(number) }.getOrDefault(pattern)
+        if (key == null) return i18n.translateNamed(DEFAULT_TITLE_KEY, DEFAULT_TITLE, mapOf("number" to number))
+        return runCatching { key.format(number) }.getOrDefault(key)
     }
 
     public fun toggleOf(entry: T): Property<Boolean>? = treeOf(entry)?.let(::entryToggle)
@@ -304,7 +303,7 @@ public class TreeList<T> private constructor(
         private val LOGGER = LogManager.getLogger("OneConfig/Config")
         private const val SUBMENU = "submenu"
         private const val DEFAULT_TITLE_KEY = "oneconfig.list.entry"
-        private const val DEFAULT_TITLE = "Entry %s"
+        private const val DEFAULT_TITLE = "Entry {number}"
 
         private val listeners = CopyOnWriteArrayList<Consumer<TreeList<*>>>()
 

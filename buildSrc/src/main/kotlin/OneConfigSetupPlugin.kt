@@ -180,7 +180,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
 
             "api"(versionedCatalog["commonmark"])
             "modApi"("org.polyfrost:polycompose-${stonecutter.current.project}:$polyComposeVersion")
-            for (library in listOf("textile")) {
+            for (library in listOf("textile", "textualizer")) {
                 val version = versionedCatalog.versions[library].requiredVersion
                 val mod = "dev.deftu:$library-minecraft-platform-${stonecutter.current.project}:$version"
                 "modApi"(mod)
@@ -361,6 +361,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
                             put("fabric-language-kotlin", ">=${versionedCatalog.versions["fabric-language-kotlin"].requiredVersion}")
                             put("polycompose", ">=$polyComposeVersion")
                             put("textile", ">=${versionedCatalog.versions["textile"].requiredVersion}")
+                            put("textualizer", ">=${versionedCatalog.versions["textualizer"].requiredVersion}")
                             if (isOrnithe) {
                                 put("pylon", ">=0.2.4")
                                 put("osl-core", ">=0.10.0")

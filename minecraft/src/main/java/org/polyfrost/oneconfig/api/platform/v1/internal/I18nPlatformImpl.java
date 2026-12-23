@@ -27,6 +27,7 @@
 package org.polyfrost.oneconfig.api.platform.v1.internal;
 
 import dev.deftu.textile.Text;
+import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
@@ -35,6 +36,7 @@ import net.minecraft.util.FormattedCharSequence;
 import org.polyfrost.oneconfig.api.platform.v1.I18nPlatform;
 import org.polyfrost.oneconfig.api.platform.v1.Platform;
 import org.polyfrost.oneconfig.internal.ComponentUtil;
+import org.polyfrost.oneconfig.internal.l10n.OneConfigTranslations;
 
 //? if >= 26.2 {
 import net.minecraft.locale.Language;
@@ -48,8 +50,16 @@ public class I18nPlatformImpl implements I18nPlatform {
 
     @Override
     public String translateString(String key, Object... args) {
+        String translated = OneConfigTranslations.translate(key, args);
+        if (translated != null) return translated;
         //~ if = 1.8.9 'I18n.get(' -> 'L10n.get('
         return I18n.get(key, args);
+    }
+
+    @Override
+    public String translateNamed(String key, String fallback, Map<String, ?> values) {
+        String translated = OneConfigTranslations.translateNamed(key, values);
+        return translated != null ? translated : I18nPlatform.super.translateNamed(key, fallback, values);
     }
 
     @Override

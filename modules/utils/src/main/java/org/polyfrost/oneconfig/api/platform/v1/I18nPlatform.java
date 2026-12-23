@@ -26,7 +26,16 @@
 
 package org.polyfrost.oneconfig.api.platform.v1;
 
+import org.jetbrains.annotations.ApiStatus;
+
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 public interface I18nPlatform {
+    @ApiStatus.Internal
+    Pattern PLACEHOLDER = Pattern.compile("\\{([^{}]+)}");
+
     /**
      * Return a translatable component-like object for the current platform
      */
@@ -43,6 +52,13 @@ public interface I18nPlatform {
      */
     default String translateString(String key, Object... args) {
         return key;
+    }
+
+    default String translateNamed(String key, String fallback, Map<String, ?> values) {
+        return PLACEHOLDER.matcher(fallback).replaceAll(match -> {
+            String name = match.group(1);
+            return Matcher.quoteReplacement(values.containsKey(name) ? String.valueOf(values.get(name)) : match.group());
+        });
     }
 
     /**

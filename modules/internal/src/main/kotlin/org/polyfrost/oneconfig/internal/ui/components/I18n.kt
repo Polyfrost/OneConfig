@@ -69,6 +69,9 @@ fun translated(key: String, fallback: String, vararg args: Any?): String =
     else if (args.isEmpty()) fallback
     else fallback.format(*args)
 
+fun translated(key: String, fallback: String, vararg values: Pair<String, Any?>): String =
+    Platform.i18n().translateNamed(key, fallback, values.toMap())
+
 fun PageText.resolve(): String {
     val key = key ?: return fallback
     return translated(key, fallback)

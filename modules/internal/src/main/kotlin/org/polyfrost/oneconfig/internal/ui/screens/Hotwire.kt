@@ -304,13 +304,13 @@ private fun copyHotwireReport(reason: String) {
             when {
                 file == null -> Notifications.error(
                     "Hotwire",
-                    translated("oneconfig.page.hotwire.report.failed", "The bug report couldn't be written: %s", (error?.cause ?: error)?.message ?: ""),
+                    translated("oneconfig.page.hotwire.report.failed", "The bug report couldn't be written: {error}", "error" to ((error?.cause ?: error)?.message ?: "")),
                 )
                 ClipboardHelper.setTransferable(FileSelection(file)) ->
                     Notifications.success("Hotwire", translated("oneconfig.page.hotwire.report.copied", "Bug report copied. Paste it wherever you're asking for help."))
                 ClipboardHelper.setString(file.toString()) ->
                     Notifications.info("Hotwire", translated("oneconfig.page.hotwire.report.path_copied", "Bug report written, and its location copied."))
-                else -> Notifications.info("Hotwire", translated("oneconfig.page.hotwire.report.written", "Your bug report is at %s.", file))
+                else -> Notifications.info("Hotwire", translated("oneconfig.page.hotwire.report.written", "Your bug report is at {path}.", "path" to file))
             }
         }
     }
@@ -662,16 +662,16 @@ private fun SwitchBar(bridge: HotwireBridge, picked: List<HotwireBridge.ModState
     val download = rememberDownloadWatch(bridge, HotwireUpdates.planTag, planning)
 
     val label = when {
-        mixed -> translated("oneconfig.page.hotwire.switch.mixed", "Switch %s", picked.size)
-        turnOff.isNotEmpty() -> translated("oneconfig.page.hotwire.switch.off", "Turn off %s", turnOff.size)
-        else -> translated("oneconfig.page.hotwire.switch.on", "Turn on %s", turnOn.size)
+        mixed -> translated("oneconfig.page.hotwire.switch.mixed", "Switch {count}", "count" to picked.size)
+        turnOff.isNotEmpty() -> translated("oneconfig.page.hotwire.switch.off", "Turn off {count}", "count" to turnOff.size)
+        else -> translated("oneconfig.page.hotwire.switch.on", "Turn on {count}", "count" to turnOn.size)
     }
     val message = when {
-        updating != null -> translated("oneconfig.page.hotwire.updates.running", "Updating %s…", updating)
+        updating != null -> translated("oneconfig.page.hotwire.updates.running", "Updating {name}…", "name" to updating)
         // named, since Hotwire fetches one jar at a time and the bar starts over for each
-        planning -> download.progress?.let { translated("oneconfig.page.hotwire.updates.downloading", "Downloading %s… %s%%", it.name, (download.fraction * 100).toInt()) }
+        planning -> download.progress?.let { translated("oneconfig.page.hotwire.updates.downloading", "Downloading {name}… {percent}%", "name" to it.name, "percent" to (download.fraction * 100).toInt()) }
             ?: translated("oneconfig.page.hotwire.switch.checking", "Checking what this changes…")
-        running -> translated("oneconfig.page.hotwire.switch.running", "Switching… %s%%", (fraction * 100).toInt())
+        running -> translated("oneconfig.page.hotwire.switch.running", "Switching… {percent}%", "percent" to (fraction * 100).toInt())
         planned == null -> translated("oneconfig.page.hotwire.switch.checking", "Checking what this changes…")
         else -> planned.fold({ it.lines.joinToString(" ") }) { (it.cause ?: it).message.orEmpty() }
     }
@@ -718,7 +718,7 @@ private fun SwitchBar(bridge: HotwireBridge, picked: List<HotwireBridge.ModState
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(translated("oneconfig.page.hotwire.switch.selected", "%s selected", picked.size), color = theme.textColor, fontSize = 14.sp)
+                Text(translated("oneconfig.page.hotwire.switch.selected", "{count} selected", "count" to picked.size), color = theme.textColor, fontSize = 14.sp)
                 if (message.isNotBlank()) {
                     // the whole of a long plan shows on hovering it
                     TooltipBox(message) {
@@ -742,7 +742,7 @@ private fun SwitchBar(bridge: HotwireBridge, picked: List<HotwireBridge.ModState
                 onDeselect(pickedIds)
             })
             if (!running && updates.isNotEmpty()) {
-                TextButton(translated("oneconfig.page.hotwire.updates.bar", "Update %s", updates.size), { HotwireUpdates.reviewUpdates(updates, onDeselect) })
+                TextButton(translated("oneconfig.page.hotwire.updates.bar", "Update {count}", "count" to updates.size), { HotwireUpdates.reviewUpdates(updates, onDeselect) })
             }
             // the narrator reads only controls, so the button carries the plan it switches by
             if (canSwitch) {
@@ -758,9 +758,9 @@ private fun SwitchBar(bridge: HotwireBridge, picked: List<HotwireBridge.ModState
 private fun ReopenDialog(plan: HotwireBridge.Plan, count: Int, leaves: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val theme = LocalTheme.current
     val confirm = if (leaves) {
-        translated("oneconfig.page.hotwire.switch.leave", "Leave and switch %s", count)
+        translated("oneconfig.page.hotwire.switch.leave", "Leave and switch {count}", "count" to count)
     } else {
-        translated("oneconfig.page.hotwire.switch.reopen", "Save and switch %s", count)
+        translated("oneconfig.page.hotwire.switch.reopen", "Save and switch {count}", "count" to count)
     }
     val title = if (leaves) {
         translated("oneconfig.page.hotwire.switch.leave.title", "Leave the server to finish this")
@@ -801,8 +801,8 @@ private var pickLimitToast: Notification? = null
 private fun notifyPickLimit() {
     val message = translated(
         "oneconfig.page.hotwire.switch.pick_limit",
-        "You can pick up to %s mods at once. Switch these first, then pick more.",
-        MaxSwitchedMods,
+        "You can pick up to {limit} mods at once. Switch these first, then pick more.",
+        "limit" to MaxSwitchedMods,
     )
     // read out too, as notifications aren't
     A11y.announce(message)
@@ -852,7 +852,7 @@ private fun HotwireTile(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(mod.name, color = nameColor, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     mod.authors?.takeIf { it.isNotBlank() }?.let {
-                        Text(translated("oneconfig.header.byline", "by %s", it), color = theme.textColorSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(translated("oneconfig.header.byline", "by {author}", "author" to it), color = theme.textColorSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if (hasUpdate) Text(translated("oneconfig.page.hotwire.update_available", "Update available"), color = Accent, fontSize = 12.sp, maxLines = 1)

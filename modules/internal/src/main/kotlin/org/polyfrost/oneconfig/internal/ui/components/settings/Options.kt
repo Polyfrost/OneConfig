@@ -315,7 +315,7 @@ internal fun OptionResetButton(prop: Property<*>, enabled: Boolean = true) {
     val default = if (prop.getMetadata<Any?>("default") is Boolean) null else optionDefaultLabel(prop)
     val label =
         if (default == null) translated("oneconfig.menu.option.reset", "Reset to default")
-        else translated("oneconfig.option.reset_to", "Reset to default (%s)", default)
+        else translated("oneconfig.option.reset_to", "Reset to default ({value})", "value" to default)
     IconButton(
         "refresh",
         label,

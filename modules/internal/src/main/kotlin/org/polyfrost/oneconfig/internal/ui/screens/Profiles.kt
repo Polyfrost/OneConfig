@@ -360,7 +360,7 @@ fun Profiles() {
                 existingProfileIds = existingProfileIds,
                 showCreateProfile = activeCategory == ProfileCategory.All && localSearchQuery.isBlank(),
                 emptyMessage = if (localSearchQuery.isBlank()) translated("oneconfig.profiles.no_favorites", "No favorite profiles.")
-                    else translated("oneconfig.profiles.nomatch", "No profiles match \"%s\"", localSearchQuery),
+                    else translated("oneconfig.profiles.nomatch", "No profiles match \"{query}\"", "query" to localSearchQuery),
                 emptyIcon = if (localSearchQuery.isBlank()) "star" else "search",
                 newProfileName = newProfileName,
                 createError = createError,
@@ -404,7 +404,7 @@ fun Profiles() {
                 onDelete = { profile ->
                     Confirm.ask(
                         translated("oneconfig.profiles.delete.title", "Delete profile?"),
-                        translated("oneconfig.profiles.delete.text", "The profile \"%s\" and all its settings will be deleted.", profile.name),
+                        translated("oneconfig.profiles.delete.text", "The profile \"{name}\" and all its settings will be deleted.", "name" to profile.name),
                         translated("oneconfig.profiles.delete.confirm", "Delete profile"),
                         onConfirm = { runProfileAction(instant = profile.active) { ConfigManager.deleteProfile(profile.id) } },
                         icon = "trash",
@@ -654,13 +654,13 @@ private fun importProfileArchive(archive: Path) {
     Files.createDirectories(ConfigManager.PROFILES_DIR)
     val before = profileFolders()
     require(before.none { it.equals(name, ignoreCase = true) }) {
-        translated("oneconfig.profiles.import.exists", "A profile named \"%s\" already exists. Rename the file and try again.", name)
+        translated("oneconfig.profiles.import.exists", "A profile named \"{name}\" already exists. Rename the file and try again.", "name" to name)
     }
     val dropped = ConfigManager.PROFILES_DIR.resolve(fileName)
     val inPlace = Files.exists(dropped) && Files.isSameFile(archive, dropped)
     if (!inPlace) {
         require(!Files.exists(dropped)) {
-            translated("oneconfig.profiles.import.file_exists", "The profiles folder already has a file named \"%s\". Rename one of them and try again.", fileName)
+            translated("oneconfig.profiles.import.file_exists", "The profiles folder already has a file named \"{name}\". Rename one of them and try again.", "name" to fileName)
         }
         Files.copy(archive, dropped)
     }

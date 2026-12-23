@@ -500,7 +500,7 @@ private fun buildHudCanvasMenuEntries(
         entries += MenuAction(translated("oneconfig.hud.menu.ungroup", "Ungroup"), onUngroup, icon = "ungroup")
     }
     for ((label, onAdd) in addToGroups) {
-        entries += MenuAction(translated("oneconfig.hud.menu.add_to_group", "Add to %s", label), onAdd, icon = "plus")
+        entries += MenuAction(translated("oneconfig.hud.menu.add_to_group", "Add to {group}", "group" to label), onAdd, icon = "plus")
     }
     if (onRemoveFromGroup != null) {
         entries += MenuAction(translated("oneconfig.hud.menu.remove_from_group", "Remove from group"), onRemoveFromGroup, icon = "minus")

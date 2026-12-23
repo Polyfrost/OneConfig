@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `KeybindManager.isTriggeredByKey`, the keyboard counterpart of `isTriggeredByMouse`
 - API: `PlayerHead` takes `layered`, `ring` and `ringWidth`
 - API: `HudManager.shouldDraw` says whether a HUD should be drawn right now
-- API: OneConfig includes [Textile](https://github.com/Deftu/Textile) for styled text
+- API: OneConfig includes [Textile](https://github.com/Deftu/Textile) for styled text and [Textualizer](https://github.com/Deftu/Textualizer) for translations
 - API: `ChatEvent.Receive` has `getText` and `setText`, which use Textile. `displayChatMessage` and `toTextRuns` accept Textile text too
+- API: `I18nPlatform.translateNamed` fills `{name}` values in a translation
 
 ### Changed
 - The sidebar and Quick Search show shortcuts as key caps, and the sidebar now shows one for Edit HUD
