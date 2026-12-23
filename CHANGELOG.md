@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `EffectCatalog`, `ItemCatalog`, `EffectIcon`, `ItemIcon`, `ItemIconHandle` and the `rememberEffectCatalog`, `rememberItemCatalog` and `rememberItemIconHandle` helpers, for listing effects and items and drawing their icons. They are experimental
 - API: `KeybindManager.isTriggeredByKey`, the keyboard counterpart of `isTriggeredByMouse`
 - API: `PlayerHead` takes `layered`, `ring` and `ringWidth`
+- API: `HudManager.shouldDraw` says whether a HUD should be drawn right now
 
 ### Changed
 - The sidebar and Quick Search show shortcuts as key caps, and the sidebar now shows one for Edit HUD
@@ -24,12 +25,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G
+- Clearing or changing a OneConfig keybind no longer leaves its old key active
 - Mods using other config libraries no longer re-save on every launch
 - Your own player head no longer shows the previous account after switching accounts
+- SkyHanni 9.9.0+ no longer fails to start on 26.x without the standalone Hypixel Mod API (nested Hypixel Mod API is now 1.0.3)
 - Resetting a setting for several HUDs at once now gives each HUD its own default
 - Sliders placed below their title now fill the row
 - Keybind Closes Menu now also applies to Quick Search
 - HUDs are no longer too big or off screen when a mod such as Precise GUI Scale sets a GUI scale that isn't a whole number
+- Controlify 4.0.0 and newer has a working on/off switch on its mod card again, and older versions get their controller back when switched on again
+- API: a `LegacyHud` now hides when another HUD replaces it
 
 ## [1.12.1] - 2026-12-16
 

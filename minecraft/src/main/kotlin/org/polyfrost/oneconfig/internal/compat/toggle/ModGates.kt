@@ -4,6 +4,8 @@ import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import net.fabricmc.loader.api.FabricLoader
 //? if > 1.8.9
+import net.minecraft.client.KeyMapping
+//? if > 1.8.9
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
@@ -101,13 +103,7 @@ internal object ModGates {
         Gate("gammautils", onToggle = {
             callStatic("io.github.sjouwer.gammautils.statuseffect.StatusEffectManager", "updateAllEffects")
         }),
-        Gate("controlify", onToggle = { enabled ->
-            val controlify = callStatic("dev.isxander.controlify.Controlify", "instance")
-            if (enabled && controlify != null) {
-                controlify.javaClass.getMethod("applyControllerSelection", Boolean::class.javaPrimitiveType)
-                    .invoke(controlify, true)
-            }
-        }),
+        Gate("controlify"),
         Gate("tooltipscroll", onToggle = { callStatic("com.provismet.tooltipscroll.ScrollTracker", "reset") }),
         Gate("wwaypoints"),
         Gate("appleskin"),
@@ -407,16 +403,57 @@ internal object ModGates {
         Class.forName(name, false, ModGates::class.java.classLoader)
     }.isSuccess
 
+    private var droppedController: Any? = null
+    private var restorePending = false
+
     @JvmStatic
     fun dropController(controlify: Any) {
+        restorePending = true
         try {
-            val current = controlify.javaClass.getMethod("getCurrentController").invoke(controlify) as? Optional<*>
-            if (current?.isPresent != true) return
-            controlify.javaClass.methods
-                .first { it.name == "setCurrentController" && it.parameterCount == 2 }
-                .invoke(controlify, null, true)
+            val current = currentController(controlify) ?: return
+            droppedController = current
+            setController(controlify, null)
+            // builds before 4.0.0 leave the keys the controller holds down pressed
+            //? if > 1.8.9
+            KeyMapping.releaseAll()
         } catch (_: Throwable) {
         }
+    }
+
+    /**
+     * Undoes [dropController]. Has to run after Controlify polled its devices, which it does not do while off:
+     * buttons pressed in the meantime would count as pressed now and an unplugged controller as connected
+     */
+    @JvmStatic
+    fun restoreController(controlify: Any) {
+        if (!restorePending) return
+        restorePending = false
+        val dropped = droppedController
+        droppedController = null
+        try {
+            if (currentController(controlify) != null) return
+            val select = controlify.javaClass.methods.firstOrNull { it.name == "applyControllerSelection" }
+            if (select != null) {
+                select.invoke(controlify, true)
+                return
+            }
+            // builds before 3.2.0 cannot select a controller on their own
+            if (dropped == null) return
+            val manager = (controlify.javaClass.getMethod("getControllerManager").invoke(controlify) as Optional<*>).get()
+            val connected = manager.javaClass.getMethod("getConnectedControllers").invoke(manager) as Collection<*>
+            if (dropped in connected) setController(controlify, dropped)
+        } catch (t: Throwable) {
+            LOGGER.error("Failed to give Controlify its controller back", t)
+        }
+    }
+
+    private fun currentController(controlify: Any): Any? =
+        (controlify.javaClass.getMethod("getCurrentController").invoke(controlify) as Optional<*>).orElse(null)
+
+    private fun setController(controlify: Any, controller: Any?) {
+        controlify.javaClass.methods
+            .first { it.name == "setCurrentController" && it.parameterCount == 2 }
+            .invoke(controlify, controller, true)
     }
 
     @JvmStatic
