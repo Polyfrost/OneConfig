@@ -457,7 +457,9 @@ public open class ObjectSerializer private constructor() {
                 return self
             }
             if (self is Collection<*>) {
-                val target = self as MutableCollection<Any?>
+                // Kotlin's read-only collections fail the cast instead of clear()
+                val target = self as? MutableCollection<Any?>
+                    ?: throw SerializationException("Cannot overwrite unmodifiable collection " + cls.name + " in place")
                 val source = input as Collection<Any?>
                 val copy = ArrayList<Any?>(source)
                 try {
@@ -469,7 +471,8 @@ public open class ObjectSerializer private constructor() {
                 return self
             }
             if (self is Map<*, *>) {
-                val target = self as MutableMap<Any?, Any?>
+                val target = self as? MutableMap<Any?, Any?>
+                    ?: throw SerializationException("Cannot overwrite unmodifiable map " + cls.name + " in place")
                 val source = input as Map<Any?, Any?>
                 val copy = LinkedHashMap<Any?, Any?>(source)
                 try {

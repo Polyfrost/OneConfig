@@ -32,8 +32,10 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.exceptions.SerializationException
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import java.awt.Color
 import java.awt.Dimension
@@ -233,6 +235,20 @@ class ObjectSerializerTest {
 
         ObjectSerializer.overwrite(self, ArrayList<String?>(listOf("f")))
         assertEquals(listOf("f"), self)
+    }
+
+    private class ReadOnlyList(private val items: List<String>) : AbstractList<String>() {
+        override val size: Int get() = items.size
+
+        override fun get(index: Int): String = items[index]
+    }
+
+    private class ReadOnlyMap(override val entries: Set<Map.Entry<String, String>>) : AbstractMap<String, String>()
+
+    @Test
+    fun testOverwriteReadOnlyKotlinCollections() {
+        assertThrows(SerializationException::class.java) { ObjectSerializer.overwrite(ReadOnlyList(listOf("a")), ReadOnlyList(listOf("b"))) }
+        assertThrows(SerializationException::class.java) { ObjectSerializer.overwrite(ReadOnlyMap(mapOf("a" to "1").entries), ReadOnlyMap(mapOf("b" to "2").entries)) }
     }
 
     @Test
