@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `EffectCatalog`, `ItemCatalog`, `EffectIcon`, `ItemIcon`, `ItemIconHandle` and the `rememberEffectCatalog`, `rememberItemCatalog` and `rememberItemIconHandle` helpers, for listing effects and items and drawing their icons. They are experimental
 - API: `KeybindManager.isTriggeredByKey`, the keyboard counterpart of `isTriggeredByMouse`
 - API: `PlayerHead` takes `layered`, `ring` and `ringWidth`
+- API: `HudManager.shouldDraw` says whether a HUD should be drawn right now
 
 ### Changed
 - The sidebar and Quick Search show shortcuts as key caps, and the sidebar now shows one for Edit HUD
@@ -32,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sliders placed below their title now fill the row
 - Keybind Closes Menu now also applies to Quick Search
 - Controlify 4.0.0 and newer has a working on/off switch on its mod card again, and older versions get their controller back when switched on again
+- API: a `LegacyHud` now hides when another HUD replaces it
 
 ## [1.12.1] - 2026-12-16
 
