@@ -20,7 +20,7 @@ internal object HudFrameHooks {
     fun beginFrame(partialTick: Float) {
         HudManager.partialTick = partialTick
         try {
-            feedPointer()
+            if (HudClickInput.needsPointer) feedPointer()
         } catch (e: VirtualMachineError) {
             throw e
         } catch (e: Throwable) {

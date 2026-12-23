@@ -238,6 +238,12 @@ public object HudClickInput {
         drawn = true
     }
 
+    /**
+     * Whether [updatePointer] has anything to do at the start of a frame: the last one drew HUDs, or
+     * a region may still be hovered from before they stopped being drawn.
+     */
+    public val needsPointer: Boolean get() = drawn || !hoverCleared
+
     public fun updatePointer(guiX: Float, guiY: Float, active: Boolean) {
         updatePointer(guiX, guiY, active, active)
     }
