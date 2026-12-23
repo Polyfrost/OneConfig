@@ -243,21 +243,21 @@ public open class OneConfigCollector : ReflectiveCollector(4) {
         when (annotation) {
             is Slider -> {
                 val range = annotation.max - annotation.min
-                require(annotation.step <= 0f || annotation.step <= range) { "@Slider field '${field.name}' has step (${annotation.step}) larger than its range (${annotation.min} to ${annotation.max}, range=$range). The slider will not function correctly." }
+                require(stepFits(annotation.step, range)) { "@Slider field '${field.name}' has step (${annotation.step}) larger than its range (${annotation.min} to ${annotation.max}, range=$range). The slider will not function correctly." }
             }
             is RangeSlider -> {
                 val range = annotation.max - annotation.min
-                require(annotation.step <= 0f || annotation.step <= range) { "@RangeSlider field '${field.name}' has step (${annotation.step}) larger than its range (${annotation.min} to ${annotation.max}, range=$range). The slider will not function correctly." }
+                require(stepFits(annotation.step, range)) { "@RangeSlider field '${field.name}' has step (${annotation.step}) larger than its range (${annotation.min} to ${annotation.max}, range=$range). The slider will not function correctly." }
                 validateRangeField(field, property, "@RangeSlider")
             }
             is RangeNumber -> validateRangeField(field, property, "@RangeNumber")
             is SliderList -> {
                 val range = annotation.max - annotation.min
-                require(annotation.step <= 0f || annotation.step <= range) { "@SliderList field '${field.name}' has step (${annotation.step}) larger than its range (${annotation.min} to ${annotation.max}, range=$range). The sliders will not function correctly." }
+                require(stepFits(annotation.step, range)) { "@SliderList field '${field.name}' has step (${annotation.step}) larger than its range (${annotation.min} to ${annotation.max}, range=$range). The sliders will not function correctly." }
             }
             is RangeSliderList -> {
                 val range = annotation.max - annotation.min
-                require(annotation.step <= 0f || annotation.step <= range) { "@RangeSliderList field '${field.name}' has step (${annotation.step}) larger than its range (${annotation.min} to ${annotation.max}, range=$range). The sliders will not function correctly." }
+                require(stepFits(annotation.step, range)) { "@RangeSliderList field '${field.name}' has step (${annotation.step}) larger than its range (${annotation.min} to ${annotation.max}, range=$range). The sliders will not function correctly." }
                 validateRangeListField(field, property, "@RangeSliderList")
             }
             is RangeNumberList -> validateRangeListField(field, property, "@RangeNumberList")
@@ -284,6 +284,9 @@ public open class OneConfigCollector : ReflectiveCollector(4) {
             property.id?.let { id -> names.forEach { map[it] = id } }
         }
     }
+
+    // NaN bounds pass, as a SliderBounds provider can fill them in later
+    private fun stepFits(step: Float, range: Float): Boolean = !(step > 0f && step > range)
 
     /**
      * A single range needs exactly a start and end, anything else shows min to max and the first write resizes it
