@@ -52,7 +52,6 @@ class OneConfigDistributionPlugin : Plugin<Project> {
             loader = if (isOrnithe) "ornithe" else "fabric"
             minecraftVersions.addAll(modrinthMinecraftVersionOverride[rawMinecraftVersion] ?: listOf(rawMinecraftVersion))
             displayName = "{version}"
-            versionNumber = "v{version}"
             polyComposeModrinth?.let { slug -> modrinth { requires(slug) } }
             polyComposeCurseforge?.let { slug -> curseforge { requires(slug) } }
         }
