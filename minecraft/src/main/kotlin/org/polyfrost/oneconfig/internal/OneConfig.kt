@@ -349,10 +349,10 @@ open class OneConfig : ClientModInitializer {
                 return
             }
             //? if >= 1.21.8 {
-            var dirty = HudManager.beginFrame(sw, sh, McItemIcons::renderPending, true, true)
+            var dirty = HudManager.beginFrame(sw, sh, { McItemIcons.renderPending() }, true, true)
             //?} else {
             /*//~ if = 1.8.9 'GlHost.vanillaPipeline' -> 'true'
-            var dirty = HudManager.beginFrame(sw, sh, McItemIcons::renderPending, false, GlHost.vanillaPipeline)
+            var dirty = HudManager.beginFrame(sw, sh, { McItemIcons.renderPending() }, false, GlHost.vanillaPipeline)
             *///?}
             val split = HudManager.hasUnderChatHuds && !(HUD_CACHE_LOADED && HUD_CACHE_DEFERS == null)
             if (split != hudLayersSplit) {
