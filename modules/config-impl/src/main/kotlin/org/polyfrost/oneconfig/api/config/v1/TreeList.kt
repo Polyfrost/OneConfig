@@ -19,8 +19,8 @@ public class TreeList<T> private constructor(
     private val newEntry: Supplier<out T>,
     private val entryTree: BiFunction<in T, Int, Tree>,
     private val defaults: Supplier<out List<T>>?,
+    createProperty: (TreeList<T>) -> Property<List<T>>,
 ) {
-    private lateinit var prop: Property<List<T>>
     private var keys: List<Any?> = emptyList()
     private var trees: List<Tree> = emptyList()
     private val ids = AtomicInteger()
@@ -28,6 +28,7 @@ public class TreeList<T> private constructor(
     private val loaded = IdentityHashMap<Any?, Tree>()
     private val changeListeners = CopyOnWriteArrayList<Runnable>()
     private val entryClass: Class<*> by lazy { newEntry.get()?.javaClass ?: Any::class.java }
+    private val prop: Property<List<T>> = createProperty(this)
 
     public val property: Property<List<T>> get() = prop
 
@@ -341,11 +342,12 @@ public class TreeList<T> private constructor(
             entryTree: BiFunction<in T, Int, Tree>,
             defaults: Supplier<out List<T>>? = null,
         ): Property<List<T>> {
-            val list = TreeList(newEntry, entryTree, defaults)
             // a null still reaches the mod as before, the cast only widens the type
             val nullable = setter as Consumer<List<T>?>
-            val prop = Properties.functional(getter, { value -> nullable.accept(list.coerce(value)) }, id, title, description, List::class.java as Class<List<T>>)
-            list.prop = prop
+            val list = TreeList(newEntry, entryTree, defaults) { list ->
+                Properties.functional(getter, { value -> nullable.accept(list.coerce(value)) }, id, title, description, List::class.java as Class<List<T>>)
+            }
+            val prop = list.prop
             prop.addMetadata(KEY, list)
             prop[MetaKeys.VISUALIZER] = Visualizer.TreeListVisualizer::class.java
             prop.addCallback(Predicate { _ ->

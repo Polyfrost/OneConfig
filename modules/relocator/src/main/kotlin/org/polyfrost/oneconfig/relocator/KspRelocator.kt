@@ -1,7 +1,6 @@
 package org.polyfrost.oneconfig.relocator
 
 import com.google.devtools.ksp.processing.Dependencies
-import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.processing.SymbolProcessor
 import com.google.devtools.ksp.processing.SymbolProcessorEnvironment
@@ -19,15 +18,8 @@ import kotlin.io.path.readText
 /**
  * The relocator for Kotlin source files.
  */
-internal class KspRelocator : SymbolProcessorProvider, SymbolProcessor {
+internal class KspRelocator(private val environment: SymbolProcessorEnvironment) : SymbolProcessor {
     var hasRun = false
-    lateinit var logger: KSPLogger
-    lateinit var environment: SymbolProcessorEnvironment
-    override fun create(environment: SymbolProcessorEnvironment): SymbolProcessor {
-        this.environment = environment
-        logger = environment.logger
-        return this
-    }
 
     override fun process(resolver: Resolver): List<KSAnnotated> {
         if (hasRun) return emptyList()
@@ -84,6 +76,10 @@ internal class KspRelocator : SymbolProcessorProvider, SymbolProcessor {
         }
 
         return emptyList()
+    }
+
+    class Provider : SymbolProcessorProvider {
+        override fun create(environment: SymbolProcessorEnvironment): SymbolProcessor = KspRelocator(environment)
     }
 
     data class Relocation(val output: OutputStream, val content: String, val name: String, val originalName: String)
