@@ -20,7 +20,7 @@ internal class JApRelocator : AbstractProcessor() {
 
     override fun process(annotations: Set<TypeElement>, roundEnv: RoundEnvironment): Boolean {
         val test = this.processingEnv.filer.createSourceFile("test" + UUID.randomUUID().toString().replace("-", ""))
-        SourceFileHelper.dir = test.toUri().toPath()
+        val dir = test.toUri().toPath()
             .also { it.deleteIfExists() }.parent.parent.parent.parent.parent.parent.parent.also { println(it) }
         annotations.forEach {
             val (_, relocation) = Locations.relocations.entries
@@ -35,7 +35,7 @@ internal class JApRelocator : AbstractProcessor() {
             elementsAnnotatedWith.forEach { element ->
                 this.processingEnv.elementUtils
 
-                val sourceFile = SourceFileHelper.readSourceFile(SourceKind.JAVA, element.toString())
+                val sourceFile = SourceFileHelper.readSourceFile(dir, SourceKind.JAVA, element.toString())
                 if (sourceFile == null) {
                     processingEnv.messager.printMessage(
                         Diagnostic.Kind.ERROR,

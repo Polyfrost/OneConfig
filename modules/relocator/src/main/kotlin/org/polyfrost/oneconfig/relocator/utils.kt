@@ -27,8 +27,7 @@ internal enum class SourceLocation(val path: String) {
 }
 
 internal object SourceFileHelper {
-    lateinit var dir: Path
-    fun readSourceFile(kind: SourceKind, path: String) = SourceLocation.entries.map { dir.resolve(it.path) }
+    fun readSourceFile(dir: Path, kind: SourceKind, path: String) = SourceLocation.entries.map { dir.resolve(it.path) }
         .map { it.resolve(kind.name.lowercase()) }
         .map { it.resolve(path.replace(".", "/")) }
         .flatMap { listOf(it.resolveSibling("${it.nameWithoutExtension}.${kind.fileExtension}")) }
