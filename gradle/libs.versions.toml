@@ -5,7 +5,7 @@
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
 fabric-language-kotlin = "1.14.4+kotlin.2.5.0"
-google-ksp = "2.3.15"
+google-ksp = "2.3.16"
 annotations = "26.1.0"
 hypixel-modapi = "1.0.1" # modules/utils compile baseline only, the platform selects the runtime version per target
 hypixel-data = "0.2.0" # Dep of hypixel-modapi
