@@ -24,9 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.compose.rememberNavController
@@ -37,9 +35,6 @@ import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.FeedbackHosts
 import org.polyfrost.design.ui.internal.components.LocalSearchFieldFocused
 import org.polyfrost.design.ui.internal.components.RetainedVisibility
-import org.polyfrost.design.ui.internal.themes.DESIGN_HEIGHT_DP
-import org.polyfrost.design.ui.internal.themes.DESIGN_WIDTH_DP
-import org.polyfrost.design.ui.internal.themes.EDGE_MARGIN_FRACTION
 import org.polyfrost.design.ui.internal.themes.Theme
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.OneConfigConfig
@@ -167,51 +162,36 @@ fun OneConfigInterface(
         ) {
             if (!shell.warming) HudDragLayer()
 
-            val currentDensity = LocalDensity.current
-            val scaleFactor = run {
-                val designWidthPx  = DESIGN_WIDTH_DP  * currentDensity.density
-                val designHeightPx = DESIGN_HEIGHT_DP * currentDensity.density
-                minOf(
-                    (windowWidth  * EDGE_MARGIN_FRACTION) / designWidthPx,
-                    (windowHeight * EDGE_MARGIN_FRACTION) / designHeightPx,
-                    1f
-                ).coerceAtLeast(0.25f)
-            }
-            val adjustedDensity = if (scaleFactor == 1f) currentDensity
-                else Density(currentDensity.density * scaleFactor, currentDensity.fontScale)
+            CompositionLocalProvider(
+                LocalLifecycleOwner provides shell.session,
+                LocalViewModelStoreOwner provides shell.session,
+            ) {
+                Theme(pixelGrid = true) {
+                    val animMs = (ThemeConfig.animationTime * 1000f).toInt().coerceAtLeast(1)
+                    val enterMs = if (ThemeConfig.guiOpenAnimation) animMs else 1
+                    val exitMs = guiCloseAnimationMillis().toInt().coerceAtLeast(1)
+                    val dragAlpha by Motion.animateFloatAsState(
+                        target = if (shell.layout.hudDragging) (OneConfigConfig.hudDragUiOpacity / 100f).coerceIn(0f, 1f) else 1f,
+                        label = "hudDragShellAlpha"
+                    )
 
-            CompositionLocalProvider(LocalDensity provides adjustedDensity) {
-                CompositionLocalProvider(
-                    LocalLifecycleOwner provides shell.session,
-                    LocalViewModelStoreOwner provides shell.session,
-                ) {
-                    Theme(pixelGrid = true) {
-                        val animMs = (ThemeConfig.animationTime * 1000f).toInt().coerceAtLeast(1)
-                        val enterMs = if (ThemeConfig.guiOpenAnimation) animMs else 1
-                        val exitMs = guiCloseAnimationMillis().toInt().coerceAtLeast(1)
-                        val dragAlpha by Motion.animateFloatAsState(
-                            target = if (shell.layout.hudDragging) (OneConfigConfig.hudDragUiOpacity / 100f).coerceIn(0f, 1f) else 1f,
-                            label = "hudDragShellAlpha"
-                        )
-
-                        val shellContent: @Composable () -> Unit = {
-                            RetainedVisibility(
-                                visible = visible,
-                                enter = tween(enterMs, easing = EaseOutExpo),
-                                exit = tween(exitMs, easing = EaseOutCubic),
-                                alphaMultiplier = dragAlpha,
-                                openKey = openRevision,
-                                modifier = Modifier.onGloballyPositioned {
-                                    shell.layout.updateShellBounds(it.boundsInRoot())
-                                },
-                            ) { _ ->
-                                Shell(windowWidth, windowHeight, shellBackdrop)
-                            }
+                    val shellContent: @Composable () -> Unit = {
+                        RetainedVisibility(
+                            visible = visible,
+                            enter = tween(enterMs, easing = EaseOutExpo),
+                            exit = tween(exitMs, easing = EaseOutCubic),
+                            alphaMultiplier = dragAlpha,
+                            openKey = openRevision,
+                            modifier = Modifier.onGloballyPositioned {
+                                shell.layout.updateShellBounds(it.boundsInRoot())
+                            },
+                        ) { _ ->
+                            Shell(windowWidth, windowHeight, shellBackdrop)
                         }
-                        val latestShellContent by rememberUpdatedState(shellContent)
-                        val movableShell = remember { movableContentOf { latestShellContent() } }
-                        if (shell.warming) movableShell() else FeedbackHosts(movableShell)
                     }
+                    val latestShellContent by rememberUpdatedState(shellContent)
+                    val movableShell = remember { movableContentOf { latestShellContent() } }
+                    if (shell.warming) movableShell() else FeedbackHosts(movableShell)
                 }
             }
         }
