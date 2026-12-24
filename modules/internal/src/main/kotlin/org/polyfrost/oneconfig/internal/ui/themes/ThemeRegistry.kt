@@ -117,6 +117,7 @@ object ThemeRegistry {
                 saveThemeToConfig()
             }
         } catch (_: Exception) {}
+        uiScaleMigrationPending = ThemeConfig.preferencesMigrated && !ThemeConfig.uiScaleMigrated
     }
 
     internal fun adoptPendingImports() {

@@ -37,12 +37,15 @@ fun MigrateUiScale() {
     )
     val gridFit = pixelGridScale(1f, exactFit)
     val usedExactFit = ThemeConfig.pixelGrid == PIXEL_GRID_AUTO && !theme.isMinecraftStyle && !theme.pixelFont
-    ThemeConfig.finishUiScaleMigration(
-        if (usedExactFit) migratedUiScale(ThemeConfig.uiScale, exactFit, gridFit) else ThemeConfig.uiScale
-    )
+    migratedUiScale(ThemeConfig.uiScale, exactFit, gridFit, usedExactFit)?.let(ThemeConfig::finishUiScaleMigration)
 }
 
-/** 100% is kept on purpose, so the menu is the same size in every theme for anyone who never changed it. */
-internal fun migratedUiScale(percent: Float, exactFit: Float, gridFit: Float): Float =
-    if (percent == 100f) percent
-    else ((percent * exactFit / gridFit / 5f).roundToInt() * 5f).coerceIn(50f, 200f)
+/**
+ * 100% is kept on purpose, so the menu is the same size in every theme for anyone who never changed it.
+ * Returns null while both fits match, as a small window can't tell how much the menu shrinks in a bigger one.
+ */
+internal fun migratedUiScale(percent: Float, exactFit: Float, gridFit: Float, usedExactFit: Boolean): Float? = when {
+    percent == 100f || !usedExactFit -> percent
+    gridFit == exactFit -> null
+    else -> ((percent * exactFit / gridFit / 5f).roundToInt() * 5f).coerceIn(50f, 200f)
+}
