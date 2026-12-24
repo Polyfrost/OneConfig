@@ -113,6 +113,10 @@ import org.polyfrost.oneconfig.internal.compat.PauseMenuButton;
 import org.polyfrost.oneconfig.internal.compat.ModMenuShimLoader;
 //?}
 
+//? if fabric && > 1.8.9 {
+import org.polyfrost.oneconfig.internal.compat.ViaCompat;
+//?}
+
 //? if < 1.21.8 {
 /*import kotlin.Unit;
 *///?}
@@ -544,6 +548,8 @@ public class OneConfig implements ClientModInitializer {
                     ArmorHudCompat.register();
                     //? if wwaypoints_compat
                     WWaypointsCompat.register();
+                    //? if fabric && > 1.8.9
+                    ViaCompat.register();
                     ThemeRegistry.INSTANCE.loadFromConfig();
                     // names Hotwire's types, so it cannot be loaded without Hotwire
                     if (FabricLoader.getInstance().isModLoaded("hotwire")) HotwireLifecycle.register();
