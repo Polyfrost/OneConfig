@@ -85,7 +85,7 @@ class ThemeMigrationTest {
             ConfigManager.openProfile("ui-scale-moved");
             ThemeRegistry.INSTANCE.loadFromConfig();
             assertTrue(UiScaleMigrationKt.getUiScaleMigrationPending());
-            ConfigManager.active().get("themes.json").getProp("uiScale").setAs(120f);
+            ConfigManager.active().get("themes.json").getProp("uiScale").setAsReferential(120f);
             assertTrue(UiScaleMigrationKt.getUiScaleMigrationPending());
             ConfigManager.active().get("themes.json").getProp("uiScale").setAs(110f);
             assertFalse(UiScaleMigrationKt.getUiScaleMigrationPending());
@@ -114,10 +114,11 @@ class ThemeMigrationTest {
     @Order(6)
     void uiScaleIsKeptAtTheDefaultAndInThemesAlreadyOnTheGrid() throws Exception {
         writeProfile("ui-scale-default", "{\"uiScale\":100.0,\"preferencesMigrated\":true}");
+        writeProfile("ui-scale-default-waiting", "{\"uiScale\":100.0,\"uiScaleMigration\":1,\"preferencesMigrated\":true}");
         writeProfile("ui-scale-minecraft",
             "{\"activeTheme\":\"Minecraft Dark\",\"uiScale\":120.0,\"preferencesMigrated\":true}");
         try {
-            for (String profile : new String[]{"ui-scale-default", "ui-scale-minecraft"}) {
+            for (String profile : new String[]{"ui-scale-default", "ui-scale-default-waiting", "ui-scale-minecraft"}) {
                 ConfigManager.openProfile(profile);
                 float saved = ThemeConfig.uiScale;
                 ThemeRegistry.INSTANCE.loadFromConfig();
