@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.input.OffsetMapping
@@ -41,11 +42,13 @@ fun FileOption(data: FileOptionData, enabled: Boolean) {
     val theme = LocalTheme.current
     val scope = rememberCoroutineScope()
 
-    var text by remember(data.prop) { mutableStateOf(data.strProp.shown() ?: "") }
+    val field = remember(data.prop) { FieldValue(data.strProp.shown() ?: "") }
+    val watch = rememberPropertyWatch(data.strProp) { field.changedElsewhere(it ?: "") }
+    val text = field.value
 
     fun update(newText: String) {
-        text = newText
-        data.strProp.set(newText)
+        field.edit(newText)
+        watch.set(newText)
     }
 
     // clicks while the dialog is open are ignored rather than queueing up another one
@@ -56,7 +59,7 @@ fun FileOption(data: FileOptionData, enabled: Boolean) {
         dialogOpen = true
         scope.launch {
             try {
-                val current = text.takeIf { it.isNotBlank() }
+                val current = field.value.takeIf { it.isNotBlank() }
                 val selected = withContext(Dispatchers.IO) {
                     val tinyFd = TinyFdApi.getInstance()
                     if (data.directory) {
@@ -75,7 +78,7 @@ fun FileOption(data: FileOptionData, enabled: Boolean) {
     TextField(
         text,
         ::update,
-        Modifier.width(LocalOptionWidth.current).heightIn(min = OptionControlHeight),
+        Modifier.width(LocalOptionWidth.current).heightIn(min = OptionControlHeight).onFocusChanged { field.focus(it.hasFocus) },
         placeholder = data.placeholder,
         enabled = enabled,
         fontSize = theme.typography.body.fontSize,

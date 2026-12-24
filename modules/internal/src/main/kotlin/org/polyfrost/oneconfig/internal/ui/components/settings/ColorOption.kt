@@ -61,24 +61,7 @@ fun ColorOption(data: ColorOptionData) {
 @Composable
 fun ColorOption(data: ColorOptionData, enabled: Boolean) {
     val initialValue = remember(data.prop) { data.prop.shown() }
-    val initialColor = remember(data.prop, initialValue) {
-        when (val v = initialValue) {
-            is Color -> v
-            is PolyColor -> Color(v.rawArgb).let {
-                if (data.alpha) it else it.copy(alpha = 1f)
-            }
-
-            is Int -> Color(v).let { if (data.alpha) it else it.copy(alpha = 1f) }
-            is java.awt.Color -> Color(
-                v.red / 255f,
-                v.green / 255f,
-                v.blue / 255f,
-                if (data.alpha) v.alpha / 255f else 1f
-            )
-
-            else -> Color.White
-        }
-    }
+    val initialColor = remember(data.prop, initialValue) { shownColor(initialValue, data.alpha) }
     var currentColor by remember(data.prop) { mutableStateOf(initialColor) }
     val pickerModel = remember(data.prop, initialValue) {
         ColorPickerModel(initialColor, data.alpha).apply {
@@ -89,15 +72,19 @@ fun ColorOption(data: ColorOptionData, enabled: Boolean) {
             if (color != null) gradientColor = Color(color.gradientArgb)
         }
     }
+    val watch = rememberPropertyWatch(Property.recast<Any>(data.prop)) { value ->
+        val color = shownColor(value, data.alpha)
+        if (value is PolyColor) pickerModel.adopt(value, color) else pickerModel.set(color)
+        currentColor = pickerModel.currentColor()
+    }
     fun persistColor(color: Color) {
         currentColor = pickerModel.currentColor()
-        @Suppress("UNCHECKED_CAST")
         when {
             data.prop.type == Int::class.javaObjectType || data.prop.type == Int::class.javaPrimitiveType ->
-                (data.prop as Property<Any>).set(color.toArgb())
+                watch.set(color.toArgb())
 
             data.prop.type == PolyColor::class.java -> {
-                (data.prop as Property<Any>).set(
+                watch.set(
                     PolyColor(color.toArgb(), pickerModel.chromaEnabled, pickerModel.chromaSpeed)
                         .withGradient(data.gradient && pickerModel.gradientEnabled, pickerModel.gradientColor.toArgb())
                 )
@@ -106,10 +93,10 @@ fun ColorOption(data: ColorOptionData, enabled: Boolean) {
 
             data.prop.type == java.awt.Color::class.java -> {
                 val argb = color.toArgb()
-                (data.prop as Property<Any>).set(java.awt.Color(argb, true))
+                watch.set(java.awt.Color(argb, true))
             }
 
-            else -> (data.prop as Property<Any>).set(color)
+            else -> watch.set(color)
         }
     }
 
@@ -169,9 +156,23 @@ fun ColorOption(data: ColorOptionData, enabled: Boolean) {
     )
 }
 
-private fun ColorPickerModel.adopt(color: PolyColor) {
+private fun shownColor(value: Any?, alpha: Boolean): Color = when (value) {
+    is Color -> value
+    is PolyColor -> Color(value.rawArgb).let { if (alpha) it else it.copy(alpha = 1f) }
+    is Int -> Color(value).let { if (alpha) it else it.copy(alpha = 1f) }
+    is java.awt.Color -> Color(
+        value.red / 255f,
+        value.green / 255f,
+        value.blue / 255f,
+        if (alpha) value.alpha / 255f else 1f
+    )
+
+    else -> Color.White
+}
+
+private fun ColorPickerModel.adopt(color: PolyColor, base: Color = Color(color.rawArgb)) {
     chromaEnabled = false
-    set(Color(color.rawArgb))
+    set(base)
     chromaSpeed = color.chromaSpeed
     chromaEnabled = color.chroma
     gradientEnabled = color.gradientEnabled

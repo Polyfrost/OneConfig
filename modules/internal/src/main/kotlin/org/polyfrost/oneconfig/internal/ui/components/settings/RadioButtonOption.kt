@@ -40,18 +40,17 @@ fun RadioButtonOption(data: RadioButtonOptionData, enabled: Boolean) {
         }
     }
 
-    val initialValue = data.prop.shown()
-    var selectedIdx by remember(data.prop) {
-        mutableStateOf(if (initialValue is Enum<*>) initialValue.ordinal else initialValue as? Int ?: 0)
-    }
+    fun indexOf(value: Any?): Int = if (value is Enum<*>) value.ordinal else value as? Int ?: 0
+
+    var selectedIdx by remember(data.prop) { mutableStateOf(indexOf(data.prop.shown())) }
+    val watch = rememberPropertyWatch(Property.recast<Any>(data.prop)) { selectedIdx = indexOf(it) }
 
     val select: (Int) -> Unit = { index ->
         selectedIdx = index
-        @Suppress("UNCHECKED_CAST")
         if (enumClass != null) {
-            (data.prop as Property<Any>).set(values[index])
+            watch.set(values[index])
         } else {
-            (data.prop as Property<Any>).set(index)
+            watch.set(index)
         }
     }
     val labels = remember(options, languageStamp) { options.map { it.asPlainLabel() } }
