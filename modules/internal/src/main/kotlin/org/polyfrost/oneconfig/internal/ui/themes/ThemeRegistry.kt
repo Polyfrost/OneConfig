@@ -117,7 +117,9 @@ object ThemeRegistry {
                 saveThemeToConfig()
             }
         } catch (_: Exception) {}
-        uiScaleMigrationPending = ThemeConfig.preferencesMigrated && !ThemeConfig.uiScaleMigrated
+        // a saved custom theme that is not imported yet is shown as the default one, which may scale differently
+        uiScaleMigrationPending = ThemeConfig.preferencesMigrated && !ThemeConfig.uiScaleMigrated &&
+            selectedTheme?.configKey == ThemeConfig.activeTheme
     }
 
     internal fun adoptPendingImports() {

@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -50,5 +51,66 @@ class ThemeMigrationTest {
         } finally {
             ConfigManager.openProfile("");
         }
+    }
+
+    @Test
+    @Order(3)
+    void eachProfileConvertsItsUiScaleOnce() throws Exception {
+        writeProfile("ui-scale-old-save", "{\"uiScale\":120.0,\"preferencesMigrated\":true}");
+        try {
+            ConfigManager.openProfile("ui-scale-old-save");
+            ThemeRegistry.INSTANCE.loadFromConfig();
+            assertEquals(120f, ThemeConfig.uiScale);
+            assertTrue(UiScaleMigrationKt.getUiScaleMigrationPending());
+            ThemeConfig.finishUiScaleMigration(140f);
+            assertFalse(UiScaleMigrationKt.getUiScaleMigrationPending());
+
+            ConfigManager.openProfile("");
+            assertFalse(ThemeConfig.uiScaleMigrated);
+
+            ConfigManager.openProfile("ui-scale-old-save");
+            ThemeRegistry.INSTANCE.loadFromConfig();
+            assertFalse(UiScaleMigrationKt.getUiScaleMigrationPending());
+            assertEquals(140f, ThemeConfig.uiScale);
+        } finally {
+            ConfigManager.openProfile("");
+        }
+    }
+
+    @Test
+    @Order(4)
+    void changingTheUiScaleEndsAWaitingConversion() throws Exception {
+        writeProfile("ui-scale-moved", "{\"uiScale\":120.0,\"preferencesMigrated\":true}");
+        try {
+            ConfigManager.openProfile("ui-scale-moved");
+            ThemeRegistry.INSTANCE.loadFromConfig();
+            assertTrue(UiScaleMigrationKt.getUiScaleMigrationPending());
+            ConfigManager.active().get("themes.json").getProp("uiScale").setAs(110f);
+            assertFalse(UiScaleMigrationKt.getUiScaleMigrationPending());
+            assertTrue(ThemeConfig.uiScaleMigrated);
+        } finally {
+            ConfigManager.openProfile("");
+        }
+    }
+
+    @Test
+    @Order(5)
+    void uiScaleWaitsForAMissingCustomTheme() throws Exception {
+        writeProfile("ui-scale-custom-theme",
+            "{\"activeTheme\":\"custom:missing\",\"uiScale\":120.0,\"preferencesMigrated\":true,\"polyfrostedRenameApplied\":true}");
+        try {
+            ConfigManager.openProfile("ui-scale-custom-theme");
+            ThemeRegistry.INSTANCE.loadFromConfig();
+            assertFalse(UiScaleMigrationKt.getUiScaleMigrationPending());
+            assertFalse(ThemeConfig.uiScaleMigrated);
+        } finally {
+            ConfigManager.openProfile("");
+        }
+    }
+
+    private static void writeProfile(String name, String themes) throws Exception {
+        Path folder = ConfigManager.PROFILES_DIR.resolve(name);
+        Files.createDirectories(folder);
+        Files.writeString(folder.resolve("themes.json"), themes);
     }
 }
