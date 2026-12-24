@@ -50,6 +50,7 @@ import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShellNavController
 import org.polyfrost.oneconfig.internal.ui.shell.Shell
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
+import org.polyfrost.oneconfig.internal.ui.themes.MigrateUiScale
 import org.polyfrost.oneconfig.internal.ui.themes.ThemeRegistry
 import kotlin.math.pow
 
@@ -185,6 +186,7 @@ fun OneConfigInterface(
                     LocalLifecycleOwner provides shell.session,
                     LocalViewModelStoreOwner provides shell.session,
                 ) {
+                    if (!shell.warming) MigrateUiScale()
                     Theme(pixelGrid = true) {
                         val animMs = (ThemeConfig.animationTime * 1000f).toInt().coerceAtLeast(1)
                         val enterMs = if (ThemeConfig.guiOpenAnimation) animMs else 1
@@ -204,7 +206,7 @@ fun OneConfigInterface(
                                 modifier = Modifier.onGloballyPositioned {
                                     shell.layout.updateShellBounds(it.boundsInRoot())
                                 },
-                            ) { _ ->
+                            ) {
                                 Shell(windowWidth, windowHeight, shellBackdrop)
                             }
                         }

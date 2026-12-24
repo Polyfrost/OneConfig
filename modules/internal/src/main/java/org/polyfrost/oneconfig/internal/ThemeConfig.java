@@ -23,6 +23,7 @@ import org.polyfrost.oneconfig.internal.ui.sound.SoundThemeSelection;
 import org.polyfrost.oneconfig.internal.ui.sound.UiSoundEvent;
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds;
 import org.polyfrost.oneconfig.internal.ui.themes.PrefsSync;
+import org.polyfrost.oneconfig.internal.ui.themes.UiScaleMigrationKt;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -56,6 +57,9 @@ public class ThemeConfig extends Config {
 
     @Include
     public static boolean preferencesMigrated = false;
+
+    @Include
+    public static boolean uiScaleMigrated = false;
 
     @Slider(
         title = "oneconfig.preferences.ui_scale.title",
@@ -207,6 +211,14 @@ public class ThemeConfig extends Config {
         setIncluded("glassTint", value);
     }
 
+    public static void finishUiScaleMigration(float percent) {
+        if (INSTANCE == null || INSTANCE.tree == null) return;
+        uiScaleMigrated = true;
+        UiScaleMigrationKt.setUiScaleMigrationPending(false);
+        INSTANCE.getProperty("uiScale").setAs(percent);
+        INSTANCE.save();
+    }
+
     public static void savePaletteAccents() {
         setIncluded("paletteAccents", PaletteAccent.encode());
     }
@@ -226,6 +238,7 @@ public class ThemeConfig extends Config {
         if (tree == null) {
             polyfrostedRenameApplied = !Files.exists(ConfigManager.active().getFolder().resolve(id));
             preferencesMigrated = false;
+            uiScaleMigrated = false;
             soundTheme = SOUND_THEME_MATCH;
             reduceTransparency = false;
             glassTint = GlassTint.CLEAR;
@@ -318,6 +331,7 @@ public class ThemeConfig extends Config {
         updateAppearance();
         ProviderKt.setUiScalePercent(uiScale);
         ProviderKt.setPixelGridMode(pixelGrid);
+        UiScaleMigrationKt.setUiScaleMigrationPending(preferencesMigrated && !uiScaleMigrated);
         SoundThemeSelection.INSTANCE.setValue(soundTheme);
         GlassTint.setMode(glassTint);
         ReduceTransparency.setEnabled(reduceTransparency);
