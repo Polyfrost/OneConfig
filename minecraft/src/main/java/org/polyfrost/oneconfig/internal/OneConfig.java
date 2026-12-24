@@ -559,10 +559,11 @@ public class OneConfig implements ClientModInitializer {
         EventManager.register(ResourceFinishedLoading.class, e -> CompatLoader.INSTANCE.onResourcesLoaded());
     }
 
+    private static final boolean SHOWS_FIRST_LAUNCH_MESSAGE = FabricLoader.getInstance().isModLoaded("polyplus");
     private static Notification firstLaunchToast;
 
     private static void showFirstLaunchNotification() {
-        if (!OneConfigConfig.showFirstLaunchMessage) {
+        if (!SHOWS_FIRST_LAUNCH_MESSAGE || !OneConfigConfig.showFirstLaunchMessage) {
             return;
         }
         OneConfigConfig.markFirstLaunchShown();
@@ -629,6 +630,7 @@ public class OneConfig implements ClientModInitializer {
         KeybindProviderRegistry.INSTANCE.register(MinecraftKeybindProvider.INSTANCE);
         registerKeybinds();
         new OneConfigConfig();
+        OneConfigConfig.firstLaunchMessageAvailable = SHOWS_FIRST_LAUNCH_MESSAGE;
         new ThemeConfig();
         registerCommands();
         registerEventHandlers();

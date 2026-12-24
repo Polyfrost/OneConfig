@@ -433,6 +433,8 @@ public class OneConfigConfig extends Config {
      */
     private static Function1<Boolean, Boolean> openAction;
 
+    public static boolean firstLaunchMessageAvailable = false;
+
     private static volatile Boolean startupNetworkAllowed;
 
     /**
@@ -526,6 +528,7 @@ public class OneConfigConfig extends Config {
             () -> rememberLastPage != REMEMBER_NEVER ? Property.Display.SHOWN : Property.Display.DISABLED);
         migrateToPercent(hadPreferences);
         for (String option : SOUND_OPTIONS) hideIf(option, "enableUISounds");
+        hideIf("showFirstLaunchMessage", () -> !firstLaunchMessageAvailable);
         hideIf("enableUIMusicDucking", "enableUIAmbience");
         hideIf("uiAmbienceVolume", "enableUIAmbience");
         hideIf("marqueeSelectionAnimDuration", "marqueeSelectionAnim");
