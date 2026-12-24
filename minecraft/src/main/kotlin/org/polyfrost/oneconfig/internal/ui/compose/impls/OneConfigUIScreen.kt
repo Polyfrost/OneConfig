@@ -57,6 +57,8 @@ import org.polyfrost.oneconfig.internal.ui.OneConfigInterface
 import org.polyfrost.oneconfig.internal.ui.UiErrors
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.OneConfigScreenOptions
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
 import org.polyfrost.design.ui.internal.components.AnimationsMotionScale
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
@@ -89,6 +91,7 @@ import org.polyfrost.oneconfig.api.platform.v1.internal.ScreenPlatformImpl
 /*import org.lwjgl.glfw.GLFW
 *///?}
 
+@OptIn(ExperimentalOneConfigUiApi::class)
 class OneConfigUIScreen @JvmOverloads constructor(
     private val initialTreeId: String? = null,
     private val initialCategory: String? = null,
@@ -133,6 +136,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
             it.initialRoute = route
             it.resumeNext = false
             it.minimalNext = false
+            it.screenOptions = OneConfigScreenOptions.FULL
         }
 
         /** Opens as a search bar only, which expands into the full menu once a result navigates */
@@ -145,7 +149,10 @@ class OneConfigUIScreen @JvmOverloads constructor(
         /** For returning from a HUD editor opened from the OneConfig menu */
         @JvmStatic
         fun resume(): OneConfigUIScreen =
-            if (shell.layout.minimal) minimal() else forRoute(null).also { it.resumeNext = true }
+            if (shell.layout.minimal) minimal() else forRoute(null).also {
+                it.resumeNext = true
+                it.screenOptions = shell.layout.options
+            }
 
         private const val OPEN_ANIMATION_MS = 250L
 
@@ -277,7 +284,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         closeRequested = false
         requestOpenCallback?.invoke()
         UiSounds.play(UiSoundEvent.OPEN)
-        UiSounds.acquireAmbience()
+        if (screenOptions.ambience) UiSounds.acquireAmbience()
         return true
     }
 
@@ -290,6 +297,8 @@ class OneConfigUIScreen @JvmOverloads constructor(
     private var resumeNext = false
 
     private var minimalNext = false
+
+    internal var screenOptions = OneConfigScreenOptions.FULL
 
     private var openRevision by mutableIntStateOf(0)
 
@@ -312,6 +321,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         resumeNext = false
         shell.layout.updateMinimal(minimalNext)
         minimalNext = false
+        shell.layout.updateOptions(screenOptions)
         val (target, targetRestoring) = when {
             isResume -> (shell.navigation.lastRoute?.takeIf { it !== HudEditorRoute } ?: ModsGraph) to true
             initialRoute != null -> initialRoute to false
@@ -364,7 +374,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         everOpened = true
         openedAt = System.currentTimeMillis()
         UiSounds.play(UiSoundEvent.OPEN)
-        UiSounds.acquireAmbience()
+        if (screenOptions.ambience) UiSounds.acquireAmbience()
         shell.session.resume()
         super.init()
         requestOpenCallback?.invoke()

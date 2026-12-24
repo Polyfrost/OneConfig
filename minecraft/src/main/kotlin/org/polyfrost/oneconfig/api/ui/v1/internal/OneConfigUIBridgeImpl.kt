@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.OneConfigScreenOptions
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUIBridge
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPage
 import org.polyfrost.oneconfig.internal.OneConfig
@@ -24,6 +25,10 @@ class OneConfigUIBridgeImpl : OneConfigUIBridge {
         clearArgument(target)
         return OneConfigUIScreen.forRoute(target)
     }
+
+    @OptIn(ExperimentalOneConfigUiApi::class)
+    override fun createScreen(route: Any?, options: OneConfigScreenOptions): Any =
+        (createScreen(route) as OneConfigUIScreen).also { it.screenOptions = options }
 
     override fun open(route: Any?) {
         val target = resolveOpenTarget(route)
