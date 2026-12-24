@@ -46,7 +46,6 @@ internal fun <T> TabStrip(
             modifier = Modifier.weight(1f),
             orientation = Orientation.Horizontal,
             scrollbar = false,
-            fadingEdges = true,
         ) {
             TabRow(
                 tabs.map { TabItem(it.value, it.label, badge = it.count?.toString()) },
