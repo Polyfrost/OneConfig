@@ -477,7 +477,6 @@ public class OneConfig implements ClientModInitializer {
 
     private static void startNetworkTasks() {
         ThirdPartyModCategories.INSTANCE.init();
-        ExternalSounds.INSTANCE.ensureDownloaded();
         CommunityTranslations.retryPending();
         McPlayerFaces.setRemoteFetchAllowed(OneConfigConfig.networkAllowed());
     }
@@ -625,7 +624,7 @@ public class OneConfig implements ClientModInitializer {
         BuiltinPages.register();
         // force class-load so the hello/disconnect handlers are armed before joining any server
         HypixelUtils.isHypixel();
-        ExternalSounds.INSTANCE.writePackMeta();
+        ExternalSounds.INSTANCE.preparePack();
 
         KeybindProviderRegistry.INSTANCE.register(MinecraftKeybindProvider.INSTANCE);
         registerKeybinds();
