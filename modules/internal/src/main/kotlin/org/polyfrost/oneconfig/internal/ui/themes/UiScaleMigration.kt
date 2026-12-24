@@ -11,25 +11,29 @@ import org.polyfrost.design.ui.internal.themes.DESIGN_HEIGHT_DP
 import org.polyfrost.design.ui.internal.themes.DESIGN_WIDTH_DP
 import org.polyfrost.design.ui.internal.themes.EDGE_MARGIN_FRACTION
 import org.polyfrost.design.ui.internal.themes.UITheme
+import org.polyfrost.design.ui.internal.themes.pixelGridMode
 import org.polyfrost.design.ui.internal.themes.pixelGridScale
 import org.polyfrost.oneconfig.internal.ThemeConfig
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val PIXEL_GRID_AUTO = 0
+private const val UI_SCALE_STEP = 5f
 
 /** Observable because the UI stays composed between opens, so a profile switch has to recompose [MigrateUiScale]. */
 var uiScaleMigrationPending by mutableStateOf(false)
 
 private fun usedExactFit(theme: UITheme) =
-    ThemeConfig.pixelGrid == PIXEL_GRID_AUTO && !theme.isMinecraftStyle && !theme.pixelFont
+    pixelGridMode == PIXEL_GRID_AUTO && !theme.isMinecraftStyle && !theme.pixelFont
 
 /**
- * Decides from the [saved] theme whether this profile converts, so trying another theme while it waits changes nothing.
+ * Decides once from the [saved] theme whether this profile converts, so trying another theme while it waits changes nothing.
  * 100% is kept on purpose, so the menu is the same size in every theme for anyone who never changed it.
  */
 internal fun startUiScaleMigration(saved: UITheme) {
-    if (!ThemeConfig.preferencesMigrated || ThemeConfig.uiScaleMigrated) return
-    if (ThemeConfig.uiScale != 100f && usedExactFit(saved)) uiScaleMigrationPending = true
+    if (!ThemeConfig.preferencesMigrated || ThemeConfig.uiScaleMigration == ThemeConfig.UI_SCALE_DONE) return
+    val waiting = ThemeConfig.uiScaleMigration == ThemeConfig.UI_SCALE_WAITING
+    if (waiting || (ThemeConfig.uiScale != 100f && usedExactFit(saved))) ThemeConfig.waitForUiScaleMigration()
     else ThemeConfig.finishUiScaleMigration(ThemeConfig.uiScale)
 }
 
@@ -52,6 +56,9 @@ fun MigrateUiScale() {
     migratedUiScale(ThemeConfig.uiScale, exactFit, gridFit)?.let(ThemeConfig::finishUiScaleMigration)
 }
 
-/** Returns null while the result is the saved value, as the menu can still shrink in another window. */
-internal fun migratedUiScale(percent: Float, exactFit: Float, gridFit: Float): Float? =
-    ((percent * exactFit / gridFit / 5f).roundToInt() * 5f).coerceIn(50f, 200f).takeIf { it != percent }
+/** Returns null while the menu keeps its size to within half a slider step, as it can still shrink in another window. */
+internal fun migratedUiScale(percent: Float, exactFit: Float, gridFit: Float): Float? {
+    val target = percent * exactFit / gridFit
+    if (abs(target - percent) < UI_SCALE_STEP / 2) return null
+    return ((target / UI_SCALE_STEP).roundToInt() * UI_SCALE_STEP).coerceIn(50f, 200f)
+}

@@ -44,6 +44,10 @@ public class ThemeConfig extends Config {
     public static final int SOUND_THEME_ONECONFIG = 1;
     public static final int SOUND_THEME_MINECRAFT = 2;
 
+    public static final int UI_SCALE_UNCHECKED = 0;
+    public static final int UI_SCALE_WAITING = 1;
+    public static final int UI_SCALE_DONE = 2;
+
     @Include
     public static String activeTheme = "Polyfrosted Dark";
 
@@ -60,7 +64,7 @@ public class ThemeConfig extends Config {
     public static boolean preferencesMigrated = false;
 
     @Include
-    public static boolean uiScaleMigrated = false;
+    public static int uiScaleMigration = UI_SCALE_UNCHECKED;
 
     @Slider(
         title = "oneconfig.preferences.ui_scale.title",
@@ -212,6 +216,13 @@ public class ThemeConfig extends Config {
         setIncluded("glassTint", value);
     }
 
+    public static void waitForUiScaleMigration() {
+        UiScaleMigrationKt.setUiScaleMigrationPending(true);
+        if (uiScaleMigration == UI_SCALE_WAITING) return;
+        INSTANCE.getProperty("uiScaleMigration").setAs(UI_SCALE_WAITING);
+        INSTANCE.save();
+    }
+
     public static void finishUiScaleMigration(float percent) {
         if (INSTANCE == null || INSTANCE.tree == null) return;
         endUiScaleMigration();
@@ -222,7 +233,7 @@ public class ThemeConfig extends Config {
     }
 
     private static void endUiScaleMigration() {
-        uiScaleMigrated = true;
+        uiScaleMigration = UI_SCALE_DONE;
         UiScaleMigrationKt.setUiScaleMigrationPending(false);
     }
 
@@ -243,9 +254,11 @@ public class ThemeConfig extends Config {
     @Override
     protected void initialize(boolean byConfigManager) {
         if (tree == null) {
-            polyfrostedRenameApplied = !Files.exists(ConfigManager.active().getFolder().resolve(id));
+            boolean saved = Files.exists(ConfigManager.active().getFolder().resolve(id));
+            polyfrostedRenameApplied = !saved;
             preferencesMigrated = false;
-            uiScaleMigrated = false;
+            // a profile without a save takes over the current UI scale, so it takes over its state too
+            if (saved) uiScaleMigration = UI_SCALE_UNCHECKED;
             soundTheme = SOUND_THEME_MATCH;
             reduceTransparency = false;
             glassTint = GlassTint.CLEAR;
@@ -373,6 +386,7 @@ public class ThemeConfig extends Config {
                     if (!(value instanceof Property)) continue;
                     try {
                         getProperty(tree, key).overwrite(value, false, false, null);
+                        if (key.equals("uiScale")) uiScaleMigration = UI_SCALE_UNCHECKED;
                     } catch (Exception e) {
                         LOGGER.error("Failed to move {} from {} into {}", key, PREFERENCES_ID, id, e);
                     }
