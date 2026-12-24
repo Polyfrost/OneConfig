@@ -200,10 +200,8 @@ public class OneConfig implements ClientModInitializer {
             return true;
         }
         Object screen = Platform.screen().current();
-        if (screen != null && !(screen instanceof TitleScreen)) {
-            return true;
-        }
-        if (Minecraft.getInstance().level == null && !(screen instanceof TitleScreen) && !Platform.compatibility().isDevelopment()) {
+        boolean onTitleScreen = screen instanceof TitleScreen && !MainMenuFpsSampler.hasOverlay();
+        if (!onTitleScreen && (screen != null || Minecraft.getInstance().level == null)) {
             return true;
         }
         try {
