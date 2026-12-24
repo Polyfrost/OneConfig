@@ -74,6 +74,7 @@ import org.polyfrost.oneconfig.internal.compat.KaleidoCompat;
 import org.polyfrost.oneconfig.internal.compat.toggle.ModGates;
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry;
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource;
+import org.polyfrost.oneconfig.internal.l10n.CommunityTranslations;
 import org.polyfrost.oneconfig.internal.ui.api.ThirdPartyModCategories;
 import org.polyfrost.oneconfig.internal.ui.compose.McFontService;
 import org.polyfrost.oneconfig.internal.ui.compose.OneConfigComposeHooks;
@@ -83,6 +84,7 @@ import org.polyfrost.compose.minecraft.render.blaze.BlazeHud;
 import org.polyfrost.compose.minecraft.render.blaze.BlazeHudLayer;
 import org.polyfrost.compose.minecraft.render.gl.GlHost;
 import org.polyfrost.compose.minecraft.mc.McItemIcons;
+import org.polyfrost.compose.minecraft.mc.McPlayerFaces;
 import org.polyfrost.oneconfig.internal.ui.compose.impls.HudEditorUIScreen;
 import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen;
 import org.polyfrost.oneconfig.internal.ui.hud.BuiltinHudRegistrar;
@@ -200,10 +202,8 @@ public class OneConfig implements ClientModInitializer {
             return true;
         }
         Object screen = Platform.screen().current();
-        if (screen != null && !(Platform.compatibility().isDevelopment() && screen instanceof TitleScreen)) {
-            return true;
-        }
-        if (Minecraft.getInstance().level == null && !Platform.compatibility().isDevelopment()) {
+        boolean onTitleScreen = screen instanceof TitleScreen && !MainMenuFpsSampler.hasOverlay();
+        if (!onTitleScreen && (screen != null || Minecraft.getInstance().level == null)) {
             return true;
         }
         try {
@@ -475,6 +475,12 @@ public class OneConfig implements ClientModInitializer {
         *///?}
     }
 
+    private static void startNetworkTasks() {
+        ThirdPartyModCategories.INSTANCE.init();
+        CommunityTranslations.retryPending();
+        McPlayerFaces.setRemoteFetchAllowed(OneConfigConfig.networkAllowed());
+    }
+
     private static void registerEventHandlers() {
         EventManager.register(ShutdownEvent.class, e -> MinecraftKeybindProfiles.shutdown());
         EventManager.register(InitializationEvent.class, e -> {
@@ -520,6 +526,8 @@ public class OneConfig implements ClientModInitializer {
                         // compat stays queued until this runs
                         ConfigEntrypoints.finishRegistration();
                     }
+                    // after the configs load so these see the stored network preference
+                    startNetworkTasks();
                     KeybindConflicts.unbindMinecraftKeybinds();
                     CompatSnapshots.setDispatcher(r -> {
                         Minecraft mc = Minecraft.getInstance();
@@ -551,10 +559,11 @@ public class OneConfig implements ClientModInitializer {
         EventManager.register(ResourceFinishedLoading.class, e -> CompatLoader.INSTANCE.onResourcesLoaded());
     }
 
+    private static final boolean SHOWS_FIRST_LAUNCH_MESSAGE = FabricLoader.getInstance().isModLoaded("polyplus");
     private static Notification firstLaunchToast;
 
     private static void showFirstLaunchNotification() {
-        if (!OneConfigConfig.showFirstLaunchMessage) {
+        if (!SHOWS_FIRST_LAUNCH_MESSAGE || !OneConfigConfig.showFirstLaunchMessage) {
             return;
         }
         OneConfigConfig.markFirstLaunchShown();
@@ -613,15 +622,15 @@ public class OneConfig implements ClientModInitializer {
         LOGGER.info("Loading OneConfig v{}", v);
         McFontService.INSTANCE.init();
         OneConfigComposeHooks.INSTANCE.install();
-        ThirdPartyModCategories.INSTANCE.init();
         BuiltinPages.register();
         // force class-load so the hello/disconnect handlers are armed before joining any server
         HypixelUtils.isHypixel();
-        ExternalSounds.INSTANCE.ensureDownloaded();
+        ExternalSounds.INSTANCE.preparePack();
 
         KeybindProviderRegistry.INSTANCE.register(MinecraftKeybindProvider.INSTANCE);
         registerKeybinds();
         new OneConfigConfig();
+        OneConfigConfig.firstLaunchMessageAvailable = SHOWS_FIRST_LAUNCH_MESSAGE;
         new ThemeConfig();
         registerCommands();
         registerEventHandlers();

@@ -1,7 +1,10 @@
 package org.polyfrost.oneconfig.api.platform.v1;
 
 import net.kyori.adventure.text.Component;
+import org.jetbrains.annotations.ApiStatus;
 
+import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 
 public interface CompatibilityPlatform {
@@ -10,6 +13,10 @@ public interface CompatibilityPlatform {
         displayChatMessage(Component.text(text));
     }
     Set<ModInfo> getMods();
+    @ApiStatus.Experimental
+    default Map<String, String> getModLinks(String modId) {
+        return Collections.emptyMap();
+    }
     boolean isDevelopment();
     String version();
     String loader();

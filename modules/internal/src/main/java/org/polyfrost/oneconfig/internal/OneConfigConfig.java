@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.internal;
 
 import kotlin.jvm.functions.Function1;
+import org.apache.logging.log4j.LogManager;
 import org.polyfrost.oneconfig.api.config.v1.Config;
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager;
 import org.polyfrost.oneconfig.api.config.v1.Node;
@@ -25,6 +26,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.screens.HudDesignSession;
 import org.polyfrost.oneconfig.internal.ui.shell.ShellState;
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
@@ -65,6 +67,13 @@ public class OneConfigConfig extends Config {
         description = "oneconfig.preferences.hud_first.description"
     )
     public static boolean hudFirst = false;
+
+    @Switch(
+        title = "oneconfig.preferences.pause_menu_button.title",
+        subcategory = "oneconfig.preferences.category.gui",
+        description = "oneconfig.preferences.pause_menu_button.description"
+    )
+    public static boolean pauseMenuButton = true;
 
     @Keybind(
         title = "oneconfig.preferences.hud_settings_keybind.title",
@@ -257,6 +266,13 @@ public class OneConfigConfig extends Config {
     )
     public static boolean pauseGame = false;
 
+    @Switch(
+        title = "oneconfig.preferences.hide_hud_in_menu.title",
+        subcategory = "oneconfig.preferences.category.gui",
+        description = "oneconfig.preferences.hide_hud_in_menu.description"
+    )
+    public static boolean hideHudInMenu = false;
+
     @Dropdown(
         title = "oneconfig.preferences.remember_last_page.title",
         subcategory = "oneconfig.preferences.category.gui",
@@ -412,6 +428,13 @@ public class OneConfigConfig extends Config {
     )
     public static boolean profileSwitchToast = true;
 
+    @Switch(
+        title = "oneconfig.preferences.allow_network_requests.title",
+        subcategory = "oneconfig.preferences.category.general",
+        description = "oneconfig.preferences.allow_network_requests.description"
+    )
+    public static boolean allowNetworkRequests = true;
+
     /**
      * The live instance used to persist programmatic changes such as {@link #markFirstLaunchShown()}
      */
@@ -423,6 +446,12 @@ public class OneConfigConfig extends Config {
      * Held here rather than on the keybind because deserialization rebuilds the keybind with a null action
      */
     private static Function1<Boolean, Boolean> openAction;
+
+    public static boolean pauseMenuButtonAvailable = false;
+
+    public static boolean firstLaunchMessageAvailable = false;
+
+    private static volatile Boolean startupNetworkAllowed;
 
     /**
      * The keybind currently registered with the {@link KeybindManager} rebuilt whenever the keys or action change
@@ -503,6 +532,11 @@ public class OneConfigConfig extends Config {
         if (tree == null) {
             return;
         }
+        allowNetworkRequests = !Files.exists(networkDisabledMarker());
+        getProperty("allowNetworkRequests").setAs(allowNetworkRequests);
+        if (startupNetworkAllowed == null) startupNetworkAllowed = allowNetworkRequests;
+        addCallback(
+            "allowNetworkRequests", (Boolean v) -> !ConfigManager.isRebindingProfiles() && !setNetworkDisabledMarker(!v));
         migrateOpeningBehavior();
         addDependency(
             "restoreHudEditor",
@@ -510,6 +544,8 @@ public class OneConfigConfig extends Config {
             () -> rememberLastPage != REMEMBER_NEVER ? Property.Display.SHOWN : Property.Display.DISABLED);
         migrateToPercent(hadPreferences);
         for (String option : SOUND_OPTIONS) hideIf(option, "enableUISounds");
+        hideIf("pauseMenuButton", () -> !pauseMenuButtonAvailable);
+        hideIf("showFirstLaunchMessage", () -> !firstLaunchMessageAvailable);
         hideIf("enableUIMusicDucking", "enableUIAmbience");
         hideIf("uiAmbienceVolume", "enableUIAmbience");
         hideIf("marqueeSelectionAnimDuration", "marqueeSelectionAnim");
@@ -796,6 +832,31 @@ public class OneConfigConfig extends Config {
     public static void setOpenAction(Function1<Boolean, Boolean> action) {
         openAction = action;
         refreshKeybind(oneConfigKeybind);
+    }
+
+    private static Path networkDisabledMarker() {
+        return ConfigManager.internal().getFolder().resolve("network-disabled");
+    }
+
+    private static boolean setNetworkDisabledMarker(boolean disabled) {
+        try {
+            if (disabled) {
+                if (!Files.exists(networkDisabledMarker())) Files.createFile(networkDisabledMarker());
+            } else {
+                Files.deleteIfExists(networkDisabledMarker());
+            }
+            return true;
+        } catch (IOException e) {
+            LogManager.getLogger("OneConfig").error("Failed to save the network request preference", e);
+            return false;
+        }
+    }
+
+    /**
+     * @return whether the preferences loaded at startup allow network requests, fixed until restart so profile switches do not change it
+     */
+    public static boolean networkAllowed() {
+        return Boolean.TRUE.equals(startupNetworkAllowed);
     }
 
     /**

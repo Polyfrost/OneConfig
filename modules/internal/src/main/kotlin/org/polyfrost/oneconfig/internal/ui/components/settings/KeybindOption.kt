@@ -65,6 +65,10 @@ fun KeybindOption(data: KeybindOptionData, enabled: Boolean) {
     var currentKeybind by remember(data.prop) {
         mutableStateOf(data.prop.get() as? OneConfigKeybind, neverEqualPolicy())
     }
+    rememberPropertyWatch(Property.recast<Any>(data.prop)) { value ->
+        // a stored keybind is edited in place, and the field only updates for a different instance
+        currentKeybind = (value as? OneConfigKeybind)?.let { it.copyWith(it.keyCodes, it.mouseBtns, it.mods) }
+    }
     val conflict = data.prop in KeybindConflicts.conflictingProps()
 
     KeybindField(

@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.future.await
 import org.jetbrains.annotations.ApiStatus
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import java.net.URI
 import java.nio.file.Files
@@ -381,6 +382,7 @@ abstract class HotwireBridge {
             if (!Files.exists(file)) {
                 val uri = URI(url)
                 require(uri.scheme == "https") { "Icons only load over https." }
+                check(OneConfigConfig.networkAllowed()) { "Network requests are disabled." }
                 val connection = uri.toURL().openConnection().apply {
                     connectTimeout = ICON_TIMEOUT_MS
                     readTimeout = ICON_TIMEOUT_MS

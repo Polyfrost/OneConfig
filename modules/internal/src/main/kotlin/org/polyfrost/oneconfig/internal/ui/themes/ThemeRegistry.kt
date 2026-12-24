@@ -74,6 +74,9 @@ object ThemeRegistry {
         }
     }
 
+    val usesDefaultTheme: Boolean
+        get() = selectedTheme === PolyfrostedDark
+
     fun init() {}
 
     fun register(theme: UITheme) {

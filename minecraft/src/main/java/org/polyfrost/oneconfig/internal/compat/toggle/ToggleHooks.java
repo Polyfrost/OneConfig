@@ -55,7 +55,7 @@ public final class ToggleHooks {
         hook("effecttimerplus", "EffectTimerPlusSave");
         hook("flashback", "Flashback");
         hook("gammautils", "GammaUtilsGamma", "GammaUtilsGammaManager", "GammaUtilsNightVision", "GammaUtilsNightVisionManager");
-        hook("jade", "Jade");
+        hook("jade", "Jade", "JadeConfigGeneral");
         hook("lambdabettergrass", "LambdaBetterGrassLayer", "LambdaBetterGrassMode");
         hook("lambdynlights", "LambDynamicLights");
         hook("sciophobia", "Sciophobia");
