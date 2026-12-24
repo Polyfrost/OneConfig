@@ -31,7 +31,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
@@ -235,17 +234,6 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
             }
             return true;
         });
-
-        {
-            Logger logger = LogManager.getLogger(OneConfigMixinInit.class);
-            logger.info("Loaded {} non-common Mixins", mixins.size());
-
-            for (int i = 0; i < mixins.size(); i += 5) {
-                int end = Math.min(i + 5, mixins.size());
-                List<String> batch = mixins.subList(i, end);
-                logger.info("Loaded Mixins: {}", String.join(", ", batch));
-            }
-        }
 
         return mixins;
     }
