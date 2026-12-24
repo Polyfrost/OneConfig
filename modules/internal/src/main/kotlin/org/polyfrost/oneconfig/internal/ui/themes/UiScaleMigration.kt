@@ -33,7 +33,7 @@ private fun usedExactFit(theme: UITheme) =
 internal fun startUiScaleMigration(saved: UITheme) {
     if (!ThemeConfig.preferencesMigrated || ThemeConfig.uiScaleMigration == ThemeConfig.UI_SCALE_DONE) return
     val waiting = ThemeConfig.uiScaleMigration == ThemeConfig.UI_SCALE_WAITING
-    if (waiting || (ThemeConfig.uiScale != 100f && usedExactFit(saved))) ThemeConfig.waitForUiScaleMigration()
+    if (ThemeConfig.uiScale != 100f && (waiting || usedExactFit(saved))) ThemeConfig.waitForUiScaleMigration()
     else ThemeConfig.finishUiScaleMigration(ThemeConfig.uiScale)
 }
 
