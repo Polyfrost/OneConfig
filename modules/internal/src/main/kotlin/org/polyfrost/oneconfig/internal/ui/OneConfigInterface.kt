@@ -41,6 +41,7 @@ import org.polyfrost.design.ui.internal.themes.DESIGN_HEIGHT_DP
 import org.polyfrost.design.ui.internal.themes.DESIGN_WIDTH_DP
 import org.polyfrost.design.ui.internal.themes.EDGE_MARGIN_FRACTION
 import org.polyfrost.design.ui.internal.themes.Theme
+import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ThemeConfig
@@ -165,7 +166,7 @@ fun OneConfigInterface(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            if (!shell.warming) HudDragLayer()
+            if (!shell.warming && !HudManager.hideInMenu) HudDragLayer()
 
             val currentDensity = LocalDensity.current
             val scaleFactor = run {

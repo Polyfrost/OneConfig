@@ -28,7 +28,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 *///?}
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.gui.GameGui;
+/*import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GameGui;
 *///?}
 
 //? if >= 26.2 {
@@ -41,17 +42,7 @@ public class Mixin_HudRenderEvent {
 
     //~ if >= 26.1 'render' -> 'extractRenderState'
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-    //~ if = 1.8.9 '(GuiGraphicsExtractor ctx, DeltaTracker deltaTracker' -> '(float partialTicks'
-    private void hideForMenu(GuiGraphicsExtractor ctx, DeltaTracker deltaTracker, CallbackInfo ci) {
-        if (!HudManager.isHiddenByMenu()) return;
-        //? if = 1.8.9
-        //OneConfig.render();
-        ci.cancel();
-    }
-
-    //~ if >= 26.1 'render' -> 'extractRenderState'
-    @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void beginVanillaFootprint(
+    private void beforeVanillaHud(
             //? if > 1.8.9 {
             GuiGraphicsExtractor ctx,
             //? if < 26.4
@@ -64,6 +55,13 @@ public class Mixin_HudRenderEvent {
         /*HudFrameHooks.beginFrame(partialTicks);
         OneConfig.prepareHud();
         *///?}
+        if (HudManager.isHiddenByMenu()) {
+            // on 1.8.9 the vanilla HUD also sets up the 2D projection for the screen drawn after it
+            //? if = 1.8.9
+            //Minecraft.getInstance().gameRenderer.setupGuiState();
+            ci.cancel();
+            return;
+        }
         if (HudManager.INSTANCE.isEditorOpen()) VanillaHudFootprint.begin();
     }
 

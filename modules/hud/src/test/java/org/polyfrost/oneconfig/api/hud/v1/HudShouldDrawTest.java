@@ -36,6 +36,7 @@ class HudShouldDrawTest {
     void resetGlobals() {
         HudManager.resetAllHudsKey();
         HudManager.isConfigUiOpen = false;
+        HudManager.setHideInMenu(false);
         HudManager.isGuiHidden = false;
         HudManager.isDebugScreenVisible = false;
         HudManager.isTabListVisible = false;
@@ -135,6 +136,15 @@ class HudShouldDrawTest {
         assertTrue(HudManager.shouldDraw(hud), "the OneConfig menu does not count as a GUI");
         hud.setHidden(true);
         assertFalse(HudManager.shouldDraw(hud));
+    }
+
+    @Test
+    void hideInMenuOnlyAppliesWhileTheMenuIsOpen() {
+        HudManager.setHideInMenu(true);
+        assertTrue(HudManager.shouldDraw(hud));
+        HudManager.isConfigUiOpen = true;
+        assertFalse(HudManager.shouldDraw(hud));
+        assertTrue(HudManager.passesVisibilityRules(hud), "hidden HUDs are still laid out");
     }
 
     @Test

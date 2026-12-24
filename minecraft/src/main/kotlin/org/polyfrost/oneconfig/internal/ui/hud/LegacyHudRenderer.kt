@@ -57,10 +57,11 @@ object LegacyHudRenderer {
 
     //~ if = 1.8.9 '(graphics: GuiGraphicsExtractor)' -> '()'
     fun renderLive(graphics: GuiGraphicsExtractor) {
+        if (HudManager.isHiddenByMenu) return
         //~ if = 1.8.9 'renderLiveHuds(graphics)' -> 'renderLiveHuds()'
         renderLiveHuds(graphics)
         //~ if = 1.8.9 '.render(graphics)' -> '.render()'
-        if (CompatOverlayRenderer.oneConfigScreenOpen() && !HudManager.isHiddenByMenu) CompatOverlayRenderer.render(graphics)
+        if (CompatOverlayRenderer.oneConfigScreenOpen()) CompatOverlayRenderer.render(graphics)
     }
 
     //~ if = 1.8.9 '(graphics: GuiGraphicsExtractor)' -> '()'
@@ -70,7 +71,7 @@ object LegacyHudRenderer {
         for (i in instances.indices) {
             val hud = instances[i]
             if (hud !is LegacyHud) continue
-            if (!HudManager.isHiddenByMenu && HudManager.passesVisibilityRules(hud)) frame.add(hud) else setShown(hud, false)
+            if (HudManager.passesVisibilityRules(hud)) frame.add(hud) else setShown(hud, false)
         }
         for (i in frame.indices) {
             val hud = frame[i]

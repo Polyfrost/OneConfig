@@ -125,9 +125,13 @@ public object HudManager {
     @JvmStatic
     public fun isPreviewing(hud: Hud): Boolean = isEditorOpen || isConfigUiOpen && hud.previewsBehindMenu
 
+    @get:ApiStatus.Internal
+    @set:ApiStatus.Internal
     @JvmStatic
     public var hideInMenu: Boolean by mutableStateOf(false)
 
+    /** Only skip drawing when this is true, skipping layout would detach merged HUDs */
+    @get:ApiStatus.Internal
     @JvmStatic
     public val isHiddenByMenu: Boolean get() = hideInMenu && isConfigUiOpen && !isEditorOpen
 
@@ -1032,9 +1036,10 @@ public object HudManager {
 
     /** Whether [hud], one of the [activeInstances], should be drawn right now */
     @JvmStatic
-    public fun shouldDraw(hud: Hud): Boolean = passesVisibilityRules(hud) && (isPreviewing(hud) || shouldShow(hud))
+    public fun shouldDraw(hud: Hud): Boolean =
+        !isHiddenByMenu && passesVisibilityRules(hud) && (isPreviewing(hud) || shouldShow(hud))
 
-    /** Everything [shouldDraw] checks apart from [Hud.shouldShow], which needs the HUD to be updated first */
+    /** Everything [shouldDraw] checks apart from [isHiddenByMenu] and [Hud.shouldShow], which needs the HUD to be updated first */
     @ApiStatus.Internal
     @JvmStatic
     public fun passesVisibilityRules(hud: Hud): Boolean {
@@ -1283,15 +1288,10 @@ public object HudManager {
         var volatileContent = false
         val instances = activeInstances
         var drawnKey = instances.size.toLong()
-        val hiddenByMenu = isHiddenByMenu
         for (i in instances.indices) {
             val hud = instances[i]
             hud.frameUnderChat = false
             if (hud is LegacyHudMarker) continue
-            if (hiddenByMenu) {
-                hud.setVisible(false)
-                continue
-            }
             val visible = passesVisibilityRules(hud)
             val backgroundOnly = !visible && keepsBackgroundOnly(hud)
             if (visible || backgroundOnly) {
@@ -1799,14 +1799,9 @@ public object HudManager {
         prepareFrame(screenWidth, screenHeight, {
             prepareOrder.clear()
             val instances = activeInstances
-            val hiddenByMenu = isHiddenByMenu
             for (i in instances.indices) {
                 val hud = instances[i]
                 if (hud is LegacyHudMarker) continue
-                if (hiddenByMenu) {
-                    hud.setVisible(false)
-                    continue
-                }
                 val previewing = isPreviewing(hud)
                 val visible = previewing || inWorld && passesVisibilityRules(hud)
                 val backgroundOnly = !visible && inWorld && keepsBackgroundOnly(hud)
