@@ -62,7 +62,7 @@ private val STATIC_SIZE_OPTIONS = setOf("staticW", "staticH")
 private val POSITION_OPTIONS = setOf(
     "section", "relativeX", "relativeY",
     "anchorTargetId", "anchorPoint", "selfAnchorPoint", "anchorOffsetX", "anchorOffsetY", "movedByPlayer",
-    "snapEdgeX", "snapEdgeY",
+    "snapEdgeX", "snapEdgeY", "savedMergeLinkX", "savedMergeLinkY",
 )
 
 private val UNRESETTABLE_OPTIONS = setOf("groupPath", "groupBackground")

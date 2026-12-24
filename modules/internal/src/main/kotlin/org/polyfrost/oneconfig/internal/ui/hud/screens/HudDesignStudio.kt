@@ -4581,6 +4581,7 @@ internal fun duplicateHud(
     }
     Snapshot.withMutableSnapshot {
         fresh.tree.overwrite(detachedValues(copied.tree), true, false, null)
+        fresh.dropMergeLinks()
         fresh.hidden = copied.hidden
         fresh.locked = copied.locked
         fresh.staticWidth = copied.staticWidth

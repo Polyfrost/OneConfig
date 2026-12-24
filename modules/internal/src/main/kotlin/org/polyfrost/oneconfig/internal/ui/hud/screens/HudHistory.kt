@@ -22,8 +22,8 @@ private const val FLOAT_TOLERANCE = 1e-3f
 private const val PATH_SEPARATOR = "\n"
 private const val OWN_STATE_PREFIX = "\u0000"
 
-// layoutRefW, layoutRefH and posSchema change with the window and the layout pass, so they are never a user edit
-private val IGNORED_OPTIONS = setOf("layoutRefW", "layoutRefH", "posSchema", "hudClass")
+// layoutRefW, layoutRefH, posSchema and the saved merge links change with the window and the layout pass, so they are never a user edit
+private val IGNORED_OPTIONS = setOf("layoutRefW", "layoutRefH", "posSchema", "hudClass", "savedMergeLinkX", "savedMergeLinkY")
 private val POSITION_OPTIONS = setOf("section", "relativeX", "relativeY")
 private val DERIVED_WHEN_ANCHORED = setOf("relativeX", "relativeY")
 
