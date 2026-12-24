@@ -42,6 +42,26 @@ class ModTogglesTest {
     }
 
     @Test
+    void repeatedChecksFollowTheSwitchForEverySpellingOfTheId() {
+        String id = "mt-repeat-" + UUID.randomUUID();
+        String spelled = " " + id.toUpperCase() + ".json";
+        String other = id + "-other";
+        ModToggles.setEnabled(other, false);
+        try {
+            for (int i = 0; i < 2; i++) {
+                ModToggles.setEnabled(id, false);
+                assertFalse(ModToggles.isEnabled(id));
+                assertFalse(ModToggles.isEnabled(spelled));
+                ModToggles.setEnabled(id, true);
+                assertTrue(ModToggles.isEnabled(id));
+                assertTrue(ModToggles.isEnabled(spelled));
+            }
+        } finally {
+            ModToggles.setEnabled(other, true);
+        }
+    }
+
+    @Test
     void handleFollowsEveryStateChange() {
         String id = "mt-handle-" + UUID.randomUUID();
         ModToggle handle = ModToggles.handle(id);

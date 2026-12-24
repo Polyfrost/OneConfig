@@ -649,6 +649,10 @@ public abstract class Hud(
 
     @set:ApiStatus.Internal
     public var posSchema: Int = POS_SCHEMA
+        set(v) {
+            field = v
+            if (v < POS_SCHEMA) HudManager.oldPositionsSeen = true
+        }
 
     @get:ApiStatus.Internal
     public var layoutRefW: Float

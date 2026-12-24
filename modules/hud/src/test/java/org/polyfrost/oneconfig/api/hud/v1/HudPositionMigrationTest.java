@@ -65,6 +65,7 @@ class HudPositionMigrationTest {
         HudManager.INSTANCE.getActiveInstances().clear();
         set("registryTree", null);
         set("init", false);
+        set("oldPositionsSeen", false);
         for (Hud p : new ArrayList<>(HudManager.INSTANCE.providers())) {
             Field f = findField(p.getClass(), "tree");
             f.setAccessible(true);
@@ -99,6 +100,28 @@ class HudPositionMigrationTest {
             assertEquals(1, hits.size(), "expected exactly one saved mig-hud config");
             return hits.get(0);
         }
+    }
+
+    @Test
+    void aHudThatJoinsAfterAnEarlierPassIsStillConverted() throws Exception {
+        Method migrate = HudManager.class.getDeclaredMethod("migratePositions", float.class, float.class);
+        migrate.setAccessible(true);
+        Hud hud = new MigHud();
+        hud.setRelativeX(0.5f);
+        hud.setRelativeY(0.25f);
+        hud.setPosSchema(0);
+        migrate.invoke(HudManager.INSTANCE, 1200f, 600f);
+        assertEquals(0, hud.getPosSchema());
+
+        HudManager.INSTANCE.getActiveInstances().add(hud);
+        try {
+            migrate.invoke(HudManager.INSTANCE, 1200f, 600f);
+        } finally {
+            HudManager.INSTANCE.getActiveInstances().remove(hud);
+        }
+        assertEquals(1, hud.getPosSchema());
+        assertEquals(200f, hud.getRelativeX(), 0.001f);
+        assertEquals(50f, hud.getRelativeY(), 0.001f);
     }
 
     @Test

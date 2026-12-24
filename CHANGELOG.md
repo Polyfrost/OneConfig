@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - HUDs behind the OneConfig menu are blurred when Background Blur is on
 - Player heads are drawn in 3D. Skins without a hat layer stay flat
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
+- HUDs and turned-off mods do slightly less work each frame
 
 ### Fixed
 - The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G
