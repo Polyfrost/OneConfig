@@ -213,10 +213,14 @@ public class ThemeConfig extends Config {
 
     public static void finishUiScaleMigration(float percent) {
         if (INSTANCE == null || INSTANCE.tree == null) return;
-        uiScaleMigrated = true;
-        UiScaleMigrationKt.setUiScaleMigrationPending(false);
+        endUiScaleMigration();
         INSTANCE.getProperty("uiScale").setAs(percent);
         INSTANCE.save();
+    }
+
+    private static void endUiScaleMigration() {
+        uiScaleMigrated = true;
+        UiScaleMigrationKt.setUiScaleMigrationPending(false);
     }
 
     public static void savePaletteAccents() {
@@ -283,6 +287,7 @@ public class ThemeConfig extends Config {
             });
         addCallback(
             "uiScale", (Number v) -> {
+                endUiScaleMigration();
                 ProviderKt.setUiScalePercent(v.floatValue());
                 PrefsSync.uiScale(v.floatValue());
                 return false;
@@ -331,7 +336,8 @@ public class ThemeConfig extends Config {
         updateAppearance();
         ProviderKt.setUiScalePercent(uiScale);
         ProviderKt.setPixelGridMode(pixelGrid);
-        UiScaleMigrationKt.setUiScaleMigrationPending(preferencesMigrated && !uiScaleMigrated);
+        // the conversion needs the theme of this profile, so ThemeRegistry.loadFromConfig starts it
+        UiScaleMigrationKt.setUiScaleMigrationPending(false);
         SoundThemeSelection.INSTANCE.setValue(soundTheme);
         GlassTint.setMode(glassTint);
         ReduceTransparency.setEnabled(reduceTransparency);
