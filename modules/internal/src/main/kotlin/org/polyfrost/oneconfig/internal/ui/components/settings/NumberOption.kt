@@ -2,11 +2,9 @@ package org.polyfrost.oneconfig.internal.ui.components.settings
 
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.input.OffsetMapping
@@ -63,13 +61,13 @@ fun NumberOption(data: NumberOptionData, enabled: Boolean) {
     }
     fun inRange(number: Number?): Float = number?.toFloat()?.coerceIn(data.min, data.max) ?: data.min
 
-    var value by remember(data.prop) { mutableStateOf(inRange(data.numProp.shown())) }
-    val watch = rememberPropertyWatch(data.numProp) { value = inRange(it) }
+    val field = remember(data.prop) { FieldValue(inRange(data.numProp.shown())) }
+    val watch = rememberPropertyWatch(data.numProp) { field.changedElsewhere(inRange(it)) }
 
     NumberField(
-        value = value,
-        onValueChange = { value = it; watch.set(it.toNumberType(data.prop.type)) },
-        modifier = Modifier.height(OptionControlHeight),
+        value = field.value,
+        onValueChange = { field.edit(it); watch.set(it.toNumberType(data.prop.type)) },
+        modifier = Modifier.height(OptionControlHeight).onFocusChanged { field.focus(it.hasFocus) },
         range = data.min..data.max,
         step = step,
         roundToDecimals = integral,

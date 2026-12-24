@@ -42,12 +42,12 @@ fun FileOption(data: FileOptionData, enabled: Boolean) {
     val theme = LocalTheme.current
     val scope = rememberCoroutineScope()
 
-    val field = remember(data.prop) { FieldText(data.strProp.shown() ?: "") }
+    val field = remember(data.prop) { FieldValue(data.strProp.shown() ?: "") }
     val watch = rememberPropertyWatch(data.strProp) { field.changedElsewhere(it ?: "") }
-    val text = field.text
+    val text = field.value
 
     fun update(newText: String) {
-        field.type(newText, stored = true)
+        field.edit(newText)
         watch.set(newText)
     }
 
@@ -59,7 +59,7 @@ fun FileOption(data: FileOptionData, enabled: Boolean) {
         dialogOpen = true
         scope.launch {
             try {
-                val current = field.text.takeIf { it.isNotBlank() }
+                val current = field.value.takeIf { it.isNotBlank() }
                 val selected = withContext(Dispatchers.IO) {
                     val tinyFd = TinyFdApi.getInstance()
                     if (data.directory) {

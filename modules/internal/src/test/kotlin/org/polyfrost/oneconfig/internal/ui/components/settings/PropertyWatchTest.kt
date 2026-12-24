@@ -86,24 +86,24 @@ class PropertyWatchTest {
 
     @Test
     fun aChangeWaitsForAFocusedField() {
-        val field = FieldText("a")
+        val field = FieldValue("a")
         field.focus(true)
-        field.type("ab", stored = true)
+        field.edit("ab")
         field.changedElsewhere("x")
-        assertEquals("ab", field.text)
+        assertEquals("ab", field.value)
 
         field.focus(false)
-        assertEquals("x", field.text)
+        assertEquals("x", field.value)
     }
 
     @Test
-    fun textStoredAfterAChangeWins() {
-        val field = FieldText("a")
+    fun anEditStoredAfterAChangeWins() {
+        val field = FieldValue("a")
         field.focus(true)
         field.changedElsewhere("x")
-        field.type("ab", stored = true)
+        field.edit("ab")
         field.focus(false)
 
-        assertEquals("ab", field.text)
+        assertEquals("ab", field.value)
     }
 }

@@ -31,9 +31,9 @@ fun TextOption(data: TextOptionData) {
 @Suppress("DEPRECATION")
 @Composable
 fun TextOption(data: TextOptionData, enabled: Boolean) {
-    val field = remember(data.prop) { FieldText(data.strProp.shown() ?: "") }
+    val field = remember(data.prop) { FieldValue(data.strProp.shown() ?: "") }
     val watch = rememberPropertyWatch(data.strProp) { field.changedElsewhere(it ?: "") }
-    val text = field.text
+    val text = field.value
     val regex = remember(data.regex) { data.regex?.takeIf { it.isNotBlank() }?.let { runCatching { Regex(it) }.getOrNull() } }
     val valid = regex == null || text.isEmpty() || regex.matches(text)
 
@@ -47,7 +47,7 @@ fun TextOption(data: TextOptionData, enabled: Boolean) {
         text,
         {
             val storable = regex == null || it.isEmpty() || regex.matches(it)
-            field.type(it, storable)
+            field.edit(it, storable)
             if (storable) watch.set(it)
         },
         Modifier.width(LocalOptionWidth.current).heightIn(min = if (data.multiline) 96.dp else OptionControlHeight)

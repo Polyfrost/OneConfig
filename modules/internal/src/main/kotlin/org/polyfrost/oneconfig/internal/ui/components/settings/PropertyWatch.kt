@@ -70,26 +70,30 @@ internal fun <T> rememberPropertyWatch(prop: Property<T>, onChange: (T?) -> Unit
     return watch
 }
 
-/** The text of a field, where a change from elsewhere waits until the field loses focus */
-internal class FieldText(initial: String) {
-    var text by mutableStateOf(initial)
+/**
+ * The value behind a field, where a change from elsewhere waits until the field loses focus
+ *
+ * It would replace what is being typed, and a number field writes its draft again on blur if the value moved
+ */
+internal class FieldValue<T : Any>(initial: T) {
+    var value by mutableStateOf(initial)
         private set
     private var focused = false
-    private var waiting: String? = null
+    private var waiting: T? = null
 
-    fun type(next: String, stored: Boolean) {
-        text = next
+    fun edit(next: T, stored: Boolean = true) {
+        value = next
         if (stored) waiting = null
     }
 
-    fun changedElsewhere(next: String) {
-        if (focused) waiting = next else text = next
+    fun changedElsewhere(next: T) {
+        if (focused) waiting = next else value = next
     }
 
     fun focus(hasFocus: Boolean) {
         focused = hasFocus
         if (hasFocus) return
-        waiting?.let { text = it }
+        waiting?.let { value = it }
         waiting = null
     }
 }
