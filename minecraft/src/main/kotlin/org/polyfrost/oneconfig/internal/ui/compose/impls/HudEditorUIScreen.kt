@@ -14,6 +14,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
+import org.polyfrost.oneconfig.internal.OneConfig
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.design.ui.internal.components.BackdropUsers
@@ -92,7 +93,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
     override fun extractBeneathBlur(ctx: GuiGraphicsExtractor): Boolean {
         if (client.level != null) return false
         if (prepareHudsOffWorld()) BlazeHud.markDirty()
-        BlazeHud.render(ctx, OneConfigComposeHooks.drawHuds)
+        OneConfig.renderDefaultHud(ctx, HudManager.LAYER_ALL)
         return true
     }
     //?} else {
@@ -194,8 +195,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
             }
             return true
         }
-        val toggleKey = OneConfigConfig.oneConfigKeybind.keyCodes?.firstOrNull()
-        if (toggleKey != null && key == toggleKey && !KeybindRecordingBus.isRecording && !isModifierTapBind) {
+        if (!KeybindRecordingBus.isRecording && !isModifierTapBind && KeybindManager.isTriggeredByKey(OneConfigConfig.oneConfigKeybind, key)) {
             return handleOneConfigKeybind()
         }
         return false
@@ -219,10 +219,12 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         return false
     }
 
-    //? if > 1.8.9 {
-    //~ if >= 26.1 'render' -> 'extractRenderState'
+    //? if >= 26.4 {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
+    //?} elif > 1.8.9 {
+    /*//~ if >= 26.1 'render' -> 'extractRenderState'
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
-    //?} else {
+    *///?} else {
     /*override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
     *///?}
         // a screen drawn over this one may render it as its parent so skip that pass or it closes the screen above us
@@ -237,10 +239,12 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         //? if < 1.21.8
         //if (client.level == null) prepareHudsOffWorld()
         HudEditorViewport.update(Platform.screen().windowWidth(), Platform.screen().windowHeight())
-        //? if > 1.8.9 {
-        //~ if >= 26.1 'render' -> 'extractRenderState'
+        //? if >= 26.4 {
+        super.extractRenderState(ctx)
+        //?} elif > 1.8.9 {
+        /*//~ if >= 26.1 'render' -> 'extractRenderState'
         super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
-        //?} else
+        *///?} else
         //super.render(mouseX, mouseY, tickDelta)
     }
 

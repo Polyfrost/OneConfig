@@ -1,5 +1,10 @@
 package org.polyfrost.oneconfig.api.ui.v1.internal
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
@@ -26,6 +31,9 @@ public interface OneConfigUIPlayerHeadBridge {
     public fun skinLayers(id: UUID): PlayerSkinLayers?
 
     public fun skinLayers(texture: String): PlayerSkinLayersResult
+
+    @Composable
+    public fun Face(id: UUID?, modifier: Modifier, size: Dp, shape: Shape, layered: Boolean, ring: Color?, ringWidth: Dp)
 }
 
 @ExperimentalOneConfigUiApi

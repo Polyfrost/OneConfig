@@ -99,7 +99,7 @@ public final class MainMenuFpsSampler {
         return !hasOverlay() && (screen instanceof TitleScreen || screen instanceof ComposeScreen && screen.getClass().getName().startsWith(POLYPLUS_PACKAGE));
     }
 
-    private static boolean hasOverlay() {
+    static boolean hasOverlay() {
         //? if >= 26.2 {
         return Minecraft.getInstance().gui.overlay() != null;
         //?} else if > 1.12.2 {

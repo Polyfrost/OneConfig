@@ -150,6 +150,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
 
         val adventurePlatform = when {
             isOrnithe -> null
+            stonecutter.eval(stonecutter.current.version, ">= 26.4") -> "7.3.0-20261203.155821-6"
             stonecutter.eval(stonecutter.current.version, ">= 26.3") -> "7.2.0"
             stonecutter.eval(stonecutter.current.version, ">= 26.2") -> "7.1.1"
             stonecutter.eval(stonecutter.current.version, ">= 26.1") -> "6.9.0"
@@ -196,7 +197,11 @@ class OneConfigSetupPlugin : Plugin<Project> {
             handleApiDep(versionedCatalog["snakeyaml"])
             handleApiDep(versionedCatalog.bundles["twelvemonkeys"])
             handleApiDep(versionedCatalog["java-objc-bridge"])
-            val hypixelModApiVersion = if (stonecutter.eval(stonecutter.current.version, ">= 26.1") || isOrnithe) "1.0.2" else "1.0.1"
+            val hypixelModApiVersion = when {
+                stonecutter.eval(stonecutter.current.version, ">= 26.1") -> "1.0.3"
+                isOrnithe -> "1.0.2"
+                else -> "1.0.1"
+            }
             // the bundled Hypixel Mod API mod ships it
             handleApiDep("net.hypixel:mod-api:$hypixelModApiVersion", bundle = false)
             handleApiDep(versionedCatalog["hypixel-data"])
@@ -208,7 +213,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
             } else {
                 val hypixelFabricMod =
                     if (stonecutter.eval(stonecutter.current.version, ">= 26.1")) {
-                        "maven.modrinth:hypixel-mod-api:1.0.2+build.1+mc26.1"
+                        "maven.modrinth:hypixel-mod-api:1.0.3+build.1+mc26.1"
                     } else {
                         "maven.modrinth:hypixel-mod-api:1.0.1+build.1+mc1.21"
                     }
@@ -231,6 +236,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
                 handleApiDep(versionedCatalog["fabric-loader"], isMod = true, transitive = true, bundle = false)
 
                 val fullFabricApiVersion = when {
+                    stonecutter.eval(stonecutter.current.version, ">= 26.4") -> "0.169.2+26.4"
                     stonecutter.eval(stonecutter.current.version, ">= 26.3") -> "0.160.3+26.3"
                     stonecutter.eval(stonecutter.current.version, ">= 26.2") -> "0.159.0+26.2"
                     stonecutter.eval(stonecutter.current.version, ">= 26.1") -> "0.155.2+26.1.2"

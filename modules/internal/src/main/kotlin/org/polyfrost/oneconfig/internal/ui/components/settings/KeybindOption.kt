@@ -34,15 +34,12 @@ internal fun Property<*>.isKeybind(): Boolean =
     runCatching { get() is OneConfigKeybind }.getOrDefault(false) || getMetadata<Any?>("default") is OneConfigKeybind
 
 @Suppress("UNCHECKED_CAST")
-fun resetKeybindOption(prop: Property<*>) {
-    val def = prop.getMetadata<Any?>("default") as? OneConfigKeybind
-    if (def == null && prop.getMetadata<Boolean>("defaultNull") == true) {
+internal fun resetKeybind(prop: Property<*>, def: OneConfigKeybind?) {
+    if (def == null) {
         val old = prop.get() as? OneConfigKeybind
         (prop as Property<Any?>).setAsReferential(null)
         if (old != null) KeybindManager.unregister(old)
         KeybindConflicts.revision.intValue++
-    } else if (def == null) {
-        writeKeybind(prop, null, null, KeyModifiers.NONE)
     } else if (prop.get() == null) {
         (prop as Property<Any?>).setAsReferential(def.copyWith(def.keyCodes?.clone(), def.mouseBtns?.clone(), def.mods))
         (prop.get() as? OneConfigKeybind)?.let(KeybindManager::register)
@@ -50,7 +47,6 @@ fun resetKeybindOption(prop: Property<*>) {
     } else {
         writeKeybind(prop, def.keyCodes?.clone(), def.mouseBtns?.clone(), def.mods)
     }
-    bumpResetEpoch(prop)
 }
 
 fun unbindKeybindOption(prop: Property<*>) {
@@ -68,6 +64,10 @@ fun KeybindOption(data: KeybindOptionData, enabled: Boolean) {
     val singleKey = data.prop.getMetadata<Boolean>("singleKey") == true
     var currentKeybind by remember(data.prop) {
         mutableStateOf(data.prop.get() as? OneConfigKeybind, neverEqualPolicy())
+    }
+    rememberPropertyWatch(Property.recast<Any>(data.prop)) { value ->
+        // a stored keybind is edited in place, and the field only updates for a different instance
+        currentKeybind = (value as? OneConfigKeybind)?.let { it.copyWith(it.keyCodes, it.mouseBtns, it.mods) }
     }
     val conflict = data.prop in KeybindConflicts.conflictingProps()
 

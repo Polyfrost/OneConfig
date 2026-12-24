@@ -793,8 +793,12 @@ internal fun unitOf(hud: Hud, entered: HudGroup?): Set<Hud> {
 private fun unitLocked(hud: Hud, entered: HudGroup?): Boolean = unitOf(hud, entered).all { it.locked }
 
 /** Every HUD that can be picked and moved at the level the user is working at */
-private fun movableHuds(entered: HudGroup?): Set<Hud> =
-    HudManager.activeInstances.filterNot { unitLocked(it, entered) }.flatMapTo(LinkedHashSet()) { unitOf(it, entered) }
+private fun movableHuds(entered: HudGroup?): Set<Hud> {
+    val group = entered?.takeIf { it.huds.isNotEmpty() }
+    return HudManager.activeInstances
+        .filter { (group == null || it in group) && !unitLocked(it, group) }
+        .flatMapTo(LinkedHashSet()) { unitOf(it, group) }
+}
 
 private fun canvasUnits(entered: HudGroup?): List<Set<Hud>> {
     val seen = HashSet<Hud>()
@@ -1779,6 +1783,11 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     }
 
     LaunchedEffect(HudManager.editorOpenRevision.intValue) {
+        try {
+            history.begin()
+        } catch (e: Exception) {
+            LOGGER.error("Failed to record HUD history", e)
+        }
         val pending = HudManager.pendingSelection
         val pendingAdd = HudManager.pendingAdd
         HudManager.pendingSelection = null
@@ -2032,13 +2041,21 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         if (visible && HudManager.allHudsHiddenByKey) notifyAllHudsHidden()
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(visible) {
+        var polling = true
         while (true) {
+            val open = visible && HudManager.isEditorOpen
             try {
-                history.poll(busy = isDragging || isResizing || pointerDown || moveSource != null)
+                if (open) {
+                    history.poll(busy = isDragging || isResizing || pointerDown || moveSource != null)
+                } else if (polling) {
+                    history.settle()
+                }
             } catch (e: Exception) {
                 LOGGER.error("Failed to record HUD history", e)
             }
+            if (!visible) break
+            polling = open
             delay(250)
         }
     }

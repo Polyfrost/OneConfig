@@ -6,9 +6,9 @@ import org.polyfrost.oneconfig.api.config.v1.SliderBounds
 import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.ValueFormatter
 import org.polyfrost.oneconfig.api.config.v1.get
+import org.polyfrost.oneconfig.api.ui.v1.catalog.normalizeEffectIds
 import org.polyfrost.oneconfig.internal.ui.api.shown
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
-import org.polyfrost.oneconfig.internal.ui.components.effect.normalizeEffectIds
 import org.polyfrost.oneconfig.internal.ui.components.localizedDescription
 import org.polyfrost.oneconfig.internal.ui.components.localizedString
 import org.polyfrost.oneconfig.internal.ui.components.localizedText
@@ -71,7 +71,7 @@ class RangeOptionData(prop: Property<*>, val style: Style) : OptionData(prop) {
         return values[0].withinBounds(min, max) to values[1].withinBounds(min, max)
     }
 
-    fun write(start: Float, end: Float) = prop.writeNumbers(listOf(start, end))
+    fun write(start: Float, end: Float): Boolean = prop.writeNumbers(listOf(start, end))
 }
 
 /**
@@ -105,7 +105,7 @@ class NumberChainOptionData(prop: Property<*>) : OptionData(prop) {
 
     fun read(): List<Float> = prop.readNumbers() ?: emptyList()
 
-    fun write(values: List<Float>) = prop.writeNumbers(values)
+    fun write(values: List<Float>): Boolean = prop.writeNumbers(values)
 }
 
 private fun Property<*>.boundedMin(annotated: Float): Float =
@@ -131,7 +131,7 @@ private fun Property<*>.readNumbers(): List<Float>? = when (val value = get()) {
 
 /** Writes [values] back in whatever container shape the property already holds */
 @Suppress("UNCHECKED_CAST")
-private fun Property<*>.writeNumbers(values: List<Float>) {
+private fun Property<*>.writeNumbers(values: List<Float>): Boolean {
     val written: Any = when (val current = get()) {
         is FloatArray -> values.toFloatArray()
         is DoubleArray -> values.map { it.toDouble() }.toDoubleArray()
@@ -147,9 +147,9 @@ private fun Property<*>.writeNumbers(values: List<Float>) {
             val component = (current.firstOrNull() ?: 0f).javaClass
             values.map { it.roundedTo(component) }
         }
-        else -> return
+        else -> return false
     }
-    (this as Property<Any>).set(written)
+    return (this as Property<Any>).set(written)
 }
 
 /**
@@ -210,6 +210,9 @@ class TextOptionData(prop: Property<*>) : OptionData(prop) {
     val placeholder: String? get() = localizedString(prop.getMetadata("placeholderKey"), prop.getMetadata<String>("placeholder")).takeIf { it.isNotBlank() }
     val regex: String? get() = prop.getMetadata("regex")
     val multiline: Boolean get() = prop.getMetadata("multiline") ?: false
+    val secure: Boolean get() = prop.getMetadata("secure") ?: false
+    val secureShowLast: Int get() = prop.getMetadata("secureShowLast") ?: 0
+    val secureShowChars: String get() = prop.getMetadata("secureShowChars") ?: ""
 
     @Suppress("UNCHECKED_CAST")
     val strProp: Property<String> get() = prop as Property<String>

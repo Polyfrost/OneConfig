@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.internal.ui.components.picker;
 
 import org.junit.jupiter.api.Test;
+import org.polyfrost.oneconfig.api.ui.v1.components.PickerEntry;
 
 import java.util.List;
 
@@ -26,22 +27,24 @@ class TilePickerSelectionTest {
 
     @Test
     void togglesAndHonorsSingleAndMultipleLimits() {
-        assertEquals(List.of("example:blue_tag"), TilePickerKt.toggleEntry(List.of("example:red_tag"), "example:blue_tag", 1));
-        assertEquals(List.of(), TilePickerKt.toggleEntry(List.of("example:red_tag"), "example:red_tag", 1));
+        assertEquals(List.of("example:blue_tag"), org.polyfrost.oneconfig.api.ui.v1.components.TilePickerKt.toggleEntry(List.of("example:red_tag"), "example:blue_tag", 1));
+        assertEquals(List.of(), org.polyfrost.oneconfig.api.ui.v1.components.TilePickerKt.toggleEntry(List.of("example:red_tag"), "example:red_tag", 1));
         assertEquals(
             List.of("example:red_tag"),
-            TilePickerKt.toggleEntry(List.of("example:red_tag", "example:blue_tag"), "example:blue_tag", 2)
+            org.polyfrost.oneconfig.api.ui.v1.components.TilePickerKt.toggleEntry(List.of("example:red_tag", "example:blue_tag"), "example:blue_tag", 2)
         );
         assertEquals(
             List.of("example:red_tag", "example:blue_tag"),
-            TilePickerKt.toggleEntry(List.of("example:red_tag", "example:blue_tag"), "other:green_tag", 2)
+            org.polyfrost.oneconfig.api.ui.v1.components.TilePickerKt.toggleEntry(List.of("example:red_tag", "example:blue_tag"), "other:green_tag", 2)
         );
-        assertEquals(List.of(), TilePickerKt.toggleEntry(List.of("example:red_tag", "example:red_tag"), "example:red_tag", 0));
-        assertEquals(List.of(), TilePickerKt.toggleEntry(List.of(" example:red_tag ", ""), "example:red_tag", 0));
+        assertEquals(List.of(), org.polyfrost.oneconfig.api.ui.v1.components.TilePickerKt.toggleEntry(List.of("example:red_tag", "example:red_tag"), "example:red_tag", 0));
+        assertEquals(List.of(), org.polyfrost.oneconfig.api.ui.v1.components.TilePickerKt.toggleEntry(List.of(" example:red_tag ", ""), "example:red_tag", 0));
         assertEquals(
             List.of("example:red_tag", "example:blue_tag"),
-            TilePickerKt.toggleEntry(List.of(" example:red_tag ", "", " "), "example:blue_tag", 2)
+            org.polyfrost.oneconfig.api.ui.v1.components.TilePickerKt.toggleEntry(List.of(" example:red_tag ", "", " "), "example:blue_tag", 2)
         );
+        assertEquals(List.of("example:red_tag"), org.polyfrost.oneconfig.api.ui.v1.components.TilePickerKt.toggleEntry(List.of("example:red_tag"), " ", 1));
+        assertEquals(List.of(), org.polyfrost.oneconfig.api.ui.v1.components.TilePickerKt.toggleEntry(List.of("example:red_tag"), " example:red_tag ", 0));
     }
 
     @Test

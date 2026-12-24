@@ -41,7 +41,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -593,14 +592,14 @@ class HudProfileIsolationTest {
         deleteRecursively(folder.resolve("huds"));
         Files.deleteIfExists(folder.resolve("hud-registry.json"));
         ConfigManager.active().delete("hud-registry.json");
-        for (Path p : trackedHudTrees()) ConfigManager.active().delete(p.toString());
+        for (String id : trackedHudTrees()) ConfigManager.active().delete(id);
     }
 
-    private static Collection<Path> trackedHudTrees() {
-        ArrayList<Path> out = new ArrayList<>();
+    private static Collection<String> trackedHudTrees() {
+        ArrayList<String> out = new ArrayList<>();
         ConfigManager.active().trees().forEach(t -> {
             String id = t.getID();
-            if (id != null && id.startsWith("huds")) out.add(Paths.get(id));
+            if (id != null && id.startsWith("huds")) out.add(id);
         });
         return out;
     }

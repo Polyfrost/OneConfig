@@ -39,26 +39,23 @@ fun DropdownOption(data: DropdownOptionData, enabled: Boolean) {
     }
     val optionValues = data.optionValues ?: options
 
-    val initialValue = data.prop.shown()
-    var selectedIdx by remember(data.prop) {
-        mutableStateOf(
-            when (initialValue) {
-                is Enum<*> -> values.indexOf(initialValue).takeIf { it >= 0 } ?: 0
-                is String -> optionValues.indexOf(initialValue).takeIf { it >= 0 } ?: 0
-                else -> initialValue as? Int ?: 0
-            }
-        )
+    fun indexOf(value: Any?): Int = when (value) {
+        is Enum<*> -> values.indexOf(value).takeIf { it >= 0 } ?: 0
+        is String -> optionValues.indexOf(value).takeIf { it >= 0 } ?: 0
+        else -> value as? Int ?: 0
     }
+
+    var selectedIdx by remember(data.prop) { mutableStateOf(indexOf(data.prop.shown())) }
+    val watch = rememberPropertyWatch(Property.recast<Any>(data.prop)) { selectedIdx = indexOf(it) }
 
     Dropdown(options, selectedIdx, { index ->
         selectedIdx = index
-        @Suppress("UNCHECKED_CAST")
         if (enumClass != null) {
-            (data.prop as Property<Any>).set(values[index])
+            watch.set(values[index])
         } else if (data.prop.type == String::class.java) {
-            (data.prop as Property<Any>).set(optionValues.getOrElse(index) { options[index] })
+            watch.set(optionValues.getOrElse(index) { options[index] })
         } else {
-            (data.prop as Property<Any>).set(index)
+            watch.set(index)
         }
     }, LocalOptionWidth.current, enabled)
 }

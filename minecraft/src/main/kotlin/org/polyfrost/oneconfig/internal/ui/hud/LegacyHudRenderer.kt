@@ -70,7 +70,7 @@ object LegacyHudRenderer {
         for (i in instances.indices) {
             val hud = instances[i]
             if (hud !is LegacyHud) continue
-            if (passesFilters(hud)) frame.add(hud) else setShown(hud, false)
+            if (HudManager.passesVisibilityRules(hud)) frame.add(hud) else setShown(hud, false)
         }
         for (i in frame.indices) {
             val hud = frame[i]
@@ -113,7 +113,7 @@ object LegacyHudRenderer {
                 *///?} else {
                 /*GlStateManager.pushMatrix()
                 try {
-                    GlStateManager.translatef(hud.x, hud.y, 0f)
+                    GlStateManager.translatef(hud.frameX, hud.frameY, 0f)
                     if (hudScale != 1f) GlStateManager.scalef(hudScale, hudScale, 1f)
                     hud.render()
                 } finally {
@@ -125,19 +125,6 @@ object LegacyHudRenderer {
             }
         }
         frame.clear()
-    }
-
-    private fun passesFilters(hud: LegacyHud): Boolean {
-        if (HudManager.isPreviewing(hud)) return true
-        if (hud.effectivelyHidden && !hud.drawsWhileHidden()) return false
-        if (HudManager.isGuiHidden || HudManager.allHudsHiddenByKey) return false
-        if (HudManager.isDebugScreenVisible && !hud.showInF3) return false
-        if (HudManager.isTabListVisible && !hud.showInTab) return false
-        if (!HudManager.overrideShowInScreens && !HudManager.isConfigUiOpen) {
-            if (HudManager.isChatScreenOpen) return hud.showInChat
-            if (HudManager.isGuiScreenOpen) return hud.showInScreens
-        }
-        return true
     }
 
     private fun setShown(hud: LegacyHud, shown: Boolean) {

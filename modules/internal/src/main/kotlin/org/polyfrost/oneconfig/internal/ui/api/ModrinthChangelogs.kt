@@ -8,6 +8,7 @@ import org.commonmark.node.Heading
 import org.commonmark.node.Node
 import org.commonmark.node.Text
 import org.commonmark.parser.Parser
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.utils.v1.JsonUtils
 import org.polyfrost.oneconfig.utils.v1.NetworkUtils
 import org.slf4j.LoggerFactory
@@ -44,6 +45,7 @@ object ModrinthChangelogs {
 
     suspend fun load(link: ModrinthVersionLink): ModrinthChangelog? {
         cache[link]?.let { return it }
+        if (!OneConfigConfig.networkAllowed()) return null
         return try {
             withContext(Dispatchers.IO) {
                 val text = NetworkUtils.getString(link.apiUrl, USER_AGENT, TIMEOUT_MS, false) ?: return@withContext null

@@ -3,7 +3,8 @@ package org.polyfrost.oneconfig.internal.mixin.events;
 
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
 //? if = 1.8.9 {
-/*import org.polyfrost.oneconfig.internal.LegacyVanillaHudSampler;
+/*import org.polyfrost.oneconfig.api.ui.v1.platform.HudFrameHooks;
+import org.polyfrost.oneconfig.internal.LegacyVanillaHudSampler;
 import org.polyfrost.oneconfig.internal.OneConfig;
 *///?}
 import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint;
@@ -17,7 +18,8 @@ import net.minecraft.client.gui.Hud;
 //?}
 
 //? if > 1.8.9 {
-import net.minecraft.client.DeltaTracker;
+//? if < 26.4
+//import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?}
 
@@ -42,11 +44,16 @@ public class Mixin_HudRenderEvent {
     private void beginVanillaFootprint(
             //? if > 1.8.9 {
             GuiGraphicsExtractor ctx,
-            DeltaTracker deltaTracker,
+            //? if < 26.4
+            //DeltaTracker deltaTracker,
             //?} else
             //float partialTicks,
             CallbackInfo ci
     ) {
+        //? if = 1.8.9 {
+        /*HudFrameHooks.beginFrame(partialTicks);
+        OneConfig.prepareHud();
+        *///?}
         if (HudManager.INSTANCE.isEditorOpen()) VanillaHudFootprint.begin();
     }
 
@@ -56,16 +63,17 @@ public class Mixin_HudRenderEvent {
     private void renderHudCallback(
             //? if > 1.8.9 {
             GuiGraphicsExtractor ctx,
-            DeltaTracker deltaTracker,
+            //? if < 26.4
+            //DeltaTracker deltaTracker,
             //?} else
             //float partialTicks,
             CallbackInfo ci
     ) {
         VanillaHudFootprint.end(HudManager.guiScreenWidth, HudManager.guiScreenHeight);
-        // newer versions submit from Mixin_HudPrepareEvent, after HUD caching mods like Gnetum composite their output
+        // newer versions submit from Mixin_HudBelowChat or Mixin_HudPrepareEvent, after HUD caching mods like Gnetum composite their output
         //? if = 1.8.9 {
         /*LegacyVanillaHudSampler.sample(this);
-        OneConfig.render();
+        OneConfig.submitHudAfterVanilla();
         *///?}
     }
 

@@ -117,9 +117,6 @@
   "oneconfig.preferences.palette_keybind.title": "Search Everything Keybind",
   "oneconfig.preferences.palette_keybind.description": "Opens the search box that finds mods, settings, keybinds and pages from anywhere in the OneConfig menu.",
 
-  "oneconfig.preferences.show_option_action_buttons.title": "Show More Actions Button",
-  "oneconfig.preferences.show_option_action_buttons.description": "Shows a more actions button on active option rows. Right-clicking an option opens the same menu.",
-
   "oneconfig.preferences.category.search": "Search",
 
   "oneconfig.preferences.search_distance.title": "Search Typo Tolerance",
@@ -261,6 +258,9 @@
 
   "oneconfig.preferences.profile_switch_toast.title": "Show Profile Switch Notification",
   "oneconfig.preferences.profile_switch_toast.description": "Show a notification when a profile keybind switches your profile.",
+
+  "oneconfig.preferences.allow_network_requests.title": "Allow Network Requests",
+  "oneconfig.preferences.allow_network_requests.description": "Let OneConfig download player heads, mod categories, community translations, UI sounds and changelogs. When off, player heads use skins the client already has or the default skin. Requires a restart.",
 
   "oneconfig.notification.first_launch.title": "Welcome to OneConfig!",
   "oneconfig.notification.first_launch.message": "Press '%s' to open OneConfig and access all your mod settings in one place.",
@@ -454,6 +454,7 @@
   "oneconfig.changelog.modrinth.failed": "Couldn't load this changelog",
   "oneconfig.changelog.modrinth.retry": "Try again",
   "oneconfig.changelog.modrinth.empty": "This version has no changelog",
+  "oneconfig.changelog.modrinth.network_disabled": "Network requests are off for this session. Turn on Allow Network Requests in Preferences and restart.",
   "oneconfig.changelog.modrinth.open": "Open on Modrinth",
   "oneconfig.changelog.kind.added": "Added",
   "oneconfig.changelog.kind.changed": "Changed",
@@ -897,7 +898,6 @@
   "oneconfig.mods.empty.hidden.text": "Mods you hide from their card show up here.",
   "oneconfig.mods.empty.favorites": "No favorite mods",
   "oneconfig.mods.empty.favorites.text": "Star a mod on its card to keep it here.",
-  "oneconfig.mods.empty.filter": "No mods match \"%s\"",
   "oneconfig.mods.menu.open": "Open settings",
   "oneconfig.mods.menu.favorite": "Add to favorites",
   "oneconfig.mods.menu.unfavorite": "Remove from favorites",
@@ -935,8 +935,7 @@
   "oneconfig.search.other": "Other",
   "oneconfig.sidebar.notifications": "Notifications",
   "oneconfig.menu.option.unbind": "Unbind",
-  "oneconfig.option.more_actions": "More actions. Right-click option as shortcut.",
-  "oneconfig.option.more_actions.changed": "More actions. Changed from default. Right-click option as shortcut.",
+  "oneconfig.option.reset_to": "Reset to default (%s)",
   "oneconfig.config.section.count": "%s options",
   "oneconfig.config.section.count.one": "1 option",
   "oneconfig.keybinds.section.count": "%s keybinds",

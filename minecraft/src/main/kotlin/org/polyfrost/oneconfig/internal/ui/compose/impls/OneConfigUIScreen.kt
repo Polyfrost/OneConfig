@@ -29,7 +29,6 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.math.pow
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
-import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.PolyCanvas
 import org.polyfrost.compose.backend.PolyCompose
@@ -329,7 +328,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         if (!shell.layout.minimal) shell.navigation.recordLastRoute(target)
 
         try {
-            shell.session.updatePlayerName(Minecraft.getInstance().user.name)
+            shell.session.updatePlayerName(Platform.player().displayName())
         } catch (t: Throwable) {
             UiErrors.warn("Failed to read the player name for the OneConfig UI", t)
             shell.session.updatePlayerName("Player")
@@ -402,11 +401,6 @@ class OneConfigUIScreen @JvmOverloads constructor(
 
     private fun handleOneConfigKeybind(onRelease: Boolean = false): Boolean {
         if (closeRequested) return cancelClose()
-        // the minimal menu's footer advertises this keybind as opening the HUD editor
-        if (shell.layout.minimal) {
-            HudManager.openEditor()
-            return true
-        }
         if (OneConfigConfig.keybindClosesGui) {
             if (!onRelease) OneConfigConfig.notifyKeybindClosedGui()
             beginClose()
@@ -430,8 +424,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
             }
             return true
         }
-        val toggleKey = OneConfigConfig.oneConfigKeybind.keyCodes?.firstOrNull()
-        if (toggleKey != null && key == toggleKey && !KeybindRecordingBus.isRecording && !isModifierTapBind) {
+        if (!KeybindRecordingBus.isRecording && !isModifierTapBind && KeybindManager.isTriggeredByKey(OneConfigConfig.oneConfigKeybind, key)) {
             return handleOneConfigKeybind()
         }
         return false
@@ -474,10 +467,14 @@ class OneConfigUIScreen @JvmOverloads constructor(
         return false
     }
 
-    //? if > 1.8.9 {
-    //~ if >= 26.1 'render' -> 'extractRenderState'
+    //? if >= 26.4 {
+    override fun extractRenderState(ctx: GuiGraphicsExtractor) {
+        val mouseX = ctx.mouseX()
+        val mouseY = ctx.mouseY()
+    //?} elif > 1.8.9 {
+    /*//~ if >= 26.1 'render' -> 'extractRenderState'
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, tickDelta: Float) {
-    //?} else {
+    *///?} else {
     /*override fun render(mouseX: Int, mouseY: Int, tickDelta: Float) {
     *///?}
         // tcdcommons-based screens like Better Statistics Screen render their parent by hand each frame
@@ -500,10 +497,12 @@ class OneConfigUIScreen @JvmOverloads constructor(
             McItemIcons.renderPending()
         }
         HudEditorViewport.update(Platform.screen().windowWidth(), Platform.screen().windowHeight())
-        //? if > 1.8.9 {
-        //~ if >= 26.1 'render' -> 'extractRenderState'
+        //? if >= 26.4 {
+        super.extractRenderState(ctx)
+        //?} elif > 1.8.9 {
+        /*//~ if >= 26.1 'render' -> 'extractRenderState'
         super.extractRenderState(ctx, mouseX, mouseY, tickDelta)
-        //?} else
+        *///?} else
         //super.render(mouseX, mouseY, tickDelta)
         ConfigPreviewContent.mouseX = mouseX
         ConfigPreviewContent.mouseY = mouseY
