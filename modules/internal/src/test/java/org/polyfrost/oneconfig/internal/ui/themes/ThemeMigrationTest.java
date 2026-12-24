@@ -87,7 +87,7 @@ class ThemeMigrationTest {
             assertTrue(UiScaleMigrationKt.getUiScaleMigrationPending());
             ConfigManager.active().get("themes.json").getProp("uiScale").setAs(110f);
             assertFalse(UiScaleMigrationKt.getUiScaleMigrationPending());
-            assertTrue(ThemeConfig.uiScaleMigrated);
+            assertEquals(ThemeConfig.UI_SCALE_DONE, ThemeConfig.uiScaleMigration);
         } finally {
             ConfigManager.openProfile("");
         }
@@ -102,7 +102,7 @@ class ThemeMigrationTest {
             ConfigManager.openProfile("ui-scale-custom-theme");
             ThemeRegistry.INSTANCE.loadFromConfig();
             assertFalse(UiScaleMigrationKt.getUiScaleMigrationPending());
-            assertFalse(ThemeConfig.uiScaleMigrated);
+            assertEquals(ThemeConfig.UI_SCALE_UNCHECKED, ThemeConfig.uiScaleMigration);
         } finally {
             ConfigManager.openProfile("");
         }
@@ -120,9 +120,56 @@ class ThemeMigrationTest {
                 float saved = ThemeConfig.uiScale;
                 ThemeRegistry.INSTANCE.loadFromConfig();
                 assertFalse(UiScaleMigrationKt.getUiScaleMigrationPending());
-                assertTrue(ThemeConfig.uiScaleMigrated);
+                assertEquals(ThemeConfig.UI_SCALE_DONE, ThemeConfig.uiScaleMigration);
                 assertEquals(saved, ThemeConfig.uiScale);
             }
+        } finally {
+            ConfigManager.openProfile("");
+        }
+    }
+
+    @Test
+    @Order(7)
+    void tryingAnotherThemeKeepsTheConversionAcrossProfileSwitches() throws Exception {
+        writeProfile("ui-scale-tried-theme", "{\"uiScale\":120.0,\"preferencesMigrated\":true}");
+        try {
+            ConfigManager.openProfile("ui-scale-tried-theme");
+            ThemeRegistry.INSTANCE.loadFromConfig();
+            ThemeConfig.activeTheme = "Minecraft Dark";
+            ConfigManager.active().save("themes.json");
+
+            ConfigManager.openProfile("");
+            ThemeRegistry.INSTANCE.loadFromConfig();
+            ConfigManager.openProfile("ui-scale-tried-theme");
+            ThemeRegistry.INSTANCE.loadFromConfig();
+            assertEquals("Minecraft Dark", ThemeConfig.activeTheme);
+            assertTrue(UiScaleMigrationKt.getUiScaleMigrationPending());
+        } finally {
+            ConfigManager.openProfile("");
+        }
+    }
+
+    @Test
+    @Order(8)
+    void aProfileWithoutASaveDoesNotConvertTheScaleItTakesOver() throws Exception {
+        writeProfile("ui-scale-source", "{\"uiScale\":120.0,\"preferencesMigrated\":true}");
+        Files.createDirectories(ConfigManager.PROFILES_DIR.resolve("ui-scale-no-save"));
+        Path legacy = Files.createDirectories(ConfigManager.PROFILES_DIR.resolve("ui-scale-legacy-save"));
+        Files.writeString(legacy.resolve("oneconfig.json"), "{\"uiScale\":130.0}");
+        try {
+            ConfigManager.openProfile("ui-scale-source");
+            ThemeRegistry.INSTANCE.loadFromConfig();
+            ThemeConfig.finishUiScaleMigration(140f);
+
+            ConfigManager.openProfile("ui-scale-no-save");
+            ThemeRegistry.INSTANCE.loadFromConfig();
+            assertEquals(140f, ThemeConfig.uiScale);
+            assertFalse(UiScaleMigrationKt.getUiScaleMigrationPending());
+
+            ConfigManager.openProfile("ui-scale-legacy-save");
+            ThemeRegistry.INSTANCE.loadFromConfig();
+            assertEquals(130f, ThemeConfig.uiScale);
+            assertTrue(UiScaleMigrationKt.getUiScaleMigrationPending());
         } finally {
             ConfigManager.openProfile("");
         }

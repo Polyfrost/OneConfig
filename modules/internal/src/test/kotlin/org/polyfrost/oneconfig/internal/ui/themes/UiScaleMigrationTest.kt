@@ -18,6 +18,8 @@ class UiScaleMigrationTest {
     fun `a custom scale waits for a window that changes it`() {
         assertNull(migratedUiScale(120f, 1.0179f, 1f))
         assertNull(migratedUiScale(120f, 0.5526f, 0.5526f))
+        assertNull(migratedUiScale(122f, 1.0179f, 1f))
+        assertNull(migratedUiScale(122f, 0.5526f, 0.5526f))
     }
 
     @Test
