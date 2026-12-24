@@ -1,8 +1,10 @@
 package org.polyfrost.oneconfig.internal.compat
 
 //? if stella_compat {
-/*import co.stellarskys.stella.Stella
+import co.stellarskys.stella.Stella
 import co.stellarskys.stella.api.config.core.*
+import co.stellarskys.stella.events.EventBus
+import co.stellarskys.stella.events.core.ConfigEvent
 import co.stellarskys.stella.hud.HUDElement
 import co.stellarskys.stella.hud.HUDManager
 import co.stellarskys.stella.hud.HUDManager.customRenderers
@@ -64,7 +66,7 @@ object StellaCompat {
             return
         }
 
-        config.registerListener { _, _ -> revaluateDisplays() }
+        EventBus.on<ConfigEvent.Update> { revaluateDisplays() }
 
         EventManager.register(HudEditorToggleEvent::class.java, Consumer { event ->
             HUDManager.shouldRenderHuds = !event.open
@@ -313,4 +315,4 @@ object StellaCompat {
         return property
     }
 }
-*///? }
+//? }
