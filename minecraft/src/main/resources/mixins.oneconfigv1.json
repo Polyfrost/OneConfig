@@ -9,7 +9,6 @@
     "mixinextras": {
         "minVersion": "0.5.0"
     },
-    "verbose": true,
     "client": [
         "Mixin_PackRepository",
         "events.Mixin_AttackEntityEvent",
