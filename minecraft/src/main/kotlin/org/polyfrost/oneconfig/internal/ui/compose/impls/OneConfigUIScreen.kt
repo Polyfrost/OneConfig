@@ -128,6 +128,8 @@ class OneConfigUIScreen @JvmOverloads constructor(
 
         private var sharedScreen: OneConfigUIScreen? = null
 
+        private var lastOpened: OneConfigUIScreen? = null
+
         private fun shared(): OneConfigUIScreen =
             sharedScreen ?: run {
                 ClassPreloader.recordFirstOpen()
@@ -138,6 +140,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         @JvmStatic
         fun forRoute(route: Any?): OneConfigUIScreen = shared().also {
             it.initialRoute = route
+            it.openNext = true
             it.resumeNext = false
             it.minimalNext = false
             it.screenOptions = OneConfigScreenOptions.FULL
@@ -305,6 +308,8 @@ class OneConfigUIScreen @JvmOverloads constructor(
     /** True when [route] is a page being put back rather than a page being opened */
     private var restoring by mutableStateOf(false)
 
+    private var openNext = false
+
     private var resumeNext = false
 
     private var minimalNext = false
@@ -335,6 +340,46 @@ class OneConfigUIScreen @JvmOverloads constructor(
         // what Hotwire's own screen changed, such as an update it queued for the next launch, tells the Hotwire pages nothing
         HotwireBridge.invalidate()
 
+        val opening = openNext || closeRequested || lastOpened !== this
+        openNext = false
+        when {
+            opening -> beginOpen()
+            retainsScene -> restoreSearchFocus()
+            else -> onSceneRebuilding()
+        }
+
+        try {
+            shell.session.updatePlayerName(Platform.player().displayName())
+        } catch (t: Throwable) {
+            UiErrors.warn("Failed to read the player name for the OneConfig UI", t)
+            shell.session.updatePlayerName("Player")
+        }
+        try {
+            val loaderStr = Platform.loader().loaderString
+            val parts = loaderStr.split("-", limit = 2)
+            if (parts.size == 2) {
+                shell.session.updateVersionLabel("${parts[1].replaceFirstChar { it.uppercase() }} ${parts[0]}")
+            } else {
+                shell.session.updateVersionLabel(loaderStr)
+            }
+        } catch (t: Throwable) {
+            UiErrors.warn("Failed to build the version label for the OneConfig UI", t)
+            shell.session.updateVersionLabel("OneConfig")
+        }
+
+        HudManager.overrideShowInScreens = true
+        HudManager.isConfigUiOpen = true
+        HudManager.hideInMenu = OneConfigConfig.hideHudInMenu
+
+        everOpened = true
+        if (screenOptions.ambience) UiSounds.acquireAmbience()
+        shell.session.resume()
+        super.init()
+        requestOpenCallback?.invoke()
+    }
+
+    private fun beginOpen() {
+        lastOpened = this
         val isResume = resumeNext
         resumeNext = false
         shell.layout.updateMinimal(minimalNext)
@@ -358,12 +403,6 @@ class OneConfigUIScreen @JvmOverloads constructor(
         openRevision++
         if (!shell.layout.minimal) shell.navigation.recordLastRoute(target)
 
-        try {
-            shell.session.updatePlayerName(Platform.player().displayName())
-        } catch (t: Throwable) {
-            UiErrors.warn("Failed to read the player name for the OneConfig UI", t)
-            shell.session.updatePlayerName("Player")
-        }
         val keepFocus = if (shell.search.fieldFocused) SearchFocus.Focus else SearchFocus.Unfocus
         shell.search.requestFocus(
             when {
@@ -374,34 +413,12 @@ class OneConfigUIScreen @JvmOverloads constructor(
                 else -> SearchFocus.Unfocus
             }
         )
-        try {
-            val loaderStr = Platform.loader().loaderString
-            val parts = loaderStr.split("-", limit = 2)
-            if (parts.size == 2) {
-                shell.session.updateVersionLabel("${parts[1].replaceFirstChar { it.uppercase() }} ${parts[0]}")
-            } else {
-                shell.session.updateVersionLabel(loaderStr)
-            }
-        } catch (t: Throwable) {
-            UiErrors.warn("Failed to build the version label for the OneConfig UI", t)
-            shell.session.updateVersionLabel("OneConfig")
-        }
-
-        HudManager.overrideShowInScreens = true
-        HudManager.isConfigUiOpen = true
-        HudManager.hideInMenu = OneConfigConfig.hideHudInMenu
-
         closeRequested = false
         closeRequestedAt = 0L
         closeAnimationMs = 0L
 
-        everOpened = true
         openedAt = System.currentTimeMillis()
         UiSounds.play(UiSoundEvent.OPEN)
-        if (screenOptions.ambience) UiSounds.acquireAmbience()
-        shell.session.resume()
-        super.init()
-        requestOpenCallback?.invoke()
     }
 
     /**
@@ -411,6 +428,10 @@ class OneConfigUIScreen @JvmOverloads constructor(
     override fun onSceneRebuilding() {
         shell.navigation.lastRoute?.takeIf { it !== HudEditorRoute }?.let { route = it }
         restoring = true
+        restoreSearchFocus()
+    }
+
+    private fun restoreSearchFocus() {
         if (shell.search.fieldFocused) shell.search.requestFocus(SearchFocus.Focus)
     }
 

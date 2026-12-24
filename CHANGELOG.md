@@ -140,6 +140,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `ChatEvent.Receive` now fires for messages with click events that Adventure can't convert, like opening a file. Edits to these messages are ignored
 - API: a `LegacyHud` now hides when another HUD replaces it
 - The menu and HUD editor no longer replay their open animation when a resource reload finishes
+- Returning to the menu or HUD editor from another screen no longer replays the open animation and sound or resets the page and search
 - API: Canceling a chat message that a `ChatEvent.Send` listener sends no longer cancels the message it is handling too
 
 ## [1.12.1] - 2026-12-17

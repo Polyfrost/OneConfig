@@ -63,6 +63,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         fun open(fromOneConfig: Boolean): HudEditorUIScreen {
             val screen = instance ?: HudEditorUIScreen().also { instance = it }
             screen.enteredFromOneConfig = fromOneConfig
+            screen.openNext = true
             return screen
         }
 
@@ -79,6 +80,8 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
     @Volatile private var everOpened = false
 
     private var shown = false
+
+    private var openNext = false
 
     override val retainsScene: Boolean get() = true
 
@@ -157,7 +160,8 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
         everOpened = true
         updateAccent()
         HudManager.onEditorScreenAdded()
-        HudManager.editorOpenRevision.intValue++
+        if (openNext || closeRequested) HudManager.editorOpenRevision.intValue++
+        openNext = false
         closeRequested = false
         closeRequestedAt = 0L
         closeAnimationMs = 0L
