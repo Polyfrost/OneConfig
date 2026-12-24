@@ -81,7 +81,7 @@ class UiScaleMigrationTest {
             ConfigManager.openProfile("ui-scale-moved")
             ThemeRegistry.loadFromConfig()
             assertTrue(uiScaleMigrationPending)
-            ConfigManager.active().get("themes.json").getProp<Float>("uiScale").setAs(110f)
+            ConfigManager.active().get("themes.json").getProp("uiScale").setAs(110f)
             assertFalse(uiScaleMigrationPending)
             assertTrue(ThemeConfig.uiScaleMigrated)
         } finally {
