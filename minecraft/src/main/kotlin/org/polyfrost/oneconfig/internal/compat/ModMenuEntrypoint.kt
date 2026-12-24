@@ -6,7 +6,6 @@ import com.terraformersmc.modmenu.api.ModMenuApi
 import net.minecraft.client.gui.screens.Screen
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
-import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen
 
 internal object ModMenuEntrypoint : ModMenuApi {
@@ -23,32 +22,22 @@ internal object ModMenuEntrypoint : ModMenuApi {
     override fun getProvidedConfigScreenFactories(): Map<String, ConfigScreenFactory<*>> {
         return try {
             val manager = ConfigManager.active()
-            val trees = manager.trees()
-            val cached = cachedFactories
-            if (cached != null && manager === cachedManager && sameTrees(trees)) return cached
-            cachedManager = manager
-            cachedTrees = trees.toList()
-            trees
+            val version = manager.treesVersion()
+            cached?.let { if (it.manager === manager && it.version == version) return it.factories }
+            manager.trees()
                 .filter { it.id != null }
                 .associate { it.id to ConfigScreenFactory { _ -> OneConfigUIScreen(initialTree = it) } }
-                .also { cachedFactories = it }
+                .also { cached = Cached(manager, version, it) }
         } catch (e: LinkageError) {
             reportUnlinkable(e)
             emptyMap()
         }
     }
 
-    private fun sameTrees(trees: Collection<Tree>): Boolean {
-        val previous = cachedTrees
-        if (previous.size != trees.size) return false
-        var i = 0
-        for (tree in trees) if (tree !== previous[i++]) return false
-        return true
-    }
+    private class Cached(val manager: ConfigManager, val version: Int, val factories: Map<String, ConfigScreenFactory<*>>)
 
-    private var cachedManager: ConfigManager? = null
-    private var cachedTrees: List<Tree> = emptyList()
-    private var cachedFactories: Map<String, ConfigScreenFactory<*>>? = null
+    @Volatile
+    private var cached: Cached? = null
 
     private fun reportUnlinkable(e: LinkageError) {
         LOGGER.error(
