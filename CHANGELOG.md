@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Clearing or changing a OneConfig keybind no longer leaves its old key active
 - Backspace and delete can now be bound in keybind fields, escape still unbinds
 - Mods using other config libraries no longer re-save on every launch
+- Settings saved by OneConfig no longer come back empty and reset after the PC crashes or loses power
 - Your own player head no longer shows the previous account after switching accounts
 - SkyHanni 9.9.0+ no longer fails to start on 26.x without the standalone Hypixel Mod API (nested Hypixel Mod API is now 1.0.3)
 - Resetting a setting for several HUDs at once now gives each HUD its own default

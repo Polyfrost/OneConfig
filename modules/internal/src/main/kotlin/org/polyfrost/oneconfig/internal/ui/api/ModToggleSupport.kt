@@ -140,7 +140,7 @@ object ModToggleStore : ModToggles.Store, ConfigManager.ProfileChangeListener {
         try {
             for (profile in ConfigManager.profiles()) {
                 val target = file(profile)
-                if (Files.isDirectory(target.parent) && !Files.exists(target)) Files.copy(shared, target)
+                if (Files.isDirectory(target.parent) && !Files.exists(target)) AtomicFiles.write(target, Files.readAllBytes(shared))
             }
             Files.delete(shared)
         } catch (e: Exception) {

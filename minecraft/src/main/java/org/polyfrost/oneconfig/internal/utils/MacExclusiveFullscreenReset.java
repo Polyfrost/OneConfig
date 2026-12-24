@@ -1,11 +1,12 @@
 package org.polyfrost.oneconfig.internal.utils;
 
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 public final class MacExclusiveFullscreenReset {
@@ -32,9 +33,8 @@ public final class MacExclusiveFullscreenReset {
                     }
                 }
                 if (changed) {
-                    Path temp = path.resolveSibling(path.getFileName() + ".ocfg-tmp");
-                    Files.write(temp, lines, StandardCharsets.UTF_8);
-                    Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
+                    String content = String.join(System.lineSeparator(), lines) + System.lineSeparator();
+                    AtomicFiles.write(path, content.getBytes(StandardCharsets.UTF_8));
                 }
             }
             Path marker = marker(optionsFile);

@@ -93,6 +93,14 @@ public class FileBackend extends Backend {
         }
     }
 
+    private static boolean hasContent(Path p, byte[] data) {
+        try {
+            return Files.isRegularFile(p) && Files.size(p) == data.length && Arrays.equals(Files.readAllBytes(p), data);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     public synchronized FileBackend addWatcher() throws IOException {
         if (watcherService != null) return this;
         WatchService service = folder.getFileSystem().newWatchService();
@@ -251,9 +259,10 @@ public class FileBackend extends Backend {
         // from sharing the .tmp file and makes the last save the one that lands on disk
         synchronized (this) {
             byte[] data = serializer.serialize(tree).getBytes(CHARSET);
-            write(p, data);
+            boolean changed = !hasContent(p, data);
+            if (changed) write(p, data);
             knownContent.put(tree.getID(), digest(data));
-            dodge(p.getFileName().toString());
+            if (changed) dodge(p.getFileName().toString());
         }
         return true;
     }

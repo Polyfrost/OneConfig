@@ -38,6 +38,7 @@ import org.polyfrost.design.ui.internal.themes.withPalette
 import org.polyfrost.design.ui.theme.FontSlot
 import org.polyfrost.design.ui.theme.FontSlotSpec
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 import org.polyfrost.oneconfig.utils.v1.JsonUtils
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import org.slf4j.LoggerFactory
@@ -46,7 +47,6 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.nio.file.StandardOpenOption
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.ScheduledFuture
@@ -444,7 +444,7 @@ object CustomThemes {
             if (waiting.size() == 0) {
                 Files.deleteIfExists(path)
             } else {
-                Files.write(path, waiting.toString().toByteArray(StandardCharsets.UTF_8))
+                AtomicFiles.write(path, waiting.toString().toByteArray(StandardCharsets.UTF_8))
             }
         } catch (e: Exception) {
             logger.error("Failed to import custom themes from {}", path, e)
@@ -566,13 +566,7 @@ object CustomThemes {
         try {
             val path = file()
             Files.createDirectories(path.parent)
-            val temp = path.resolveSibling("$FILE_NAME.tmp")
-            Files.write(temp, bytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)
-            try {
-                Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-            } catch (_: Exception) {
-                Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING)
-            }
+            AtomicFiles.write(path, bytes)
             if (pendingBytes === bytes) pendingBytes = null
             return true
         } catch (e: Exception) {

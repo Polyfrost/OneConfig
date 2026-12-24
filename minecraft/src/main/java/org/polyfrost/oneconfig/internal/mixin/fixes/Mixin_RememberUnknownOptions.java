@@ -8,6 +8,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import org.apache.logging.log4j.Logger;
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindBridgeImpl;
 import org.lwjgl.opengl.DisplayMode;
 import org.polyfrost.oneconfig.internal.legacy.LegacyOptionsFormat;
@@ -25,11 +26,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
+import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -219,19 +217,10 @@ public abstract class Mixin_RememberUnknownOptions {
 
         merged.addAll(saved.values());
 
-        File temp = new File(file.getParentFile(), file.getName() + ".ocfg-tmp");
-        try (PrintWriter writer = new PrintWriter(new FileWriter(temp))) {
-            for (String line : merged) {
-                writer.println(line);
-            }
-        } catch (IOException e) {
-            temp.delete();
-            return;
-        }
+        String content = String.join(System.lineSeparator(), merged) + System.lineSeparator();
         try {
-            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            temp.delete();
+            AtomicFiles.write(file.toPath().toAbsolutePath(), content.getBytes(Charset.defaultCharset()));
+        } catch (IOException ignored) {
         }
     }
 

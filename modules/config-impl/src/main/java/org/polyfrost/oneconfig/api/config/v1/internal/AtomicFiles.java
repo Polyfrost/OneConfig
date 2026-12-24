@@ -28,7 +28,9 @@ package org.polyfrost.oneconfig.api.config.v1.internal;
 
 import org.jetbrains.annotations.ApiStatus;
 
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.SyncFailedException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -43,7 +45,8 @@ public final class AtomicFiles {
 
     /**
      * Replaces {@code file} with {@code bytes} through a uniquely named sibling temp file, so readers, crashes and
-     * concurrent writers only ever see a complete version. The parent directory must already exist.
+     * concurrent writers only ever see a complete version. The temp file is flushed to disk before the rename, because a
+     * power loss can otherwise keep the rename but lose the content. The parent directory must already exist.
      */
     public static void write(Path file, byte[] bytes) throws IOException {
         Path parent = file.getParent();
@@ -52,7 +55,14 @@ public final class AtomicFiles {
         String suffix = Long.toUnsignedString(ThreadLocalRandom.current().nextLong(), 36);
         Path temporary = Files.createFile(parent.resolve("." + file.getFileName() + "." + suffix + ".tmp"));
         try {
-            Files.write(temporary, bytes);
+            try (FileOutputStream out = new FileOutputStream(temporary.toFile())) {
+                out.write(bytes);
+                try {
+                    out.getFD().sync();
+                } catch (SyncFailedException ignored) {
+                    // some network and virtual file systems can't flush, and the write itself is still good
+                }
+            }
             try {
                 Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
             } catch (AtomicMoveNotSupportedException ignored) {
