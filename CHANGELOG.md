@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `HudManager.shouldDraw` says whether a HUD should be drawn right now
 
 ### Changed
+- The OneConfig and Quick Search keybinds now work on the title screen
 - The sidebar and Quick Search show shortcuts as key caps, and the sidebar now shows one for Edit HUD
 - Changed options show a reset button beside their title instead of the more actions button. Right-click an option for the full menu
 - The HUD editor follows the background opacity of the theme like the main menu
