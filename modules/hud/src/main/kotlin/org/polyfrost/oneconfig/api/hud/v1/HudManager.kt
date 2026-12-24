@@ -69,6 +69,8 @@ import java.util.function.Predicate
 
 internal fun Throwable.isFatalHudFailure(): Boolean = this is VirtualMachineError
 
+// the HUD registry, layout and persistence share this object's state
+@Suppress("LargeClass")
 public object HudManager {
     internal val LOGGER = LogManager.getLogger("OneConfig/HUD")
 
@@ -99,13 +101,11 @@ public object HudManager {
         val trees: Collection<Tree>? = null,
     )
     private val pendingProfileReload = AtomicReference<ProfileReload?>(null)
-    private val profileChangeListener = object : ConfigManager.ProfileChangeListener {
-        override fun onProfileChanged(newProfile: String) {
-            pendingProfileReload.set(
-                ProfileReload(newProfile, saveCurrent = false, trees = gatherHudTrees())
-            )
-            applyPendingProfileReload()
-        }
+    private val profileChangeListener = ConfigManager.ProfileChangeListener { newProfile ->
+        pendingProfileReload.set(
+            ProfileReload(newProfile, saveCurrent = false, trees = gatherHudTrees())
+        )
+        applyPendingProfileReload()
     }
     private const val HIDDEN_HUD_ALPHA = 0.35f
     private const val VOLATILE_HITS = 60
@@ -639,6 +639,7 @@ public object HudManager {
                 iter.remove()
                 instancesRevision.intValue++
                 disposeHudLogging(it, delete)
+                // the class was compared just before
                 @Suppress("UNCHECKED_CAST")
                 out.add(it as T)
             }
@@ -650,6 +651,7 @@ public object HudManager {
         val out = ArrayList<T>(10.coerceAtMost(activeInstances.size))
         for (it in activeInstances) {
             if (it::class.java == hudClass) {
+                // the class was compared just before
                 @Suppress("UNCHECKED_CAST")
                 out.add(it as T)
             }
@@ -719,8 +721,8 @@ public object HudManager {
         // A user DisposableEffect is allowed to run while the composition is disposed. Even if it
         // fails, finish detaching the HUD so a profile switch cannot leave instances from two
         // profiles active at the same time.
-        cleanup { hud._runtime?.dispose() }
-        hud._runtime = null
+        cleanup { hud.runtimeInstance?.dispose() }
+        hud.runtimeInstance = null
         hud.lastDraw = null
         drawReadObserver.clear(hud)
         hud.lastUpdate = Long.MIN_VALUE
@@ -821,6 +823,8 @@ public object HudManager {
     private var pointerCache: List<Hud> = emptyList()
     private val pointerScratch = FloatArray(4)
 
+    // the ordering rules are one decision chain
+    @Suppress("CyclomaticComplexMethod")
     internal fun pointerOrder(): List<Hud> {
         val list = activeInstances
         val n = list.size
@@ -1446,6 +1450,8 @@ public object HudManager {
      * Cheap on frames where nothing moved because the shapes are only re-traced
      * when a position or size or background style actually changed
      */
+    // the grouping rules are one decision chain
+    @Suppress("CyclomaticComplexMethod")
     private fun updateBackgroundGroups(huds: List<Hud>, screenWidth: Float, screenHeight: Float, scale: Float) {
         val writes = hudStateWrites.get()
         val skip = geometrySkip && lastMergeKey != null && writes == mergeWrites
@@ -2082,7 +2088,7 @@ public object HudManager {
 
     @ApiStatus.Internal
     public fun initialize() {
-        if (init) throw IllegalStateException("HudManager.initialize() called twice!")
+        check(!init) { "HudManager.initialize() called twice!" }
         ConfigManager.active()
         runPendingRegistrations()
         init = true
@@ -2151,7 +2157,7 @@ public object HudManager {
     }
 
     private fun drawing(): List<PolyComposeRuntime> =
-        (activeInstances + hudProviders.values).mapNotNull { it._runtime }
+        (activeInstances + hudProviders.values).mapNotNull { it.runtimeInstance }
 
     private fun providerNames(): Set<String> = hudProviders.keys.mapTo(HashSet()) { it.name }
 
@@ -2293,7 +2299,8 @@ public object HudManager {
         }
     }
 
-    @Suppress("UNCHECKED_CAST")
+    // the class was looked up by the name the HUD was saved under, and each throw is a distinct load failure
+    @Suppress("UNCHECKED_CAST", "ThrowsCount")
     private fun loadHuds(now: Long, prefetched: Collection<Tree>?) {
         val used = HashSet<Class<Hud>>(hudProviders.size)
         val failedProviders = HashSet<Class<Hud>>()
@@ -2343,7 +2350,7 @@ public object HudManager {
                 val savedSchema = data.getProp("posSchema")?.getAs<Number?>()?.toInt() ?: 0
                 var made: Hud? = null
                 val failures = Tree.collectFailures { made = h.make(data) }
-                val hud = made ?: throw IllegalStateException("HUD from ${data.id} was not created")
+                val hud = made ?: error("HUD from ${data.id} was not created")
                 candidate = hud
                 if (failures.isNotEmpty()) LOGGER.warn("Reset {} unreadable value(s) of HUD {} to defaults: {}", failures.size, hud.title, failures)
                 val sec = data.getProp("section")?.getAs<Section?>()

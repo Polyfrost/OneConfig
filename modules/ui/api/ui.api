@@ -343,6 +343,7 @@ public abstract interface class org/polyfrost/oneconfig/api/ui/v1/api/NanoSvgApi
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/api/NanoSvgApi$SVG {
+	public static final field $stable I
 	public final field address J
 	public final field height F
 	public final field width F
@@ -392,6 +393,7 @@ public abstract interface class org/polyfrost/oneconfig/api/ui/v1/api/StbApi$Stb
 }
 
 public abstract interface class org/polyfrost/oneconfig/api/ui/v1/api/TinyFdApi {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/ui/v1/api/TinyFdApi$Companion;
 	public static final field ERROR_ICON Ljava/lang/String;
 	public static final field INFO_ICON Ljava/lang/String;
 	public static final field OK_CANCEL_DIALOG Ljava/lang/String;
@@ -407,6 +409,18 @@ public abstract interface class org/polyfrost/oneconfig/api/ui/v1/api/TinyFdApi 
 	public abstract fun openSaveSelector (Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Ljava/nio/file/Path;
 	public abstract fun showMessageBox (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Z
 	public abstract fun showNotification (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/api/TinyFdApi$Companion {
+	public static final field ERROR_ICON Ljava/lang/String;
+	public static final field INFO_ICON Ljava/lang/String;
+	public static final field OK_CANCEL_DIALOG Ljava/lang/String;
+	public static final field OK_DIALOG Ljava/lang/String;
+	public static final field QUESTION_ICON Ljava/lang/String;
+	public static final field WARNING_ICON Ljava/lang/String;
+	public static final field YES_NO_CANCEL_DIALOG Ljava/lang/String;
+	public static final field YES_NO_DIALOG Ljava/lang/String;
+	public final fun getInstance ()Lorg/polyfrost/oneconfig/api/ui/v1/api/TinyFdApi;
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/catalog/EffectCatalog {

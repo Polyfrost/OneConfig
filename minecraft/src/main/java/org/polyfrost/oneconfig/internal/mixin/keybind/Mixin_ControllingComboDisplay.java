@@ -17,10 +17,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "com.blamejared.controlling.client.NewKeyBindsList$KeyEntry")
 public class Mixin_ControllingComboDisplay {
-    @Shadow(remap = false) @Final private KeyMapping key;
-    @Shadow(remap = false) @Final private Button btnChangeKeyBinding;
+    @Shadow(remap = false)
+    @Final
+    private KeyMapping key;
+    @Shadow(remap = false)
+    @Final
+    private Button btnChangeKeyBinding;
 
     @Inject(method = "extractContent", at = @At("HEAD"), remap = false)
+    // the key being rebound is compared by identity
+    @SuppressWarnings("ReferenceEquality")
     private void oneconfig$showCombo(CallbackInfo ci) {
         MinecraftKeybindBridgeImpl bridge = MinecraftKeybindBridgeImpl.instance();
         if (bridge == null || key == null || btnChangeKeyBinding == null || bridge.bindFor(key) == null) return;
@@ -30,8 +36,8 @@ public class Mixin_ControllingComboDisplay {
             Component inner = preview != null ? preview : bridge.comboTextFor(key);
             if (inner == null) return;
             Component prompt = Component.literal("> ")
-                .append(inner.copy().withStyle(ChatFormatting.YELLOW))
-                .append(Component.literal(" <"));
+                    .append(inner.copy().withStyle(ChatFormatting.YELLOW))
+                    .append(Component.literal(" <"));
             if (!prompt.equals(btnChangeKeyBinding.getMessage())) btnChangeKeyBinding.setMessage(prompt);
             return;
         }
@@ -40,10 +46,4 @@ public class Mixin_ControllingComboDisplay {
         if (combo != null && !combo.equals(btnChangeKeyBinding.getMessage())) btnChangeKeyBinding.setMessage(combo);
     }
 }
-//?} else {
-/*import net.minecraft.SharedConstants;
-import org.spongepowered.asm.mixin.Mixin;
-
-@Mixin(SharedConstants.class)
-public class Mixin_ControllingComboDisplay {}
-*///?}
+//?}

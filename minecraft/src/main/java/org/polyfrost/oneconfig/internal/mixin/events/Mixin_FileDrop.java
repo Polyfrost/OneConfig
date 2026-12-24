@@ -65,6 +65,7 @@ public class Mixin_FileDrop {
                 try {
                     oneconfig$droppedFiles.add(Paths.get(data));
                 } catch (InvalidPathException ignored) {
+                    // a path this platform can't represent is skipped
                 }
             }
             case SDLEvents.SDL_EVENT_DROP_COMPLETE -> {

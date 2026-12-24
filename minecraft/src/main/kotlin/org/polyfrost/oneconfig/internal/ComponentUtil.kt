@@ -48,5 +48,4 @@ object ComponentUtil {
             Optional.empty()
         } to { result.toString() }
     }
-
 }

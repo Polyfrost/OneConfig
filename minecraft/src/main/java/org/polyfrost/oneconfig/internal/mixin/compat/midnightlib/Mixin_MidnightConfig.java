@@ -17,6 +17,7 @@ public class Mixin_MidnightConfig {
         try {
             MidnightLibCompat.onInit(modid, config);
         } catch (Throwable ignored) {
+            // a broken compat layer must not break the mod it hooks into
         }
     }
 }

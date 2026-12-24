@@ -790,10 +790,15 @@ public final class org/polyfrost/oneconfig/api/hud/v1/Weight : java/lang/Enum {
 }
 
 public class org/polyfrost/oneconfig/api/hud/v1/events/HudEditorToggleEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
+	public static final field $stable I
 	public static final field CLOSE Lorg/polyfrost/oneconfig/api/hud/v1/events/HudEditorToggleEvent;
+	public static final field Companion Lorg/polyfrost/oneconfig/api/hud/v1/events/HudEditorToggleEvent$Companion;
 	public static final field OPEN Lorg/polyfrost/oneconfig/api/hud/v1/events/HudEditorToggleEvent;
 	public static final field SCREEN_REMOVED Lorg/polyfrost/oneconfig/api/hud/v1/events/HudEditorToggleEvent;
 	public final field open Z
 	public final field screenAlreadyGone Z
+}
+
+public final class org/polyfrost/oneconfig/api/hud/v1/events/HudEditorToggleEvent$Companion {
 }
 

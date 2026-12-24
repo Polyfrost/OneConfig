@@ -131,10 +131,8 @@ object CommunityTranslations {
 
     private fun reloadLanguages() {
         val mc = Minecraft.getInstance()
-        //? if > 1.8.9 {
+        //~ if = 1.8.9 'onResourceManagerReload' -> 'reload'
         mc.execute { mc.languageManager.onResourceManagerReload(mc.resourceManager) }
-        //?} else
-        //mc.executeTask(Runnable { mc.languageManager.reload(mc.resourceManager) })
     }
 
     private fun parseManifest(text: String): Manifest? {

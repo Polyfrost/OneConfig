@@ -2,14 +2,18 @@ package org.polyfrost.oneconfig.internal.ui.components.settings
 
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import org.polyfrost.design.ui.components.Select
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.internal.ui.api.settings.DropdownOptionData
 import org.polyfrost.oneconfig.internal.ui.api.shown
-import org.polyfrost.oneconfig.internal.ui.components.*
+import org.polyfrost.oneconfig.internal.ui.components.Text
 
 @Composable
 fun DropdownOption(data: DropdownOptionData) {
@@ -33,8 +37,7 @@ fun DropdownOption(data: DropdownOptionData, enabled: Boolean) {
             enumClass != null -> values.mapIndexed { index, value ->
                 data.options?.getOrNull(index) ?: (value as Enum<*>).name
             }
-            data.options != null -> data.options!!
-            else -> emptyList()
+            else -> data.options ?: emptyList()
         }
     }
     val optionValues = data.optionValues ?: options

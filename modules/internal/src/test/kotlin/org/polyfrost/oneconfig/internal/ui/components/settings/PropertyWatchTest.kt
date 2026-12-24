@@ -34,7 +34,10 @@ class PropertyWatchTest {
     @Test
     fun aValueCorrectedByAnotherCallbackIsShown() {
         watch.stop()
-        prop.addCallback { value -> if (value > 5) prop.set(5); false }
+        prop.addCallback { value ->
+            if (value > 5) prop.set(5)
+            false
+        }
         watch.start()
         prop.set(9)
 
@@ -43,7 +46,10 @@ class PropertyWatchTest {
 
     @Test
     fun aCorrectedWriteOfTheRowIsShown() {
-        prop.addCallback { value -> if (value > 5) prop.set(5); false }
+        prop.addCallback { value ->
+            if (value > 5) prop.set(5)
+            false
+        }
         watch.set(9)
 
         assertEquals(listOf<Int?>(5), seen)

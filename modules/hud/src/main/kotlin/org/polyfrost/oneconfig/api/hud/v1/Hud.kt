@@ -33,6 +33,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import org.jetbrains.annotations.ApiStatus
@@ -68,6 +70,7 @@ import java.lang.ref.WeakReference
 import java.nio.file.Files
 import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.function.Supplier
 import kotlin.math.abs
 
 @ApiStatus.Internal
@@ -220,7 +223,8 @@ private fun classTraits(type: Class<*>): Int {
     return traits
 }
 
-@Suppress("EqualsOrHashCode", "UnstableApiUsage")
+// Hud builds on the experimental UI API and carries the whole HUD API in one class
+@Suppress("UnstableApiUsage", "LargeClass")
 public abstract class Hud(
     id: String,
     title: String,
@@ -286,7 +290,7 @@ public abstract class Hud(
         }
 
     protected fun measureNaturalContentSize(): Pair<Float, Float>? {
-        val rt = _runtime ?: return null
+        val rt = runtimeInstance ?: return null
         val wasStatic = _staticWidth.value
         return try {
             _staticWidth.value = false
@@ -516,7 +520,7 @@ public abstract class Hud(
             _visibilityKeyMode.value = v
         }
 
-    private var _visibilityKeyHoldThreshold: MutableState<Int> = mutableStateOf(300)
+    private var _visibilityKeyHoldThreshold: MutableState<Int> = mutableIntStateOf(300)
 
     /** How long in milliseconds a [KeyPressMode.QuickPress] press must be held to act as a hold */
     public var visibilityKeyHoldThreshold: Int
@@ -639,11 +643,11 @@ public abstract class Hud(
     private var _section: MutableState<Section> = mutableStateOf(Section.TopLeft)
     public var section: Section get() = _section.value; set(v) { _section.put(v) }
 
-    private var _relativeX: MutableState<Float> = mutableStateOf(0f)
+    private var _relativeX: MutableState<Float> = mutableFloatStateOf(0f)
 
     public open var relativeX: Float get() = _relativeX.value; set(v) { _relativeX.put(v) }
 
-    private var _relativeY: MutableState<Float> = mutableStateOf(0f)
+    private var _relativeY: MutableState<Float> = mutableFloatStateOf(0f)
 
     public open var relativeY: Float get() = _relativeY.value; set(v) { _relativeY.put(v) }
 
@@ -660,10 +664,10 @@ public abstract class Hud(
         get() = HudManager.layoutRefHeight
         set(v) { if (v > 0f) HudManager.layoutRefHeight = v }
 
-    private var _renderedW: MutableState<Float> = mutableStateOf(0f)
+    private var _renderedW: MutableState<Float> = mutableFloatStateOf(0f)
     public open var renderedW: Float get() = _renderedW.value; set(v) { _renderedW.put(v) }
 
-    private var _renderedH: MutableState<Float> = mutableStateOf(0f)
+    private var _renderedH: MutableState<Float> = mutableFloatStateOf(0f)
     public open var renderedH: Float get() = _renderedH.value; set(v) { _renderedH.put(v) }
 
     private var minSizeFrame = Long.MIN_VALUE
@@ -1212,12 +1216,12 @@ public abstract class Hud(
         }
     }
 
-    private var _anchorOffsetX: MutableState<Float> = mutableStateOf(0f)
+    private var _anchorOffsetX: MutableState<Float> = mutableFloatStateOf(0f)
 
     /** Distance from the target's anchor point to this HUD's own growth anchor along X */
     public var anchorOffsetX: Float get() = _anchorOffsetX.value; set(v) { _anchorOffsetX.put(v) }
 
-    private var _anchorOffsetY: MutableState<Float> = mutableStateOf(0f)
+    private var _anchorOffsetY: MutableState<Float> = mutableFloatStateOf(0f)
 
     /** Distance from the target's anchor point to this HUD's own growth anchor along Y */
     public var anchorOffsetY: Float get() = _anchorOffsetY.value; set(v) { _anchorOffsetY.put(v) }
@@ -1462,22 +1466,22 @@ public abstract class Hud(
         return false
     }
 
-    private var _padTop: MutableState<Float> = mutableStateOf(0f)
+    private var _padTop: MutableState<Float> = mutableFloatStateOf(0f)
     public var padTop: Float get() = _padTop.value; set(v) { _padTop.put(v) }
 
-    private var _padBottom: MutableState<Float> = mutableStateOf(0f)
+    private var _padBottom: MutableState<Float> = mutableFloatStateOf(0f)
     public var padBottom: Float get() = _padBottom.value; set(v) { _padBottom.put(v) }
 
-    private var _padLeft: MutableState<Float> = mutableStateOf(0f)
+    private var _padLeft: MutableState<Float> = mutableFloatStateOf(0f)
     public var padLeft: Float get() = _padLeft.value; set(v) { _padLeft.put(v) }
 
-    private var _padRight: MutableState<Float> = mutableStateOf(0f)
+    private var _padRight: MutableState<Float> = mutableFloatStateOf(0f)
     public var padRight: Float get() = _padRight.value; set(v) { _padRight.put(v) }
 
-    private var _staticW: MutableState<Float> = mutableStateOf(200f)
+    private var _staticW: MutableState<Float> = mutableFloatStateOf(200f)
     public open var staticW: Float get() = _staticW.value; set(v) { _staticW.put(v) }
 
-    private var _staticH: MutableState<Float> = mutableStateOf(48f)
+    private var _staticH: MutableState<Float> = mutableFloatStateOf(48f)
     public open var staticH: Float get() = _staticH.value; set(v) { _staticH.put(v) }
 
     private var _font: MutableState<Font> = mutableStateOf(Font.Minecraft)
@@ -1486,10 +1490,10 @@ public abstract class Hud(
     private var _fontFamily: MutableState<String> = mutableStateOf("")
     public var fontFamily: String get() = _fontFamily.value; set(v) { _fontFamily.value = v }
 
-    private var _caseType: MutableState<Int> = mutableStateOf(0)
+    private var _caseType: MutableState<Int> = mutableIntStateOf(0)
     public var caseType: Int get() = _caseType.value; set(v) { _caseType.value = v }
 
-    private var _textScale: MutableState<Float> = mutableStateOf(1f)
+    private var _textScale: MutableState<Float> = mutableFloatStateOf(1f)
     public var textScale: Float get() = _textScale.value; set(v) { _textScale.value = v }
 
     private var _textBold: MutableState<Boolean> = mutableStateOf(false)
@@ -1504,16 +1508,16 @@ public abstract class Hud(
     private var _textWeight: MutableState<Weight> = mutableStateOf(Weight.Regular)
     public var textWeight: Weight get() = _textWeight.value; set(v) { _textWeight.value = v }
 
-    private var _textAlign: MutableState<Int> = mutableStateOf(1)
+    private var _textAlign: MutableState<Int> = mutableIntStateOf(1)
     public var textAlign: Int get() = _textAlign.value; set(v) { _textAlign.value = v }
 
     private var _useGuiScale: MutableState<Boolean> = mutableStateOf(true)
     public var useGuiScale: Boolean get() = _useGuiScale.value; set(v) { _useGuiScale.put(v) }
 
-    private var _customScale: MutableState<Float> = mutableStateOf(1f)
+    private var _customScale: MutableState<Float> = mutableFloatStateOf(1f)
     public open var customScale: Float get() = _customScale.value; set(v) { _customScale.put(v) }
 
-    private var _fixedGuiScale: MutableState<Float> = mutableStateOf(1f)
+    private var _fixedGuiScale: MutableState<Float> = mutableFloatStateOf(1f)
 
     /** Minecraft's GUI scale when this HUD stopped following it, so it keeps its size while [useGuiScale] is off */
     @get:ApiStatus.Internal
@@ -1548,10 +1552,10 @@ public abstract class Hud(
     private var _bgChroma: MutableState<Boolean> = mutableStateOf(false)
     public var bgChroma: Boolean get() = _bgChroma.value; set(v) { _bgChroma.put(v) }
 
-    private var _bgChromaSpeed: MutableState<Float> = mutableStateOf(1f)
+    private var _bgChromaSpeed: MutableState<Float> = mutableFloatStateOf(1f)
     public var bgChromaSpeed: Float get() = _bgChromaSpeed.value; set(v) { _bgChromaSpeed.put(v) }
 
-    private var _bgRadius: MutableState<Float> = mutableStateOf(4f)
+    private var _bgRadius: MutableState<Float> = mutableFloatStateOf(4f)
     public var bgRadius: Float get() = _bgRadius.value; set(v) { _bgRadius.put(v) }
 
     private var _mergeBackground: MutableState<Boolean> = mutableStateOf(true)
@@ -1610,7 +1614,7 @@ public abstract class Hud(
     private var _textChroma: MutableState<Boolean> = mutableStateOf(false)
     public var textChroma: Boolean get() = _textChroma.value; set(v) { _textChroma.put(v) }
 
-    private var _textChromaSpeed: MutableState<Float> = mutableStateOf(1f)
+    private var _textChromaSpeed: MutableState<Float> = mutableFloatStateOf(1f)
     public var textChromaSpeed: Float get() = _textChromaSpeed.value; set(v) { _textChromaSpeed.value = v }
 
     private var _showShadow: MutableState<Boolean> = mutableStateOf(false)
@@ -1619,19 +1623,19 @@ public abstract class Hud(
     private var _fullShadow: MutableState<Boolean> = mutableStateOf(false)
     public var fullShadow: Boolean get() = _fullShadow.value; set(v) { _fullShadow.value = v }
 
-    private var _shadowColor: MutableState<Int> = mutableStateOf(0x40000000)
+    private var _shadowColor: MutableState<Int> = mutableIntStateOf(0x40000000)
     public var shadowColor: Int get() = _shadowColor.value; set(v) { _shadowColor.value = v }
 
     private var _shadowChroma: MutableState<Boolean> = mutableStateOf(false)
     public var shadowChroma: Boolean get() = _shadowChroma.value; set(v) { _shadowChroma.put(v) }
 
-    private var _shadowChromaSpeed: MutableState<Float> = mutableStateOf(1f)
+    private var _shadowChromaSpeed: MutableState<Float> = mutableFloatStateOf(1f)
     public var shadowChromaSpeed: Float get() = _shadowChromaSpeed.value; set(v) { _shadowChromaSpeed.value = v }
 
-    private var _shadowOffsetX: MutableState<Float> = mutableStateOf(2f)
+    private var _shadowOffsetX: MutableState<Float> = mutableFloatStateOf(2f)
     public var shadowOffsetX: Float get() = _shadowOffsetX.value; set(v) { _shadowOffsetX.value = v }
 
-    private var _shadowOffsetY: MutableState<Float> = mutableStateOf(2f)
+    private var _shadowOffsetY: MutableState<Float> = mutableFloatStateOf(2f)
     public var shadowOffsetY: Float get() = _shadowOffsetY.value; set(v) { _shadowOffsetY.value = v }
 
     @get:ApiStatus.Internal
@@ -1654,12 +1658,12 @@ public abstract class Hud(
     @ExperimentalOneConfigUiApi
     public open var borderChroma: Boolean get() = _borderChroma.value; set(v) { _borderChroma.put(v) }
 
-    private var _borderChromaSpeed: MutableState<Float> = mutableStateOf(1f)
+    private var _borderChromaSpeed: MutableState<Float> = mutableFloatStateOf(1f)
 
     @ExperimentalOneConfigUiApi
     public open var borderChromaSpeed: Float get() = _borderChromaSpeed.value; set(v) { _borderChromaSpeed.put(v) }
 
-    private var _borderSize: MutableState<Float> = mutableStateOf(1f)
+    private var _borderSize: MutableState<Float> = mutableFloatStateOf(1f)
 
     @ExperimentalOneConfigUiApi
     public open var borderSize: Float get() = _borderSize.value; set(v) { _borderSize.put(v) }
@@ -1741,7 +1745,7 @@ public abstract class Hud(
 
     protected fun contentChanged() {
         contentStamp++
-        _runtime?.contentChanged()
+        runtimeInstance?.contentChanged()
     }
 
     @ApiStatus.Internal
@@ -2001,7 +2005,7 @@ public abstract class Hud(
     public var configId: String? = null
 
     @Transient
-    internal var _runtime: PolyComposeRuntime? = null
+    internal var runtimeInstance: PolyComposeRuntime? = null
 
     @Transient
     @ApiStatus.Internal
@@ -2024,11 +2028,11 @@ public abstract class Hud(
     private var capturedDefaults: Tree? = null
 
     /** the runtime only if it has already been created */
-    public val runtimeOrNull: PolyComposeRuntime? get() = _runtime
+    public val runtimeOrNull: PolyComposeRuntime? get() = runtimeInstance
 
     public val runtime: PolyComposeRuntime
-        get() = _runtime ?: PolyComposeRuntime().also {
-            _runtime = it
+        get() = runtimeInstance ?: PolyComposeRuntime().also {
+            runtimeInstance = it
             it.setContent {
                 CompositionLocalProvider(LocalHud provides this, LocalContentScale provides effectiveScale) {
                     Content()
@@ -2045,21 +2049,21 @@ public abstract class Hud(
     public fun make(with: Tree? = null): Hud = build(with).also { it.registerTree() }
 
     internal fun build(with: Tree? = null): Hud {
-        if (tree != null) throw IllegalArgumentException("HUD is already made, it cannot be made again")
+        require(tree == null) { "HUD is already made, it cannot be made again" }
         // a deleted single-instance HUD is its own provider, so its leftover values would become the new defaults
         restoreCapturedDefaults()
         val out = if (multipleInstancesAllowed()) clone() else this
         val treeId = with?.id ?: if (multipleInstancesAllowed()) freeInstanceId() else singletonTreeId
         if (out.defaultStaticWidth) out.staticWidth = true
         HudStyles.applyDefaultTo(out)
-        val tree = ConfigManager.collect(out, treeId)
+        val tree = requireNotNull(ConfigManager.collect(out, treeId)) { "no collector for a HUD" }
         out.apply {
             tree.title = title
             tree.addMetadata("category", category)
             tree.addMetadata("hidden", true)
             if (out.profileLocalTree) tree.addMetadata(ConfigManager.PROFILE_LOCAL_METADATA, true)
             if (!out.persistOwnState) tree.addMetadata(Backend.UI_ONLY_METADATA, true)
-            val hideFromConfigUi = { Property.Display.HIDDEN }
+            val hideFromConfigUi = Supplier { Property.Display.HIDDEN }
             if (out.persistOwnState) {
                 tree["hidden"] = ktProperty(out::hidden).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["locked"] = ktProperty(out::locked).apply { addDisplayCondition(hideFromConfigUi) }
@@ -2206,7 +2210,7 @@ public abstract class Hud(
 
     internal fun loadStoredValues() {
         val tree = tree ?: return
-        ConfigManager.active().load(tree.id)?.let { tree.overwrite(it, true) }
+        tree.id?.let(ConfigManager.active()::load)?.let { tree.overwrite(it, true) }
     }
 
      // unregistered files belong to HUDs whose provider failed to load, so they must not be reused either
@@ -2353,9 +2357,8 @@ public abstract class Hud(
     public open fun onCloned() {}
 
     @MustBeInvokedByOverriders
-    @Suppress("UNCHECKED_CAST")
     override fun clone(): Hud = (super.clone() as Hud).apply {
-        _runtime = null
+        runtimeInstance = null
         lastDraw = null
         revision = AtomicInteger(this@Hud.revision.get())
         _pinnedCorner = mutableStateOf(null)
@@ -2385,8 +2388,8 @@ public abstract class Hud(
         _section = mutableStateOf(this@Hud.section)
         _relativeX = mutableStateOf(this@Hud.relativeX)
         _relativeY = mutableStateOf(this@Hud.relativeY)
-        _renderedW = mutableStateOf(0f)
-        _renderedH = mutableStateOf(0f)
+        _renderedW = mutableFloatStateOf(0f)
+        _renderedH = mutableFloatStateOf(0f)
         _alignment = mutableStateOf(this@Hud.alignment)
         _growthAnchor = mutableStateOf(this@Hud.growthAnchor)
         _snapEdgeX = mutableStateOf(this@Hud.snapEdgeX)

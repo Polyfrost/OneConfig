@@ -1,3 +1,4 @@
+// keeps the deprecated UI kit working on top of design-ui
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.theme
@@ -10,6 +11,7 @@ import org.polyfrost.design.ui.theme.ThemeBuilder as KitThemeBuilder
 @ExperimentalOneConfigUiApi
 public class ThemeBuilder private constructor(
     internal val kit: KitThemeBuilder,
+    // the marker only tells this constructor apart from the public one
     @Suppress("UNUSED_PARAMETER") marker: Unit,
 ) {
     internal constructor(kit: KitThemeBuilder) : this(kit, Unit)
