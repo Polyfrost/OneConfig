@@ -117,13 +117,18 @@ object ThemeRegistry {
                 saveThemeToConfig()
             }
         } catch (_: Exception) {}
+        // a saved custom theme that is not imported yet is shown as the default one, which may scale differently
+        selectedTheme?.takeIf { it.configKey == ThemeConfig.activeTheme }?.let(::startUiScaleMigration)
     }
 
     internal fun adoptPendingImports() {
         val selected = selectedCustomId()
         val imports = CustomThemes.adoptProfileThemes(selected)
         val target = imports.activate ?: selected?.let { imports.renamed[it] } ?: return
-        resolve(CUSTOM_KEY_PREFIX + target)?.let(::activate)
+        resolve(CUSTOM_KEY_PREFIX + target)?.let {
+            activate(it)
+            startUiScaleMigration(it)
+        }
     }
 
     private fun selectedCustomId(): String? =

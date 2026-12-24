@@ -17,12 +17,14 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch;
+import org.polyfrost.oneconfig.internal.ui.components.settings.OptionsKt;
 import org.polyfrost.oneconfig.internal.ui.shell.ShellAppearance;
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController;
 import org.polyfrost.oneconfig.internal.ui.sound.SoundThemeSelection;
 import org.polyfrost.oneconfig.internal.ui.sound.UiSoundEvent;
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds;
 import org.polyfrost.oneconfig.internal.ui.themes.PrefsSync;
+import org.polyfrost.oneconfig.internal.ui.themes.UiScaleMigrationKt;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,6 +44,10 @@ public class ThemeConfig extends Config {
     public static final int SOUND_THEME_ONECONFIG = 1;
     public static final int SOUND_THEME_MINECRAFT = 2;
 
+    public static final int UI_SCALE_UNCHECKED = 0;
+    public static final int UI_SCALE_WAITING = 1;
+    public static final int UI_SCALE_DONE = 2;
+
     @Include
     public static String activeTheme = "Polyfrosted Dark";
 
@@ -56,6 +62,9 @@ public class ThemeConfig extends Config {
 
     @Include
     public static boolean preferencesMigrated = false;
+
+    @Include
+    public static int uiScaleMigration = UI_SCALE_UNCHECKED;
 
     @Slider(
         title = "oneconfig.preferences.ui_scale.title",
@@ -207,6 +216,27 @@ public class ThemeConfig extends Config {
         setIncluded("glassTint", value);
     }
 
+    public static void waitForUiScaleMigration() {
+        UiScaleMigrationKt.setUiScaleMigrationPending(true);
+        if (uiScaleMigration == UI_SCALE_WAITING) return;
+        INSTANCE.getProperty("uiScaleMigration").setAs(UI_SCALE_WAITING);
+        INSTANCE.save();
+    }
+
+    public static void finishUiScaleMigration(float percent) {
+        if (INSTANCE == null || INSTANCE.tree == null) return;
+        endUiScaleMigration();
+        Property<?> property = INSTANCE.getProperty("uiScale");
+        property.setAs(percent);
+        OptionsKt.bumpResetEpoch(property);
+        INSTANCE.save();
+    }
+
+    private static void endUiScaleMigration() {
+        uiScaleMigration = UI_SCALE_DONE;
+        UiScaleMigrationKt.setUiScaleMigrationPending(false);
+    }
+
     public static void savePaletteAccents() {
         setIncluded("paletteAccents", PaletteAccent.encode());
     }
@@ -224,8 +254,11 @@ public class ThemeConfig extends Config {
     @Override
     protected void initialize(boolean byConfigManager) {
         if (tree == null) {
-            polyfrostedRenameApplied = !Files.exists(ConfigManager.active().getFolder().resolve(id));
+            boolean saved = Files.exists(ConfigManager.active().getFolder().resolve(id));
+            polyfrostedRenameApplied = !saved;
             preferencesMigrated = false;
+            // a profile without a save takes over the current UI scale, so it takes over its state too
+            if (saved) uiScaleMigration = UI_SCALE_UNCHECKED;
             soundTheme = SOUND_THEME_MATCH;
             reduceTransparency = false;
             glassTint = GlassTint.CLEAR;
@@ -270,6 +303,8 @@ public class ThemeConfig extends Config {
             });
         addCallback(
             "uiScale", (Number v) -> {
+                // reloading the file sets the saved value again, which is not a choice of the user
+                if (v.floatValue() != ProviderKt.getUiScalePercent()) endUiScaleMigration();
                 ProviderKt.setUiScalePercent(v.floatValue());
                 PrefsSync.uiScale(v.floatValue());
                 return false;
@@ -318,6 +353,8 @@ public class ThemeConfig extends Config {
         updateAppearance();
         ProviderKt.setUiScalePercent(uiScale);
         ProviderKt.setPixelGridMode(pixelGrid);
+        // the conversion needs the theme of this profile, so ThemeRegistry.loadFromConfig starts it
+        UiScaleMigrationKt.setUiScaleMigrationPending(false);
         SoundThemeSelection.INSTANCE.setValue(soundTheme);
         GlassTint.setMode(glassTint);
         ReduceTransparency.setEnabled(reduceTransparency);
@@ -350,6 +387,7 @@ public class ThemeConfig extends Config {
                     if (!(value instanceof Property)) continue;
                     try {
                         getProperty(tree, key).overwrite(value, false, false, null);
+                        if (key.equals("uiScale")) uiScaleMigration = UI_SCALE_UNCHECKED;
                     } catch (Exception e) {
                         LOGGER.error("Failed to move {} from {} into {}", key, PREFERENCES_ID, id, e);
                     }
