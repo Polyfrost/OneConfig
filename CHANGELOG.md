@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hovering a keybind field shows an × that unbinds it
 - A mod's settings show its Discord, bug report, source code and website links beside the title, read from its Fabric or Mod Menu metadata. Other links are in the ⋮ menu
 - Preferences has a switch to hide the OneConfig button in the pause menu
+- Allow Network Requests setting, which stops OneConfig from downloading player heads, mod categories, community translations, UI sounds and changelogs when off. It needs a restart
 - Hide HUD in Menu setting, which hides all HUDs while the OneConfig menu is open
 - API: `ProvideOptionWidth`, which sets the width `currentOptionWidthOrNull` reports for the options inside it. It is experimental
 - API: `PropertyOption`, which draws the control OneConfig uses for a property so custom layouts can reuse it. It is experimental
@@ -51,6 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Picking a folder for an empty file option no longer fails on Minecraft 26.2 and older
 - API: `I18nPlatform.getUnformattedText` returns an empty string for null instead of crashing
 - The log no longer lists every mixin OneConfig applies
+- The log no longer warns about compatibility mixins for mods that are not installed
+- API: `ChatEvent.Receive` now fires for messages with click events that Adventure can't convert, like opening a file. Edits to these messages are ignored
 - API: a `LegacyHud` now hides when another HUD replaces it
 - API: Canceling a chat message that a `ChatEvent.Send` listener sends no longer cancels the message it is handling too
 
