@@ -2,10 +2,12 @@ package org.polyfrost.oneconfig.api.platform.v1.internal;
 
 import com.google.common.collect.Iterables;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.metadata.CustomValue;
 import net.kyori.adventure.text.Component;
 import net.minecraft.client.Minecraft;
 import org.polyfrost.oneconfig.api.platform.v1.CompatibilityPlatform;
@@ -69,6 +71,31 @@ public class CompatibilityPlatformImpl implements CompatibilityPlatform {
                         metadata.getDescription()
                     );
                 }).collect(Collectors.toSet());
+    }
+
+    @Override
+    public Map<String, String> getModLinks(String modId) {
+        String loadedId = liveCopies.entrySet().stream()
+                .filter(copy -> copy.getValue().equals(modId))
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElse(modId);
+        return FabricLoader.getInstance().getModContainer(loadedId).map(mod -> {
+            var metadata = mod.getMetadata();
+            Map<String, String> links = new LinkedHashMap<>(metadata.getContact().asMap());
+            CustomValue modMenu = metadata.getCustomValue("modmenu");
+            CustomValue declared = isObject(modMenu) ? modMenu.getAsObject().get("links") : null;
+            if (isObject(declared)) {
+                for (Map.Entry<String, CustomValue> link : declared.getAsObject()) {
+                    if (link.getValue().getType() == CustomValue.CvType.STRING) links.put(link.getKey(), link.getValue().getAsString());
+                }
+            }
+            return links;
+        }).orElse(new LinkedHashMap<>());
+    }
+
+    private static boolean isObject(CustomValue value) {
+        return value != null && value.getType() == CustomValue.CvType.OBJECT;
     }
 
     @Override
