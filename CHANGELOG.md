@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - HUDs can be moved in front of or behind each other and chat, from the "Order" menu when right-clicking one in the HUD editor. On Minecraft 1.21.1 and newer, chat still covers them while the chat screen is open
+- Stella compatibility on Minecraft 26.3 and 26.4
 - API: `Hud.zOrder` sets the drawing order of a HUD, and `Hud.isChatWindow` marks the HUD which stands for the vanilla chat
 - API: `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class fits the given type
 
