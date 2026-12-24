@@ -15,6 +15,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.ui.api.settings.KeybindOptionData
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 internal fun writeKeybind(prop: Property<*>, keys: IntArray?, mouse: IntArray?, mods: Byte): OneConfigKeybind {
     val old = prop.get() as? OneConfigKeybind
@@ -33,6 +34,7 @@ internal fun writeKeybind(prop: Property<*>, keys: IntArray?, mouse: IntArray?, 
 internal fun Property<*>.isKeybind(): Boolean =
     runCatching { get() is OneConfigKeybind }.getOrDefault(false) || getMetadata<Any?>("default") is OneConfigKeybind
 
+// callers only pass keybind properties, whose value may be null
 @Suppress("UNCHECKED_CAST")
 internal fun resetKeybind(prop: Property<*>, def: OneConfigKeybind?) {
     if (def == null) {

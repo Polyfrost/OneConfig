@@ -328,7 +328,7 @@ public object HudClickInput {
             val plain = target.onPlainClick
             if (plain != null) plain() else target.onClick?.invoke(button)
         } catch (e: Throwable) {
-            if (e is VirtualMachineError) throw e
+            if (e.isFatalHudFailure()) throw e
             HudManager.LOGGER.error("Click handler of HUD ${target.hud.title} failed", e)
         }
     }

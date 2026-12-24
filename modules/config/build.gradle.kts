@@ -24,6 +24,10 @@
  * <https://polyfrost.org/legal/oneconfig/additional-terms>
  */
 
+plugins {
+    id("oneconfig-module")
+}
+
 dependencies {
     api(project(":modules:utils"))
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,8 +70,12 @@ private val Swatches = listOf(
     Swatch("test:black", "Black", Color(0xFF212121)),
 )
 
-private val SwatchShape @Composable get() = LocalTheme.current.checkBoxShape
-private val PickerShape @Composable get() = LocalTheme.current.popupShape
+private val SwatchShape
+    @Composable @ReadOnlyComposable
+    get() = LocalTheme.current.checkBoxShape
+private val PickerShape
+    @Composable @ReadOnlyComposable
+    get() = LocalTheme.current.popupShape
 private const val MAX_SWATCHES = 3
 
 private val SwatchIcon: PickerTileIcon<Swatch> = { swatch, modifier, alpha ->
@@ -96,6 +101,7 @@ class TestTilePickerVisualizer_Test : Visualizer {
             selected = selected,
             onToggle = { id ->
                 selected = toggleEntry(stored(), id, MAX_SWATCHES)
+                // the option's value type is only known at runtime
                 @Suppress("UNCHECKED_CAST")
                 (prop as Property<Any>).set(selected.toTypedArray())
             },

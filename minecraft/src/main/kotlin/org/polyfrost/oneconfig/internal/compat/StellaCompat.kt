@@ -2,7 +2,17 @@ package org.polyfrost.oneconfig.internal.compat
 
 //? if stella_compat {
 /*import co.stellarskys.stella.Stella
-import co.stellarskys.stella.api.config.core.*
+import co.stellarskys.stella.api.config.core.Button
+import co.stellarskys.stella.api.config.core.ColorPicker
+import co.stellarskys.stella.api.config.core.ConfigElement
+import co.stellarskys.stella.api.config.core.ConfigSubcategory
+import co.stellarskys.stella.api.config.core.Dropdown
+import co.stellarskys.stella.api.config.core.Keybind
+import co.stellarskys.stella.api.config.core.Slider
+import co.stellarskys.stella.api.config.core.StepSlider
+import co.stellarskys.stella.api.config.core.TextInput
+import co.stellarskys.stella.api.config.core.TextParagraph
+import co.stellarskys.stella.api.config.core.Toggle
 import co.stellarskys.stella.hud.HUDElement
 import co.stellarskys.stella.hud.HUDManager
 import co.stellarskys.stella.hud.HUDManager.customRenderers

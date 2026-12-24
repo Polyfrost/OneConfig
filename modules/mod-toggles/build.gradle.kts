@@ -24,6 +24,10 @@
  * <https://polyfrost.org/legal/oneconfig/additional-terms>
  */
 
+plugins {
+    id("oneconfig-module")
+}
+
 version = "1.0.0"
 
 tasks.compileJava {

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to OneConfig are documented in this file.
+All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hovering a keybind field shows an × that unbinds it
 - A mod's settings show its Discord, bug report, source code and website links beside the title, read from its Fabric or Mod Menu metadata. Other links are in the ⋮ menu
 - Preferences has a switch to hide the OneConfig button in the pause menu
+- Allow Network Requests setting, which stops OneConfig from downloading player heads, mod categories, community translations, UI sounds and changelogs when off. It needs a restart
 - Hide HUD in Menu setting, which hides all HUDs while the OneConfig menu is open
 - API: `ProvideOptionWidth`, which sets the width `currentOptionWidthOrNull` reports for the options inside it. It is experimental
 - API: `PropertyOption`, which draws the control OneConfig uses for a property so custom layouts can reuse it. It is experimental
@@ -30,7 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Player heads are drawn in 3D. Skins without a hat layer stay flat
 - The welcome message only shows when PolyPlus is installed
 - Menu ambience is downloaded the first time it plays instead of at startup, and no longer reloads your resource packs
+- Moved the code checks and release tasks to the shared Polyfrost Gradle plugin and fixed the problems those checks found
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
+- API: Most of OneConfig is now written in Kotlin. Compiled mods keep working, but Kotlin code can see stricter null types
+- API: Removed the empty `TableHelper()` and `WrappingUtils()` constructors and the protected field `HypixelUtils.InfoBase.packet`. Use `getPacket()` instead of the field
 
 ### Fixed
 - The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G
@@ -45,10 +49,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Select All inside a HUD group no longer selects HUDs outside the group
 - Keybind Closes Menu now also applies to Quick Search
 - Controlify 4.0.0 and newer has a working on/off switch on its mod card again, and older versions get their controller back when switched on again
+- Picking a folder for an empty file option no longer fails on Minecraft 26.2 and older
+- API: `I18nPlatform.getUnformattedText` returns an empty string for null instead of crashing
 - The log no longer lists every mixin OneConfig applies
+- The log no longer warns about compatibility mixins for mods that are not installed
+- API: `ChatEvent.Receive` now fires for messages with click events that Adventure can't convert, like opening a file. Edits to these messages are ignored
 - API: a `LegacyHud` now hides when another HUD replaces it
+- API: Canceling a chat message that a `ChatEvent.Send` listener sends no longer cancels the message it is handling too
 
-## [1.12.1] - 2026-12-16
+## [1.12.1] - 2026-12-17
 
 ### Fixed
 - Mods whose card was renamed (like LootBeams as "Loot Beams" with PolyPlus) no longer show a second card from Mod Menu
@@ -81,7 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Page search respects locked submenus, display changes and config scope
 - Keybinds changed by a config overwrite now update the matching Minecraft control
 
-## [1.11.2] - 2026-12-08
+## [1.11.2] - 2026-12-09
 
 ### Added
 - Support for Minecraft 26.4
@@ -304,7 +313,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New HUD item icons now show on their first frame
 - Sprites from protected server resource packs now load
 
-## [1.9.1] - 2026-11-22
+## [1.9.1] - 2026-11-21
 
 ### Added
 - HUD groups: group HUDs in the HUD editor so they move, scale and lock together. A HUD locked inside a group stays put within it but still moves with the group
@@ -327,7 +336,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed the `/oneconfig delete` command, which only printed a message and did nothing
 - API: Removed `EscapeStack` from the UI module
 
-## [1.8.0] - 2026-11-14
+## [1.8.0] - 2026-11-17
 
 ### Added
 - New Quick Search UI, toggled by clicking `\` in-game
@@ -480,7 +489,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.6.0] - 2026-10-30
 
 ### Changed
-- Waypoints options that a server has switched off are now shown locked
+- wWaypoints options that a server has switched off are now shown locked
 - API: This release introduces ABI-breaking changes. Please review any uses of Compose or Skia/Skiko APIs in your mods and adjust them accordingly.
 
 ### Removed
@@ -703,7 +712,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed audio ducking when switching between the PolyGlass and Minecraft themes
 - Fixed audio ducking when switching between the HUD editor and the OneConfig screen
 
-## [1.2.14] - 2026-10-03
+## [1.2.14] - 2026-10-02
 
 ### Added
 - Added scrollbar and mod icon rounding values to themes, bringing the Minecraft theme closer to its intended look
@@ -712,6 +721,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mod category chips can now be deselected, and only categories that have mods are shown
 
 ### Fixed
+- 1.8.9: Fixed FPS regression for mesa drivers
 - Fixed Poppins text spacing, newlines and alignment in HUDs
 - Fixed scrollbar shape not re-applying
 - Fixed audio ducking when switching between the PolyGlass and Minecraft themes
@@ -754,7 +764,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - pause text input while a cached Compose screen is closed
 - fix out of main thread config watcher updates
 
-## [1.2.8] - 2026-10-01
+## [1.2.8] - 2026-09-29
 
 ### Added
 - Added proper compatibility for Meowdding HUDs rather than detecting them all as SkyCubed HUDs
@@ -817,7 +827,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fixed duplicate padding on accordion options
 - fixed SkyCubed HUD placement before overlay bounds are available
 
-## [1.2.1] - 2026-09-18
+## [1.2.1] - 2026-09-17
 
 ### Removed
 - remove ui scaling config
@@ -1180,12 +1190,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fix crash when F3 + T in UI
 - Fix window padding not working on small GUI scales
 
-## [1.0.2] - 2026-07-20
+## [1.0.2] - 2026-07-19
 
 ### Changed
 - Optimize layout performance further
 
 ### Fixed
+- Fix compatibility layers not parsing on the first time
 - Fix YACL config compat not working half the time
 
 ## [1.0.1] - 2026-07-17
@@ -1353,3 +1364,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Initial release
+
+## [0.2.2] - 2023-02-05
+
+### Added
+- Add 1.12.2
+
+### Changed
+- Update wrapper

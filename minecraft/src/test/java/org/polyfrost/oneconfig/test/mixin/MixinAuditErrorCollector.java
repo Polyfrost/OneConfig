@@ -30,6 +30,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfig;
 import org.spongepowered.asm.mixin.extensibility.IMixinErrorHandler;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -53,7 +54,7 @@ public final class MixinAuditErrorCollector implements IMixinErrorHandler {
         return ErrorAction.WARN;
     }
 
-    static synchronized void record(String phase, String configName, String mixinName, String targetName, Throwable cause) {
+    static synchronized void record(String phase, String configName, String mixinName, @Nullable String targetName, @Nullable Throwable cause) {
         FAILURES.add(new Failure(phase, configName, mixinName, targetName, cause));
     }
 
@@ -65,7 +66,7 @@ public final class MixinAuditErrorCollector implements IMixinErrorHandler {
         FAILURES.clear();
     }
 
-    record Failure(String phase, String configName, String mixinName, String targetName, Throwable cause) {
+    record Failure(String phase, String configName, String mixinName, @Nullable String targetName, @Nullable Throwable cause) {
 
         String render() {
             StringWriter out = new StringWriter();
