@@ -32,6 +32,7 @@ import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer;
+import org.polyfrost.oneconfig.utils.v1.OverwriteMergeable;
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils;
 
 import java.lang.reflect.Array;
@@ -235,8 +236,14 @@ public abstract class Config {
                 Object value = property.getMetadata("default");
                 if (value == null) continue;
                 Object restored = copyDefault(property.type, value);
+                Object current = property.get();
+                Object previous = null;
+                if (current instanceof OverwriteMergeable) {
+                    previous = copyDefault(property.type, current);
+                    restored = ((OverwriteMergeable) current).mergeOverwrite(restored);
+                }
                 if (silent) property.setAsSilently(restored);
-                else property.setAsReferential(restored);
+                else if (property.setAsReferential(restored) && previous != null) ((OverwriteMergeable) current).mergeOverwrite(previous);
             } else if (node instanceof Tree) {
                 restoreCapturedDefaults((Tree) node, silent);
             }
