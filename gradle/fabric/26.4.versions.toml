@@ -6,6 +6,7 @@ modmenu = "22.0.0-beta.2"
 # built for 26.4-pre-1
 yacl = "3.9.11+26.4-fabric"
 moulconfig = "3.11.0"
+stella = "3bqx18uz"
 
 [libraries]
 fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "loader" }
@@ -14,6 +15,7 @@ fabric-loader-junit = { module = "net.fabricmc:fabric-loader-junit", version.ref
 modmenu = { module = "com.terraformersmc:modmenu", version.ref = "modmenu"}
 yacl = { module = "dev.isxander:yet-another-config-lib", version.ref = "yacl" }
 moulconfig = { module = "org.notenoughupdates.moulconfig:common", version.ref = "moulconfig" }
+stella = { module = "maven.modrinth:stella", version.ref = "stella"}
 
 [bundles]
-compat = ["modmenu", "yacl"]
+compat = ["modmenu", "yacl", "stella"]
