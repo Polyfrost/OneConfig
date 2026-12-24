@@ -57,6 +57,7 @@ object LegacyHudRenderer {
 
     //~ if = 1.8.9 '(graphics: GuiGraphicsExtractor)' -> '()'
     fun renderLive(graphics: GuiGraphicsExtractor) {
+        if (HudManager.isHiddenByMenu) return
         //~ if = 1.8.9 'renderLiveHuds(graphics)' -> 'renderLiveHuds()'
         renderLiveHuds(graphics)
         //~ if = 1.8.9 '.render(graphics)' -> '.render()'

@@ -31,6 +31,7 @@ package org.polyfrost.oneconfig.api.hud.v1
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateObserver
@@ -123,6 +124,16 @@ public object HudManager {
     /** Whether [hud] should render example content right now, see [isEditing] and [Hud.previewsBehindMenu] */
     @JvmStatic
     public fun isPreviewing(hud: Hud): Boolean = isEditorOpen || isConfigUiOpen && hud.previewsBehindMenu
+
+    @get:ApiStatus.Internal
+    @set:ApiStatus.Internal
+    @JvmStatic
+    public var hideInMenu: Boolean by mutableStateOf(false)
+
+    /** Only skip drawing when this is true, skipping layout would detach merged HUDs */
+    @get:ApiStatus.Internal
+    @JvmStatic
+    public val isHiddenByMenu: Boolean get() = hideInMenu && isConfigUiOpen && !isEditorOpen
 
     /** `true` only while the HUD editor screen itself is open */
     @Volatile public var isEditorOpen: Boolean = false
@@ -1025,9 +1036,10 @@ public object HudManager {
 
     /** Whether [hud], one of the [activeInstances], should be drawn right now */
     @JvmStatic
-    public fun shouldDraw(hud: Hud): Boolean = passesVisibilityRules(hud) && (isPreviewing(hud) || shouldShow(hud))
+    public fun shouldDraw(hud: Hud): Boolean =
+        !isHiddenByMenu && passesVisibilityRules(hud) && (isPreviewing(hud) || shouldShow(hud))
 
-    /** Everything [shouldDraw] checks apart from [Hud.shouldShow], which needs the HUD to be updated first */
+    /** Everything [shouldDraw] checks apart from [isHiddenByMenu] and [Hud.shouldShow], which needs the HUD to be updated first */
     @ApiStatus.Internal
     @JvmStatic
     public fun passesVisibilityRules(hud: Hud): Boolean {
