@@ -42,6 +42,14 @@ class PropertyWatchTest {
     }
 
     @Test
+    fun aCorrectedWriteOfTheRowIsShown() {
+        prop.addCallback { value -> if (value > 5) prop.set(5); false }
+        watch.set(9)
+
+        assertEquals(listOf<Int?>(5), seen)
+    }
+
+    @Test
     fun aCancelledWriteOfTheRowIsPutBack() {
         prop.addCallback { value -> value > 5 }
         watch.set(9)

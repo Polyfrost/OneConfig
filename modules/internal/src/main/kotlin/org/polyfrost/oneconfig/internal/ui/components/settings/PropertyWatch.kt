@@ -19,10 +19,11 @@ import java.util.function.Predicate
  */
 internal class PropertyWatch<T>(private val prop: Property<T>, private val onChange: (T?) -> Unit) {
     private var writing = false
+    private var ownChanges = 0
 
     private val callback = Predicate<T> {
         // another callback may have stored something else since, so the value given here can be outdated
-        if (!writing) onChange(prop.shown())
+        if (writing) ownChanges++ else onChange(prop.shown())
         false
     }
 
@@ -41,15 +42,20 @@ internal class PropertyWatch<T>(private val prop: Property<T>, private val onCha
 
     fun set(value: T?) = writing { prop.set(value) }
 
-    /** [write] returns whether the change was cancelled, which puts the row back to the stored value */
+    /**
+     * [write] returns whether the change was cancelled
+     *
+     * The row goes to the stored value if it was, or if another callback replaced what was written
+     */
     fun writing(write: () -> Boolean) {
         writing = true
+        ownChanges = 0
         val cancelled = try {
             write()
         } finally {
             writing = false
         }
-        if (cancelled) onChange(prop.shown())
+        if (cancelled || ownChanges > 1) onChange(prop.shown())
     }
 }
 

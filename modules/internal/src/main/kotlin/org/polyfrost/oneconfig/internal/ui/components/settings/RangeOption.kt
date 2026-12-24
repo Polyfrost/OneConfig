@@ -31,10 +31,9 @@ fun RangeOption(data: RangeOptionData) {
     var start by remember(data.prop) { mutableStateOf(initial?.first ?: data.min) }
     var end by remember(data.prop) { mutableStateOf(initial?.second ?: data.max) }
     val watch = rememberPropertyWatch(data.prop) {
-        data.read()?.let { (low, high) ->
-            start = low
-            end = high
-        }
+        val changed = data.read()
+        start = changed?.first ?: data.min
+        end = changed?.second ?: data.max
     }
 
     fun update(newStart: Float, newEnd: Float) {
