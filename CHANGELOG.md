@@ -8,8 +8,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Hovering a keybind field shows an × that unbinds it
+- API: `ProvideOptionWidth`, which sets the width `currentOptionWidthOrNull` reports for the options inside it. It is experimental
+- API: `PropertyOption`, which draws the control OneConfig uses for a property so custom layouts can reuse it. It is experimental
+- API: `TilePicker`, `PickerEntry` and `toggleEntry`, a searchable grid of icon tiles for picking entries such as items or effects. They are experimental
+- API: `EffectCatalog`, `ItemCatalog`, `EffectIcon`, `ItemIcon`, `ItemIconHandle` and the `rememberEffectCatalog`, `rememberItemCatalog` and `rememberItemIconHandle` helpers, for listing effects and items and drawing their icons. They are experimental
+- API: `KeybindManager.isTriggeredByKey`, the keyboard counterpart of `isTriggeredByMouse`
+- API: `PlayerHead` takes `layered`, `ring` and `ringWidth`
+- API: `HudManager.shouldDraw` says whether a HUD should be drawn right now
+
+### Changed
+- The sidebar and Quick Search show shortcuts as key caps, and the sidebar now shows one for Edit HUD
+- Changed options show a reset button beside their title instead of the more actions button. Right-click an option for the full menu
+- The HUD editor follows the background opacity of the theme like the main menu
+- HUDs behind the OneConfig menu are blurred when Background Blur is on
+- Player heads are drawn in 3D. Skins without a hat layer stay flat
+- API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
+
+### Fixed
+- The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G
+- Clearing or changing a OneConfig keybind no longer leaves its old key active
+- Backspace and delete can now be bound in keybind fields, escape still unbinds
+- Mods using other config libraries no longer re-save on every launch
+- Your own player head no longer shows the previous account after switching accounts
+- SkyHanni 9.9.0+ no longer fails to start on 26.x without the standalone Hypixel Mod API (nested Hypixel Mod API is now 1.0.3)
+- Resetting a setting for several HUDs at once now gives each HUD its own default
+- Sliders placed below their title now fill the row
+- Select All inside a HUD group no longer selects HUDs outside the group
+- Keybind Closes Menu now also applies to Quick Search
+- Controlify 4.0.0 and newer has a working on/off switch on its mod card again, and older versions get their controller back when switched on again
+- API: a `LegacyHud` now hides when another HUD replaces it
+
+## [1.12.1] - 2026-12-16
+
+### Fixed
+- Mods whose card was renamed (like LootBeams as "Loot Beams" with PolyPlus) no longer show a second card from Mod Menu
+- A hidden config (like a HUD) can no longer hide a mod's only Mod Menu card
+
+## [1.12.0] - 2026-12-15
+
+### Added
+- OSL configs: number options whose validator has `getMin()`/`getMax()` show as sliders, with an optional `getStep()`
+- API: `Platform.player()` gives the local account's name and UUID, plus the name, skin and cape that UIs should show. Mods like stream hiders can change what's shown in one place
+
+### Changed
+- The OneConfig menu gets smaller at low GUI scales instead of always filling the window
+
+### Fixed
+- OSL configs: enum options were missing and now show as dropdowns
+
+## [1.11.3] - 2026-12-14
+
+### Added
 - API: `@Text(secure = true)` (also `secure` in KtConfig's `text`, `Tree.text` and the config DSL) masks sensitive values like API keys, with an eye button to reveal them. Fully masked fields block copying, and share codes and profile exports leave secure values out
 - API: `secureShowLast` and `secureShowChars` pick which characters stay readable, e.g. `••••-••••-••••-abcd`. A value too short to hide as many characters as `secureShowLast` shows is masked entirely
+- API: experimental `Hud.drawsUnderChat` draws a HUD under chat, where vanilla draws its own HUD elements, while other HUDs stay over chat
+
+### Changed
+- Searching on the mods page or a mod's config page now searches every mod's settings, with the current mod's results first
+- Mods without an icon show a package icon
+
+### Fixed
+- Page search respects locked submenus, display changes and config scope
+- Keybinds changed by a config overwrite now update the matching Minecraft control
 
 ## [1.11.2] - 2026-12-08
 

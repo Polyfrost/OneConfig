@@ -5,13 +5,13 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,6 +57,7 @@ import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.MenuAction
 import org.polyfrost.design.ui.components.NavItem
 import org.polyfrost.design.ui.components.NavItemDefaults
+import org.polyfrost.design.ui.components.NavItemState
 import org.polyfrost.design.ui.components.Placement
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.components.SectionHeader
@@ -87,7 +88,6 @@ import org.polyfrost.oneconfig.internal.ui.navigation.registeredPages
 import org.polyfrost.oneconfig.internal.ui.navigation.sidebarSections
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShellNavController
-import org.polyfrost.oneconfig.internal.ui.shell.paletteKeyHint
 
 internal val SidebarWidth = 264.dp
 
@@ -218,6 +218,7 @@ private fun TopOptionsSection() {
         NavigationEntry(
             "hud",
             translated("oneconfig.sidebar.edit_hud", "Edit HUD"),
+            keyHint = hudEditorKeyHint(),
         ) {
             HudManager.openEditor()
         }
@@ -261,27 +262,21 @@ private fun NavigationEntries() {
 @Composable
 private fun SearchEntry() {
     val palette = LocalShell.current.palette
-    val hint = paletteKeyHint()?.replace(" + ", " ")
-    val theme = LocalTheme.current
     NavItem(
         palette.open,
         translated("oneconfig.sidebar.search", "Search"),
         { palette.toggle() },
         Modifier.width(SidebarEntryWidth),
         icon = "search",
-        trailing = hint?.let { keys ->
-            { _ ->
-                Spacer(Modifier.weight(1f))
-                Text(
-                    keys,
-                    modifier = Modifier.border(1.dp, theme.borderColor, theme.buttonShape).padding(horizontal = 6.dp, vertical = 1.dp),
-                    color = theme.textColorSecondary,
-                    fontSize = theme.typography.caption.fontSize,
-                    maxLines = 1,
-                )
-            }
-        },
+        trailing = keyHintTrailing(paletteKeyHint()),
     )
+}
+
+private fun keyHintTrailing(name: String?): (@Composable RowScope.(NavItemState) -> Unit)? = name?.let {
+    { state ->
+        Spacer(Modifier.weight(1f))
+        ComboCaps(name, CompactKeyCapHeight, dim = !state.hovered && !state.selected)
+    }
 }
 
 @Composable
@@ -342,10 +337,10 @@ private fun CollapsibleSection(title: String, collapsed: Boolean, onToggle: () -
 }
 
 @Composable
-private fun NavigationEntry(icon: String, title: String, isSelected: Boolean = false, onSelect: () -> Unit) {
+private fun NavigationEntry(icon: String, title: String, isSelected: Boolean = false, keyHint: String? = null, onSelect: () -> Unit) {
     val selection = LocalSidebarSelection.current
     val focus = if (isSelected && selection != null) Modifier.focusRequester(selection) else Modifier
-    NavItem(isSelected, title, onSelect, Modifier.width(SidebarEntryWidth).then(focus), icon = icon)
+    NavItem(isSelected, title, onSelect, Modifier.width(SidebarEntryWidth).then(focus), icon = icon, trailing = keyHintTrailing(keyHint))
 }
 
 private val LocalSidebarSelection = staticCompositionLocalOf<FocusRequester?> { null }

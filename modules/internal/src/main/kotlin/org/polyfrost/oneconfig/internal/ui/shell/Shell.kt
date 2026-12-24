@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -49,6 +50,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.NavHost
 import org.polyfrost.compose.backend.PolyImageBitmap
+import org.polyfrost.compose.effect.Backdrop
+import org.polyfrost.compose.effect.Effect
+import org.polyfrost.compose.effect.backdrop
 import org.polyfrost.compose.render.PolyBitmap
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.internal.components.Icon
@@ -70,13 +74,16 @@ import org.polyfrost.design.ui.internal.themes.glassOpacity
 import org.polyfrost.design.ui.internal.themes.surfaceOpacity
 import org.polyfrost.design.ui.internal.util.cachedDropShadow
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import org.polyfrost.oneconfig.internal.OneConfigConfig
+import org.polyfrost.oneconfig.api.ui.v1.OneConfigPrefs
+import org.polyfrost.oneconfig.internal.ui.components.ComboCaps
+import org.polyfrost.oneconfig.internal.ui.components.CompactKeyCapHeight
 import org.polyfrost.oneconfig.internal.ui.components.ContentSlide
 import org.polyfrost.oneconfig.internal.ui.components.GlobalSearchBar
 import org.polyfrost.oneconfig.internal.ui.components.Header
 import org.polyfrost.oneconfig.internal.ui.components.Sidebar
 import org.polyfrost.oneconfig.internal.ui.components.SidebarWidth
 import org.polyfrost.oneconfig.internal.ui.components.Text
+import org.polyfrost.oneconfig.internal.ui.components.hudEditorKeyHint
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
@@ -236,6 +243,15 @@ private const val GLOW_BITMAP = 256
 
 internal val PageGutter = 25.dp
 
+private val HudBlur = Backdrop(effects = listOf(Effect.Blur(12.dp)))
+
+/** Blurs the HUDs behind the menu, except while one is being dragged */
+@Composable
+private fun Modifier.hudBlur(shape: Shape): Modifier {
+    val enabled = OneConfigPrefs.backgroundBlur && !OneConfigPrefs.reduceTransparency && !LocalShell.current.layout.hudDragging
+    return if (enabled) backdrop(HudBlur, shape) else this
+}
+
 @Composable
 fun Shell(
     windowWidth: Float,
@@ -267,6 +283,7 @@ fun Shell(
         ).let { mod ->
                 if (theme.shadowEnabled) mod.cachedDropShadow(theme.backgroundShape, backgroundShadow, hole = glowAlpha > 0f) else mod
             }.clip(theme.backgroundShape)
+            .hudBlur(theme.backgroundShape)
             .polyGlassSurface(theme.backgroundShape)
             .splitFrostedGlass(
                 theme.backgroundShape,
@@ -368,6 +385,7 @@ private fun MinimalShell() {
         Column(
             Modifier.padding(top = 120.dp).width(MinimalWidth)
                 .clip(theme.backgroundShape)
+                .hudBlur(theme.backgroundShape)
                 .polyGlassSurface(theme.backgroundShape)
                 .background(theme.surfaceOpacity(theme.pageBackground, shell.appearance.pageOpacity, DEFAULT_PAGE_OPACITY))
                 .border(1.dp, theme.borderColor, theme.backgroundShape)
@@ -395,8 +413,7 @@ private fun MinimalShell() {
             ) {
                 // navigating leaves the minimal menu, so this expands into the full menu on Preferences
                 MinimalAction("cog", translated("oneconfig.minimal.settings", "Settings")) { shell.navigation.navigate(PreferencesGraph) }
-                val keybind = OneConfigConfig.oneConfigKeybind
-                MinimalAction("hud", translated("oneconfig.sidebar.edit_hud", "Edit HUD"), keybind.displayName().takeIf { keybind.isBound }) {
+                MinimalAction("hud", translated("oneconfig.sidebar.edit_hud", "Edit HUD"), hudEditorKeyHint()) {
                     HudManager.openEditor()
                 }
             }
@@ -423,11 +440,6 @@ private fun MinimalAction(icon: String, label: String, keyHint: String? = null, 
     ) {
         Icon(icon, color = color, modifier = Modifier.size(14.dp))
         Text(label, color = color, fontSize = 12.sp)
-        keyHint?.let {
-            Text(
-                it, color = theme.textColorSecondary, fontSize = 11.sp,
-                modifier = Modifier.border(1.dp, theme.borderColor, theme.buttonShape).padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
+        keyHint?.let { ComboCaps(it, CompactKeyCapHeight) }
     }
 }

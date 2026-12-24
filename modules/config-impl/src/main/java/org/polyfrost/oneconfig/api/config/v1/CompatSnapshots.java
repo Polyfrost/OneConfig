@@ -311,6 +311,11 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
             }
             value = coerceStored(p.get(), value);
             if (value == null) return;
+            if (liveSer != null && valuesEqual(liveSer, trySerialize(value))) {
+                // already set, so the mod's config doesn't need saving
+                setBaseline(treeId, key, stored);
+                return;
+            }
             applying.add(p);
             APPLYING_HERE.set(Boolean.TRUE);
             try {

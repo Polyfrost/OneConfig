@@ -255,8 +255,6 @@ public object HudManager {
     private var wasEditing = false
     private var wasEditorOpen = false
 
-    private val showingPreviews get() = isConfigUiOpen || isEditorOpen
-
     @ApiStatus.Internal
     public val previewRevision: MutableIntState = mutableIntStateOf(0)
 
@@ -318,18 +316,21 @@ public object HudManager {
     }
 
     private var drawnHuds = ArrayList<Hud>()
-    private var nextDrawnHuds = ArrayList<Hud>()
+    private val layerDrawnHuds = Array(3) { ArrayList<Hud>() }
+    private val layerSpareHuds = Array(3) { ArrayList<Hud>() }
+    private val layerLastRender = LongArray(3) { Long.MIN_VALUE }
+    private val layerReadScopes = arrayOf<Any>(this, Any(), Any())
     private var renderId = 0L
     private var drawEpoch = 0
     private var framePos = FloatArray(0)
     private var frameRedraw = BooleanArray(0)
     private var frameVolatile = BooleanArray(0)
     private var frameSize = FloatArray(0)
-    private var mergedDraw: Triple<List<HudBackgroundMerge.Group>, Any, Any>? = null
+    private val mergedDraw = arrayOfNulls<Triple<List<HudBackgroundMerge.Group>, Any, Any>>(3)
 
     internal var frameId = 0L
         private set
-    private var preparedFrameValid = false
+    private val preparedFrameValid = BooleanArray(3)
     private var lastFrameKey = Long.MIN_VALUE
     private var lastFrameViewport: HudViewport? = null
     private var lastFrameWidth = Float.NaN
@@ -723,7 +724,6 @@ public object HudManager {
             if (it.mergeLinkX?.parent === hud || it.mergeLinkY?.parent === hud) cleanup { it.clearMergeLink() }
         }
         lastMergeKey = null
-        notShowing.remove(hud)
         if (delete) cleanup { dropSuppressionsOf(hud) }
         cleanup { invalidate() }
         try { hud.remove() } catch (_: Throwable) {}
@@ -806,6 +806,7 @@ public object HudManager {
     private var pointerOrderHas = BooleanArray(0)
     private var pointerOrderBounds = FloatArray(0)
     private var pointerCount = -1
+    private var pointerLayerKey = 0L
     private var pointerCache: List<Hud> = emptyList()
     private val pointerScratch = FloatArray(4)
 
@@ -847,6 +848,12 @@ public object HudManager {
                 bounds[o + 3] = b[3]
             }
         }
+        val split = chatLayersSplit
+        val layerKey = if (split) underChatKey else 0L
+        if (layerKey != pointerLayerKey) {
+            pointerLayerKey = layerKey
+            same = false
+        }
         if (same) {
             pointerCount = n
             return pointerCache
@@ -867,9 +874,10 @@ public object HudManager {
         val out = ArrayList<Hud>(n)
         val orderHas = pointerOrderHas
         val orderBounds = pointerOrderBounds
-        for (d in 0..max) {
+        for (pass in 0..(if (split) 1 else 0)) for (d in 0..max) {
             for (i in 0 until n) {
                 if (depth[i] != d) continue
+                if (split && list[i].frameUnderChat != (pass == 0)) continue
                 val k = out.size
                 out.add(list[i])
                 orderHas[k] = has[i]
@@ -949,16 +957,16 @@ public object HudManager {
 
     private fun updateAndAdvance() {
         var providerContent = false
-        if (showingPreviews) for (hud in hudProviders.values) {
+        if (isEditing) for (hud in hudProviders.values) {
             val stamp = hud.contentStamp
             updateIfDue(hud)
             if (hud.contentStamp != stamp) providerContent = true
         }
         if (PolyComposeHost.frameWithReport()) {
             contentDirty = true
-            if (showingPreviews) renderRevision.intValue++
+            if (isEditing) renderRevision.intValue++
         }
-        if (showingPreviews) {
+        if (isEditing) {
             PolyComposeHost.previews.frame(notify = false)
             if (PolyComposeHost.previews.appliedChange || providerContent) previewRevision.intValue++
         }
@@ -1015,9 +1023,16 @@ public object HudManager {
         return layout(hud, screenWidth, screenHeight, scale)
     }
 
-    private fun shouldDraw(hud: Hud): Boolean {
+    /** Whether [hud], one of the [activeInstances], should be drawn right now */
+    @JvmStatic
+    public fun shouldDraw(hud: Hud): Boolean = passesVisibilityRules(hud) && (isPreviewing(hud) || shouldShow(hud))
+
+    /** Everything [shouldDraw] checks apart from [Hud.shouldShow], which needs the HUD to be updated first */
+    @ApiStatus.Internal
+    @JvmStatic
+    public fun passesVisibilityRules(hud: Hud): Boolean {
         if (!isPreviewing(hud) && ((hud.frameHidden && !drawsWhileHidden(hud)) || isSuppressed(hud))) return false
-        return isShown(hud)
+        return allowedOnScreen(hud)
     }
 
     private fun drawsWhileHidden(hud: Hud): Boolean = try {
@@ -1028,7 +1043,7 @@ public object HudManager {
     }
 
     private fun keepsBackgroundOnly(hud: Hud): Boolean =
-        !isPreviewing(hud) && hud.frameHidden && !isSuppressed(hud) && hud.keepsHiddenBackground && isShown(hud)
+        !isPreviewing(hud) && hud.frameHidden && !isSuppressed(hud) && hud.keepsHiddenBackground && allowedOnScreen(hud)
 
     private class Suppression(owner: Hud, val target: String, val reason: String) : AutoCloseable {
         private val ownerRef = WeakReference(owner)
@@ -1060,9 +1075,7 @@ public object HudManager {
 
     private val frameClaims = ArrayList<Suppression>()
 
-    private val notShowing: MutableSet<Hud> = Collections.newSetFromMap(IdentityHashMap())
-
-    private fun isOwnerShown(hud: Hud): Boolean = !hud.frameHidden && isShown(hud) && hud !in notShowing
+    private fun isOwnerShown(hud: Hud): Boolean = !hud.frameHidden && allowedOnScreen(hud) && shouldShow(hud)
 
     private fun refreshSuppressed() {
         if (suppressions.isEmpty()) {
@@ -1164,8 +1177,8 @@ public object HudManager {
 
     internal val previewSession: Int get() = previewSessionId
 
-    /** Everything [shouldDraw] checks apart from the HUD's own hidden flag */
-    private fun isShown(hud: Hud): Boolean {
+    /** Whether the current game state lets [hud] show */
+    private fun allowedOnScreen(hud: Hud): Boolean {
         if (isPreviewing(hud)) return true
         if (isGuiHidden) return false
         if (allHudsHiddenByKey) return false
@@ -1182,11 +1195,68 @@ public object HudManager {
 
     private fun liveRedraw(hud: Hud): Boolean = !hud.redrawOverridden && lastDraw(hud) != null
 
-    private fun lastDraw(hud: Hud): HudDraw? = if (hud.lastDrawRender == renderId - 1) hud.lastDraw else null
+    private fun lastDraw(hud: Hud): HudDraw? {
+        return if (hud.lastDrawRender == layerLastRender[hud.lastDrawLayer]) hud.lastDraw else null
+    }
+
+    private fun readDrawsUnderChat(hud: Hud): Boolean = try {
+        hud.drawsUnderChat
+    } catch (e: Throwable) {
+        LOGGER.error("Failed to check whether HUD ${hud.title} draws under chat", e)
+        false
+    }
+
+    private fun inLayer(hud: Hud, layer: Int): Boolean = layer == LAYER_ALL || hud.frameUnderChat == (layer == LAYER_UNDER_CHAT)
+
+    private fun inLayer(group: HudBackgroundMerge.Group, layer: Int): Boolean =
+        layer == LAYER_ALL || group.members.isNotEmpty() && inLayer(group.members[0], layer)
+
+    private var underChatKey = 0L
+
+    private fun assignChatLayers() {
+        for (group in frameGroups) {
+            val huds = group.members
+            if (huds.any { it.frameUnderChat } && !huds.all { it.frameUnderChat }) {
+                for (hud in huds) hud.frameUnderChat = false
+            }
+        }
+        var key = 0L
+        var under = false
+        for (hud in layoutOrder) {
+            if (!hud.frameUnderChat) continue
+            under = true
+            key = key * 31L + System.identityHashCode(hud)
+        }
+        if (key != underChatKey) {
+            underChatKey = key
+            contentDirty = true
+            mergedDraw.fill(null)
+        }
+        hasUnderChatHuds = under
+    }
+
+    @ApiStatus.Internal
+    public const val LAYER_ALL: Int = 0
+
+    @ApiStatus.Internal
+    public const val LAYER_UNDER_CHAT: Int = 1
+
+    @ApiStatus.Internal
+    public const val LAYER_OVER_CHAT: Int = 2
+
+    @ApiStatus.Internal
+    @JvmStatic
+    public var hasUnderChatHuds: Boolean = false
+        private set
+
+    @ApiStatus.Internal
+    @JvmStatic
+    public var chatLayersSplit: Boolean = false
 
     private fun stored(hud: Hud, draw: HudDraw) {
         hud.lastDraw = draw
         hud.lastDrawRender = renderId
+        hud.lastDrawLayer = renderLayer
         drawnHuds.add(hud)
     }
 
@@ -1208,17 +1278,19 @@ public object HudManager {
         var drawnKey = instances.size.toLong()
         for (i in instances.indices) {
             val hud = instances[i]
+            hud.frameUnderChat = false
             if (hud is LegacyHudMarker) continue
-            val visible = shouldDraw(hud)
+            val visible = passesVisibilityRules(hud)
             val backgroundOnly = !visible && keepsBackgroundOnly(hud)
             if (visible || backgroundOnly) {
                 updateIfDue(hud)
-                val show = isPreviewing(hud) || showsLive(hud)
+                val show = isPreviewing(hud) || shouldShow(hud)
                 if (!show) {
                     hud.setVisible(false)
                     continue
                 }
                 frameDrawn[hud] = visible
+                hud.frameUnderChat = readDrawsUnderChat(hud)
                 drawnKey = drawnKey * 31L + System.identityHashCode(hud) * 2L + (if (visible) 1L else 0L)
             }
             hud.setVisible(visible)
@@ -1254,15 +1326,11 @@ public object HudManager {
         return volatileContent
     }
 
-    private fun showsLive(hud: Hud): Boolean {
-        val show = try {
-            hud.shouldShow()
-        } catch (e: Throwable) {
-            LOGGER.error("Failed to check whether HUD ${hud.title} should show", e)
-            true
-        }
-        if (show) notShowing.remove(hud) else notShowing.add(hud)
-        return show
+    private fun shouldShow(hud: Hud): Boolean = try {
+        hud.shouldShow()
+    } catch (e: Throwable) {
+        LOGGER.error("Failed to check whether HUD ${hud.title} should show", e)
+        true
     }
 
     private inline fun prepareFrame(
@@ -1298,9 +1366,10 @@ public object HudManager {
         layoutAll(huds, screenWidth, screenHeight, scale)
         if (relaidOut) {
             contentDirty = true
-            if (showingPreviews) renderRevision.intValue++
+            if (isEditing) renderRevision.intValue++
         }
         updateBackgroundGroups(huds, screenWidth, screenHeight, scale)
+        assignChatLayers()
 
         // Atlas rendering can invalidate HUD content after composition has reconciled icon handles.
         // Run it before consuming contentDirty so those changes are drawn in this frame.
@@ -1334,7 +1403,7 @@ public object HudManager {
 
         val dirty = contentDirty || keyChanged || neverCache
         contentDirty = false
-        preparedFrameValid = dirty || alwaysRender
+        preparedFrameValid.fill(dirty || alwaysRender)
         return dirty
     }
 
@@ -1607,7 +1676,12 @@ public object HudManager {
     @ApiStatus.Internal
     @InternalOneConfigUiApi
     public fun drawMergedBackgrounds(ctx: RenderContext) {
+        drawMergedBackgrounds(ctx, LAYER_ALL)
+    }
+
+    private fun drawMergedBackgrounds(ctx: RenderContext, layer: Int) {
         for (group in frameGroups) {
+            if (!inLayer(group, layer)) continue
             try {
                 group.draw(ctx)
             } catch (e: Throwable) {
@@ -1717,11 +1791,11 @@ public object HudManager {
                 val hud = instances[i]
                 if (hud is LegacyHudMarker) continue
                 val previewing = isPreviewing(hud)
-                val visible = previewing || inWorld && shouldDraw(hud)
+                val visible = previewing || inWorld && passesVisibilityRules(hud)
                 val backgroundOnly = !visible && inWorld && keepsBackgroundOnly(hud)
                 if (visible || backgroundOnly) {
                     updateIfDue(hud)
-                    if (previewing || showsLive(hud)) {
+                    if (previewing || shouldShow(hud)) {
                         hud.setVisible(visible)
                         prepareOrder.add(hud)
                         continue
@@ -1736,9 +1810,12 @@ public object HudManager {
     @ApiStatus.Internal
     @InternalOneConfigUiApi
     @JvmOverloads
-    public fun render(ctx: RenderContext, screenWidth: Float, screenHeight: Float, volatileCtx: RenderContext? = null) {
-        val prepared = preparedFrameValid
-        preparedFrameValid = false
+    public fun render(ctx: RenderContext, screenWidth: Float, screenHeight: Float, volatileCtx: RenderContext? = null, layer: Int = LAYER_ALL) {
+        val prepared = preparedFrameValid[layer]
+        if (layer == LAYER_ALL) preparedFrameValid.fill(false) else {
+            preparedFrameValid[layer] = false
+            preparedFrameValid[LAYER_ALL] = false
+        }
         val scale = if (prepared) {
             drawScale()
         } else {
@@ -1756,8 +1833,9 @@ public object HudManager {
         val cr = ctx.renderer as? CapturingRenderer
         val cacheNodes = ctx.cacheNodes
         ctx.cacheNodes = cr != null
-        val previous = drawnHuds
-        drawnHuds = nextDrawnHuds
+        renderLayer = layer
+        val previous = layerDrawnHuds[layer]
+        drawnHuds = layerSpareHuds[layer]
         drawnHuds.clear()
         val framePositions = !isEditing
         if (framePositions) {
@@ -1786,24 +1864,27 @@ public object HudManager {
         if (framePositions) {
             mergedCtx = ctx
             mergedCr = cr
+            mergedLayer = layer
             try {
-                drawReadObserver.observeReads(this, onDrawStateChanged, mergedBackgroundsBlock)
+                drawReadObserver.observeReads(layerReadScopes[layer], onDrawStateChanged, mergedBackgroundsBlock)
             } finally {
                 mergedCtx = null
                 mergedCr = null
             }
-            drawFrameHuds(ctx, cr, splitCtx, true, screenWidth, screenHeight, scale)
+            drawFrameHuds(ctx, cr, splitCtx, true, screenWidth, screenHeight, scale, layer)
         } else {
-            drawReadObserver.observeReads(this, onDrawStateChanged) {
-                drawMergedBackgroundsCached(ctx, cr)
-                drawFrameHuds(ctx, cr, splitCtx, false, screenWidth, screenHeight, scale)
+            drawReadObserver.observeReads(layerReadScopes[layer], onDrawStateChanged) {
+                drawMergedBackgroundsCached(ctx, cr, layer)
+                drawFrameHuds(ctx, cr, splitCtx, false, screenWidth, screenHeight, scale, layer)
             }
         }
         for (i in previous.indices) {
             val hud = previous[i]
-            if (hud.lastDrawRender != renderId) drawReadObserver.clear(hud)
+            if (hud.lastDrawRender != renderId && hud.lastDrawLayer == layer) drawReadObserver.clear(hud)
         }
-        nextDrawnHuds = previous
+        layerSpareHuds[layer] = previous
+        layerDrawnHuds[layer] = drawnHuds
+        layerLastRender[layer] = renderId
         renderId++
 
         ctx.cacheNodes = cacheNodes
@@ -1814,24 +1895,26 @@ public object HudManager {
 
     private var mergedCtx: RenderContext? = null
     private var mergedCr: CapturingRenderer? = null
+    private var mergedLayer = LAYER_ALL
+    private var renderLayer = LAYER_ALL
 
     private val mergedBackgroundsBlock: () -> Unit = {
         val ctx = mergedCtx
-        if (ctx != null) drawMergedBackgroundsCached(ctx, mergedCr)
+        if (ctx != null) drawMergedBackgroundsCached(ctx, mergedCr, mergedLayer)
     }
 
-    private fun drawMergedBackgroundsCached(ctx: RenderContext, cr: CapturingRenderer?) {
+    private fun drawMergedBackgroundsCached(ctx: RenderContext, cr: CapturingRenderer?, layer: Int) {
         if (cr == null || anyChromaGroup()) {
-            drawMergedBackgrounds(ctx)
+            drawMergedBackgrounds(ctx, layer)
         } else {
-            val cached = mergedDraw
+            val cached = mergedDraw[layer]
             if (cached != null && cached.first === frameGroups && cr.sameState(cached.second) && cr.valid(cached.third)) {
                 cr.append(cached.third)
             } else {
                 val key = cr.stateKey()
                 val mark = cr.mark()
-                drawMergedBackgrounds(ctx)
-                mergedDraw = Triple(frameGroups, key, cr.since(mark))
+                drawMergedBackgrounds(ctx, layer)
+                mergedDraw[layer] = Triple(frameGroups, key, cr.since(mark))
             }
         }
     }
@@ -1844,11 +1927,13 @@ public object HudManager {
         screenWidth: Float,
         screenHeight: Float,
         scale: Float,
+        layer: Int,
     ) {
         val splitCr = splitCtx?.renderer as? CapturingRenderer
         try {
             for (i in frameOrder.indices) {
                 val hud = frameOrder[i]
+                if (!inLayer(hud, layer)) continue
                 val hudCtx: RenderContext
                 val hudCr: CapturingRenderer?
                 if (splitCtx != null && frameVolatile[i]) {
@@ -2081,7 +2166,7 @@ public object HudManager {
         registryTree = null
         zOrderCache = emptyList()
         zOrderFrame = Long.MIN_VALUE
-        preparedFrameValid = false
+        preparedFrameValid.fill(false)
         lastMergeKey = null
         frameOrder.clear()
         layoutOrder.clear()
