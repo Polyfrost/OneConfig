@@ -1625,6 +1625,7 @@ public final class ConfigManager {
                     && !Boolean.TRUE.equals(registered.getMetadata(Backend.UI_ONLY_METADATA))
                     && registered.getMetadata("custom_save") == null) {
                 rememberProfileEntry(registered.getID());
+                if (result.state == Backend.RegistrationResult.LOADED) MenuLockingKeybindReset.afterLoad(this, registered);
             }
             notifyTreeRegistered(registered);
         }

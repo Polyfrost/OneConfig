@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 
 ### Fixed
+- A keybind can no longer be set to a plain left click, which made menus unclickable. Keybinds saved as one go back to their default once
 - The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G
 - Clearing or changing a OneConfig keybind no longer leaves its old key active
 - Backspace and delete can now be bound in keybind fields, escape still unbinds

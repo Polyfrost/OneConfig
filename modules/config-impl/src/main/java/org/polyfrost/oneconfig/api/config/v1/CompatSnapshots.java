@@ -522,9 +522,14 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
         return a.equals(b);
     }
 
-    private static Object trySerialize(Object value) {
+    @SuppressWarnings("unchecked")
+    static Object trySerialize(Object value) {
         try {
             Object serialized = ObjectSerializer.INSTANCE.serialize(value, true, true);
+            // snapshots name one class for every keybind, so that the same keys compare equal whichever type the row uses
+            if (value instanceof OneConfigKeybind && serialized instanceof Map) {
+                ((Map<String, Object>) serialized).put("class", OneConfigKeybind.class.getName());
+            }
             return isStorable(serialized) ? serialized : null;
         } catch (Throwable t) {
             return null;
@@ -640,6 +645,12 @@ public final class CompatSnapshots implements ConfigManager.ProfileChangeListene
         if (live instanceof Number && value instanceof Number) return value;
         if (live instanceof List && value instanceof List) return value;
         if (live.getClass().isArray() && value instanceof List) return value;
+        if (live instanceof OneConfigKeybind && value instanceof OneConfigKeybind) {
+            OneConfigKeybind stored = (OneConfigKeybind) value;
+            OneConfigKeybind bind = ((OneConfigKeybind) live).copyWith(stored.getKeyCodes(), stored.getMouseBtns(), stored.getMods());
+            bind.setDurationNanos(stored.getDurationNanos());
+            return bind;
+        }
         if (live instanceof PolyColor && value instanceof Number) {
             int argb = ((Number) value).intValue();
             return PolyColor.Companion.rgba((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, (argb >> 24) & 0xFF);

@@ -21,6 +21,7 @@ import org.polyfrost.oneconfig.api.config.v1.dsl.index
 import org.polyfrost.oneconfig.api.config.v1.dsl.subcategory
 import org.polyfrost.oneconfig.api.config.v1.dsl.visualizer
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
+import org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.compat.CompatIds.idPart
@@ -326,9 +327,9 @@ internal object RConfigCompat : Logger by LogManager.getLogger("OneConfig/Rconfi
 
                 if (entry.type() == EntryType.INTEGER && options.hasOption(Option.KEYBIND)) {
                     fun keybindOf(code: Int) = when {
-                        code <= -100 -> OneConfigKeybind(null, intArrayOf(-100 - code), KeyModifiers.NONE, 0L) { true }
-                        code > 0 -> OneConfigKeybind(intArrayOf(code), null, KeyModifiers.NONE, 0L) { true }
-                        else -> OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { true }
+                        code <= -100 -> BindNotInScreen(null, intArrayOf(-100 - code), KeyModifiers.NONE, 0L) { true }
+                        code > 0 -> BindNotInScreen(intArrayOf(code), null, KeyModifiers.NONE, 0L) { true }
+                        else -> BindNotInScreen(null, null, KeyModifiers.NONE, 0L) { true }
                     }
                     builder.getter = { keybindOf(entry.int) }
                     builder.setter = setter@{ value ->

@@ -21,10 +21,10 @@ class TestCompatibilityPlatform : CompatibilityPlatform {
     override fun wrapPlatformComponent(component: Any) = component
 }
 
-object TestKeys : Keys by modifierOnlyKeys()
+object TestKeys : Keys by fewKeys()
 
-// only the GLFW modifier codes KeyModifiers reads, so new Keys members don't need stubbing here
-private fun modifierOnlyKeys() = Proxy.newProxyInstance(Keys::class.java.classLoader, arrayOf(Keys::class.java)) { _, method, _ ->
+// only the codes the tests need, so new Keys members don't need stubbing here
+private fun fewKeys() = Proxy.newProxyInstance(Keys::class.java.classLoader, arrayOf(Keys::class.java)) { _, method, _ ->
     when (method.name) {
         "getKeyLeftShift" -> 340
         "getKeyLeftControl" -> 341
@@ -34,6 +34,7 @@ private fun modifierOnlyKeys() = Proxy.newProxyInstance(Keys::class.java.classLo
         "getKeyRightControl" -> 345
         "getKeyRightAlt" -> 346
         "getKeyRightSuper" -> 347
+        "getMouseButtonLeft" -> 1
         else -> throw UnsupportedOperationException("${method.name} is not available in tests")
     }
 } as Keys

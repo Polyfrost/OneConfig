@@ -10,6 +10,7 @@ import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.OptionWidgets
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
@@ -168,6 +169,7 @@ private fun applyTree(
 }
 
 @Suppress("UNCHECKED_CAST")
+@OptIn(InternalOneConfigUiApi::class)
 private fun applyValue(prop: Property<*>, raw: Any?): Boolean = try {
     val current = prop.get()
     val plain = toPlain(raw)
@@ -175,6 +177,9 @@ private fun applyValue(prop: Property<*>, raw: Any?): Boolean = try {
     when {
         plain == null -> applyNull(prop as Property<Any?>, current)
         value == null -> false
+        value is OneConfigKeybind && OneConfigKeybind.wouldLockMenus(
+            current as? OneConfigKeybind ?: value, value.keyCodes, value.mouseBtns, value.mods,
+        ) -> false
         value is OneConfigKeybind && current is OneConfigKeybind -> applyKeybind(prop as Property<Any?>, current, value)
         else -> !(prop as Property<Any?>).set(clampToRange(prop, value))
     }

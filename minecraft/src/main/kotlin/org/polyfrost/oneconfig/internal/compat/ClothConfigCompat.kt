@@ -24,6 +24,7 @@ import org.polyfrost.oneconfig.api.config.v1.dsl.subcategory
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
+import org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec
@@ -509,9 +510,9 @@ object ClothConfigCompat {
         if (invokeNoArg(modifier, "hasControl") == true) mods = mods or KeyModifiers.CTRL.toInt()
         if (invokeNoArg(modifier, "hasAlt") == true) mods = mods or KeyModifiers.ALT.toInt()
         return when {
-            key == null || key == InputConstants.UNKNOWN -> OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { true }
-            key.type == InputConstants.Type.MOUSE -> OneConfigKeybind(null, intArrayOf(key.value), mods.toByte(), 0L) { true }
-            else -> OneConfigKeybind(intArrayOf(key.value), null, mods.toByte(), 0L) { true }
+            key == null || key == InputConstants.UNKNOWN -> BindNotInScreen(null, null, KeyModifiers.NONE, 0L) { true }
+            key.type == InputConstants.Type.MOUSE -> BindNotInScreen(null, intArrayOf(key.value), mods.toByte(), 0L) { true }
+            else -> BindNotInScreen(intArrayOf(key.value), null, mods.toByte(), 0L) { true }
         }
     }
 

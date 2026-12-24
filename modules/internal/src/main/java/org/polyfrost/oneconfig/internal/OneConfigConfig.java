@@ -218,7 +218,7 @@ public class OneConfigConfig extends Config {
         description = "oneconfig.preferences.hud_toggle_all_keybind.description"
     )
     public static OneConfigKeybind hudToggleAllKeybind =
-        new OneConfigKeybind(null, null, KeyModifiers.NONE, 0L, pressed -> true);
+        new BindNotInScreen(null, null, KeyModifiers.NONE, 0L, pressed -> true);
 
     @Dropdown(
         title = "oneconfig.preferences.hud_toggle_all_mode.title",

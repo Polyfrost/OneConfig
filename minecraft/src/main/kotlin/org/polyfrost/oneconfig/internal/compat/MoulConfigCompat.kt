@@ -30,6 +30,7 @@ import org.polyfrost.oneconfig.api.config.v1.dsl.category
 import org.polyfrost.oneconfig.api.config.v1.dsl.noCache
 import org.polyfrost.oneconfig.api.config.v1.dsl.saveFunction
 import org.polyfrost.oneconfig.api.config.v1.dsl.subcategory
+import org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.compat.CompatIds.idPart
@@ -311,9 +312,9 @@ data object MoulConfigCompat {
                 // anything else is a GLFW key code (see ModernKeybindHelper.getKeyName)
                 // the action is a no-op because MoulConfig takes care of firing the keybind
                 fun keybindOf(code: Int) = when {
-                    code < 0 -> OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { true }
-                    code <= 9 -> OneConfigKeybind(null, intArrayOf(code), KeyModifiers.NONE, 0L) { true }
-                    else -> OneConfigKeybind(intArrayOf(code), null, KeyModifiers.NONE, 0L) { true }
+                    code < 0 -> BindNotInScreen(null, null, KeyModifiers.NONE, 0L) { true }
+                    code <= 9 -> BindNotInScreen(null, intArrayOf(code), KeyModifiers.NONE, 0L) { true }
+                    else -> BindNotInScreen(intArrayOf(code), null, KeyModifiers.NONE, 0L) { true }
                 }
 
                 property.getter = { keybindOf((children.get() as? Number)?.toInt() ?: KeyboardConstants.none) }

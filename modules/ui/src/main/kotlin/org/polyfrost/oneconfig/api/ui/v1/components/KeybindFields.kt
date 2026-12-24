@@ -68,6 +68,23 @@ private const val HOVER_FILL_ALPHA = 0.8f
 private const val HOVER_BORDER_ALPHA = 0.2f
 private val UNBIND_BUTTON_SIZE = 22.dp
 
+internal fun commitRecording(
+    current: OneConfigKeybind?,
+    keys: IntArray?,
+    mouse: IntArray?,
+    mods: Byte,
+    onChange: (OneConfigKeybind?) -> Unit,
+): Boolean {
+    if (OneConfigKeybind.wouldLockMenus(current, keys, mouse, mods)) return false
+    val result = if (keys == null && mouse == null) {
+        current?.copyWith(null, null, KeyModifiers.NONE)
+    } else {
+        current?.copyWith(keys, mouse, mods) ?: OneConfigKeybind(keys, mouse, mods, 0L) { true }
+    }
+    onChange(result)
+    return true
+}
+
 @ExperimentalOneConfigUiApi
 @Composable
 public fun KeybindField(
@@ -98,14 +115,8 @@ public fun KeybindField(
 
     fun emit(keys: IntArray?, mouse: IntArray?, mods: Byte) {
         val current = latestKeybind
-        val result = if (keys == null && mouse == null) {
-            current?.copyWith(null, null, KeyModifiers.NONE)
-        } else {
-            current?.copyWith(keys, mouse, mods) ?: OneConfigKeybind(keys, mouse, mods, 0L) { true }
-        }
         recording = false
-        latestOnChange(result)
-        shownKeybind = current
+        if (commitRecording(current, keys, mouse, mods, latestOnChange)) shownKeybind = current
     }
 
     fun clear() = emit(null, null, KeyModifiers.NONE)
