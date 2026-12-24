@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `KeybindManager.isTriggeredByKey`, the keyboard counterpart of `isTriggeredByMouse`
 - API: `PlayerHead` takes `layered`, `ring` and `ringWidth`
 - API: `HudManager.shouldDraw` says whether a HUD should be drawn right now
+- API: `OneConfigScreenOptions`, which mods can pass to `createScreen` to hide the sidebar, branding or ambience when their settings open, or to use the Minecraft theme for players still on the default one. It is experimental
 
 ### Changed
 - The OneConfig and Quick Search keybinds now work on the title screen
