@@ -59,6 +59,7 @@ internal fun cardsSupersededByHudCards(hudCards: List<ConfigData>): Set<ConfigDa
     }
 
 internal fun hudModCardConfigs(): List<ConfigData> = synchronized(cardCache) {
+    // reading the revision makes callers recompose when HUDs change
     @Suppress("UNUSED_VARIABLE")
     val revision = HudManager.revision
 

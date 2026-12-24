@@ -15,6 +15,8 @@
   "oneconfig.preferences.keybind_closes_gui.description": "Pressing the OneConfig keybind while the menu or HUD editor is open closes it, instead of switching between the two.",
   "oneconfig.preferences.hud_first.title": "Start in the HUD Editor",
   "oneconfig.preferences.hud_first.description": "The OneConfig keybind opens the HUD editor instead of the menu. Click the logo in the middle of the screen to get to your mods. Pressing the keybind again works too, unless it's set to close menus.",
+  "oneconfig.preferences.pause_menu_button.title": "Show Pause Menu Button",
+  "oneconfig.preferences.pause_menu_button.description": "Shows the OneConfig button next to Options in the pause menu.",
 
   "oneconfig.preferences.category.hud_editor": "HUD Editor",
   "oneconfig.preferences.hud_settings_keybind.title": "Open HUD Settings",
@@ -84,6 +86,8 @@
 
   "oneconfig.preferences.pause_game.title": "Pause Game",
   "oneconfig.preferences.pause_game.description": "Pause singleplayer worlds while the OneConfig menu is open.",
+  "oneconfig.preferences.hide_hud_in_menu.title": "Hide HUD in Menu",
+  "oneconfig.preferences.hide_hud_in_menu.description": "Hide all HUDs while the OneConfig menu is open.",
 
   "oneconfig.preferences.ui_scale.title": "UI Scale",
   "oneconfig.preferences.ui_scale.description": "Size of the OneConfig menu in percent. 100 fits it to the window.",
@@ -116,9 +120,6 @@
   "oneconfig.preferences.search_keybind.description": "Focuses the filter field in the OneConfig menu and the search in the HUD editor.",
   "oneconfig.preferences.palette_keybind.title": "Search Everything Keybind",
   "oneconfig.preferences.palette_keybind.description": "Opens the search box that finds mods, settings, keybinds and pages from anywhere in the OneConfig menu.",
-
-  "oneconfig.preferences.show_option_action_buttons.title": "Show More Actions Button",
-  "oneconfig.preferences.show_option_action_buttons.description": "Shows a more actions button on active option rows. Right-clicking an option opens the same menu.",
 
   "oneconfig.preferences.category.search": "Search",
 
@@ -261,6 +262,9 @@
 
   "oneconfig.preferences.profile_switch_toast.title": "Show Profile Switch Notification",
   "oneconfig.preferences.profile_switch_toast.description": "Show a notification when a profile keybind switches your profile.",
+
+  "oneconfig.preferences.allow_network_requests.title": "Allow Network Requests",
+  "oneconfig.preferences.allow_network_requests.description": "Let OneConfig download player heads, mod categories, community translations, UI sounds and changelogs. When off, player heads use skins the client already has or the default skin. Requires a restart.",
 
   "oneconfig.notification.first_launch.title": "Welcome to OneConfig!",
   "oneconfig.notification.first_launch.message": "Press '%s' to open OneConfig and access all your mod settings in one place.",
@@ -454,6 +458,7 @@
   "oneconfig.changelog.modrinth.failed": "Couldn't load this changelog",
   "oneconfig.changelog.modrinth.retry": "Try again",
   "oneconfig.changelog.modrinth.empty": "This version has no changelog",
+  "oneconfig.changelog.modrinth.network_disabled": "Network requests are off for this session. Turn on Allow Network Requests in Preferences and restart.",
   "oneconfig.changelog.modrinth.open": "Open on Modrinth",
   "oneconfig.changelog.kind.added": "Added",
   "oneconfig.changelog.kind.changed": "Changed",
@@ -502,6 +507,9 @@
   "oneconfig.palette.hint.move": "Move",
   "oneconfig.palette.hint.open": "Open",
   "oneconfig.palette.hint.scope": "Searches mods, settings, keybinds and pages",
+  "oneconfig.header.link.issues": "Report a bug",
+  "oneconfig.header.link.source": "Source code",
+  "oneconfig.header.link.website": "Website",
   "oneconfig.header.byline": "by %s",
   "oneconfig.header.byline.more": "by %s and %s more...",
   "oneconfig.header.author": "Author: %s",
@@ -897,7 +905,6 @@
   "oneconfig.mods.empty.hidden.text": "Mods you hide from their card show up here.",
   "oneconfig.mods.empty.favorites": "No favorite mods",
   "oneconfig.mods.empty.favorites.text": "Star a mod on its card to keep it here.",
-  "oneconfig.mods.empty.filter": "No mods match \"%s\"",
   "oneconfig.mods.menu.open": "Open settings",
   "oneconfig.mods.menu.favorite": "Add to favorites",
   "oneconfig.mods.menu.unfavorite": "Remove from favorites",
@@ -935,8 +942,7 @@
   "oneconfig.search.other": "Other",
   "oneconfig.sidebar.notifications": "Notifications",
   "oneconfig.menu.option.unbind": "Unbind",
-  "oneconfig.option.more_actions": "More actions. Right-click option as shortcut.",
-  "oneconfig.option.more_actions.changed": "More actions. Changed from default. Right-click option as shortcut.",
+  "oneconfig.option.reset_to": "Reset to default (%s)",
   "oneconfig.config.section.count": "%s options",
   "oneconfig.config.section.count.one": "1 option",
   "oneconfig.keybinds.section.count": "%s keybinds",

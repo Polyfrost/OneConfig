@@ -68,7 +68,7 @@ private fun encodeTree(tree: Tree, include: (Property<*>) -> Boolean): Config? {
     tree.onAll { key, node ->
         val value = when (node) {
             is Tree -> encodeTree(node, include)
-            is Property<*> -> if (isButton(node) || !include(node)) null else exportValue(node)
+            is Property<*> -> if (isButton(node) || node.holdsSecure || !include(node)) null else exportValue(node)
             else -> null
         }
         if (value != null) out.add(listOf(key), value)
@@ -158,7 +158,7 @@ private fun applyTree(
         val full = if (path.isEmpty()) key else "$path.$key"
         when (val node = target.get(key)) {
             is Tree -> if (raw is UnmodifiableConfig) applyTree(node, raw, full, include, applied, skipped) else skipped.add(full)
-            is Property<*> -> if (!isButton(node) && include(node) && applyValue(node, raw)) {
+            is Property<*> -> if (!isButton(node) && !node.holdsSecure && include(node) && applyValue(node, raw)) {
                 applied.add(full)
                 OptionWidgets.refresh(node)
             } else skipped.add(full)
@@ -167,6 +167,7 @@ private fun applyTree(
     }
 }
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 private fun applyValue(prop: Property<*>, raw: Any?): Boolean = try {
     val current = prop.get()
@@ -178,7 +179,7 @@ private fun applyValue(prop: Property<*>, raw: Any?): Boolean = try {
         value is OneConfigKeybind && current is OneConfigKeybind -> applyKeybind(prop as Property<Any?>, current, value)
         else -> !(prop as Property<Any?>).set(clampToRange(prop, value))
     }
-} catch (e: Exception) {
+} catch (ignored: Exception) {
     false
 }
 
@@ -236,7 +237,7 @@ private fun decodeAs(target: Class<*>, plain: Any?, current: Any?): Any? {
     }
     if (target.isInstance(plain)) return plain
     asChar(target, plain)?.let { return it }
-    adapterFor(target)?.let { return it.deserialize(WrappingUtils.richCast(plain, it.outputClass)) }
+    adapterFor(target)?.let { return it.deserialize(WrappingUtils.richCast(plain, it.getOutputClass())) }
     return WrappingUtils.richCast(plain, target).takeIf { target.isInstance(it) }
         ?: throw IllegalArgumentException("cannot read ${plain.javaClass.name} as ${target.name}")
 }
@@ -262,14 +263,16 @@ private fun decodeElement(element: Class<*>, item: Any?): Any? {
     if (Enum::class.java.isAssignableFrom(element)) return enumConstant(element, item)
     if (element.isInstance(item) || element == Any::class.java) return item
     asChar(element, item)?.let { return it }
-    adapterFor(element)?.let { return it.deserialize(WrappingUtils.richCast(item, it.outputClass)) }
+    adapterFor(element)?.let { return it.deserialize(WrappingUtils.richCast(item, it.getOutputClass())) }
     return WrappingUtils.richCast(item, element)
 }
 
+// adapters are keyed by their target class, so the one found fits the type
 @Suppress("UNCHECKED_CAST")
 private fun adapterFor(type: Class<*>): Adapter<Any?, Any?>? =
     ObjectSerializer.INSTANCE.getAdapter(type as Class<Any?>) as Adapter<Any?, Any?>?
 
+// serialized config data is untyped
 @Suppress("UNCHECKED_CAST")
 private fun classTagged(plain: Any): Map<String, Any?>? =
     (plain as? Map<String, Any?>)?.takeIf { it["class"] is String }
@@ -280,7 +283,7 @@ private fun taggedClass(map: Map<String, Any?>): Class<*> {
 }
 
 private fun deserializeTagged(target: Class<*>, map: Map<String, Any?>, cls: Class<*>): Any {
-    val allowed = if (target == Any::class.java) cls.isEnum || adapterFor(cls)?.targetClass == cls else target.isAssignableFrom(cls)
+    val allowed = if (target == Any::class.java) cls.isEnum || adapterFor(cls)?.getTargetClass() == cls else target.isAssignableFrom(cls)
     require(allowed) { "${cls.name} is not a ${target.name}" }
     // as the class that was checked, which looking its name up again might not give
     return ObjectSerializer.INSTANCE.deserialize(map, cls)

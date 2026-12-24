@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalOneConfigUiApi::class)
+// keeps the deprecated UI kit working on top of design-ui
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.components
@@ -140,6 +141,7 @@ public fun TextButton(label: String, modifier: Modifier, onClick: () -> Unit) {
     TextButton(label, onClick, modifier)
 }
 
+// keeps the deprecated UI kit working on top of design-ui
 @Suppress("DEPRECATION")
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @ExperimentalOneConfigUiApi
@@ -148,6 +150,7 @@ public fun TextButton(label: String, modifier: Modifier, style: ButtonStyle, onC
     TextButton(label, onClick, modifier, style.toControlStyle())
 }
 
+// keeps the deprecated UI kit working on top of design-ui
 @Suppress("DEPRECATION")
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @ExperimentalOneConfigUiApi
@@ -157,6 +160,7 @@ public fun TextButton(label: String, icon: String?, modifier: Modifier, style: B
     else TextButton(label, onClick, modifier, style.toControlStyle(), enabled = enabled)
 }
 
+// keeps the deprecated UI kit working on top of design-ui
 @Suppress("DEPRECATION")
 internal fun ButtonStyle.toControlStyle(): ControlStyle = when (this) {
     ButtonStyle.Primary -> ControlStyle.Primary

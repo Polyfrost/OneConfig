@@ -3,8 +3,8 @@ package org.polyfrost.oneconfig.internal.mixin.render;
 
 //? if > 1.8.9 {
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-//? if < 26.4-alpha
-import net.minecraft.client.DeltaTracker;
+//? if < 26.4
+//import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
@@ -14,11 +14,11 @@ import net.minecraft.client.gui.Hud;
 //?} else {
 /*import net.minecraft.client.gui.Gui;
 *///?}
-//? if >= 26.4-alpha {
-/*import net.minecraft.client.gui.GuiPipeline;
-*///?} else if >= 26.3 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-//?} else if >= 1.21.6 {
+//? if >= 26.4 {
+import net.minecraft.client.gui.GuiPipeline;
+//?} else if >= 26.3 {
+/*import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+*///?} else if >= 1.21.6 {
 /*import com.mojang.blaze3d.pipeline.RenderPipeline;
 *///?}
 //? if >= 1.21.11 {
@@ -26,6 +26,7 @@ import net.minecraft.resources.Identifier;
 //?} else {
 /*import net.minecraft.resources.ResourceLocation;
 *///?}
+import org.polyfrost.lint.annotations.AllowInjector;
 import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudElement;
 import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudHooks;
 import org.spongepowered.asm.mixin.Mixin;
@@ -63,40 +64,40 @@ public abstract class Mixin_VanillaHudElements {
 
     @Unique
     private static final String CROSSHAIR =
-        //~ if >= 26.1 'renderCrosshair' -> 'extractCrosshair'
-        "extractCrosshair";
+            //~ if >= 26.1 'renderCrosshair' -> 'extractCrosshair'
+            "extractCrosshair";
 
     @Unique
     private static final String BLIT_SPRITE =
-        //? if >= 26.4-alpha {
-        /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
-        *///?} else if >= 26.3 {
-        "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
-        //?} else if >= 1.21.11 {
-        /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
-        *///?} else {
-        /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIII)V";
-        *///?}
+            //? if >= 26.4 {
+            "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
+            //?} else if >= 26.3 {
+            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
+            *///?} else if >= 1.21.11 {
+            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V";
+            *///?} else {
+            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIII)V";
+            *///?}
 
     @Unique
     private static final String BLIT_SPRITE_REGION =
-        //? if >= 26.4-alpha {
-        /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V";
-        *///?} else if >= 26.3 {
-        "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V";
-        //?} else if >= 1.21.11 {
-        /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V";
-        *///?} else {
-        /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIIIIIII)V";
-        *///?}
+            //? if >= 26.4 {
+            "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V";
+            //?} else if >= 26.3 {
+            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V";
+            *///?} else if >= 1.21.11 {
+            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V";
+            *///?} else {
+            /*"Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/resources/ResourceLocation;IIIIIIII)V";
+            *///?}
 
     @Unique
     private static final int BLIT_X =
-        //? if >= 1.21.4 {
-        2;
-        //?} else {
-        /*1;
-        *///?}
+            //? if >= 1.21.4 {
+            2;
+            //?} else {
+            /*1;
+            *///?}
 
     @Unique
     private static final int BLIT_Y = BLIT_X + 1;
@@ -112,54 +113,54 @@ public abstract class Mixin_VanillaHudElements {
 
     @Unique
     private static final String EFFECTS_DRAW_START =
-        //? if >= 1.21.4 {
-        "Lcom/google/common/collect/Ordering;natural()Lcom/google/common/collect/Ordering;";
-        //?} else {
-        /*"Lcom/mojang/blaze3d/systems/RenderSystem;enableBlend()V";
-        *///?}
+            //? if >= 1.21.4 {
+            "Lcom/google/common/collect/Ordering;natural()Lcom/google/common/collect/Ordering;";
+            //?} else {
+            /*"Lcom/mojang/blaze3d/systems/RenderSystem;enableBlend()V";
+            *///?}
 
     @Unique
     private static final String DISPLAY_SCOREBOARD_SIDEBAR =
-        //? if >= 26.2 {
-        "Lnet/minecraft/client/gui/Hud;displayScoreboardSidebar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V";
-        //?} else {
-        /*"Lnet/minecraft/client/gui/Gui;displayScoreboardSidebar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V";
-        *///?}
+            //? if >= 26.2 {
+            "Lnet/minecraft/client/gui/Hud;displayScoreboardSidebar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V";
+            //?} else {
+            /*"Lnet/minecraft/client/gui/Gui;displayScoreboardSidebar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V";
+            *///?}
 
     @WrapWithCondition(method = CROSSHAIR, at = @At(value = "INVOKE", target = BLIT_SPRITE, ordinal = 0))
     private boolean oneconfig$crosshair(
-        GuiGraphicsExtractor graphics,
-        //? if >= 1.21.6 {
-        //~ if >= 26.4-alpha 'RenderPipeline' -> 'GuiPipeline'
-        RenderPipeline pipeline,
-        //?}
-        //? if >= 1.21.11 {
-        Identifier sprite,
-        //?} else {
-        /*ResourceLocation sprite,
-        *///?}
-        int x, int y, int width, int height
+            GuiGraphicsExtractor graphics,
+            //? if >= 1.21.6 {
+            //~ if >= 26.4 'RenderPipeline' -> 'GuiPipeline'
+            GuiPipeline pipeline,
+            //?}
+            //? if >= 1.21.11 {
+            Identifier sprite,
+            //?} else {
+            /*ResourceLocation sprite,
+            *///?}
+            int x, int y, int width, int height
     ) {
         oneconfig$crosshairReached = true;
         return !VanillaHudHooks.intercept(VanillaHudElement.CROSSHAIR, graphics);
     }
 
     @WrapWithCondition(method = CROSSHAIR, at = {
-        @At(value = "INVOKE", target = BLIT_SPRITE, ordinal = 1),
-        @At(value = "INVOKE", target = BLIT_SPRITE, ordinal = 2),
+            @At(value = "INVOKE", target = BLIT_SPRITE, ordinal = 1),
+            @At(value = "INVOKE", target = BLIT_SPRITE, ordinal = 2),
     })
     private boolean oneconfig$attackIndicator(
-        GuiGraphicsExtractor graphics,
-        //? if >= 1.21.6 {
-        //~ if >= 26.4-alpha 'RenderPipeline' -> 'GuiPipeline'
-        RenderPipeline pipeline,
-        //?}
-        //? if >= 1.21.11 {
-        Identifier sprite,
-        //?} else {
-        /*ResourceLocation sprite,
-        *///?}
-        int x, int y, int width, int height
+            GuiGraphicsExtractor graphics,
+            //? if >= 1.21.6 {
+            //~ if >= 26.4 'RenderPipeline' -> 'GuiPipeline'
+            GuiPipeline pipeline,
+            //?}
+            //? if >= 1.21.11 {
+            Identifier sprite,
+            //?} else {
+            /*ResourceLocation sprite,
+            *///?}
+            int x, int y, int width, int height
     ) {
         oneconfig$attackIndicatorReached = true;
         oneconfig$attackIndicatorVanilla = !VanillaHudHooks.intercept(VanillaHudElement.ATTACK_INDICATOR, graphics);
@@ -168,29 +169,31 @@ public abstract class Mixin_VanillaHudElements {
 
     @WrapWithCondition(method = CROSSHAIR, at = @At(value = "INVOKE", target = BLIT_SPRITE_REGION))
     private boolean oneconfig$attackIndicatorProgress(
-        GuiGraphicsExtractor graphics,
-        //? if >= 1.21.6 {
-        //~ if >= 26.4-alpha 'RenderPipeline' -> 'GuiPipeline'
-        RenderPipeline pipeline,
-        //?}
-        //? if >= 1.21.11 {
-        Identifier sprite,
-        //?} else {
-        /*ResourceLocation sprite,
-        *///?}
-        int spriteWidth, int spriteHeight, int u, int v, int x, int y, int width, int height
+            GuiGraphicsExtractor graphics,
+            //? if >= 1.21.6 {
+            //~ if >= 26.4 'RenderPipeline' -> 'GuiPipeline'
+            GuiPipeline pipeline,
+            //?}
+            //? if >= 1.21.11 {
+            Identifier sprite,
+            //?} else {
+            /*ResourceLocation sprite,
+            *///?}
+            int spriteWidth, int spriteHeight, int u, int v, int x, int y, int width, int height
     ) {
         return oneconfig$attackIndicatorVanilla;
     }
 
+    @AllowInjector.ModifyArgs(reason = "The new x and y each depend on both original coordinates")
     @ModifyArgs(method = CROSSHAIR, at = {
-        @At(value = "INVOKE", target = BLIT_SPRITE, ordinal = 1),
-        @At(value = "INVOKE", target = BLIT_SPRITE, ordinal = 2),
+            @At(value = "INVOKE", target = BLIT_SPRITE, ordinal = 1),
+            @At(value = "INVOKE", target = BLIT_SPRITE, ordinal = 2),
     })
     private void oneconfig$moveAttackIndicator(Args args) {
         oneconfig$move(args, BLIT_X, BLIT_Y);
     }
 
+    @AllowInjector.ModifyArgs(reason = "The new x and y each depend on both original coordinates")
     @ModifyArgs(method = CROSSHAIR, at = @At(value = "INVOKE", target = BLIT_SPRITE_REGION))
     private void oneconfig$moveAttackIndicatorProgress(Args args) {
         oneconfig$move(args, BLIT_X + 4, BLIT_Y + 4);
@@ -205,8 +208,8 @@ public abstract class Mixin_VanillaHudElements {
     }
 
     @Inject(method = CROSSHAIR, at = @At("RETURN"))
-    //~ if >= 26.4-alpha 'graphics, DeltaTracker deltaTracker,' -> 'graphics,'
-    private void oneconfig$crosshairHidden(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    //~ if >= 26.4 'graphics, DeltaTracker deltaTracker,' -> 'graphics,'
+    private void oneconfig$crosshairHidden(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (!oneconfig$crosshairReached) {
             VanillaHudHooks.interceptHidden(VanillaHudElement.CROSSHAIR, graphics);
         }
@@ -219,30 +222,32 @@ public abstract class Mixin_VanillaHudElements {
 
     //~ if >= 26.1 'renderEffects' -> 'extractEffects'
     @Inject(method = "extractEffects", at = @At(value = "INVOKE", target = EFFECTS_DRAW_START, ordinal = 0), cancellable = true)
-    //~ if >= 26.4-alpha 'graphics, DeltaTracker deltaTracker,' -> 'graphics,'
-    private void oneconfig$statusEffects(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    @AllowInjector.CancellableInject(reason = "Cancels mid-method, once vanilla has decided to draw status effects")
+    //~ if >= 26.4 'graphics, DeltaTracker deltaTracker,' -> 'graphics,'
+    private void oneconfig$statusEffects(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (VanillaHudHooks.intercept(VanillaHudElement.STATUS_EFFECTS, graphics)) ci.cancel();
     }
 
     //~ if >= 26.1 'renderScoreboardSidebar' -> 'extractScoreboardSidebar'
     @Inject(method = "extractScoreboardSidebar", at = @At(value = "INVOKE", target = DISPLAY_SCOREBOARD_SIDEBAR), cancellable = true)
-    //~ if >= 26.4-alpha 'graphics, DeltaTracker deltaTracker,' -> 'graphics,'
-    private void oneconfig$scoreboard(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    @AllowInjector.CancellableInject(reason = "Keeps other mods' wraps on the sidebar call from running, which a condition can't")
+    //~ if >= 26.4 'graphics, DeltaTracker deltaTracker,' -> 'graphics,'
+    private void oneconfig$scoreboard(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (VanillaHudHooks.intercept(VanillaHudElement.SCOREBOARD, graphics)) ci.cancel();
     }
 
     //~ if >= 26.1 'renderOverlayMessage' -> 'extractOverlayMessage'
     @Inject(method = "extractOverlayMessage", at = @At("HEAD"), cancellable = true)
-    //~ if >= 26.4-alpha 'graphics, DeltaTracker deltaTracker,' -> 'graphics,'
-    private void oneconfig$actionBar(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    //~ if >= 26.4 'graphics, DeltaTracker deltaTracker,' -> 'graphics,'
+    private void oneconfig$actionBar(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (overlayMessageString == null || overlayMessageTime <= 0) return;
         if (VanillaHudHooks.intercept(VanillaHudElement.ACTION_BAR, graphics)) ci.cancel();
     }
 
     //~ if >= 26.1 'renderTitle' -> 'extractTitle'
     @Inject(method = "extractTitle", at = @At("HEAD"), cancellable = true)
-    //~ if >= 26.4-alpha 'graphics, DeltaTracker deltaTracker,' -> 'graphics,'
-    private void oneconfig$title(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    //~ if >= 26.4 'graphics, DeltaTracker deltaTracker,' -> 'graphics,'
+    private void oneconfig$title(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (title == null || titleTime <= 0) return;
         if (VanillaHudHooks.intercept(VanillaHudElement.TITLE, graphics)) ci.cancel();
     }
@@ -262,15 +267,15 @@ public abstract class Mixin_VanillaHudElements {
 }
 //?} else {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.minecraft.client.gui.GameGui;
+import net.minecraft.client.gui.Gui;
 import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudElement;
 import org.polyfrost.oneconfig.api.ui.v1.platform.VanillaHudHooks;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(GameGui.class)
+@Mixin(Gui.class)
 public abstract class Mixin_VanillaHudElements {
-    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GameGui;hasCrosshair()Z"))
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;hasCrosshair()Z"))
     private boolean oneconfig$crosshair(boolean original) {
         if (!original) {
             VanillaHudHooks.interceptHidden(VanillaHudElement.CROSSHAIR, null);

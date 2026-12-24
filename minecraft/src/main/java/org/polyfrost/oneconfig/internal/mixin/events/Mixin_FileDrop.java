@@ -31,8 +31,8 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(SDLEventHandler.class)
 public class Mixin_FileDrop {
     // 26.4 no longer passes the event to the complete handler, but every file event carries the same position
-    //~ if >= 26.4-alpha 'handleDropCompleteEvent' -> 'handleDropFileEvent'
-    @Inject(method = "handleDropCompleteEvent", at = @At("HEAD"))
+    //~ if >= 26.4 'handleDropCompleteEvent' -> 'handleDropFileEvent'
+    @Inject(method = "handleDropFileEvent", at = @At("HEAD"))
     private void oneconfig$recordDropPosition(SDL_Event event, CallbackInfo ci) {
         SDL_DropEvent drop = event.drop();
         ((ScreenPlatformImpl) Platform.screen()).recordDropPosition(drop.x(), drop.y());
@@ -65,6 +65,7 @@ public class Mixin_FileDrop {
                 try {
                     oneconfig$droppedFiles.add(Paths.get(data));
                 } catch (InvalidPathException ignored) {
+                    // a path this platform can't represent is skipped
                 }
             }
             case SDLEvents.SDL_EVENT_DROP_COMPLETE -> {

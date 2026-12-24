@@ -68,7 +68,7 @@ internal object ConfigPreviewContent {
     val content: @Composable (Any, Float, Shape, Modifier) -> Unit = { callback, glow, shape, modifier -> Content(callback, glow, shape, modifier) }
 
     @Composable
-    private fun Content(callback: Any, glow: Float, shape: Shape, modifier: Modifier) {
+    private fun Content(callback: Any, glow: Float, shape: Shape, modifier: Modifier = Modifier) {
         val preview = callback as? ConfigPreview
         if (preview == null) {
             LaunchedEffect(callback) { LOGGER.warn("Config preview is a {}, not a ConfigPreview; it can't be drawn", callback.javaClass.name) }
@@ -203,8 +203,8 @@ internal object ConfigPreviewContent {
             try {
                 preview.render(graphics, guiWidth, guiHeight, mx, my, tickDelta)
                 //? if >= 26.1 {
-                //~ if >= 26.4-alpha '(mx, my, tickDelta)' -> '()'
-                graphics.extractDeferredElements(mx, my, tickDelta)
+                //~ if >= 26.4 '(mx, my, tickDelta)' -> '()'
+                graphics.extractDeferredElements()
                 //?} else {
                 /*graphics.renderDeferredElements()
                 *///?}

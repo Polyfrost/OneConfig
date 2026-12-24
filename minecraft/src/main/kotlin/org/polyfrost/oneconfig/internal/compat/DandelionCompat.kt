@@ -89,6 +89,7 @@ object DandelionCompat {
         usedIds: MutableSet<String>,
     ) {
         if (group is ListOption<*>) {
+            // the option's value type is only known at runtime
             @Suppress("UNCHECKED_CAST")
             parseOption(
                 group as ListOption<Any>,
@@ -184,6 +185,7 @@ object DandelionCompat {
 
             else -> {
                 if (controller is ItemController) {
+                    // the option's value type is only known at runtime
                     @Suppress("UNCHECKED_CAST")
                     root.put(itemProperty(option as Option<Item>, optionId, category, subcategory))
                     return@runCatching
@@ -265,6 +267,7 @@ object DandelionCompat {
         return property
     }
 
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     private fun enumListProperty(option: ListOption<Any>, constants: Array<Any>, id: String, category: String, subcategory: String): Property<*> {
         val byName = constants.associateBy { (it as Enum<*>).name }
@@ -292,6 +295,7 @@ object DandelionCompat {
         return property
     }
 
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     private fun listProperty(listOption: ListOption<*>, id: String, category: String, subcategory: String): Property<*>? {
         val option = listOption as ListOption<Any>

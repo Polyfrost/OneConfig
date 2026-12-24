@@ -145,7 +145,6 @@ import org.polyfrost.oneconfig.internal.ui.components.settings.resetTree
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.HotwireGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
-import org.polyfrost.oneconfig.internal.ui.search.searchMatches
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.ShellNavigation
@@ -207,12 +206,14 @@ private fun ModsPage() {
                 else -> counts.getValue(it) > 0
             }
         }.map { StripTab(it, it.label, counts.getValue(it)) }
-        TabStrip(
-            tabs,
-            activeCategory,
-            { activeCategory = it },
-            Modifier.padding(horizontal = PageGutter),
-        )
+        if (pageSearchQuery().isBlank()) {
+            TabStrip(
+                tabs,
+                activeCategory,
+                { activeCategory = it },
+                Modifier.padding(horizontal = PageGutter),
+            )
+        }
         ModsGrid(activeCategory)
     }
 }
@@ -244,20 +245,17 @@ fun ColumnScope.ModsGrid(category: ModCategory) {
     val toggleRevision = if (stateSorted) ModToggles.revision else 0
     val collapseRevision = ModCardTypeCollapseStore.revision
     val query = pageSearchQuery().trim()
+    if (query.isNotEmpty()) {
+        Box(Modifier.weight(1f).fillMaxSize()) { SearchResultsScreen(query, dropHiddenMods = !category.hiddenOnly) }
+        return
+    }
     val filtered = remember(
         registryRevision, hudRevision, category, categoryRevision, favoriteRevision, hiddenRevision, orderRevision,
-        typeRevision, sortMode, query, stateKey, toggleRevision,
+        typeRevision, sortMode, stateKey, toggleRevision,
     ) {
         ConfigRegistry.modCardConfigs
             .filter(category::holds)
-            .filter { query.isEmpty() || it.matchesFilter(query) }
             .sortedWith(modCardOrder())
-    }
-    if (filtered.isEmpty() && query.isNotEmpty()) {
-        Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
-            EmptyState(translated("oneconfig.mods.empty.filter", "No mods match \"%s\"", query), icon = "filter")
-        }
-        return
     }
     if (filtered.isEmpty() && (category.favoritesOnly || category.hiddenOnly)) {
         Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -419,7 +417,7 @@ fun ColumnScope.ModsGrid(category: ModCategory) {
 private val LocalModEnabledStates = staticCompositionLocalOf<MutableMap<String, Boolean>?> { null }
 
 @Composable
-private fun ModTypeHeader(entry: ModGridEntry.Header, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+private fun ModTypeHeader(entry: ModGridEntry.Header, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val secondary = LocalTheme.current.textColorSecondary
     val title = localizedLabel(entry.type.title) ?: entry.type.title
     val icon = remember(entry.type.icon) { entry.type.icon?.takeIf(::canRenderIcon) }
@@ -442,9 +440,6 @@ private fun ModTypeHeader(entry: ModGridEntry.Header, modifier: Modifier = Modif
         },
     )
 }
-
-private fun ConfigData.matchesFilter(query: String): Boolean =
-    listOfNotNull(title.asRenderText(), id, description, authors).any { searchMatches(it, query, 0) }
 
 private fun List<ModGridEntry>.cardData(key: Any): ConfigData? =
     firstNotNullOfOrNull { (it as? ModGridEntry.Card)?.data?.takeIf { mod -> mod.id == key } }
@@ -893,7 +888,8 @@ private fun FavoriteStar(
             onDrawBehind { if (glow > 0f) drawCircle(brush, radius = radius, alpha = glow) }
         },
         shape = cardCornerShape(),
-    ) { ModFavorites.toggle(mod.id) }
+        onClick = { ModFavorites.toggle(mod.id) },
+    )
 }
 
 private const val FavoriteGlowCore = 0.6f
@@ -915,7 +911,8 @@ private fun HideToggle(
         emphasized = hidden,
         interactive = interactive,
         modifier = modifier,
-    ) { ModHidden.toggle(mod.id) }
+        onClick = { ModHidden.toggle(mod.id) },
+    )
 }
 
 @Composable
@@ -926,9 +923,9 @@ private fun CardCornerToggle(
     shown: Boolean,
     emphasized: Boolean,
     interactive: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = IconButtonDefaults.shape(IconButtonStyle.Ghost),
-    onClick: () -> Unit,
 ) {
     val source = remember { InteractionStateSource() }
     val hovered = source.hovered
