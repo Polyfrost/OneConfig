@@ -161,6 +161,10 @@ object ConfigRegistry {
         }
     }
 
+    fun refresh() {
+        revision++
+    }
+
     fun findById(id: String): ConfigData? = configs.toList().find { it.id == id }
 
     fun findTree(id: String): Tree? = (findById(id) as? TreeConfigData)?.tree
