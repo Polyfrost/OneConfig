@@ -163,7 +163,7 @@ public class OneConfigMixinInit implements IMixinConfigPlugin {
         *///? }
 
         //? if stella_compat
-        //mixins.add("compat.stella.Mixin_Stella");
+        mixins.add("compat.stella.Mixin_Stella");
 
         //? if skyblock {
         mixins.add("compat.skyhanni.Mixin_SkyHanniRenderData");
