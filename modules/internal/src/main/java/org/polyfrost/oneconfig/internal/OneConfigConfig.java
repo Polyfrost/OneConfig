@@ -68,6 +68,13 @@ public class OneConfigConfig extends Config {
     )
     public static boolean hudFirst = false;
 
+    @Switch(
+        title = "oneconfig.preferences.pause_menu_button.title",
+        subcategory = "oneconfig.preferences.category.gui",
+        description = "oneconfig.preferences.pause_menu_button.description"
+    )
+    public static boolean pauseMenuButton = true;
+
     @Keybind(
         title = "oneconfig.preferences.hud_settings_keybind.title",
         subcategory = "oneconfig.preferences.category.hud_editor",
@@ -433,6 +440,8 @@ public class OneConfigConfig extends Config {
      */
     private static Function1<Boolean, Boolean> openAction;
 
+    public static boolean pauseMenuButtonAvailable = false;
+
     public static boolean firstLaunchMessageAvailable = false;
 
     private static volatile Boolean startupNetworkAllowed;
@@ -528,6 +537,7 @@ public class OneConfigConfig extends Config {
             () -> rememberLastPage != REMEMBER_NEVER ? Property.Display.SHOWN : Property.Display.DISABLED);
         migrateToPercent(hadPreferences);
         for (String option : SOUND_OPTIONS) hideIf(option, "enableUISounds");
+        hideIf("pauseMenuButton", () -> !pauseMenuButtonAvailable);
         hideIf("showFirstLaunchMessage", () -> !firstLaunchMessageAvailable);
         hideIf("enableUIMusicDucking", "enableUIAmbience");
         hideIf("uiAmbienceVolume", "enableUIAmbience");
