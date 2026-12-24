@@ -33,6 +33,8 @@ import org.polyfrost.oneconfig.api.commands.v1.CommandManager
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.OneConfigScreenOptions
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
 import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen
@@ -57,6 +59,14 @@ fun Tree.createScreen(initialCategory: String): Screen {
     return OneConfigUIScreen.open()
 }
 
+@ExperimentalOneConfigUiApi
+fun Tree.createScreen(options: OneConfigScreenOptions): Screen =
+    createScreen().also { (it as OneConfigUIScreen).screenOptions = options }
+
+@ExperimentalOneConfigUiApi
+fun Tree.createScreen(initialCategory: String, options: OneConfigScreenOptions): Screen =
+    createScreen(initialCategory).also { (it as OneConfigUIScreen).screenOptions = options }
+
 fun Tree.openUI() = Platform.screen().display(createScreen())
 
 fun Tree.openUI(initialCategory: String) = Platform.screen().display(createScreen(initialCategory))
@@ -76,6 +86,14 @@ fun Config.createScreen(initialCategory: String): Screen {
     }
     return tree?.createScreen(initialCategory) ?: OneConfigUIScreen.open()
 }
+
+@ExperimentalOneConfigUiApi
+fun Config.createScreen(options: OneConfigScreenOptions): Screen =
+    createScreen().also { (it as OneConfigUIScreen).screenOptions = options }
+
+@ExperimentalOneConfigUiApi
+fun Config.createScreen(initialCategory: String, options: OneConfigScreenOptions): Screen =
+    createScreen(initialCategory).also { (it as OneConfigUIScreen).screenOptions = options }
 
 fun Config.openUI() = Platform.screen().display(createScreen())
 
