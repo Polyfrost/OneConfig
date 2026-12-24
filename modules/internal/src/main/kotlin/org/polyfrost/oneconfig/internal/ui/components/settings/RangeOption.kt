@@ -30,11 +30,17 @@ fun RangeOption(data: RangeOptionData) {
     val initial = data.read()
     var start by remember(data.prop) { mutableStateOf(initial?.first ?: data.min) }
     var end by remember(data.prop) { mutableStateOf(initial?.second ?: data.max) }
+    val watch = rememberPropertyWatch(data.prop) {
+        data.read()?.let { (low, high) ->
+            start = low
+            end = high
+        }
+    }
 
     fun update(newStart: Float, newEnd: Float) {
         start = newStart
         end = newEnd
-        data.write(minOf(newStart, newEnd), maxOf(newStart, newEnd))
+        watch.writing { data.write(minOf(newStart, newEnd), maxOf(newStart, newEnd)) }
     }
 
     val step = spinnerStep(data.step, data.min, data.max)

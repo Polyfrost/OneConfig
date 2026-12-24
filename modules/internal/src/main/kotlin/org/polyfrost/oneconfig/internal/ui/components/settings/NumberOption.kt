@@ -61,13 +61,14 @@ fun NumberOption(data: NumberOptionData, enabled: Boolean) {
     val step = remember(data.step, data.min, data.max) {
         spinnerStep(data.step, data.min, data.max, integral)
     }
-    var value by remember(data.prop) {
-        mutableStateOf(data.numProp.shown()?.toFloat()?.coerceIn(data.min, data.max) ?: data.min)
-    }
+    fun inRange(number: Number?): Float = number?.toFloat()?.coerceIn(data.min, data.max) ?: data.min
+
+    var value by remember(data.prop) { mutableStateOf(inRange(data.numProp.shown())) }
+    val watch = rememberPropertyWatch(data.numProp) { value = inRange(it) }
 
     NumberField(
         value = value,
-        onValueChange = { value = it; data.numProp.set(it.toNumberType(data.prop.type)) },
+        onValueChange = { value = it; watch.set(it.toNumberType(data.prop.type)) },
         modifier = Modifier.height(OptionControlHeight),
         range = data.min..data.max,
         step = step,

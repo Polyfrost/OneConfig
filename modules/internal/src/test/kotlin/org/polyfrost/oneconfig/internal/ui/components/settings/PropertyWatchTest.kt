@@ -1,0 +1,83 @@
+package org.polyfrost.oneconfig.internal.ui.components.settings
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.Properties
+import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.internal.ui.api.HELD_VALUE
+import org.polyfrost.oneconfig.internal.ui.api.HeldValue
+
+class PropertyWatchTest {
+    private val prop: Property<Int> = Properties.simple("option", null, null, 1, Int::class.javaObjectType)
+    private val seen = ArrayList<Int?>()
+    private val watch = PropertyWatch(prop) { seen += it }.also { it.start() }
+
+    @Test
+    fun aChangeFromElsewhereIsSeenAndNotCancelled() {
+        assertFalse(prop.setReferential(2))
+
+        assertEquals(listOf<Int?>(2), seen)
+        assertEquals(2, prop.get())
+    }
+
+    @Test
+    fun theRowsOwnWriteIsNotReportedBack() {
+        watch.set(2)
+        assertEquals(emptyList<Int?>(), seen)
+        assertEquals(2, prop.get())
+
+        prop.set(3)
+        assertEquals(listOf<Int?>(3), seen)
+    }
+
+    @Test
+    fun aHeldValueStaysShown() {
+        prop.addMetadata(HELD_VALUE, HeldValue(7))
+        prop.set(2)
+
+        assertEquals(listOf<Int?>(7), seen)
+    }
+
+    @Test
+    fun aLockRefreshesTheShownValue() {
+        var locked = false
+        prop.addDisplayCondition({ if (locked) Property.Display.DISABLED else Property.Display.SHOWN })
+        prop.addMetadata(HELD_VALUE, HeldValue(7))
+        locked = true
+        prop.revaluateDisplay()
+
+        assertEquals(listOf<Int?>(7), seen)
+    }
+
+    @Test
+    fun aStoppedWatchSeesNothing() {
+        watch.stop()
+        prop.set(2)
+
+        assertEquals(emptyList<Int?>(), seen)
+    }
+
+    @Test
+    fun aChangeWaitsForAFocusedField() {
+        val field = FieldText("a")
+        field.focus(true)
+        field.type("ab", stored = true)
+        field.changedElsewhere("x")
+        assertEquals("ab", field.text)
+
+        field.focus(false)
+        assertEquals("x", field.text)
+    }
+
+    @Test
+    fun textStoredAfterAChangeWins() {
+        val field = FieldText("a")
+        field.focus(true)
+        field.changedElsewhere("x")
+        field.type("ab", stored = true)
+        field.focus(false)
+
+        assertEquals("ab", field.text)
+    }
+}

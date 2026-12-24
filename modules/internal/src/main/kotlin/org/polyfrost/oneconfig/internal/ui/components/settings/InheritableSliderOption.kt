@@ -31,6 +31,7 @@ fun InheritableSliderOption(data: InheritableSliderOptionData) {
     var revision by remember(data.prop) { mutableStateOf(0) }
     val inherited = remember(data.prop, revision) { data.isInherited }
     var value by remember(data.prop, revision) { mutableStateOf(data.shownValue) }
+    rememberPropertyWatch(data.prop) { revision++ }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,

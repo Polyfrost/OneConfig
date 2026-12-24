@@ -1,0 +1,88 @@
+package org.polyfrost.oneconfig.internal.ui.components.settings
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.internal.ui.api.HELD_VALUE
+import org.polyfrost.oneconfig.internal.ui.api.HeldValue
+import org.polyfrost.oneconfig.internal.ui.api.shown
+import java.util.function.Consumer
+import java.util.function.Predicate
+
+/**
+ * Tells an option row what to show when [prop] is changed by anything but the row itself
+ *
+ * The row has to write through [set], as its own value may be stored rounded and must not come back mid drag
+ */
+internal class PropertyWatch<T>(private val prop: Property<T>, private val onChange: (T?) -> Unit) {
+    private var writing = false
+
+    private val callback = Predicate<T> { value ->
+        if (!writing) onChange(if (prop.getMetadata<HeldValue>(HELD_VALUE) != null) prop.shown() else value)
+        false
+    }
+
+    // whatever locks an option can also change what it shows in place of the value
+    private val displayListener = Consumer<Property.Display> { onChange(prop.shown()) }
+
+    fun start() {
+        prop.addCallback(callback)
+        prop.addDisplayListener(displayListener)
+    }
+
+    fun stop() {
+        prop.removeCallback(callback)
+        prop.removeDisplayListener(displayListener)
+    }
+
+    fun set(value: T?) = writing { prop.set(value) }
+
+    fun writing(write: () -> Unit) {
+        writing = true
+        try {
+            write()
+        } finally {
+            writing = false
+        }
+    }
+}
+
+@Composable
+internal fun <T> rememberPropertyWatch(prop: Property<T>, onChange: (T?) -> Unit): PropertyWatch<T> {
+    val latest by rememberUpdatedState(onChange)
+    val watch = remember(System.identityHashCode(prop)) { PropertyWatch(prop) { latest(it) } }
+    DisposableEffect(watch) {
+        watch.start()
+        onDispose { watch.stop() }
+    }
+    return watch
+}
+
+/** The text of a field, where a change from elsewhere waits until the field loses focus */
+internal class FieldText(initial: String) {
+    var text by mutableStateOf(initial)
+        private set
+    private var focused = false
+    private var waiting: String? = null
+
+    fun type(next: String, stored: Boolean) {
+        text = next
+        if (stored) waiting = null
+    }
+
+    fun changedElsewhere(next: String) {
+        if (focused) waiting = next else text = next
+    }
+
+    fun focus(hasFocus: Boolean) {
+        focused = hasFocus
+        if (hasFocus) return
+        waiting?.let { text = it }
+        waiting = null
+    }
+}

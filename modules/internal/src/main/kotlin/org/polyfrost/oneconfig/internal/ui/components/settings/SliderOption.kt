@@ -25,10 +25,11 @@ fun SliderOption(data: SliderOptionData) {
 @Composable
 fun SliderOption(data: SliderOptionData, enabled: Boolean) {
     var value by remember(data.prop) { mutableStateOf(data.numProp.shown()?.toFloat() ?: data.min) }
+    val watch = rememberPropertyWatch(data.numProp) { value = it?.toFloat() ?: data.min }
 
     fun update(newValue: Float) {
         value = newValue
-        data.numProp.set(newValue.toNumberType(data.prop.type))
+        watch.set(newValue.toNumberType(data.prop.type))
     }
 
     val shown = value.coerceAtLeast(data.min).coerceAtMost(data.max)
