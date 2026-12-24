@@ -42,10 +42,9 @@ fun MigrateUiScale() {
 
 /**
  * 100% is kept on purpose, so the menu is the same size in every theme for anyone who never changed it.
- * Returns null while both fits match, as a small window can't tell how much the menu shrinks in a bigger one.
+ * Returns null while the result is the saved value, as the menu can still shrink in another window.
  */
 internal fun migratedUiScale(percent: Float, exactFit: Float, gridFit: Float, usedExactFit: Boolean): Float? = when {
     percent == 100f || !usedExactFit -> percent
-    gridFit == exactFit -> null
-    else -> ((percent * exactFit / gridFit / 5f).roundToInt() * 5f).coerceIn(50f, 200f)
+    else -> ((percent * exactFit / gridFit / 5f).roundToInt() * 5f).coerceIn(50f, 200f).takeIf { it != percent }
 }
