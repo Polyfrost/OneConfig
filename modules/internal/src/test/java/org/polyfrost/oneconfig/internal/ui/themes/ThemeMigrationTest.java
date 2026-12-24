@@ -85,6 +85,8 @@ class ThemeMigrationTest {
             ConfigManager.openProfile("ui-scale-moved");
             ThemeRegistry.INSTANCE.loadFromConfig();
             assertTrue(UiScaleMigrationKt.getUiScaleMigrationPending());
+            ConfigManager.active().get("themes.json").getProp("uiScale").setAs(120f);
+            assertTrue(UiScaleMigrationKt.getUiScaleMigrationPending());
             ConfigManager.active().get("themes.json").getProp("uiScale").setAs(110f);
             assertFalse(UiScaleMigrationKt.getUiScaleMigrationPending());
             assertEquals(ThemeConfig.UI_SCALE_DONE, ThemeConfig.uiScaleMigration);

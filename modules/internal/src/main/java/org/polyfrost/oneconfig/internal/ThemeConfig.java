@@ -303,7 +303,8 @@ public class ThemeConfig extends Config {
             });
         addCallback(
             "uiScale", (Number v) -> {
-                endUiScaleMigration();
+                // reloading the file sets the saved value again, which is not a choice of the user
+                if (v.floatValue() != ProviderKt.getUiScalePercent()) endUiScaleMigration();
                 ProviderKt.setUiScalePercent(v.floatValue());
                 PrefsSync.uiScale(v.floatValue());
                 return false;
