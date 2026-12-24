@@ -35,6 +35,7 @@ import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
 import org.polyfrost.oneconfig.internal.ui.sound.UiSoundEvent
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds
+import org.polyfrost.oneconfig.internal.ui.themes.MigrateUiScale
 import org.polyfrost.design.ui.internal.themes.Theme
 import org.polyfrost.design.ui.internal.themes.updateAccent
 
@@ -277,12 +278,13 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
             modifier = Modifier.fillMaxSize(),
             hiddenScale = 1f,
             openKey = HudManager.editorOpenRevision.intValue,
-        ) { _ ->
+        ) {
             CompositionLocalProvider(
                 LocalLifecycleOwner provides ShellController.shared.session,
                 LocalViewModelStoreOwner provides ShellController.shared.session,
                 LocalShell provides ShellController.shared,
             ) {
+                MigrateUiScale()
                 Theme(pixelGrid = true) {
                     HudDesignStudio(visible, showLauncher = !enteredFromOneConfig)
                 }
