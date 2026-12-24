@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.design.ui.components.Chip
@@ -28,9 +29,11 @@ import org.polyfrost.oneconfig.internal.ui.api.settings.InheritableSliderOptionD
 @Composable
 fun InheritableSliderOption(data: InheritableSliderOptionData) {
     // bumped on every write so the derived state below re-reads the property
-    var revision by remember(data.prop) { mutableStateOf(0) }
+    val field = remember(data.prop) { FieldValue(0) }
+    val revision = field.value
     val inherited = remember(data.prop, revision) { data.isInherited }
     var value by remember(data.prop, revision) { mutableStateOf(data.shownValue) }
+    rememberPropertyWatch(data.prop) { field.changedElsewhere(field.value + 1) }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -38,7 +41,7 @@ fun InheritableSliderOption(data: InheritableSliderOptionData) {
     ) {
         Slider(
             value = value,
-            onValueChange = { value = it; data.set(it); revision++ },
+            onValueChange = { value = it; data.set(it); field.edit(field.value + 1) },
             modifier = Modifier
                 // the spinners beside the track outgrow narrow columns like the HUD editor's
                 .weight(1f, fill = false)
@@ -51,9 +54,10 @@ fun InheritableSliderOption(data: InheritableSliderOptionData) {
         )
         NumberField(
             value = value,
-            onValueChange = { value = it; data.set(it); revision++ },
+            onValueChange = { value = it; data.set(it); field.edit(field.value + 1) },
             range = data.min..data.max,
             step = if (data.step > 0f) data.step else 1f,
+            modifier = Modifier.onFocusChanged { field.focus(it.hasFocus) },
             roundToDecimals = false, fractionDigits = 2,
             format = data.format,
             width = 80.dp,
@@ -65,7 +69,7 @@ fun InheritableSliderOption(data: InheritableSliderOptionData) {
             onClick = {
                 if (!inherited) {
                     data.inherit()
-                    revision++
+                    field.edit(field.value + 1)
                 }
             },
             size = ControlSize.Compact,
