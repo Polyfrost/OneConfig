@@ -4,6 +4,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.ChatEvent;
+import org.polyfrost.oneconfig.internal.utils.ComponentConverter;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,24 +13,8 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 //? if >= 26.1 {
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonPrimitive;
-import com.mojang.serialization.JsonOps;
-import java.util.Map;
-import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.chat.GuiMessageSource;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.ComponentSerialization;
-//?}
-
-//? if >= 1.21.4 {
-import net.kyori.adventure.platform.modcommon.MinecraftClientAudiences;
 //?}
 
 //? if > 1.8.9 {
@@ -40,10 +25,6 @@ import net.minecraft.network.chat.MessageSignature;
 
 //? if < 26.1 && > 1.8.9 {
 /*import net.minecraft.client.GuiMessageTag;
-*///?}
-
-//? if < 1.21.4 {
-/*import net.kyori.adventure.platform.fabric.FabricClientAudiences;
 *///?}
 
 //? if = 1.8.9 {
@@ -57,6 +38,7 @@ import net.minecraft.text.Text;
 public abstract class Mixin_ChatReceiveEvent {
     @Unique private static volatile boolean ocfg$warned;
     @Unique private ChatEvent.Receive ocfg$chatEvent;
+    @Unique private boolean ocfg$readOnly;
     //~ if = 1.8.9 'Component' -> 'Text'
     @Unique private Component ocfg$nativeMessage;
     //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component'
@@ -103,6 +85,7 @@ public abstract class Mixin_ChatReceiveEvent {
     //~ if = 1.8.9 'Component' -> 'Text'
     private boolean ocfg$post(Component message) {
         ocfg$chatEvent = null;
+        ocfg$readOnly = false;
         ocfg$nativeMessage = message;
         ocfg$postedMessage = null;
 
@@ -119,10 +102,12 @@ public abstract class Mixin_ChatReceiveEvent {
             return false;
         }
 
+        boolean readOnly = ocfg$readOnly;
         ChatEvent.Receive event = new ChatEvent.Receive(adventure);
         EventManager.INSTANCE.post(event);
 
         ocfg$chatEvent = event;
+        ocfg$readOnly = readOnly;
         ocfg$nativeMessage = message;
         ocfg$postedMessage = adventure;
         return event.cancelled;
@@ -141,19 +126,39 @@ public abstract class Mixin_ChatReceiveEvent {
         //~ if = 1.8.9 'Component' -> 'Text'
         Component original = ocfg$nativeMessage;
         ocfg$chatEvent = null;
+        boolean readOnly = ocfg$readOnly;
         ocfg$postedMessage = null;
         ocfg$nativeMessage = null;
+        ocfg$readOnly = false;
 
         if (event == null) return message;
         //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component'
         net.kyori.adventure.text.Component result = event.getMessage();
         if (result == posted || result.equals(posted)) return original != null ? original : message;
+        if (readOnly) {
+            ocfg$logger().debug("Ignoring a ChatEvent.Receive edit of a message with click events Adventure cannot represent");
+            return original != null ? original : message;
+        }
         try {
-            return ocfg$toNative(result);
+            return ComponentConverter.toNative(result);
         } catch (Throwable t) {
             ocfg$warn("Failed to convert a chat message edited by a ChatEvent.Receive listener", t);
             return original != null ? original : message;
         }
+    }
+
+    @Unique
+    //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component', 'Component message' -> 'Text message'
+    private net.kyori.adventure.text.Component ocfg$toAdventure(Component message) {
+        //? if > 1.8.9 {
+        try {
+            return ComponentConverter.toAdventure(message);
+        } catch (RuntimeException e) {
+            ocfg$readOnly = true;
+            return ComponentConverter.toAdventureWithoutBrokenClickEvents(message);
+        }
+        //?} else
+        //return ComponentConverter.toAdventure(message);
     }
 
     @Unique
@@ -169,62 +174,5 @@ public abstract class Mixin_ChatReceiveEvent {
             ocfg$warned = true;
             ocfg$logger().warn(message + " (further failures are only logged at debug level)", t);
         }
-    }
-
-    @Unique
-    //~ if = 1.8.9 'net.kyori.adventure.text.Component' -> 'Component', 'Component component' -> 'Text text'
-    private static net.kyori.adventure.text.Component ocfg$toAdventure(Component component) {
-        //? if >= 26.1 {
-        JsonElement tree = ComponentSerialization.CODEC
-                .encodeStart(ocfg$registries().createSerializationContext(JsonOps.INSTANCE), component)
-                .getOrThrow(JsonParseException::new);
-        ocfg$stripColorAlpha(tree);
-        return GsonComponentSerializer.gson().deserializeFromTree(tree);
-        //?} elif >=1.21.4 {
-        /*return MinecraftClientAudiences.of().asAdventure(component);
-        *///?} elif > 1.8.9 {
-        /*return component.asComponent();
-        *///?} else
-        //return FabricClientAudiences.of().asAdventure(text);
-    }
-
-    //? if >= 26.1 {
-    @Unique
-    private static RegistryAccess ocfg$registries() {
-        ClientLevel level = Minecraft.getInstance().level;
-        return level != null ? level.registryAccess() : RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
-    }
-
-    @Unique
-    private static void ocfg$stripColorAlpha(JsonElement element) {
-        if (element.isJsonArray()) {
-            for (JsonElement child : element.getAsJsonArray()) {
-                ocfg$stripColorAlpha(child);
-            }
-        } else if (element.isJsonObject()) {
-            JsonObject object = element.getAsJsonObject();
-            for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
-                JsonElement value = entry.getValue();
-                if ("color".equals(entry.getKey()) && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()) {
-                    String color = value.getAsString();
-                    if (color.length() == 9 && color.charAt(0) == '#') {
-                        entry.setValue(new JsonPrimitive("#" + color.substring(3)));
-                    }
-                } else {
-                    ocfg$stripColorAlpha(value);
-                }
-            }
-        }
-    }
-    //?}
-
-    @Unique
-    //~ if = 1.8.9 'static Component' -> 'static Text', 'net.kyori.adventure.text.Component' -> 'Component'
-    private static Component ocfg$toNative(net.kyori.adventure.text.Component component) {
-        //? if >=1.21.4 {
-        return MinecraftClientAudiences.of().asNative(component);
-        //?} else {
-        /*return FabricClientAudiences.of().toNative(component);
-        *///?}
     }
 }
