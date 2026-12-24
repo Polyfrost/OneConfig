@@ -17,6 +17,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider;
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch;
+import org.polyfrost.oneconfig.internal.ui.components.settings.OptionsKt;
 import org.polyfrost.oneconfig.internal.ui.shell.ShellAppearance;
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController;
 import org.polyfrost.oneconfig.internal.ui.sound.SoundThemeSelection;
@@ -214,7 +215,9 @@ public class ThemeConfig extends Config {
     public static void finishUiScaleMigration(float percent) {
         if (INSTANCE == null || INSTANCE.tree == null) return;
         endUiScaleMigration();
-        INSTANCE.getProperty("uiScale").setAs(percent);
+        Property<?> property = INSTANCE.getProperty("uiScale");
+        property.setAs(percent);
+        OptionsKt.bumpResetEpoch(property);
         INSTANCE.save();
     }
 
