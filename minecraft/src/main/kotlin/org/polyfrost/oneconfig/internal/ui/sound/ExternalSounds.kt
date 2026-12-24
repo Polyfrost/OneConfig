@@ -33,6 +33,7 @@ import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.utils.v1.JsonUtils
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import org.polyfrost.oneconfig.utils.v1.NetworkUtils
@@ -53,13 +54,18 @@ object ExternalSounds {
 
     private val started = AtomicBoolean(false)
 
-    fun ensureDownloaded() {
-        if (!started.compareAndSet(false, true)) return
+    fun writePackMeta() {
         try {
-            writePackMeta()
+            val meta = OneConfigSoundPackSource.PACK_ROOT.resolve("pack.mcmeta")
+            Files.createDirectories(meta.parent)
+            Files.write(meta, PACK_META.toByteArray(Charsets.UTF_8))
         } catch (t: Throwable) {
             LOGGER.warn("Failed to write sound pack metadata", t)
         }
+    }
+
+    fun ensureDownloaded() {
+        if (!OneConfigConfig.networkAllowed() || !started.compareAndSet(false, true)) return
         Multithreading.submit {
             try {
                 val changed = download()
@@ -113,12 +119,6 @@ object ExternalSounds {
             changed = true
         }
         return changed
-    }
-
-    private fun writePackMeta() {
-        val meta = OneConfigSoundPackSource.PACK_ROOT.resolve("pack.mcmeta")
-        Files.createDirectories(meta.parent)
-        Files.write(meta, PACK_META.toByteArray(Charsets.UTF_8))
     }
 
     private const val PACK_META =
