@@ -71,7 +71,7 @@ class RangeOptionData(prop: Property<*>, val style: Style) : OptionData(prop) {
         return values[0].withinBounds(min, max) to values[1].withinBounds(min, max)
     }
 
-    fun write(start: Float, end: Float) = prop.writeNumbers(listOf(start, end))
+    fun write(start: Float, end: Float): Boolean = prop.writeNumbers(listOf(start, end))
 }
 
 /**
@@ -105,7 +105,7 @@ class NumberChainOptionData(prop: Property<*>) : OptionData(prop) {
 
     fun read(): List<Float> = prop.readNumbers() ?: emptyList()
 
-    fun write(values: List<Float>) = prop.writeNumbers(values)
+    fun write(values: List<Float>): Boolean = prop.writeNumbers(values)
 }
 
 private fun Property<*>.boundedMin(annotated: Float): Float =
@@ -131,7 +131,7 @@ private fun Property<*>.readNumbers(): List<Float>? = when (val value = get()) {
 
 /** Writes [values] back in whatever container shape the property already holds */
 @Suppress("UNCHECKED_CAST")
-private fun Property<*>.writeNumbers(values: List<Float>) {
+private fun Property<*>.writeNumbers(values: List<Float>): Boolean {
     val written: Any = when (val current = get()) {
         is FloatArray -> values.toFloatArray()
         is DoubleArray -> values.map { it.toDouble() }.toDoubleArray()
@@ -147,9 +147,9 @@ private fun Property<*>.writeNumbers(values: List<Float>) {
             val component = (current.firstOrNull() ?: 0f).javaClass
             values.map { it.roundedTo(component) }
         }
-        else -> return
+        else -> return false
     }
-    (this as Property<Any>).set(written)
+    return (this as Property<Any>).set(written)
 }
 
 /**

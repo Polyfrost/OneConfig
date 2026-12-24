@@ -32,6 +32,24 @@ class PropertyWatchTest {
     }
 
     @Test
+    fun aValueCorrectedByAnotherCallbackIsShown() {
+        watch.stop()
+        prop.addCallback { value -> if (value > 5) prop.set(5); false }
+        watch.start()
+        prop.set(9)
+
+        assertEquals(5, seen.last())
+    }
+
+    @Test
+    fun aCancelledWriteOfTheRowIsPutBack() {
+        prop.addCallback { value -> value > 5 }
+        watch.set(9)
+
+        assertEquals(listOf<Int?>(1), seen)
+    }
+
+    @Test
     fun aHeldValueStaysShown() {
         prop.addMetadata(HELD_VALUE, HeldValue(7))
         prop.set(2)

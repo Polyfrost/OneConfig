@@ -8,8 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import org.polyfrost.oneconfig.api.config.v1.Property
-import org.polyfrost.oneconfig.internal.ui.api.HELD_VALUE
-import org.polyfrost.oneconfig.internal.ui.api.HeldValue
 import org.polyfrost.oneconfig.internal.ui.api.shown
 import java.util.function.Consumer
 import java.util.function.Predicate
@@ -22,8 +20,9 @@ import java.util.function.Predicate
 internal class PropertyWatch<T>(private val prop: Property<T>, private val onChange: (T?) -> Unit) {
     private var writing = false
 
-    private val callback = Predicate<T> { value ->
-        if (!writing) onChange(if (prop.getMetadata<HeldValue>(HELD_VALUE) != null) prop.shown() else value)
+    private val callback = Predicate<T> {
+        // another callback may have stored something else since, so the value given here can be outdated
+        if (!writing) onChange(prop.shown())
         false
     }
 
@@ -42,13 +41,15 @@ internal class PropertyWatch<T>(private val prop: Property<T>, private val onCha
 
     fun set(value: T?) = writing { prop.set(value) }
 
-    fun writing(write: () -> Unit) {
+    /** [write] returns whether the change was cancelled, which puts the row back to the stored value */
+    fun writing(write: () -> Boolean) {
         writing = true
-        try {
+        val cancelled = try {
             write()
         } finally {
             writing = false
         }
+        if (cancelled) onChange(prop.shown())
     }
 }
 
