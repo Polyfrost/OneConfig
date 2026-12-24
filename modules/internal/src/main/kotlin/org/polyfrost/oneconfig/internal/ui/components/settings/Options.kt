@@ -20,8 +20,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.ComponentLike
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.design.ui.components.Checkbox
 import org.polyfrost.design.ui.components.ControlDefaults
@@ -58,6 +56,7 @@ import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Predicate
+import dev.deftu.textile.Text as TextileText
 
 val LocalOptionWidth = compositionLocalOf { 300.dp }
 
@@ -70,19 +69,15 @@ private val LegacyCodePattern = Regex("§[0-9a-fk-orA-FK-OR]")
 
 internal fun Any.asPlainLabel(): String = asRenderText().replace(LegacyCodePattern, "")
 
-internal fun Any.hasStyledText(): Boolean = when (val wrapped = Platform.compatibility().wrapPlatformComponent(this)) {
+internal fun Any.hasStyledText(): Boolean = when (val wrapped = Platform.compatibility().wrapPlatformText(this)) {
     is String -> wrapped.indexOf('§') >= 0
-    is Component -> wrapped.hasStyle()
-    is ComponentLike -> wrapped.asComponent().hasStyle()
+    is TextileText -> wrapped.findNode { it.style.isNotEmpty() } != null
     else -> false
 }
 
-private fun Component.hasStyle(): Boolean = !style().isEmpty || children().any { it.hasStyle() }
-
-internal fun Any.asStyledLabel(): AnnotatedString = when (val wrapped = Platform.compatibility().wrapPlatformComponent(this)) {
+internal fun Any.asStyledLabel(): AnnotatedString = when (val wrapped = Platform.compatibility().wrapPlatformText(this)) {
     is String -> legacyText(wrapped)
-    is Component -> componentText(wrapped)
-    is ComponentLike -> componentText(wrapped.asComponent())
+    is TextileText -> componentText(wrapped)
     else -> legacyText(wrapped.toString())
 }
 
@@ -308,7 +303,7 @@ internal fun OptionResetButton(prop: Property<*>, enabled: Boolean = true) {
     val default = if (prop.getMetadata<Any?>("default") is Boolean) null else optionDefaultLabel(prop)
     val label =
         if (default == null) translated("oneconfig.menu.option.reset", "Reset to default")
-        else translated("oneconfig.option.reset_to", "Reset to default (%s)", default)
+        else translated("oneconfig.option.reset_to", "Reset to default ({value})", "value" to default)
     IconButton(
         "refresh",
         label,

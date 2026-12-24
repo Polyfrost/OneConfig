@@ -69,11 +69,14 @@ public abstract class org/polyfrost/oneconfig/api/event/v1/events/ChatEvent : or
 }
 
 public final class org/polyfrost/oneconfig/api/event/v1/events/ChatEvent$Receive : org/polyfrost/oneconfig/api/event/v1/events/ChatEvent {
+	public fun <init> (Ldev/deftu/textile/Text;)V
 	public fun <init> (Lnet/kyori/adventure/text/Component;)V
 	public fun component1 ()Lnet/kyori/adventure/text/Component;
 	public fun getFullyUnformattedMessage ()Ljava/lang/String;
 	public fun getMessage ()Lnet/kyori/adventure/text/Component;
+	public fun getText ()Ldev/deftu/textile/Text;
 	public fun setMessage (Lnet/kyori/adventure/text/Component;)V
+	public fun setText (Ldev/deftu/textile/Text;)V
 }
 
 public final class org/polyfrost/oneconfig/api/event/v1/events/ChatEvent$Send : org/polyfrost/oneconfig/api/event/v1/events/ChatEvent {

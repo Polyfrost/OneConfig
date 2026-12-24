@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.api.event.v1;
 
+import dev.deftu.textile.Text;
 import net.kyori.adventure.text.Component;
 import org.polyfrost.oneconfig.api.platform.v1.CompatibilityPlatform;
 import org.polyfrost.oneconfig.api.platform.v1.Keys;
@@ -12,7 +13,7 @@ import java.util.Set;
 // Minimal ServiceLoader-provided platform so EventManager can initialize in unit tests.
 public class TestCompatibilityPlatform implements CompatibilityPlatform {
     @Override
-    public void displayChatMessage(Component text) {
+    public void displayChatMessage(Text text) {
     }
 
     @Override
@@ -56,12 +57,17 @@ public class TestCompatibilityPlatform implements CompatibilityPlatform {
     }
 
     @Override
-    public String resolveComponent(Component component) {
-        return component.toString();
+    public Object wrapPlatformText(Object text) {
+        return text;
     }
 
     @Override
-    public Object wrapPlatformComponent(Object component) {
-        return component;
+    public Text fromAdventure(Component component) {
+        return Text.literal(component.toString());
+    }
+
+    @Override
+    public Component toAdventure(Text text) {
+        return Component.text(text.getString());
     }
 }

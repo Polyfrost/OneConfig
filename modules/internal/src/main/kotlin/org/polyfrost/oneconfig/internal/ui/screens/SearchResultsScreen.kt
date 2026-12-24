@@ -136,7 +136,7 @@ fun SearchResultsScreen(
             // nothing to say until the first search comes back
             val searched = searchedQuery
             if (searched != null) {
-                EmptyState(translated("oneconfig.search.no_results", "No results for \"%s\"", searched), icon = "search")
+                EmptyState(translated("oneconfig.search.no_results", "No results for \"{query}\"", "query" to searched), icon = "search")
             } else {
                 EmptyState(translated("oneconfig.search.searching", "Searching..."), state = LoadState.Loading)
             }

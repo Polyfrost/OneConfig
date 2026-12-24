@@ -257,9 +257,9 @@ private fun String.authorByline(): String? {
     val first = authors.firstOrNull() ?: return null
     val remaining = authors.size - 1
     return if (remaining > 0) {
-        translated("oneconfig.header.byline.more", "by %s and %s more...", first, remaining)
+        translated("oneconfig.header.byline.more", "by {author} and {count} more...", "author" to first, "count" to remaining)
     } else {
-        translated("oneconfig.header.byline", "by %s", first)
+        translated("oneconfig.header.byline", "by {author}", "author" to first)
     }
 }
 
@@ -275,13 +275,13 @@ private fun TitleInfoTooltip(title: HeaderTitle) {
         tooltip = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (authors != null) {
-                    KitText(translated("oneconfig.header.author", "Author: %s", authors), color = theme.textColor, style = theme.typography.small)
+                    KitText(translated("oneconfig.header.author", "Author: {author}", "author" to authors), color = theme.textColor, style = theme.typography.small)
                 }
                 if (credits != null) {
-                    KitText(translated("oneconfig.header.credits", "Credits: %s", credits), color = theme.textColor, style = theme.typography.small)
+                    KitText(translated("oneconfig.header.credits", "Credits: {credits}", "credits" to credits), color = theme.textColor, style = theme.typography.small)
                 }
                 if (version != null) {
-                    KitText(translated("oneconfig.header.version", "Version: %s", version), color = theme.textColor, style = theme.typography.small)
+                    KitText(translated("oneconfig.header.version", "Version: {version}", "version" to version), color = theme.textColor, style = theme.typography.small)
                 }
             }
         },

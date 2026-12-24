@@ -154,8 +154,9 @@ TooltipBox("Copies the code") { Icon("copy", contentDescription = "Copy") }
 To show a shortcut, use `KeyCap("Ctrl")` for a key, `ArrowKeys()` for the arrow cluster and
 `MouseGlyph(MouseGesture.Drag)` for a mouse action. All three follow the theme, including the pixel style.
 
-`Text` also accepts an `AnnotatedString`, an Adventure `Component` and a list of lines. Text you write for players
-can be a `PageText` (`PageText.translatable(key, fallback)`), turned into a string with `PageText.resolve()`.
+`org.polyfrost.design.ui.components.Text` also accepts an `AnnotatedString`, a Textile `Text`
+(`dev.deftu.textile.Text`) and a list of lines. Text you write for players can be a `PageText`
+(`PageText.translatable(key, fallback)`), turned into a string with `PageText.resolve()`.
 
 Layout and scrolling: `ScrollContainer` scrolls its content with OneConfig's wheel feel and scrollbar.
 `Modifier.smoothWheelScroll(state)` adds that wheel feel to your own lazy lists, `Scrollbar(state)` draws the bar,

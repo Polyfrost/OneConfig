@@ -123,9 +123,9 @@ internal fun customCopyName(source: String): String {
     while (true) {
         var base = root
         fun format(b: String) = if (n == 1) {
-            translated("oneconfig.themes.custom.copy_name", "%s copy", b)
+            translated("oneconfig.themes.custom.copy_name", "{name} copy", "name" to b)
         } else {
-            translated("oneconfig.themes.custom.copy_name_numbered", "%s copy #%d", b, n)
+            translated("oneconfig.themes.custom.copy_name_numbered", "{name} copy #{number}", "name" to b, "number" to n)
         }
         var name = format(base)
         while (name.length > CustomThemeSpec.NAME_LIMIT && base.isNotEmpty()) {
@@ -170,7 +170,7 @@ private fun deleteCustom(spec: CustomThemeSpec) {
 
 private fun askDeleteCustom(spec: CustomThemeSpec) {
     Confirm.ask(
-        translated("oneconfig.themes.custom.delete_title", "Delete \"%s\"?", spec.name),
+        translated("oneconfig.themes.custom.delete_title", "Delete \"{name}\"?", "name" to spec.name),
         translated("oneconfig.themes.custom.delete_text", "This custom theme will be gone for good. Copy its code first if you want to keep it."),
         translated("oneconfig.themes.custom.delete", "Delete"),
         { deleteCustom(spec) },
@@ -445,7 +445,7 @@ internal fun ThemeCodeNotice(notice: EditorNotice, onNotice: (EditorNotice?) -> 
         is EditorNotice.Message -> Text(notice.text, color = theme.textColorSecondary, fontSize = LocalTheme.current.typography.label.fontSize)
         is EditorNotice.Import -> Row(horizontalArrangement = Arrangement.spacedBy(EditorGap), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                translated("oneconfig.themes.custom.import_prompt", "Add \"%s\" to your themes?", notice.name),
+                translated("oneconfig.themes.custom.import_prompt", "Add \"{name}\" to your themes?", "name" to notice.name),
                 color = theme.textColor,
                 fontSize = LocalTheme.current.typography.label.fontSize,
             )
@@ -702,7 +702,7 @@ private fun SlotFontRow(label: String, slot: FontSlot, spec: CustomThemeSpec, fa
 }
 
 internal fun fullMessage(): String =
-    translated("oneconfig.themes.custom.full", "You can keep up to %d custom themes", CustomThemeSpec.MAX)
+    translated("oneconfig.themes.custom.full", "You can keep up to {limit} custom themes", "limit" to CustomThemeSpec.MAX)
 
 @Composable
 private fun EditorRow(label: String, content: @Composable () -> Unit) {

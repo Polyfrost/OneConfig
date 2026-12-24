@@ -29,6 +29,9 @@ subprojects {
     repositories {
         maven("https://repo.polyfrost.org/releases")
         maven("https://repo.polyfrost.org/snapshots")
+        maven("https://maven.deftu.dev/releases") {
+            content { includeGroup("dev.deftu") }
+        }
         google()
         mavenLocal {
             content { includeGroup("org.polyfrost.design") }
@@ -54,7 +57,10 @@ subprojects {
         "testImplementation"(rootProject.libs.bundles.test.core)
         "testImplementation"(platform(rootProject.libs.junit.bom))
         // mods compile against mod-toggles alone, so it brings nothing along
-        if (name != "mod-toggles") "api"(rootProject.libs.bundles.adventure)
+        if (name != "mod-toggles") {
+            "api"(rootProject.libs.textile.minecraft)
+            "api"(rootProject.libs.bundles.adventure)
+        }
     }
 
     configure<TestingExtension> {

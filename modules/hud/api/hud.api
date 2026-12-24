@@ -644,6 +644,7 @@ public final class org/polyfrost/oneconfig/api/hud/v1/HudTextKt {
 	public static final fun HudCellText (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;Ljava/util/List;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun HudText (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;Ljava/util/List;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun plainText (Ljava/util/List;)Ljava/lang/String;
+	public static final fun toTextRuns (Ldev/deftu/textile/Text;)Ljava/util/List;
 	public static final fun toTextRuns (Lnet/kyori/adventure/text/Component;)Ljava/util/List;
 }
 

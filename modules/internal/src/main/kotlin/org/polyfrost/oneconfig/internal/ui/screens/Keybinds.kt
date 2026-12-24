@@ -108,7 +108,7 @@ fun Keybinds() {
                             searchResults == null ->
                                 EmptyState(translated("oneconfig.search.searching", "Searching..."), state = LoadState.Loading)
                             else ->
-                                EmptyState(translated("oneconfig.search.no_keybinds_match", "No keybinds match \"%s\"", localSearchQuery), icon = "search")
+                                EmptyState(translated("oneconfig.search.no_keybinds_match", "No keybinds match \"{query}\"", "query" to localSearchQuery), icon = "search")
                         }
                     }
                 }
@@ -175,7 +175,7 @@ private fun searchKeybindGroups(groups: List<KeybindGroup>, query: String): List
 
 private fun keybindCountLabel(count: Int): String =
     if (count == 1) translated("oneconfig.keybinds.section.count.one", "1 keybind")
-    else translated("oneconfig.keybinds.section.count", "%s keybinds", count)
+    else translated("oneconfig.keybinds.section.count", "{count} keybinds", "count" to count)
 
 @Composable
 private fun KeybindRow(entry: KeybindEntry, conflictsWith: List<Property<*>>) {
@@ -228,7 +228,7 @@ private fun KeybindRow(entry: KeybindEntry, conflictsWith: List<Property<*>>) {
                     ) {
                         Icon("alert-circle", color = theme.error, modifier = Modifier.size(12.dp))
                         Text(
-                            translated("oneconfig.keybind.conflicts", "Conflicts with %s", names),
+                            translated("oneconfig.keybind.conflicts", "Conflicts with {keybinds}", "keybinds" to names),
                             color = theme.error,
                             fontSize = theme.typography.caption.fontSize,
                         )

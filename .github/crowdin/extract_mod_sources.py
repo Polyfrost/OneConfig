@@ -17,6 +17,16 @@ NESTED_JAR = re.compile(r"^META-INF/(jars|jarjar)/[^/]+\.jar$")
 SOURCE_LANGUAGE = "en_us"
 EXCLUDED_NAMESPACES = {"minecraft", "realms"}
 TRANSLATION_PACKS = ["translations-for-sodium"]
+OWN_NAMESPACE = "oneconfig"
+NAMED_VALUE = re.compile(r"\{([A-Za-z0-9_.-]+)\}")
+PUBLISHED_KEYS = {"oneconfig.key.mouse": "key.mouse"}
+PUBLISHED_FORMATS = {
+    "oneconfig.key.mouse": {"button": "%1$s"},
+    "oneconfig.hud.island.group_title": {"count": "%d"},
+    "oneconfig.hud.library.preset_count": {"count": "%d"},
+    "oneconfig.themes.custom.copy_name_numbered": {"number": "%d"},
+    "oneconfig.themes.custom.full": {"limit": "%d"},
+}
 MAX_NESTING = 3
 ATTEMPTS = 3
 MAX_FAILED_SHARE = 0.05
@@ -158,6 +168,21 @@ def collect_translation_packs(api_url):
     return found
 
 
+def published_text(key, text):
+    found = NAMED_VALUE.findall(text)
+    if not found:
+        return text
+    names = list(dict.fromkeys(found))
+    formats = PUBLISHED_FORMATS.get(key, {})
+
+    def placeholder(match):
+        if len(found) > len(names):
+            return f"%{names.index(match[1]) + 1}$s"
+        return formats.get(match[1], "%s")
+
+    return NAMED_VALUE.sub(placeholder, text.replace("%", "%%"))
+
+
 def locale_directory(language):
     code, region = language.split("_", 1)
     return f"{code}_{region.upper()}"
@@ -212,6 +237,10 @@ def main():
     merge(collect_translation_packs(args.modrinth_api.rstrip("/")))
     for root in args.local_resources:
         merge(scan_resources(root))
+    if OWN_NAMESPACE in sources:
+        sources[OWN_NAMESPACE] = {
+            PUBLISHED_KEYS.get(key, key): published_text(key, text) for key, text in sources[OWN_NAMESPACE].items()
+        }
 
     sources = {namespace: entries for namespace, entries in sources.items() if entries}
     if not sources:

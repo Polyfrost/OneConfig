@@ -27,8 +27,9 @@
 package org.polyfrost.oneconfig.internal.legacy.chat;
 
 //? if = 1.8.9 {
-/*import java.util.List;
-import net.kyori.adventure.text.format.TextColor;
+/*import dev.deftu.textile.minecraft.MCTextStyle;
+import dev.deftu.textile.minecraft.TextColors;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,8 +39,7 @@ class ComponentTest {
 
     @Test
     void siblingsInheritStyleWhenFlattened() {
-        TextColor red = TextColor.color(0xFF5555);
-        assertEquals(List.of(red, red), this.redParent.asComponent().children().stream().map(child -> child.color()).toList());
+        assertEquals(List.of(TextColors.RED, TextColors.RED), this.redParent.asTextile().getSiblings().stream().map(sibling -> MCTextStyle.from(sibling.getStyle()).getColor()).toList());
     }
 
     @Test

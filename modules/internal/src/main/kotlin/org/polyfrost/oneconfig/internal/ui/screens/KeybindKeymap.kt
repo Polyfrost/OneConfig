@@ -403,7 +403,7 @@ fun KeybindKeymap(groups: List<KeybindGroup>, allGroups: List<KeybindGroup>, mod
 
 @Composable
 private fun KeymapHeader() {
-    val auto = translated("oneconfig.keymap.layout.auto", "Auto-detect (%s)", KeymapStore.detected.title)
+    val auto = translated("oneconfig.keymap.layout.auto", "Auto-detect ({layout})", "layout" to KeymapStore.detected.title)
     SectionHeader(
         translated("oneconfig.keymap.title", "Keyboard and mouse"),
         icon = "keyboard",
@@ -545,7 +545,7 @@ private fun stateText(target: KeyTarget, state: KeyState): String = when (state)
     KeyState.Unbound -> translated("oneconfig.keymap.unbound", "Nothing uses this key yet")
     KeyState.Conflict -> translated("oneconfig.keymap.tooltip.conflict", "Some of these clash")
     KeyState.Bound -> if (target.bindings.size == 1) translated("oneconfig.keymap.bound_one", "Used by 1 keybind")
-    else translated("oneconfig.keymap.bound_many", "Used by %s keybinds", target.bindings.size.toString())
+    else translated("oneconfig.keymap.bound_many", "Used by {count} keybinds", "count" to target.bindings.size.toString())
 }
 
 @Composable
@@ -568,7 +568,7 @@ private fun KeyTooltipCard(target: KeyTarget, state: KeyState) {
             }
             if (target.bindings.size > TOOLTIP_ROWS) {
                 Text(
-                    translated("oneconfig.keymap.more", "and %s more", (target.bindings.size - TOOLTIP_ROWS).toString()),
+                    translated("oneconfig.keymap.more", "and {count} more", "count" to (target.bindings.size - TOOLTIP_ROWS).toString()),
                     color = theme.textColorSecondary,
                     style = theme.typography.caption,
                 )
@@ -603,7 +603,7 @@ private fun BindingRow(binding: KeyBinding, conflict: Boolean, compact: Boolean,
         Column(Modifier.weight(1f)) {
             Text(binding.title, color = theme.textColor, style = theme.typography.small, maxLines = 1)
             Text(
-                if (conflict) translated("oneconfig.keymap.clash", "%s, clashes", binding.modTitle) else binding.modTitle,
+                if (conflict) translated("oneconfig.keymap.clash", "{key}, clashes", "key" to binding.modTitle) else binding.modTitle,
                 color = if (conflict) theme.error else theme.textColorSecondary,
                 style = theme.typography.caption,
                 maxLines = 1,
@@ -767,7 +767,7 @@ private fun BindPopover(target: KeyTarget, state: KeyState) {
                 Spacer(Modifier.fillMaxWidth().height(1.dp).background(theme.borderColor.copy(alpha = 0.6f)))
             }
             Text(
-                translated("oneconfig.keymap.add", "Bind something to %s", label),
+                translated("oneconfig.keymap.add", "Bind something to {key}", "key" to label),
                 color = theme.textColorSecondary,
                 style = theme.typography.captionMedium,
             )
@@ -833,7 +833,7 @@ private fun BindResultRow(candidate: KeyBinding, blocked: Boolean, onPick: () ->
         Column(Modifier.weight(1f)) {
             Text(candidate.title, color = theme.textColor, style = theme.typography.small, maxLines = 1)
             Text(
-                if (blocked) translated("oneconfig.keymap.single_key", "%s, single keys only", candidate.modTitle) else candidate.modTitle,
+                if (blocked) translated("oneconfig.keymap.single_key", "{key}, single keys only", "key" to candidate.modTitle) else candidate.modTitle,
                 color = theme.textColorSecondary,
                 style = theme.typography.caption,
                 maxLines = 1,

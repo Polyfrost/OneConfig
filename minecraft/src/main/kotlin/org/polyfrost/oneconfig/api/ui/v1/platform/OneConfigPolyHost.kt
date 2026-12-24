@@ -3,7 +3,6 @@
 package org.polyfrost.oneconfig.api.ui.v1.platform
 
 import androidx.compose.ui.graphics.Color
-import net.kyori.adventure.text.Component
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.design.ui.InternalDesignUiApi
 import org.polyfrost.oneconfig.api.notifications.v1.Notification
@@ -42,9 +41,7 @@ object OneConfigPolyHost : PolyHost {
 
     override fun translate(key: String, vararg args: Any?): String? = Platform.i18n().translateString(key, *args).takeIf { it != key }
 
-    override fun wrapPlatformText(value: Any): Any? = Platform.compatibility().wrapPlatformComponent(value)
-
-    override fun resolveComponent(component: Component): String = Platform.compatibility().resolveComponent(component)
+    override fun wrapPlatformText(value: Any): Any? = Platform.compatibility().wrapPlatformText(value)
 
     override fun openLink(url: String): Boolean = DesktopHelper.browse(URI(url))
 

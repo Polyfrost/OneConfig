@@ -537,11 +537,11 @@ private fun mergeBlocker(a: Hud, ra: Rect, b: Hud, rb: Rect): String? {
         val name = hudLabel(hud)
         when {
             !hud.mergeBackground ->
-                return translated("oneconfig.hud.hint.merge_off", "%s won't merge because merging is turned off for it", name)
+                return translated("oneconfig.hud.hint.merge_off", "{name} won't merge because merging is turned off for it", "name" to name)
             !hud.showBackground || !hud.hasBackground() ->
-                return translated("oneconfig.hud.hint.merge_no_background", "%s won't merge because its background is off", name)
+                return translated("oneconfig.hud.hint.merge_no_background", "{name} won't merge because its background is off", "name" to name)
             hud.borderEnabled ->
-                return translated("oneconfig.hud.hint.merge_border", "%s won't merge because it has a border", name)
+                return translated("oneconfig.hud.hint.merge_border", "{name} won't merge because it has a border", "name" to name)
         }
     }
     if (!HudManager.backgroundStylesMatch(a, b)) {
@@ -1264,9 +1264,9 @@ private fun DrawScope.drawSelectedHudBounds(
 internal fun placementLabel(p: ExternalPlacement): String {
     val mod = p.mod ?: translated("oneconfig.hud.placement.another_mod", "another mod")
     return when {
-        p.moved && p.scaled -> translated("oneconfig.hud.placement.moved_scaled", "Moved and scaled by %s", mod)
-        p.scaled -> translated("oneconfig.hud.placement.scaled", "Scaled by %s", mod)
-        else -> translated("oneconfig.hud.placement.moved", "Moved by %s", mod)
+        p.moved && p.scaled -> translated("oneconfig.hud.placement.moved_scaled", "Moved and scaled by {amount}", "amount" to mod)
+        p.scaled -> translated("oneconfig.hud.placement.scaled", "Scaled by {amount}", "amount" to mod)
+        else -> translated("oneconfig.hud.placement.moved", "Moved by {amount}", "amount" to mod)
     }
 }
 
@@ -3923,7 +3923,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             enteredGroup != null && hoveredHud == null ->
                 translated("oneconfig.hud.hint.group_editing", "Editing inside a group  ·  Esc to step out")
             hoveredHud?.let { it.bgFused && !unitLocked(it, enteredGroup) } == true ->
-                translated("oneconfig.hud.hint.merged", "Drag to move the merged HUDs together  ·  Hold %s and drag to pull this one out", hudActionKeyName)
+                translated("oneconfig.hud.hint.merged", "Drag to move the merged HUDs together  ·  Hold {key} and drag to pull this one out", "key" to hudActionKeyName)
             else -> (hoveredHud ?: selectedHuds.singleOrNull())?.let(::mergeBlockerFor)
         }
         val shortcutsKey = hudShortcutsKeyName()
@@ -4078,7 +4078,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
 
         fun islandTitle(hud: Hud): String {
             val unit = unitOf(hud, enteredGroup)
-            return if (unit.size > 1) translated("oneconfig.hud.island.group_title", "%d HUDs", unit.size) else hudLabel(hud)
+            return if (unit.size > 1) translated("oneconfig.hud.island.group_title", "{count} HUDs", "count" to unit.size) else hudLabel(hud)
         }
 
         fun collapseIsland() {
@@ -5727,7 +5727,7 @@ private val PRESET_LABEL_GAP = 4.dp
 private val PRESET_LABEL_EXTRA = PRESET_ICON_SIZE + PRESET_LABEL_GAP * 2
 
 private fun presetCountLabel(entry: HudLibraryEntry.Preset): String =
-    translated("oneconfig.hud.library.preset_count", "%d HUDs", entry.members.size)
+    translated("oneconfig.hud.library.preset_count", "{count} HUDs", "count" to entry.members.size)
 
 private fun hudLabel(hud: Hud): String = localizedLabel(hud.title) ?: hud.title
 private val PREVIEW_MAX_CARD_HEIGHT = 160.dp

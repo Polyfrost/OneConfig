@@ -287,5 +287,5 @@ fun searchPlaceholder(entry: NavBackStackEntry?): String {
 fun searchPlaceholder(page: OneConfigPage?, title: String?): String {
     page?.searchPlaceholder?.let { return it.resolve() }
     if (title == null) return translated("oneconfig.header.filter", "Filter")
-    return translated("oneconfig.header.filter.page", "Filter %s", title)
+    return translated("oneconfig.header.filter.page", "Filter {name}", "name" to title)
 }
