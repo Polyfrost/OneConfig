@@ -15,6 +15,8 @@
   "oneconfig.preferences.keybind_closes_gui.description": "Pressing the OneConfig keybind while the menu or HUD editor is open closes it, instead of switching between the two.",
   "oneconfig.preferences.hud_first.title": "Start in the HUD Editor",
   "oneconfig.preferences.hud_first.description": "The OneConfig keybind opens the HUD editor instead of the menu. Click the logo in the middle of the screen to get to your mods. Pressing the keybind again works too, unless it's set to close menus.",
+  "oneconfig.preferences.pause_menu_button.title": "Show Pause Menu Button",
+  "oneconfig.preferences.pause_menu_button.description": "Shows the OneConfig button next to Options in the pause menu.",
 
   "oneconfig.preferences.category.hud_editor": "HUD Editor",
   "oneconfig.preferences.hud_settings_keybind.title": "Open HUD Settings",
@@ -84,6 +86,8 @@
 
   "oneconfig.preferences.pause_game.title": "Pause Game",
   "oneconfig.preferences.pause_game.description": "Pause singleplayer worlds while the OneConfig menu is open.",
+  "oneconfig.preferences.hide_hud_in_menu.title": "Hide HUD in Menu",
+  "oneconfig.preferences.hide_hud_in_menu.description": "Hide all HUDs while the OneConfig menu is open.",
 
   "oneconfig.preferences.ui_scale.title": "UI Scale",
   "oneconfig.preferences.ui_scale.description": "Size of the OneConfig menu in percent. 100 fits it to the window.",

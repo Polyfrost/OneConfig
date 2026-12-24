@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Hovering a keybind field shows an × that unbinds it
 - A mod's settings show its Discord, bug report, source code and website links beside the title, read from its Fabric or Mod Menu metadata. Other links are in the ⋮ menu
+- Preferences has a switch to hide the OneConfig button in the pause menu
+- Hide HUD in Menu setting, which hides all HUDs while the OneConfig menu is open
 - API: `ProvideOptionWidth`, which sets the width `currentOptionWidthOrNull` reports for the options inside it. It is experimental
 - API: `PropertyOption`, which draws the control OneConfig uses for a property so custom layouts can reuse it. It is experimental
 - API: `TilePicker`, `PickerEntry` and `toggleEntry`, a searchable grid of icon tiles for picking entries such as items or effects. They are experimental
@@ -17,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `KeybindManager.isTriggeredByKey`, the keyboard counterpart of `isTriggeredByMouse`
 - API: `PlayerHead` takes `layered`, `ring` and `ringWidth`
 - API: `HudManager.shouldDraw` says whether a HUD should be drawn right now
+- API: `OneConfigScreenOptions`, which mods can pass to `createScreen` to hide the sidebar, branding or ambience when their settings open, or to use the Minecraft theme for players still on the default one. It is experimental
 
 ### Changed
 - The OneConfig and Quick Search keybinds now work on the title screen
@@ -25,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The HUD editor follows the background opacity of the theme like the main menu
 - HUDs behind the OneConfig menu are blurred when Background Blur is on
 - Player heads are drawn in 3D. Skins without a hat layer stay flat
+- The welcome message only shows when PolyPlus is installed
+- Menu ambience is downloaded the first time it plays instead of at startup, and no longer reloads your resource packs
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 
 ### Fixed
@@ -40,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Select All inside a HUD group no longer selects HUDs outside the group
 - Keybind Closes Menu now also applies to Quick Search
 - Controlify 4.0.0 and newer has a working on/off switch on its mod card again, and older versions get their controller back when switched on again
+- The log no longer lists every mixin OneConfig applies
 - API: a `LegacyHud` now hides when another HUD replaces it
 
 ## [1.12.1] - 2026-12-16

@@ -477,7 +477,6 @@ public class OneConfig implements ClientModInitializer {
 
     private static void startNetworkTasks() {
         ThirdPartyModCategories.INSTANCE.init();
-        ExternalSounds.INSTANCE.ensureDownloaded();
         CommunityTranslations.retryPending();
         McPlayerFaces.setRemoteFetchAllowed(OneConfigConfig.networkAllowed());
     }
@@ -560,10 +559,11 @@ public class OneConfig implements ClientModInitializer {
         EventManager.register(ResourceFinishedLoading.class, e -> CompatLoader.INSTANCE.onResourcesLoaded());
     }
 
+    private static final boolean SHOWS_FIRST_LAUNCH_MESSAGE = FabricLoader.getInstance().isModLoaded("polyplus");
     private static Notification firstLaunchToast;
 
     private static void showFirstLaunchNotification() {
-        if (!OneConfigConfig.showFirstLaunchMessage) {
+        if (!SHOWS_FIRST_LAUNCH_MESSAGE || !OneConfigConfig.showFirstLaunchMessage) {
             return;
         }
         OneConfigConfig.markFirstLaunchShown();
@@ -625,11 +625,12 @@ public class OneConfig implements ClientModInitializer {
         BuiltinPages.register();
         // force class-load so the hello/disconnect handlers are armed before joining any server
         HypixelUtils.isHypixel();
-        ExternalSounds.INSTANCE.writePackMeta();
+        ExternalSounds.INSTANCE.preparePack();
 
         KeybindProviderRegistry.INSTANCE.register(MinecraftKeybindProvider.INSTANCE);
         registerKeybinds();
         new OneConfigConfig();
+        OneConfigConfig.firstLaunchMessageAvailable = SHOWS_FIRST_LAUNCH_MESSAGE;
         new ThemeConfig();
         registerCommands();
         registerEventHandlers();

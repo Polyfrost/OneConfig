@@ -134,7 +134,7 @@ private fun Navigation(modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Branding()
+        if (LocalShell.current.layout.options.branding) Branding()
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).padding(bottom = 12.dp)) {
             ScrollContainer(
                 scroll,
