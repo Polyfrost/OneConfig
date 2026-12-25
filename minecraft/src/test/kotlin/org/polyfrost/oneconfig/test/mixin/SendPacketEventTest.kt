@@ -41,9 +41,13 @@ import net.minecraft.network.ConnectionProtocol
 import net.minecraft.network.PacketListener
 import net.minecraft.network.protocol.PacketFlow
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket
+import net.minecraft.network.protocol.game.ServerboundChatAckPacket
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket
 import java.lang.reflect.Proxy
 
+//? if >= 1.21.11
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket
 //?} else {
 /*import net.minecraft.network.PacketFlow
 import net.minecraft.network.packet.c2s.play.KeepAliveC2SPacket
@@ -101,13 +105,39 @@ class SendPacketEventTest {
         val connection = connection(PacketFlow.CLIENTBOUND)
         val channel = EmbeddedChannel(connection)
         cancel = true
-        //~ if = 1.8.9 'ServerboundKeepAlivePacket' -> 'KeepAliveC2SPacket'
-        val keepAlive: Packet<*> = ServerboundKeepAlivePacket(1)
-        connection.send(keepAlive)
+        val required = listOf<Packet<*>>(
+            //~ if = 1.8.9 'ServerboundKeepAlivePacket' -> 'KeepAliveC2SPacket'
+            ServerboundKeepAlivePacket(1),
+            //? if > 1.8.9 {
+            //~ if >= 26.3 '(1)' -> '(1, 0.0, 0.0, 0.0, 0f, 0f)'
+            ServerboundAcceptTeleportationPacket(1, 0.0, 0.0, 0.0, 0f, 0f),
+            ServerboundChatAckPacket(1),
+            //?}
+            //? if >= 1.21.11
+            ServerboundPlayerLoadedPacket(),
+        )
+        required.forEach { connection.send(it) }
 
-        assertEquals(listOf(keepAlive), posted)
-        assertEquals(listOf(keepAlive), sent(channel))
+        assertEquals(required, posted)
+        assertEquals(required, sent(channel))
     }
+
+    //? if > 1.8.9 {
+    @Test
+    fun chatSentByAHandlerFollowsTheChatItHandles() {
+        val connection = connection(PacketFlow.CLIENTBOUND)
+        val channel = EmbeddedChannel(connection)
+        val first = ServerboundChatAckPacket(1)
+        val second = ServerboundChatAckPacket(2)
+        val replier = EventManager.register(PacketEvent.Send::class.java, Consumer { event ->
+            if (event.getPacket<Any>() === first) connection.send(second)
+        })
+        connection.send(first)
+        replier.unregister()
+
+        assertEquals(listOf(first, second), sent(channel))
+    }
+    //?}
 
     @Test
     fun ignoresTheIntegratedServer() {

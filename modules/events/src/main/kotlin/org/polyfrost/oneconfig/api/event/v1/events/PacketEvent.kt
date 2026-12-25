@@ -12,11 +12,14 @@ public abstract class PacketEvent public constructor(private val packet: Any) : 
      * packets and keep-alive replies, for example, can be sent from network threads.
      *
      * Cancelling drops the packet, and a callback passed along with it never runs. Packets the
-     * connection depends on are still posted, but cancelling them has no effect:
+     * connection depends on are still posted, but cancelling them only skips the remaining handlers:
      * - everything sent before the player joins or while the server reconfigures the client
      * - replies to keep-alives, pings, and rejected inventory clicks
-     * - on versions above 1.8.9, chat messages, signed commands, and chat and chunk acknowledgements,
-     *   because the server tracks these in order
+     * - on versions above 1.8.9, confirmations of teleports, received chunks, and the player having
+     *   loaded in
+     * - on versions above 1.8.9, chat messages, signed commands, and chat acknowledgements. The server
+     *   needs these in order, so they are posted right after they go out. Chat sent by a handler
+     *   then can't overtake them
      *
      * To stop a chat message on any version, cancel [ChatEvent.Send] instead. It is posted before the
      * message is signed.

@@ -19,11 +19,14 @@ import net.minecraft.network.PacketListener;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundPongPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundChatAckPacket;
 import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket;
 import net.minecraft.network.protocol.game.ServerboundChatPacket;
 import net.minecraft.network.protocol.game.ServerboundChatSessionUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket;
+//? if >= 1.21.11
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 //?} else {
 /*import net.minecraft.network.NetworkProtocol;
 import net.minecraft.network.PacketFlow;
@@ -44,29 +47,51 @@ public abstract class Mixin_SendPacketEvent {
     //~ if = 1.8.9 'sendPacket' -> 'doSend'
     @Inject(method = "sendPacket", at = @At("HEAD"), cancellable = true)
     private void oneconfig$packetSendCallback(CallbackInfo ci, @Local(argsOnly = true) Packet<?> packet) {
-        // the integrated server sends through this class too
-        //~ if = 1.8.9 'receiving' -> 'flow'
-        if (receiving != PacketFlow.CLIENTBOUND || !EventManager.INSTANCE.hasListeners(PacketEvent.Send.class)) return;
-        PacketEvent.Send event = new PacketEvent.Send(packet);
-        EventManager.INSTANCE.post(event);
-        if (event.cancelled && !oneconfig$isRequired(packet)) {
+        //? if > 1.8.9
+        if (oneconfig$isOrderedChat(packet)) return;
+        if (oneconfig$post(packet) && !oneconfig$isRequired(packet)) {
             ci.cancel();
         }
     }
 
-    // without these the server stops responding, kicks the player, or rejects every later signed message
+    //? if > 1.8.9 {
+    // a handler may send chat itself, which the server rejects if it overtakes the chat it was created after
+    @Inject(method = "sendPacket", at = @At("TAIL"))
+    private void oneconfig$chatPacketSendCallback(CallbackInfo ci, @Local(argsOnly = true) Packet<?> packet) {
+        if (oneconfig$isOrderedChat(packet)) oneconfig$post(packet);
+    }
+
+    @Unique
+    private static boolean oneconfig$isOrderedChat(Packet<?> packet) {
+        return packet instanceof ServerboundChatPacket
+                || packet instanceof ServerboundChatCommandSignedPacket
+                || packet instanceof ServerboundChatAckPacket
+                || packet instanceof ServerboundChatSessionUpdatePacket;
+    }
+    //?}
+
+    @Unique
+    private boolean oneconfig$post(Packet<?> packet) {
+        // the integrated server sends through this class too
+        //~ if = 1.8.9 'receiving' -> 'flow'
+        if (receiving != PacketFlow.CLIENTBOUND || !EventManager.INSTANCE.hasListeners(PacketEvent.Send.class)) return false;
+        PacketEvent.Send event = new PacketEvent.Send(packet);
+        EventManager.INSTANCE.post(event);
+        return event.cancelled;
+    }
+
+    // without these the server stops responding, ignores the player's input, or kicks the player
     @Unique
     private boolean oneconfig$isRequired(Packet<?> packet) {
         //? if > 1.8.9 {
         return packetListener == null || packetListener.protocol() != ConnectionProtocol.PLAY
                 || packet.isTerminal()
+                //? if >= 1.21.11
+                || packet instanceof ServerboundPlayerLoadedPacket
                 || packet instanceof ServerboundKeepAlivePacket
                 || packet instanceof ServerboundPongPacket
-                || packet instanceof ServerboundChunkBatchReceivedPacket
-                || packet instanceof ServerboundChatPacket
-                || packet instanceof ServerboundChatCommandSignedPacket
-                || packet instanceof ServerboundChatAckPacket
-                || packet instanceof ServerboundChatSessionUpdatePacket;
+                || packet instanceof ServerboundAcceptTeleportationPacket
+                || packet instanceof ServerboundChunkBatchReceivedPacket;
         //?} else {
         /*return NetworkProtocol.byPacket(packet) != NetworkProtocol.PLAY
                 || packet instanceof KeepAliveC2SPacket
