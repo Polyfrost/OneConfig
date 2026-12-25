@@ -492,7 +492,12 @@ private fun PackButton(bridge: HotwireBridge, kind: HotwireBridge.StoreKind, hit
         action().whenComplete { result, error ->
             Platform.screen().runOnUiThread {
                 busy = false
-                notifyHotwireResult(bridge, result ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()))
+                notifyHotwireResult(
+                    bridge,
+                    // Hotwire names the pack by the id it was asked for
+                    result?.let { HotwireBridge.Result(it.ok, it.message.replace(hit.projectId, hit.title), refused = it.refused) }
+                        ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()),
+                )
             }
         }
     }
@@ -509,7 +514,11 @@ private fun PackButton(bridge: HotwireBridge, kind: HotwireBridge.StoreKind, hit
             }
             TextButton(
                 label,
-                { run { if (now == HotwireBridge.PackState.Missing) bridge.fetchPack(kind, hit.projectId) else bridge.togglePack(kind, hit.projectId) } },
+                {
+                    // a toggle turns over whatever the state is, so one that changed since it was shown only shows again
+                    state = bridge.packState(kind, hit.projectId)
+                    if (state == now) run { if (now == HotwireBridge.PackState.Missing) bridge.fetchPack(kind, hit.projectId) else bridge.togglePack(kind, hit.projectId) }
+                },
                 style = if (now == HotwireBridge.PackState.On) ControlStyle.Secondary else ControlStyle.Primary,
                 enabled = !busy,
                 contentDescription = "$label: ${hit.title}",
