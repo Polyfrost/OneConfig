@@ -5018,7 +5018,7 @@ private fun DesignStudioPanel(
     }
     val title = remember(titleText) { titleText?.asStyledLabel() }
     val openModSettings = remember(selectedHud, selectedGroup, shared, instancesRevision, ConfigRegistry.revision) {
-        selectedHud?.configId?.takeIf { selectedGroup == null && !shared && it != BUILTIN_HUD_CONFIG_ID }?.let(::modSettingsOpener)
+        selectedHud?.configId?.takeIf { selectedGroup == null && !shared }?.let(::modSettingsOpener)
     }
     val subtitle = remember(selectedHud, selectedGroup, sharedHuds, titleText, instancesRevision) {
         val text = when {
@@ -5724,6 +5724,7 @@ private fun libraryCardMenu(configId: String?, addLabel: String, onAdd: () -> Un
 }
 
 private fun modSettingsOpener(configId: String): (() -> Unit)? {
+    if (configId == BUILTIN_HUD_CONFIG_ID) return null
     val config = configForHud(configId) ?: return null
     config.onOpen?.let { return it }
     if (config.source != ConfigSource.OC) return null

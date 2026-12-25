@@ -13,7 +13,7 @@ internal fun configForHud(configId: String): ConfigData? {
     val modId = configId.removeSuffix(".json").substringBefore('/')
     val configs = ConfigRegistry.configs.toList()
     return configs.firstOrNull { it.id.removeSuffix(".json") == modId }
-        ?: configs.singleOrNull { it.id.substringBefore('/') == configId }
+        ?: configs.firstOrNull { it.id.substringBefore('/') == configId }
 }
 
 internal fun modNameFor(configId: String): String? {

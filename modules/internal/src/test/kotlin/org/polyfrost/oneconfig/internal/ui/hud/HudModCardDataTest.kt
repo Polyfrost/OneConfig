@@ -68,7 +68,6 @@ class HudModCardDataTest {
         ConfigRegistry.unregister(BUILTIN_HUD_CONFIG_ID)
         ConfigRegistry.unregister(FALLBACK_OWNER_ID + ".json")
         ConfigRegistry.unregister(NAMESPACED_OWNER_ID + "/main.json")
-        ConfigRegistry.unregister(NAMESPACED_OWNER_ID + "/other.json")
         ConfigRegistry.unregister(UNKNOWN_OWNER_ID + "/other.json")
     }
 
@@ -154,24 +153,6 @@ class HudModCardDataTest {
 
         assertEquals("/assets/namespaced/icon.svg", generatedCardFor(TestHud::class.java).icon)
         assertEquals(NAMESPACED_OWNER_ID + "/main.json", configForHud(NAMESPACED_OWNER_ID)?.id)
-    }
-
-    @Test
-    fun hudOwnerIsNotGuessedAmongSeveralConfigsInItsNamespace() {
-        ConfigRegistry.register(TestConfigData(
-                NAMESPACED_OWNER_ID + "/other.json",
-                "Namespaced Other",
-                "/assets/namespaced/other.svg"
-        ))
-        ConfigRegistry.register(TestConfigData(
-                NAMESPACED_OWNER_ID + "/main.json",
-                "Namespaced Owner",
-                "/assets/namespaced/icon.svg"
-        ))
-        HudManager.register(hud, NAMESPACED_OWNER_ID)
-
-        assertNull(configForHud(NAMESPACED_OWNER_ID))
-        assertEquals("hud", generatedCardFor(TestHud::class.java).icon)
     }
 
     @Test
