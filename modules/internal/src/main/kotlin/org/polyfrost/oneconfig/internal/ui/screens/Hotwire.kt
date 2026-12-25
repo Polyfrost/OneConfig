@@ -596,7 +596,8 @@ fun Hotwire() {
                 }
             }
         }
-        HotwireUpdates.review?.let { UpdateReviewDialog(it) }
+        // one that was planned while another dialog is open waits for it, as a setting changed there can drop it
+        if (dialog == null) HotwireUpdates.review?.let { UpdateReviewDialog(it) }
         val close = { dialog = null }
         when (dialog) {
             HotwireDialog.Report -> ReportDialog(bridge, close)
