@@ -70,6 +70,7 @@ public object ModToggles {
         bump()
     }
 
+    // keeps the deprecated ModToggle overload for mods built against it
     @Suppress("DEPRECATION")
     @Deprecated("Binary compatibility for mods compiled against 1.4.0", level = DeprecationLevel.HIDDEN)
     @JvmStatic

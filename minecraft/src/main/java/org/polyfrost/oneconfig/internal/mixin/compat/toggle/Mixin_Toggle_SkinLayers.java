@@ -16,10 +16,10 @@ public class Mixin_Toggle_SkinLayers {
     private static final ModToggle oneconfig$toggle = ModToggles.handle("skinlayers3d");
 
     @Inject(
-        method = "setup3dLayers*",
-        at = @At("HEAD"),
-        cancellable = true,
-        require = 0
+            method = "setup3dLayers*",
+            at = @At("HEAD"),
+            cancellable = true,
+            require = 0
     )
     private static void oneconfig$vanillaLayers(CallbackInfoReturnable<Boolean> cir) {
         if (!oneconfig$toggle.isEnabled()) cir.setReturnValue(false);

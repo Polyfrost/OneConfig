@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +49,6 @@ private const val MAX_PREVIEW_SCALE = 2f
 private const val MEASURE_BOUNDS = 2000f
 private val LOGGER = LogManager.getLogger("OneConfig/HUD-Preview")
 
-@Suppress("DEPRECATION")
 private fun Throwable.isFatalPreviewFailure(): Boolean = this is VirtualMachineError
 
 private fun Hud.updateForPreview() {
@@ -61,9 +61,9 @@ private fun Hud.updateForPreview() {
 }
 
 internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRuntime) : HudPreviewSource {
-    var naturalWidth by mutableStateOf(0f)
+    var naturalWidth by mutableFloatStateOf(0f)
         internal set
-    var naturalHeight by mutableStateOf(0f)
+    var naturalHeight by mutableFloatStateOf(0f)
         internal set
     var measured by mutableStateOf(false)
         internal set

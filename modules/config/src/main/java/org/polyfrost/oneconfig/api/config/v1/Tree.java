@@ -26,7 +26,11 @@
 
 package org.polyfrost.oneconfig.api.config.v1;
 
-import org.jetbrains.annotations.*;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.UnmodifiableView;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -44,7 +48,9 @@ import java.util.stream.Collectors;
  * <br>
  * It provides methods to access and modify and compare the tree and its elements
  */
-@SuppressWarnings("unused")
+// Kotlin can't leave open whether getProp returns null, which existing Kotlin mods rely on
+// public members are used by mods outside OneConfig
+@SuppressWarnings({"PreferKotlin", "unused", "serial"})
 public class Tree extends Node implements Serializable {
     @UnmodifiableView
     public final Map<String, Node> map;
@@ -96,7 +102,7 @@ public class Tree extends Node implements Serializable {
         }
     }
 
-    private static void _overwrite(Tree self, Tree in, Function<String, String> keyMapper, boolean preserveMissingOptions, boolean skipOverwritten, @Nullable Tree root) {
+    private static void _overwrite(Tree self, Tree in, @Nullable Function<String, @Nullable String> keyMapper, boolean preserveMissingOptions, boolean skipOverwritten, @Nullable Tree root) {
         Node overwritten = null;
         if (root != null) {
             overwritten = root.get("reserved:overwritten");
@@ -113,14 +119,14 @@ public class Tree extends Node implements Serializable {
                 continue;
             }
             Tree scope = root;
-            if (_this instanceof Tree) {
-                if (skipOverwritten && overwritten instanceof Tree && !Objects.equals(((Tree) overwritten).get(that.getID()), null)) {
+            if (_this instanceof Tree thisTree) {
+                if (skipOverwritten && overwritten instanceof Tree overwrittenTree && !Objects.equals(overwrittenTree.get(that.getID()), null)) {
                     continue;
                 }
-                if (that instanceof Tree) {
+                if (that instanceof Tree thatTree) {
                     // also marks this tree; its children are marked inside it, as IDs are only unique among siblings
                     if (root != null) scope = root.getOrPutChild("reserved:overwritten").getOrPutChild(that.getID());
-                    _overwrite((Tree) _this, (Tree) that, keyMapper, preserveMissingOptions, skipOverwritten, scope);
+                    _overwrite(thisTree, thatTree, keyMapper, preserveMissingOptions, skipOverwritten, scope);
                     _this.addMetadata(that.getMetadata());
                 }
                 // do not attempt to overwrite a tree with a property
@@ -131,7 +137,7 @@ public class Tree extends Node implements Serializable {
                 try {
                     _this.overwrite(that, preserveMissingOptions, skipOverwritten, scope);
                 } catch (Throwable e) {
-                    if (_this instanceof Property && ((Property<?>) _this).keepUnappliedStoredValue(that)) {
+                    if (_this instanceof Property<?> thisProp && thisProp.keepUnappliedStoredValue(that)) {
                         LOGGER.warn("failed to apply stored value for '{}' (incompatible or corrupted); using its default and keeping the stored value", key, e);
                     } else {
                         LOGGER.error("failed to apply stored value for '{}' (incompatible or corrupted); resetting it to its default", key, e);
@@ -176,7 +182,7 @@ public class Tree extends Node implements Serializable {
         return new Tree(null, null, null, null);
     }
 
-    @Contract("_, -> new")
+    @Contract("_ -> new")
     public static @NotNull Tree tree(@NotNull String id) {
         return new Tree(id, null, null, null);
     }
@@ -198,6 +204,8 @@ public class Tree extends Node implements Serializable {
         return this;
     }
 
+    // nodes are compared by identity to find the one being replaced
+    @SuppressWarnings("ReferenceEquality")
     public Tree put(Node n) {
         Node old = theMap.get(n.getID());
         if (old == n) return this;
@@ -216,7 +224,6 @@ public class Tree extends Node implements Serializable {
     public Tree set(String id, Node n) {
         if (n.getID() == null) n.setID(id);
         else if (!id.equals(n.getID())) {
-            //noinspection DataFlowIssue
             n.setID(null);
             n.setID(id);
         }
@@ -253,14 +260,18 @@ public class Tree extends Node implements Serializable {
         return n;
     }
 
+    // null when there is none, but Kotlin mods read it as non-null, which @Nullable would break
+    @SuppressWarnings("NullAway")
     public Tree getChild(@NotNull String... id) {
         Node n = get(id);
-        return n instanceof Tree ? (Tree) n : null;
+        return n instanceof Tree t ? t : null;
     }
 
+    // null when there is none, but Kotlin mods read it as non-null, which @Nullable would break
+    @SuppressWarnings("NullAway")
     public Tree getChild(@NotNull String id) {
         Node n = get(id);
-        return n instanceof Tree ? (Tree) n : null;
+        return n instanceof Tree t ? t : null;
     }
 
     public Tree getOrPutChild(@NotNull String id) {
@@ -272,14 +283,18 @@ public class Tree extends Node implements Serializable {
         return n;
     }
 
+    // null when there is none, but Kotlin mods read it as non-null, which @Nullable would break
+    @SuppressWarnings("NullAway")
     public Property<?> getProp(@NotNull String... id) {
         Node n = get(id);
-        return n instanceof Property ? (Property<?>) n : null;
+        return n instanceof Property<?> p ? p : null;
     }
 
+    // null when there is none, but Kotlin mods read it as non-null, which @Nullable would break
+    @SuppressWarnings("NullAway")
     public Property<?> getProp(@NotNull String id) {
         Node n = get(id);
-        return n instanceof Property ? (Property<?>) n : null;
+        return n instanceof Property<?> p ? p : null;
     }
 
     public void onAll(BiConsumer<String, Node> action) {
@@ -291,11 +306,10 @@ public class Tree extends Node implements Serializable {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == null) return false;
         if (obj == this) return true;
-        if (!(obj instanceof Tree)) return false;
-        Tree that = (Tree) obj;
+        if (!(obj instanceof Tree that)) return false;
         return this.theMap.size() == that.theMap.size() && this.getID().equals(that.getID());
     }
 
@@ -307,9 +321,9 @@ public class Tree extends Node implements Serializable {
      * @param obj the tree to check against
      * @return whether the trees are equal
      */
+    @Override
     public boolean deepEquals(@Nullable Object obj) {
-        if (!equals(obj)) return false;
-        Tree that = (Tree) obj;
+        if (!equals(obj) || !(obj instanceof Tree that)) return false;
         for (Map.Entry<String, Node> e : this.theMap.entrySet()) {
             Node n = that.get(e.getKey());
             if (n == null) {
@@ -334,15 +348,15 @@ public class Tree extends Node implements Serializable {
 
     @Override
     public void overwrite(@NotNull Node with, boolean preserveMissingOptions, boolean skipOverwritten, @Nullable Tree root) {
-        if (!(with instanceof Tree)) throw new IllegalArgumentException("Cannot overwrite a tree with a non-tree node!");
+        if (!(with instanceof Tree withTree)) throw new IllegalArgumentException("Cannot overwrite a tree with a non-tree node!");
         if (skipOverwritten && root == null) {
             throw new IllegalArgumentException("Cannot mark overwritten without a root tree!");
         }
         Map<String, String> migrationMap = getMetadata("migrationMap");
         if (migrationMap == null) {
-            _overwrite(this, (Tree) with, null, preserveMissingOptions, skipOverwritten, root);
+            _overwrite(this, withTree, null, preserveMissingOptions, skipOverwritten, root);
         } else {
-            _overwrite(this, (Tree) with, migrationMap::get, preserveMissingOptions, skipOverwritten, root);
+            _overwrite(this, withTree, migrationMap::get, preserveMissingOptions, skipOverwritten, root);
         }
     }
 
@@ -361,7 +375,7 @@ public class Tree extends Node implements Serializable {
         sb.append("Tree(id=").append(getID());
         if (getTitle() != null) sb.append(", title=").append(getTitle());
         if (description != null) sb.append(", description=").append(description);
-        sb.append(", theMap=").append(theMap.entrySet().stream().map(entry -> entry.getKey() + "=" + entry.getValue().toString()).collect(Collectors.joining(",","{","}")));
+        sb.append(", theMap=").append(theMap.entrySet().stream().map(entry -> entry.getKey() + "=" + entry.getValue().toString()).collect(Collectors.joining(",", "{", "}")));
         sb.append(", size=").append(theMap.size()).append(')');
         return sb.toString();
     }
@@ -386,7 +400,7 @@ public class Tree extends Node implements Serializable {
     /**
      * Figure out what the path from the given root to the given node is
      */
-    public static String evaluatePath(Tree root, Node node) {
+    public static @Nullable String evaluatePath(@Nullable Tree root, @Nullable Node node) {
         if (node == null || root == null) return null;
         StringBuilder sb = new StringBuilder(32);
         _evaluatePath(sb, root, node);
@@ -394,6 +408,8 @@ public class Tree extends Node implements Serializable {
 
     }
 
+    // nodes are compared by identity to find the one being replaced
+    @SuppressWarnings("ReferenceEquality")
     private static boolean _evaluatePath(StringBuilder sb, Tree root, Node node) {
         if (root == node) {
             if (!sb.isEmpty()) sb.append('.');

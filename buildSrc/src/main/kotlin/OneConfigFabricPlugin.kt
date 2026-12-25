@@ -21,7 +21,7 @@ class OneConfigFabricPlugin : Plugin<Project> {
         dependencies {
             "minecraft"("com.mojang:minecraft:${versionedCatalog.versions["minecraft"]}")
 
-            val libsCatalog = rootProject.extensions.getByType<VersionCatalogsExtension>().named("libs")
+            val libsCatalog = project.extensions.getByType<VersionCatalogsExtension>().named("libs")
             // libs.bundles.test-core would pull in log4j-core which collides with the log4j
             // loom already puts on the test classpath
             "testImplementation"(platform(libsCatalog.findLibrary("junit-bom").get()))
@@ -55,7 +55,7 @@ class OneConfigFabricPlugin : Plugin<Project> {
         val loom = extensions.getByName<LoomGradleExtensionAPI>("loom")
         loom.apply {
             accessWidenerPath = sc.process(
-                rootProject.file("minecraft/src/main/resources/oneconfigv1.classtweaker"),
+                rootDir.resolve("minecraft/src/main/resources/oneconfigv1.classtweaker"),
                 "build/processed.classtweaker",
             )
             runConfigs["client"].apply {

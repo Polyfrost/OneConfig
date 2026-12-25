@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.internal.mixin.fixes;
 
 //? if > 1.8.9 {
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.blaze3d.platform.Monitor;
 import com.mojang.blaze3d.platform.VideoMode;
 import java.util.List;
@@ -15,7 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Monitor.class)
 public class Mixin_MonitorNearestRefresh {
-    @Shadow @Final private List<VideoMode> videoModes;
+    @Shadow
+    @Final
+    private List<VideoMode> videoModes;
 
     //? if >= 26.3 {
     @Inject(method = "getPreferredVideoMode", at = @At("HEAD"), cancellable = true)
@@ -28,11 +31,11 @@ public class Mixin_MonitorNearestRefresh {
     }
 
     //? if >= 26.2 {
-    @Inject(method = "indexOfMode", at = @At("RETURN"), cancellable = true)
+    @ModifyReturnValue(method = "indexOfMode", at = @At("RETURN"))
     //?} else
-    //@Inject(method = "getVideoModeIndex", at = @At("RETURN"), cancellable = true)
-    private void oneconfig$nearestIndex(VideoMode expectedMode, CallbackInfoReturnable<Integer> cir) {
-        if (cir.getReturnValueI() < 0) cir.setReturnValue(oneconfig$nearest(expectedMode));
+    //@ModifyReturnValue(method = "getVideoModeIndex", at = @At("RETURN"))
+    private int oneconfig$nearestIndex(int original, VideoMode expectedMode) {
+        return original < 0 ? oneconfig$nearest(expectedMode) : original;
     }
 
     @Unique
@@ -48,7 +51,7 @@ public class Mixin_MonitorNearestRefresh {
             VideoMode mode = this.videoModes.get(i);
             float diff = Math.abs(mode.getRefreshRate() - want.getRefreshRate());
             if (diff < bestDiff && mode.getWidth() == want.getWidth() && mode.getHeight() == want.getHeight()
-                && mode.getRedBits() == want.getRedBits() && mode.getGreenBits() == want.getGreenBits() && mode.getBlueBits() == want.getBlueBits()) {
+                    && mode.getRedBits() == want.getRedBits() && mode.getGreenBits() == want.getGreenBits() && mode.getBlueBits() == want.getBlueBits()) {
                 best = i;
                 bestDiff = diff;
             }

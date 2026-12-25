@@ -18,6 +18,7 @@ public class Mixin_AbstractConfigScreen {
         try {
             Tr7zwConfigCompat.parseOptionList(this, options);
         } catch (Throwable ignored) {
+            // a broken compat layer must not break the mod it hooks into
         }
     }
 }
