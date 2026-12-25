@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.polyfrost.design.ui.a11y.A11y
+import org.polyfrost.design.ui.components.ArmedConfirmButton
 import org.polyfrost.design.ui.components.DialogTitle
 import org.polyfrost.design.ui.components.ModalDialog
 import org.polyfrost.design.ui.components.TextButton
@@ -45,24 +46,32 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
     val versions = remember(HotwireBridge.revision) { bridge.mods().associate { it.id to it.version } }
     val cleanUp = translated("oneconfig.page.hotwire.pending.clean_up", "Clean up")
 
-    fun cleanUp(modId: String, name: String) {
-        if (bridge.cleanUpEarlierVersions(modId)) {
+    fun cleanUp(cleaned: List<HotwireBridge.PendingTask>) {
+        val failed = cleaned.filterNot { bridge.cleanUpEarlierVersions(it.modId) }
+        if (failed.isEmpty()) {
             Notifications.success("Hotwire", translated("oneconfig.page.hotwire.pending.cleaned", "Earlier versions deleted."))
-            HotwireBridge.invalidate()
         } else {
-            notifyFailed(translated("oneconfig.page.hotwire.pending.clean_up_failed", "Hotwire couldn't delete the earlier versions of %s.", name))
+            notifyFailed(translated("oneconfig.page.hotwire.pending.clean_up_failed", "Hotwire couldn't delete the earlier versions of %s.", failed.joinToString(", ") { it.name }))
         }
+        HotwireBridge.invalidate()
     }
+
+    // says whose versions go for good, which is also read out
+    fun confirmCleanUp(name: String) = translated("oneconfig.page.hotwire.pending.clean_up_confirm", "Delete earlier versions of %s?", name)
 
     ModalDialog(
         onDismiss = onDismiss,
         title = { DialogTitle(translated("oneconfig.page.hotwire.pending.title", "Pending tasks")) },
         buttons = {
             TextButton(translated("oneconfig.page.hotwire.add.back", "Back"), onDismiss)
-            if (tasks.count { it.kind == Kind.Revertable } > 1) {
-                TextButton(translated("oneconfig.page.hotwire.pending.clean_up_all", "Clean up all"), {
-                    cleanUp("", translated("oneconfig.page.hotwire.pending.every_mod", "every mod"))
-                })
+            // one by one, as cleaning up every mod at once also deletes the versions that queued reverts put back
+            val earlier = tasks.filter { it.kind == Kind.Revertable }
+            if (earlier.size > 1) {
+                ArmedConfirmButton(
+                    translated("oneconfig.page.hotwire.pending.clean_up_all", "Clean up all"),
+                    { cleanUp(earlier) },
+                    armedText = confirmCleanUp(translated("oneconfig.page.hotwire.pending.every_mod", "every mod")),
+                )
             }
         },
     ) {
@@ -91,7 +100,7 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
                         )
                     }
                 }
-                if (revertable) TextButton(cleanUp, { cleanUp(task.modId, task.name) }, contentDescription = "$cleanUp: ${task.name}")
+                if (revertable) ArmedConfirmButton(cleanUp, { cleanUp(listOf(task)) }, armedText = confirmCleanUp(task.name))
                 TextButton(undo, {
                     // a set-aside version goes back by a revert, which Hotwire's undo leaves alone
                     if (if (revertable) bridge.revertPendingTask(task.modId) else bridge.cancelPendingTask(task.modId)) {
