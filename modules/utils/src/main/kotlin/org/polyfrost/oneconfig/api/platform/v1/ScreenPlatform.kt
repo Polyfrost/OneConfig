@@ -92,9 +92,9 @@ public interface ScreenPlatform {
     /**
      * Shows a screen after the given number of frames, or closes the open screen when it is null.
      *
-     * With fewer than one frame, the change happens right away, except while a chat screen is open:
-     * then it waits a frame so a screen opened from a chat command isn't replaced when chat closes
-     * after the command.
+     * With fewer than one frame, the change happens right away on the client thread, except that a
+     * screen shown while chat is open waits a frame, so it isn't replaced when chat closes after
+     * running a command.
      */
     public fun display(screen: Any?, frames: Int)
 

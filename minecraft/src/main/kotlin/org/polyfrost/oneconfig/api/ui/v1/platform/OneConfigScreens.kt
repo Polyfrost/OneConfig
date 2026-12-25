@@ -22,8 +22,8 @@ object OneConfigScreens {
     /**
      * Shows [screen], or closes the open screen when it is null.
      *
-     * The change happens right away, except while a chat screen is open: then it waits a frame so a
-     * screen opened from a chat command isn't replaced when chat closes after the command.
+     * On the client thread, the change happens right away, except that a screen shown while chat is
+     * open waits a frame, so it isn't replaced when chat closes after running a command.
      */
     @JvmStatic
     fun display(screen: Screen?) {

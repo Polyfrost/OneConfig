@@ -94,7 +94,7 @@ open class ScreenPlatformImpl : ScreenPlatform {
             return
         }
         // chat runs a command before closing itself, which would replace a screen set right away
-        if (frames < 1 && current<Any>() is ChatScreen) {
+        if (screen != null && frames < 1 && current<Any>() is ChatScreen) {
             display(screen, 1)
             return
         }
