@@ -68,7 +68,7 @@ private fun encodeTree(tree: Tree, include: (Property<*>) -> Boolean): Config? {
     tree.onAll { key, node ->
         val value = when (node) {
             is Tree -> encodeTree(node, include)
-            is Property<*> -> if (isButton(node) || node.holdsSecure || !include(node)) null else exportValue(node)
+            is Property<*> -> if (isButton(node) || node.isStoredOnly || node.holdsSecure || !include(node)) null else exportValue(node)
             else -> null
         }
         if (value != null) out.add(listOf(key), value)

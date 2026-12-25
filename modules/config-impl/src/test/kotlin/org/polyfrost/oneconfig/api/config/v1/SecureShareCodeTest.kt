@@ -2,10 +2,23 @@ package org.polyfrost.oneconfig.api.config.v1
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NightConfigSerializer
 
 class SecureShareCodeTest {
     private fun secure(id: String, value: String): Property<String> =
         Properties.simple(id, id, "", value).also { it.addMetadata("secure", true) }
+
+    @Test
+    fun shareCodesLeaveOutValuesNoOptionDeclares() {
+        val tree = Tree.tree("leftover_share_code").put(Properties.simple("name", "Name", "", "mine"))
+        tree.overwrite(NightConfigSerializer.JSON.deserialize("""{ "name": "stored", "oldKey": "dropped-secret" }"""), true)
+        val other = Tree.tree("leftover_share_code").put(Properties.simple("name", "Name", "", ""), Properties.simple("oldKey", "Key", "", "mine"))
+
+        val result = other.applyShareCode(tree.toShareCode("t:"), "t:")
+
+        assertEquals(ShareCodeResult.Success(listOf("name"), emptyList()), result)
+        assertEquals("mine", other.getProp("oldKey").get())
+    }
 
     @Test
     fun leavesSecureValuesOutOfCodes() {

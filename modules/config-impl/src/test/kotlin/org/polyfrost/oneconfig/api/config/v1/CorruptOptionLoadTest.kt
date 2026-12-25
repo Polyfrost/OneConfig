@@ -303,7 +303,8 @@ class CorruptOptionLoadTest {
 
     @Test
     fun aShareCodeLeavesOutWhatTheSenderCouldNotLoad() {
-        val sender = NightConfigSerializer.JSON.deserialize("""{ "style": { "class": "gone.Style", "value": "X" }, "flag": true }""")
+        val sender = Tree.tree("objects.json").put(Properties.simple("flag", null, null, false))
+        sender.overwrite(NightConfigSerializer.JSON.deserialize("""{ "style": { "class": "gone.Style", "value": "X" }, "flag": true }"""), true)
         val receiver = Tree.tree("objects.json").put(Properties.simple("style", null, null, "chosen"), Properties.simple("flag", null, null, false))
 
         receiver.applyShareCode(sender.toShareCode("OC"), "OC")

@@ -81,6 +81,13 @@ public abstract class Property<T> protected constructor(
     @Transient @Volatile private var unapplied: Pair<Any, Any?>? = null
 
     /**
+     * Whether this only holds a value that was read from a file, for which no option has been declared. Nothing is
+     * known about such a value, so it may be a secret
+     */
+    @ApiStatus.Internal
+    @Transient public var isStoredOnly: Boolean = false
+
+    /**
      * This is used by the frontend to know if this property is able to be displayed which is controlled by [conditions]
      *
      * @see addDisplayCondition
@@ -266,6 +273,7 @@ public abstract class Property<T> protected constructor(
         if (skipOverwritten && overwritten is Tree && overwritten.get(with.id) != null) {
             return
         }
+        if (!with.isStoredOnly) isStoredOnly = false
         val unbuilt = with.getMetadata<Pair<Any, () -> Map<String, Any?>>>(UNBUILT)
         val stored: Any? = if (unbuilt == null) with.get() else build(unbuilt.second())
         if (unbuilt != null && stored == null) {
