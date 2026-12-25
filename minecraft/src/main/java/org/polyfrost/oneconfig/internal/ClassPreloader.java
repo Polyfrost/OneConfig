@@ -89,7 +89,7 @@ public final class ClassPreloader {
         }).register());
     }
 
-    // getDeclaredConstructors() is only called to link each class, and builds less than getDeclaredMethods()
+    // the reflection calls only link each class; getDeclaredConstructors() is the cheapest but does not link interfaces
     @SuppressWarnings("ReturnValueIgnored")
     private static void preload() {
         long start = System.nanoTime();
@@ -103,7 +103,9 @@ public final class ClassPreloader {
             while ((name = reader.readLine()) != null) {
                 if (name.isEmpty()) continue;
                 try {
-                    Class.forName(name, false, loader).getDeclaredConstructors();
+                    Class<?> type = Class.forName(name, false, loader);
+                    if (type.isInterface()) type.getDeclaredFields();
+                    else type.getDeclaredConstructors();
                     loaded++;
                 } catch (Exception | LinkageError ignored) {
                     missing++;
