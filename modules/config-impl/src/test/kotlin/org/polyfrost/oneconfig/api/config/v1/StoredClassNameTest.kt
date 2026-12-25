@@ -315,6 +315,20 @@ class StoredClassNameTest {
         }
     }
 
+    @Test
+    fun anObjectItsOptionRefusesStaysInTheFile() {
+        val option = Properties.functional<Color>({ Color(1, 2, 3) }, { error("cannot be set") }, "color", null, null, Color::class.java)
+        val flag = Properties.simple("flag", null, null, false)
+        val code = Tree.tree("classes.json").put(option, flag)
+        val file = """{ "color": { "class": "java.awt.Color", "value": [7, 8, 9, 255] }, "flag": true }"""
+
+        assertEquals(emptyList<String>(), Tree.collectFailures { code.overwrite(NightConfigSerializer.JSON.deserialize(file), true) })
+
+        assertEquals(true, flag.get())
+        val saved = NightConfigSerializer.JSON.deserialize(NightConfigSerializer.JSON.serialize(code))
+        assertEquals(Color(7, 8, 9), saved.getProp("color").get())
+    }
+
     // migrations edit the tree of one file and merge it into that of another
     @Test
     fun aValueChangedInAFilesTreeIsMergedIntoAnother() {

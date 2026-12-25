@@ -137,9 +137,12 @@ class CompatSnapshotsTest {
         }
     }
 
+    // snapshots stay on disk between test runs
+    private val run = System.nanoTime()
+
     // applies [saved] to [property] the way a profile switch does, and returns what the profile holds afterwards
     private fun apply(property: Property<*>, saved: Any): Any? {
-        val treeId = "compat_apply_test_" + property.id
+        val treeId = "compat_apply_test_" + property.id + run
         val field = CompatSnapshots::class.java.getDeclaredField("store").also { it.isAccessible = true }
         val store = field.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
         val profile = ConfigManager.activeProfile()
