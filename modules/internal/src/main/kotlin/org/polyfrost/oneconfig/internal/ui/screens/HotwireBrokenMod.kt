@@ -47,7 +47,7 @@ internal fun BrokenModDialog(bridge: HotwireBridge, onDismiss: () -> Unit) {
     val keepOn = remember { mutableStateSetOf<String>() }
     var plan by remember { mutableStateOf<Result<HotwireBridge.BrokenModPlan>?>(null) }
     var starting by remember { mutableStateOf(false) }
-    LaunchedEffect(keepOn.toSet()) {
+    LaunchedEffect(keepOn.toSet(), HotwireBridge.revision) {
         plan = HotwireBridge.catching { bridge.planBrokenModSearch(keepOn.toSet()).await() }
     }
     val planned = plan?.getOrNull()
@@ -169,13 +169,21 @@ internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.Broken
                         TextButton(translated("oneconfig.page.hotwire.find.report", "Report it"), {
                             copyHotwireReport("Hotwire's search for the broken mod found ${search.named.joinToString(", ") { names[it] ?: it }}")
                         })
-                        TextButton(translated("oneconfig.page.hotwire.find.turn_on", "Turn it back on"), search::turnBackOn)
+                        TextButton(translated("oneconfig.page.hotwire.find.turn_on", "Turn it back on"), { if (canTurnOn(bridge, search.named)) search.turnBackOn() })
                         TextButton(translated("oneconfig.page.hotwire.find.leave_off", "Keep it off"), search::leaveOff, style = ControlStyle.Primary)
                     }
                 }
             }
         }
     }
+}
+
+/** Whether Hotwire would turn [mods] on, saying why not, as a search forgets the mods it left off before it turns them on */
+private fun canTurnOn(bridge: HotwireBridge, mods: List<String>): Boolean {
+    val refusal = mods.firstNotNullOfOrNull { bridge.refusal(it, true) } ?: return true
+    A11y.announce(refusal)
+    Notifications.error("Hotwire", refusal)
+    return false
 }
 
 /** The mods a search left off when the game closed in the middle of it, as Hotwire's own screen offers them back */
@@ -193,13 +201,7 @@ internal fun CutOffBanner(bridge: HotwireBridge, off: List<String>) {
     var ended by remember { mutableStateOf(false) }
     if (ended) return
     fun end(on: Boolean) {
-        // Hotwire forgets these mods before it turns them on, so one it would refuse has to be known first
-        val refusal = if (on) off.firstNotNullOfOrNull { bridge.refusal(it, true) } else null
-        if (refusal != null) {
-            A11y.announce(refusal)
-            Notifications.error("Hotwire", refusal)
-            return
-        }
+        if (on && !canTurnOn(bridge, off)) return
         ended = true
         bridge.endCutOffSearch(on)
         HotwireBridge.invalidateWhenIdle()
