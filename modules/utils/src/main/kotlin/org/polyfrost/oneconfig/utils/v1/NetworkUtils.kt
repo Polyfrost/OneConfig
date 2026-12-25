@@ -31,10 +31,12 @@ import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import java.io.BufferedReader
 import java.io.ByteArrayOutputStream
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
+import java.net.MalformedURLException
 import java.net.URI
 import java.net.URL
 import java.nio.charset.StandardCharsets
@@ -50,6 +52,8 @@ import java.util.zip.GZIPInputStream
  */
 public object NetworkUtils {
     private val LOGGER = LogManager.getLogger("OneConfig/Network")
+    private val USER_INFO = Regex("//[^/]*@")
+    private val ANY_URL = Regex("[a-zA-Z][\\w+.-]*://\\S+")
     public const val DEF_AGENT: String = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36"
 
     /**
@@ -72,7 +76,7 @@ public object NetworkUtils {
                 }
             }
         } catch (e: Exception) {
-            LOGGER.error("Failed to getString from {}", url, e)
+            LOGGER.error("Failed to getString from {}", withoutQuery(url), withoutQueries(e, url))
             return null
         }
         return sb.toString()
@@ -113,12 +117,12 @@ public object NetworkUtils {
             if (status < 200 || status >= 300) {
                 val error = connection.errorStream
                 val message = if (error == null) "" else readBody(connection, error)
-                LOGGER.error("POST to {} failed with HTTP {}: {}", url, status, message)
+                LOGGER.error("POST to {} failed with HTTP {}: {}", withoutQuery(url), status, withoutQueries(message, url))
                 return null
             }
             return readBody(connection, connection.inputStream)
         } catch (e: Exception) {
-            LOGGER.error("Failed to POST to {}", url, e)
+            LOGGER.error("Failed to POST to {}", withoutQuery(url), withoutQueries(e, url))
             return null
         } finally {
             connection?.disconnect()
@@ -191,7 +195,7 @@ public object NetworkUtils {
                 Files.move(part, path, StandardCopyOption.REPLACE_EXISTING)
             }
         } catch (e: Exception) {
-            LOGGER.error("Failed to download file from {}", url, e)
+            LOGGER.error("Failed to download file from {}", withoutQuery(url), withoutQueries(e, url))
             try {
                 Files.deleteIfExists(part)
             } catch (ex: IOException) {
@@ -228,10 +232,19 @@ public object NetworkUtils {
     @JvmStatic
     public fun setupConnection(url: String): InputStream = setupConnection(url, DEF_AGENT, 5000, false)
 
-    @Suppress("DEPRECATION") // the replacement goes through URI, which rejects URLs that callers can currently pass
     @Throws(IOException::class)
     @JvmStatic
     public fun setupConnection(url: String, userAgent: String, timeout: Int, useCaches: Boolean): InputStream {
+        try {
+            return openStream(url, userAgent, timeout, useCaches)
+        } catch (e: IOException) {
+            // callers log it too
+            throw withoutQueries(e, url)
+        }
+    }
+
+    @Suppress("DEPRECATION") // the replacement goes through URI, which rejects URLs that callers can currently pass
+    private fun openStream(url: String, userAgent: String, timeout: Int, useCaches: Boolean): InputStream {
         val connection = (URL(url).openConnection() as HttpURLConnection)
         connection.requestMethod = "GET"
         connection.useCaches = useCaches
@@ -241,5 +254,35 @@ public object NetworkUtils {
         connection.doOutput = true
         val stream = connection.inputStream
         return if ("gzip".equals(connection.contentEncoding, ignoreCase = true)) GZIPInputStream(stream) else stream
+    }
+
+    /**
+     * The URL without its query, fragment, and user info, which can hold private data such as the player's location.
+     * Logs get shared publicly, so they must only have this
+     */
+    @ApiStatus.Internal
+    @JvmStatic
+    public fun withoutQuery(url: String): String = url.substringBefore('?').substringBefore('#').replace(USER_INFO, "//")
+
+    // a redirect can lead to other URLs than the one that was requested, and servers repeat its query in their errors
+    private fun withoutQueries(text: String, url: String): String {
+        val clean = text.replace(url, withoutQuery(url)).replace(ANY_URL) { withoutQuery(it.value) }
+        val query = url.substringBefore('#').substringAfter('?', "")
+        return if (query.isEmpty()) clean else clean.replace(query, "")
+    }
+
+    // Java puts the URL into the messages of some exceptions
+    private fun withoutQueries(e: Throwable, url: String): Throwable {
+        val message = e.message?.let { withoutQueries(it, url) }
+        val cause = e.cause?.let { withoutQueries(it, url) }
+        if (message == e.message && cause === e.cause) return e
+        val copy = when (e) {
+            is FileNotFoundException -> FileNotFoundException(message)
+            is MalformedURLException -> MalformedURLException(message)
+            else -> IOException(message)
+        }
+        copy.stackTrace = e.stackTrace
+        if (cause != null) copy.initCause(cause)
+        return copy
     }
 }

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
+- The log no longer includes the query or login of a URL when a request fails, which could give away things like your location
 
 ## [1.13.0] - 2026-12-25
 
