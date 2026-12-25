@@ -59,5 +59,7 @@ class HotwireTest {
         assertEquals("PvP", savedProfileName("@ PvP"))
         assertEquals("A-B", savedProfileName("A=B"))
         assertEquals("", savedProfileName("#"))
+        // Hotwire keeps a profile per line, so the rest of a pasted one would be read as a profile of its own
+        assertEquals("Other PvP", savedProfileName("Other\nPvP\r\n"))
     }
 }

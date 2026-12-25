@@ -37,8 +37,8 @@ private const val SINGLEPLAYER = "singleplayer"
 
 private fun serverName(server: String) = if (server == SINGLEPLAYER) translated("oneconfig.page.hotwire.profiles.singleplayer", "Singleplayer") else server
 
-/** [name] as Hotwire saves it, which would replace a profile of that name without asking */
-internal fun savedProfileName(name: String) = name.replace('=', '-').trimStart { it == '#' || it == '@' || it.isWhitespace() }.trimEnd()
+/** [name] on one line and as Hotwire saves it, which would replace a profile of that name without asking */
+internal fun savedProfileName(name: String) = name.replace(Regex("\\R"), " ").replace('=', '-').trimStart { it == '#' || it == '@' || it.isWhitespace() }.trimEnd()
 
 /**
  * Hotwire's profiles, which are its own and apart from OneConfig's, as its Profiles page offers them; switching to one
