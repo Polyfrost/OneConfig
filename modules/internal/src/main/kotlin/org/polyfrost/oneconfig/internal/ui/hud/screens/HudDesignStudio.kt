@@ -56,6 +56,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.v2.ScrollbarAdapter
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -115,8 +116,10 @@ import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutBoundsHolder
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutBounds
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -221,6 +224,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.components.HudPresetPart
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPresetPreviewCanvas
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPreviewCanvas
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPreviewState
+import org.polyfrost.oneconfig.internal.ui.hud.components.LocalPreviewViewport
 import org.polyfrost.oneconfig.internal.ui.hud.components.rememberHudPreview
 import org.polyfrost.oneconfig.internal.ui.hud.hudCanvasControllerMenuEntries
 import org.polyfrost.oneconfig.internal.ui.hud.hudCanvasMenuEntries
@@ -5435,7 +5439,7 @@ private fun rememberHudLibraryLayout(sections: List<HudLibrarySection>, maxCardW
         }
     }
     for (hud in providers) {
-        if (hud !is LegacyHud) previews[hud] = key(hud) { rememberHudPreview(hud) }
+        if (hud !is LegacyHud) previews[hud] = key(hud) { rememberHudPreview(hud, inEditor = true) }
     }
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = TextStyle(fontSize = PolyTheme.typography.caption.fontSize, fontFamily = LocalTheme.current.typography.family).fontSized(density)
@@ -5625,10 +5629,12 @@ private fun HudLibraryPanel(
                     }
                     completeScroll(target, false)
                 }
+                val viewport = remember { LayoutBoundsHolder() }
                 ScrollContainer(scrollState, Modifier.fillMaxSize(), gutter = StudioPanelGutter, adapter = scrollbarAdapter) {
+                    CompositionLocalProvider(LocalPreviewViewport provides viewport) {
                     LazyColumn(
                         state = scrollState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().layoutBounds(viewport),
                         contentPadding = PaddingValues(horizontal = StudioPanelGutter),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -5680,6 +5686,7 @@ private fun HudLibraryPanel(
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
@@ -5930,6 +5937,7 @@ private fun ComposeHudCardContent(
                     previewScale,
                     hud.alwaysRedraw,
                     modifier = Modifier.size(size).padding(PREVIEW_CARD_PADDING),
+                    inEditor = true,
                 )
             }
             Text(
@@ -5970,6 +5978,7 @@ private fun PresetCardContent(
                     geometry.scale,
                     entry.alwaysRedraw,
                     modifier = Modifier.size(geometry.size).padding(PREVIEW_CARD_PADDING),
+                    inEditor = true,
                 )
             }
             Row(

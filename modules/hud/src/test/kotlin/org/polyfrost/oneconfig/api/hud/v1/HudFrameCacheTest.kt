@@ -213,15 +213,15 @@ class HudFrameCacheTest {
             advance()
             assertEquals(0, provider.updates, "nothing shows this provider")
 
-            HudManager.showPreview(provider, onFrame)
+            HudManager.showPreview(provider, false, onFrame)
             advance()
             assertEquals(1, provider.updates)
 
-            HudManager.hidePreview(provider) {}
+            HudManager.hidePreview(provider, false) {}
             advance()
             assertEquals(2, provider.updates, "a replaced preview does not hide the one that took its place")
 
-            HudManager.hidePreview(provider, onFrame)
+            HudManager.hidePreview(provider, false, onFrame)
             advance()
             assertEquals(2, provider.updates)
         }

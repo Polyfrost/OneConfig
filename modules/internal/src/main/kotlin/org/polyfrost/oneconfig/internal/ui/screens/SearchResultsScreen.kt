@@ -26,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutBoundsHolder
+import androidx.compose.ui.layout.layoutBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineDispatcher
@@ -55,6 +57,7 @@ import org.polyfrost.oneconfig.internal.ui.components.scrollFade
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOpenOptionPage
 import org.polyfrost.oneconfig.internal.ui.components.settings.asPlainLabel
 import org.polyfrost.oneconfig.internal.ui.components.translated
+import org.polyfrost.oneconfig.internal.ui.hud.components.LocalPreviewViewport
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ThemesGraph
@@ -152,10 +155,12 @@ fun SearchResultsScreen(
         return
     }
 
+    val viewport = remember { LayoutBoundsHolder() }
     ScrollContainer(listState, Modifier.fillMaxSize(), gutter = PageGutter) {
+        CompositionLocalProvider(LocalPreviewViewport provides viewport) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().scrollFade(listState),
+            modifier = Modifier.fillMaxSize().layoutBounds(viewport).scrollFade(listState),
             contentPadding = PaddingValues(horizontal = PageGutter),
             verticalArrangement = Arrangement.spacedBy(LIST_GAP),
         ) {
@@ -249,6 +254,7 @@ fun SearchResultsScreen(
             }
 
             otherOptions.forEach { (group, nodes) -> optionGroup(group, nodes) }
+        }
         }
     }
 }

@@ -271,8 +271,12 @@ public object HudManager {
     private var wasEditing = false
     private var wasEditorOpen = false
 
+    // the menu and the editor keep their scenes while the other is open, so each has its own previews
     // replaced on each change, because a preview can hide itself during its frame
-    private var shownPreviews = emptyMap<Hud, (Int) -> Unit>()
+    private var menuPreviews = emptyMap<Hud, (Int) -> Unit>()
+    private var editorPreviews = emptyMap<Hud, (Int) -> Unit>()
+
+    private val shownPreviews: Map<Hud, (Int) -> Unit> get() = if (isEditorOpen) editorPreviews else menuPreviews
 
     @ApiStatus.Internal
     public val renderRevision: MutableIntState = mutableIntStateOf(0)
@@ -987,19 +991,23 @@ public object HudManager {
     }
 
     /**
-     * Calls [onFrame] with the content stamp of [hud] every frame while the menu or the HUD editor is open. A provider
-     * is only updated while it has a preview shown here
+     * Calls [onFrame] with the content stamp of [hud] every frame while the HUD editor is open if [inEditor], or the
+     * menu if not. A provider is only updated while it has a preview shown here
      */
     @ApiStatus.Internal
     @InternalOneConfigUiApi
-    public fun showPreview(hud: Hud, onFrame: (contentStamp: Int) -> Unit) {
-        shownPreviews += hud to onFrame
+    public fun showPreview(hud: Hud, inEditor: Boolean, onFrame: (contentStamp: Int) -> Unit) {
+        if (inEditor) editorPreviews += hud to onFrame else menuPreviews += hud to onFrame
     }
 
     @ApiStatus.Internal
     @InternalOneConfigUiApi
-    public fun hidePreview(hud: Hud, onFrame: (contentStamp: Int) -> Unit) {
-        if (shownPreviews[hud] === onFrame) shownPreviews -= hud
+    public fun hidePreview(hud: Hud, inEditor: Boolean, onFrame: (contentStamp: Int) -> Unit) {
+        if (inEditor) {
+            if (editorPreviews[hud] === onFrame) editorPreviews -= hud
+        } else if (menuPreviews[hud] === onFrame) {
+            menuPreviews -= hud
+        }
     }
 
     private fun layout(hud: Hud, screenWidth: Float, screenHeight: Float, scale: Float): RootNode {

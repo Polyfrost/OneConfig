@@ -3,12 +3,16 @@
 package org.polyfrost.oneconfig.internal.ui.hud.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -18,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LayoutBoundsHolder
+import androidx.compose.ui.layout.layoutBounds
 import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.platform.WindowInfo
@@ -101,9 +107,14 @@ class HudPreviewVisibilityTest {
         }
     } as PolyRenderer
 
-    private val shownPreviews = HudManager::class.java.getDeclaredField("shownPreviews").apply { isAccessible = true }
+    private val menuPreviews = HudManager::class.java.getDeclaredField("menuPreviews").apply { isAccessible = true }
 
-    private fun previewed(hud: Hud): Boolean = hud in shownPreviews.get(HudManager) as Map<*, *>
+    private val editorPreviews = HudManager::class.java.getDeclaredField("editorPreviews").apply { isAccessible = true }
+
+    private fun previewed(hud: Hud, inEditor: Boolean = false): Boolean =
+        hud in (if (inEditor) editorPreviews else menuPreviews).get(HudManager) as Map<*, *>
+
+    private fun tick(times: Int) = repeat(times) { EventManager.INSTANCE.post(TickEvent.End.INSTANCE) }
 
     private fun scene(providers: List<Hud>, content: @Composable () -> Unit, block: (frame: () -> Unit) -> Unit) {
         ConfigManager.active()
@@ -131,6 +142,7 @@ class HudPreviewVisibilityTest {
             }
         } finally {
             HudManager.isConfigUiOpen = false
+            HudManager.closeEditor()
             registry.keys.removeAll(providers.map { it.id }.toSet())
             scene.close()
             recomposer.close()
@@ -177,19 +189,89 @@ class HudPreviewVisibilityTest {
     }
 
     @Test
-    fun emptyPreviewsKeepUpdating() {
+    fun emptyPreviewsUpdateEveryTenTicks() {
         val hud = TrackedHud(0, side = { 0f })
         var composed by mutableStateOf(true)
         scene(listOf(hud), { if (composed) rememberHudPreview(hud) }) { frame ->
             repeat(2) { frame() }
-            assertTrue(previewed(hud), "nothing can show it until an update gives it a size")
+            val before = hud.updates
+            repeat(20) { frame() }
+            assertEquals(before, hud.updates, "no tick passed")
+
+            tick(20)
+            assertEquals(before + 2, hud.updates)
+
+            HudManager.openEditor()
+            tick(20)
+            assertEquals(before + 2, hud.updates, "the menu is behind the editor")
+            HudManager.closeEditor()
 
             composed = false
             Snapshot.sendApplyNotifications()
             repeat(2) { frame() }
-            assertFalse(previewed(hud))
+            tick(20)
+            assertEquals(before + 2, hud.updates)
         }
-        assertFalse(previewed(hud))
+    }
+
+    @Test
+    fun previewsClippedByTheirListAreNotUpdated() {
+        val huds = List(4) { TrackedHud(it) }
+        val scroll = ScrollState(0)
+        scene(huds, {
+            val viewport = remember { LayoutBoundsHolder() }
+            CompositionLocalProvider(LocalPreviewViewport provides viewport) {
+                Column(Modifier.size(100.dp, 50.dp).layoutBounds(viewport).verticalScroll(scroll)) {
+                    for (hud in huds) HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp, 50.dp))
+                }
+            }
+        }) { frame ->
+            repeat(3) { frame() }
+            assertEquals(listOf(0), huds.indices.filter { previewed(huds[it]) }, "all four are inside the window")
+
+            scroll.dispatchRawDelta(75f)
+            repeat(3) { frame() }
+            assertEquals(listOf(1, 2), huds.indices.filter { previewed(huds[it]) })
+        }
+    }
+
+    @Test
+    fun previewsPauseWhileTheOtherScreenIsOpen() {
+        val shared = TrackedHud(0)
+        val menuOnly = TrackedHud(1)
+        var inMenu by mutableStateOf(true)
+        var inEditor by mutableStateOf(true)
+        scene(listOf(shared, menuOnly), {
+            val state = rememberHudPreview(shared)
+            if (inMenu) HudPreviewCanvas(state, 1f, false, Modifier.size(50.dp))
+            if (inEditor) HudPreviewCanvas(state, 1f, false, Modifier.size(50.dp), inEditor = true)
+            HudPreviewCanvas(rememberHudPreview(menuOnly), 1f, false, Modifier.size(50.dp))
+        }) { frame ->
+            repeat(3) { frame() }
+            fun updatesIn(editor: Boolean): List<Int> {
+                if (editor) HudManager.openEditor() else HudManager.closeEditor()
+                val before = listOf(shared.updates, menuOnly.updates)
+                repeat(3) { frame() }
+                return listOf(shared.updates - before[0], menuOnly.updates - before[1])
+            }
+            repeat(2) {
+                assertEquals(listOf(3, 0), updatesIn(editor = true))
+                assertEquals(listOf(3, 3), updatesIn(editor = false), "resumes, and a HUD in both screens updates once a frame")
+            }
+
+            inMenu = false
+            Snapshot.sendApplyNotifications()
+            repeat(3) { frame() }
+            assertFalse(previewed(shared))
+            assertTrue(previewed(shared, inEditor = true), "hiding it in the menu keeps it in the editor")
+            assertEquals(listOf(0, 3), updatesIn(editor = false))
+            assertEquals(listOf(3, 0), updatesIn(editor = true))
+
+            inEditor = false
+            Snapshot.sendApplyNotifications()
+            repeat(3) { frame() }
+            assertFalse(previewed(shared, inEditor = true))
+        }
     }
 
     @Test
@@ -237,7 +319,7 @@ class HudPreviewVisibilityTest {
             assertFalse(states.any { it.ready })
 
             side = 50f
-            Snapshot.sendApplyNotifications()
+            tick(10)
             repeat(4) { frame() }
             assertEquals(listOf(50f, 50f, 50f), states.map { it.naturalWidth })
             assertTrue(huds.all(::previewed))

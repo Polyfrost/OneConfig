@@ -16,12 +16,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutBoundsHolder
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
@@ -49,6 +51,9 @@ import org.polyfrost.oneconfig.internal.ui.components.localizedValue
 private const val MAX_PREVIEW_SCALE = 2f
 
 private const val MEASURE_BOUNDS = 2000f
+
+private const val EMPTY_POLL_TICKS = 10
+
 private val LOGGER = LogManager.getLogger("OneConfig/HUD-Preview")
 
 private fun Throwable.isFatalPreviewFailure(): Boolean = this is VirtualMachineError
@@ -59,6 +64,36 @@ private object ClientTicks {
 
     init {
         eventHandler { _: TickEvent.End -> count++ }
+    }
+}
+
+/** Previews without a size have no canvas that could show them, so they are only checked for content now and then */
+private object EmptyPreviews {
+    private class Entry(val state: HudPreviewState, val inEditor: Boolean)
+
+    private var entries = emptyList<Entry>()
+    private var ticks = 0
+
+    init {
+        eventHandler { _: TickEvent.End ->
+            if (++ticks % EMPTY_POLL_TICKS == 0 && HudManager.isEditing) {
+                for (entry in entries) if (entry.inEditor == HudManager.isEditorOpen) entry.state.poll()
+            }
+        }
+    }
+
+    suspend fun awaitContent(state: HudPreviewState, inEditor: Boolean) {
+        val entry = Entry(state, inEditor)
+        entries += entry
+        try {
+            snapshotFlow { state.ready }.first { it }
+        } finally {
+            entries -= entry
+        }
+    }
+
+    fun remove(state: HudPreviewState) {
+        entries = entries.filter { it.state !== state }
     }
 }
 
@@ -82,7 +117,8 @@ internal class HudPreviewState(private val hud: Hud) {
     private val boundsWidth: Float get() = if (static) hud.staticW else MEASURE_BOUNDS
     private val boundsHeight: Float get() = if (static) hud.staticH else MEASURE_BOUNDS
 
-    private var viewers = 0
+    private var menuViewers = 0
+    private var editorViewers = 0
     private var contentStamp = -1
     private var polledTick = 0
     private var laidOutWidth = 0f
@@ -92,14 +128,14 @@ internal class HudPreviewState(private val hud: Hud) {
     private var failing = false
     private val onFrame: (Int) -> Unit = ::update
 
-    fun onShown() {
-        if (viewers++ > 0) return
+    fun onShown(inEditor: Boolean) {
+        if ((if (inEditor) editorViewers++ else menuViewers++) > 0) return
         stale = true
-        HudManager.showPreview(hud, onFrame)
+        HudManager.showPreview(hud, inEditor, onFrame)
     }
 
-    fun onHidden() {
-        if (--viewers == 0) HudManager.hidePreview(hud, onFrame)
+    fun onHidden(inEditor: Boolean) {
+        if ((if (inEditor) --editorViewers else --menuViewers) == 0) HudManager.hidePreview(hud, inEditor, onFrame)
     }
 
     fun measure() {
@@ -107,6 +143,16 @@ internal class HudPreviewState(private val hud: Hud) {
         fitContent()
         // Zero-size previews still count as measured so they don't block shortcut navigation
         measured = true
+    }
+
+    fun poll() {
+        HudManager.updateIfDue(hud)
+        try {
+            measure()
+            failing = false
+        } catch (failure: Throwable) {
+            layoutFailed(failure)
+        }
     }
 
     private fun update(stamp: Int) {
@@ -133,12 +179,16 @@ internal class HudPreviewState(private val hud: Hud) {
             failing = false
             revision++
         } catch (failure: Throwable) {
-            if (failure.isFatalPreviewFailure()) throw failure
-            if (!failing) LOGGER.error("Failed to lay out HUD preview for ${hud.title}", failure)
-            failing = true
-            // the runtime already counts the changes of the failed layout as laid out
-            runtime.invalidateLayout()
+            layoutFailed(failure)
         }
+    }
+
+    private fun layoutFailed(failure: Throwable) {
+        if (failure.isFatalPreviewFailure()) throw failure
+        if (!failing) LOGGER.error("Failed to lay out HUD preview for ${hud.title}", failure)
+        failing = true
+        // the runtime already counts the changes of the failed layout as laid out
+        runtime.invalidateLayout()
     }
 
     private fun fitContent() {
@@ -149,7 +199,9 @@ internal class HudPreviewState(private val hud: Hud) {
     }
 
     fun dispose() {
-        HudManager.hidePreview(hud, onFrame)
+        HudManager.hidePreview(hud, false, onFrame)
+        HudManager.hidePreview(hud, true, onFrame)
+        EmptyPreviews.remove(this)
         runtime.dispose()
     }
 }
@@ -193,7 +245,7 @@ fun releaseHudPreviews() {
 }
 
 @Composable
-internal fun rememberHudPreview(hud: Hud): HudPreviewState {
+internal fun rememberHudPreview(hud: Hud, inEditor: Boolean = false): HudPreviewState {
     val revision = HudManager.revision
     val state = remember(hud, revision, released) {
         HudPreviewCache.get(hud, revision) {
@@ -204,14 +256,7 @@ internal fun rememberHudPreview(hud: Hud): HudPreviewState {
     LaunchedEffect(state) {
         if (state.ready) return@LaunchedEffect
         state.measure()
-        if (state.ready) return@LaunchedEffect
-        // an empty preview has no canvas to show it, and only gets one once an update gives it content
-        state.onShown()
-        try {
-            snapshotFlow { state.ready }.first { it }
-        } finally {
-            state.onHidden()
-        }
+        if (!state.ready) EmptyPreviews.awaitContent(state, inEditor)
     }
     return state
 }
@@ -233,9 +278,13 @@ private fun rememberRedrawTick(alwaysRedraw: Boolean): State<Int> {
     return revision
 }
 
-private fun Modifier.updatesWhileVisible(states: List<HudPreviewState>): Modifier =
-    onVisibilityChanged(minFractionVisible = 0f) { visible ->
-        for (state in states) if (visible) state.onShown() else state.onHidden()
+/** Bounds of the list around a preview, which can clip it while it is still inside the window */
+internal val LocalPreviewViewport = staticCompositionLocalOf<LayoutBoundsHolder?> { null }
+
+@Composable
+private fun Modifier.updatesWhileVisible(states: List<HudPreviewState>, inEditor: Boolean): Modifier =
+    onVisibilityChanged(minFractionVisible = 0f, viewportBounds = LocalPreviewViewport.current) { visible ->
+        for (state in states) if (visible) state.onShown(inEditor) else state.onHidden(inEditor)
     }
 
 @Composable
@@ -243,12 +292,13 @@ internal fun HudPreviewCanvas(
     state: HudPreviewState,
     scale: Float,
     alwaysRedraw: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    inEditor: Boolean = false,
 ) {
     val tick = rememberRedrawTick(alwaysRedraw)
 
     key(state) {
-        Canvas(modifier.updatesWhileVisible(listOf(state))) {
+        Canvas(modifier.updatesWhileVisible(listOf(state), inEditor)) {
             state.revision
             if (alwaysRedraw) tick.value
             val w = size.width
@@ -272,13 +322,14 @@ internal fun HudPresetPreviewCanvas(
     parts: List<HudPresetPart>,
     scale: Float,
     alwaysRedraw: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    inEditor: Boolean = false,
 ) {
     val tick = rememberRedrawTick(alwaysRedraw)
     val states = remember(parts) { parts.map { it.state } }
 
     key(states) {
-        Canvas(modifier.updatesWhileVisible(states)) {
+        Canvas(modifier.updatesWhileVisible(states, inEditor)) {
             for (state in states) state.revision
             if (alwaysRedraw) tick.value
             val w = size.width
