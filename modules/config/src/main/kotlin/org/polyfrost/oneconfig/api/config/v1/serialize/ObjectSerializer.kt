@@ -273,7 +273,6 @@ public open class ObjectSerializer private constructor() {
      * @param type the type the value is for, or null if it is not known yet (see the overload without it)
      * @return the completed object
      */
-    @Suppress("UNCHECKED_CAST") // serialized config data is untyped
     public open fun deserialize(`in`: Map<String, @JvmSuppressWildcards Any?>?, type: Class<*>?): Any? {
         if (`in` == null) return null
         val clsName = `in`["class"] as String?
@@ -287,7 +286,31 @@ public open class ObjectSerializer private constructor() {
             if (type == null) return `in`
             throw SerializationException("Failed to deserialize object: Class " + clsName + " not found, potential classloading issue?")
         }
-        if (type != null) initializeAs(type, cls)
+        // the name comes from the file, so nothing of the class may run before it is known to be wanted
+        if (!allows(type ?: Any::class.java, cls)) {
+            if (type == null) return `in`
+            throw SerializationException("Failed to deserialize object: " + clsName + " is not a " + type.name)
+        }
+        return if (type == null || type == Any::class.java) build(`in`, cls) else deserializeAs(`in`, cls)
+    }
+
+    /**
+     * Deserialize the given complex object map as the given class, whatever its class field names, for a caller that
+     * has checked that class or knows it without the map
+     */
+    @ApiStatus.Internal
+    public open fun deserializeAs(`in`: Map<String, @JvmSuppressWildcards Any?>, cls: Class<*>): Any {
+        try {
+            // only found so far, and initializing it may be what registers its adapter
+            Class.forName(cls.name, true, cls.classLoader)
+        } catch (e: ClassNotFoundException) {
+            throw SerializationException("Failed to deserialize object: Class " + cls.name + " not found, potential classloading issue?", e)
+        }
+        return build(`in`, cls)
+    }
+
+    @Suppress("UNCHECKED_CAST") // serialized config data is untyped
+    private fun build(`in`: Map<String, Any?>, cls: Class<*>): Any {
         val ad = getAdapter(cls) as Adapter<Any, Any?>?
         if (ad != null) {
             val value = `in`["value"] ?: `in`
@@ -295,20 +318,7 @@ public open class ObjectSerializer private constructor() {
             if (out == null) throw SerializationException("Failed to deserialize " + value + ": adapter for it (" + cls + ") returned null")
             return out
         }
-        if (type == null && !Enum::class.java.isAssignableFrom(cls)) return `in`
         return deserializeFields(`in`, cls)
-    }
-
-    // the name comes from the file, so nothing of the class may run before it is known to be wanted
-    private fun initializeAs(type: Class<*>, cls: Class<*>) {
-        if (!allows(type, cls)) throw SerializationException("Failed to deserialize object: " + cls.name + " is not a " + type.name)
-        if (getAdapter(cls) != null) return
-        try {
-            // this may be what registers its adapter
-            Class.forName(cls.name, true, cls.classLoader)
-        } catch (e: ClassNotFoundException) {
-            throw SerializationException("Failed to deserialize object: Class " + cls.name + " not found, potential classloading issue?", e)
-        }
     }
 
     private fun allows(type: Class<*>, cls: Class<*>): Boolean {

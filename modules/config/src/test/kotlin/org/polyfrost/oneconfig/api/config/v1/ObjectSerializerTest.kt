@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.exceptions.SerializationException
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
+import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter
 import java.awt.Color
 import java.awt.Dimension
 import java.util.Arrays
@@ -306,6 +307,27 @@ class ObjectSerializerTest {
         };
 
         abstract fun describe(): String
+    }
+
+    class Tinted(val tint: Int) : Color(0) {
+        companion object {
+            init {
+                ObjectSerializer.INSTANCE.registerTypeAdapter(TintedAdapter())
+            }
+        }
+    }
+
+    private class TintedAdapter : Adapter<Tinted, Int>() {
+        override fun deserialize(`in`: Int): Tinted = Tinted(`in`)
+        override fun serialize(`in`: Tinted): Int = `in`.tint
+        override fun getTargetClass(): Class<Tinted> = Tinted::class.java
+        override fun getOutputClass(): Class<Int> = Int::class.javaObjectType
+    }
+
+    @Test
+    fun aSubclassMayRegisterItsOwnAdapterWhenItIsInitialized() {
+        val saved = mapOf<String, Any>("class" to Tinted::class.java.name, "value" to 7)
+        assertEquals(7, (objectSerializer.deserialize(saved, Color::class.java) as Tinted).tint)
     }
 
     // as Hotwire does for the classes of a mod it runs as a copy, which are gone after a restart

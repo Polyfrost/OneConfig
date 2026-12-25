@@ -282,11 +282,11 @@ private fun taggedClass(map: Map<String, Any?>): Class<*> {
     return ObjectSerializer.runningClass.apply(name) ?: throw ClassNotFoundException(name)
 }
 
-private fun deserializeTagged(target: Class<*>, map: Map<String, Any?>, cls: Class<*>): Any? {
+private fun deserializeTagged(target: Class<*>, map: Map<String, Any?>, cls: Class<*>): Any {
     val allowed = if (target == Any::class.java) cls.isEnum || adapterFor(cls)?.getTargetClass() == cls else target.isAssignableFrom(cls)
     require(allowed) { "${cls.name} is not a ${target.name}" }
-    // bounded by the class that was checked, which looking its name up again might not give
-    return ObjectSerializer.INSTANCE.deserialize(map, cls)
+    // as the class that was checked, which looking its name up again might not give
+    return ObjectSerializer.INSTANCE.deserializeAs(map, cls)
 }
 
 private fun enumConstant(type: Class<*>, value: Any): Any {
