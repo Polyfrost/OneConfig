@@ -51,7 +51,7 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
     // the icon a task shows is the installed jar's, which the icons are kept by
     val versions = remember(HotwireBridge.revision) { bridge.mods().associate { it.id to it.version } }
     val cleanUp = translated("oneconfig.page.hotwire.pending.clean_up", "Clean up")
-    val confirmCleanUp = translated("oneconfig.page.hotwire.pending.clean_up_confirm", "Delete for good?")
+    val confirmCleanUp = translated("oneconfig.page.hotwire.pending.clean_up_confirm", "Delete all earlier versions?")
 
     fun cleanUp(cleaned: List<HotwireBridge.PendingTask>) {
         val failed = cleaned.filterNot { bridge.cleanUpEarlierVersions(it.modId) }
@@ -66,7 +66,7 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
     ModalDialog(
         onDismiss = onDismiss,
         // each row holds a task's buttons beside what it does
-        width = 560.dp,
+        width = 640.dp,
         title = { DialogTitle(translated("oneconfig.page.hotwire.pending.title", "Pending tasks")) },
         buttons = {
             TextButton(translated("oneconfig.page.hotwire.add.back", "Back"), onDismiss)

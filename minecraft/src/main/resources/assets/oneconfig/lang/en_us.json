@@ -466,7 +466,7 @@
   "oneconfig.page.hotwire.pending.button": "Pending (%s)",
   "oneconfig.page.hotwire.pending.clean_up": "Clean up",
   "oneconfig.page.hotwire.pending.clean_up_all": "Clean up all",
-  "oneconfig.page.hotwire.pending.clean_up_confirm": "Delete for good?",
+  "oneconfig.page.hotwire.pending.clean_up_confirm": "Delete all earlier versions?",
   "oneconfig.page.hotwire.pending.clean_up_failed": "Hotwire couldn't delete the earlier versions of %s.",
   "oneconfig.page.hotwire.pending.cleaned": "Earlier versions deleted.",
   "oneconfig.page.hotwire.pending.close_failed": "Last time the game closed, this didn't work: %s",
