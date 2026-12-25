@@ -47,7 +47,7 @@ import java.lang.reflect.Array as ReflectArray
 public class CompatSnapshots private constructor() : ConfigManager.ProfileChangeListener {
 
     private val store = CompatSnapshotStore()
-    private val baselineStore = CompatSnapshotStore("compat-baseline.json")
+    private val baselineStore = CompatSnapshotStore(CompatSnapshotStore.BASELINE_FILE_NAME)
     private val known = ConcurrentHashMap<String, Tree>()
     private val defaults = ConcurrentHashMap<String, MutableMap<String, Any>>()
     private val applying = Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap<Property<*>, Boolean>()))
@@ -125,6 +125,33 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             }
         }
         flushSnapshotThenBaseline(store, profile, baselineStore, BASELINE_BUCKET)
+    }
+
+    /**
+     * The snapshot file of [profile] with only the values known not to be secure, or null if it can't be read
+     *
+     * The ids of trees that aren't registered, of which nothing is known, are added to [leftOut] instead
+     */
+    internal fun export(profile: String, leftOut: MutableCollection<String>): ByteArray? {
+        val snapshot = try {
+            store.load(profile)
+        } catch (_: IllegalStateException) {
+            return null
+        }
+        val out = LinkedHashMap<String, Map<String, Any>>()
+        for ((treeId, values) in snapshot) {
+            val tree = known[treeId]
+            if (tree == null) {
+                leftOut.add(treeId)
+                continue
+            }
+            ensureKeys(tree)
+            migrateLegacyKeys(tree, store, profile, treeId, true)
+            val keys = HashSet<String>()
+            forEachProp(tree) { p -> if (isValueProp(p) && !p.holdsSecure) keys.add(keyOf(p)) }
+            out[treeId] = values.filterKeys(keys::contains)
+        }
+        return store.encode(out)
     }
 
     override fun onProfileCreated(profile: String) {

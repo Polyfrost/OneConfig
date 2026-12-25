@@ -34,14 +34,17 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.compose.runtime.PolyComposeRuntime
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Comparator
 import java.util.concurrent.atomic.AtomicReference
 import java.util.function.Function
+import java.util.zip.ZipFile
 import kotlin.Pair
 import kotlin.Unit
 
@@ -154,6 +157,34 @@ class HudProfileIsolationTest {
         assertTrue(hud().hidden, "a cloned profile must copy the source HUD settings")
         assertEquals(false, hud().tree.getProp("hidden")?.getMetadata<Any>("default"),
                 "Reset must still use the HUD's code default after cloning a changed profile")
+    }
+
+    @Test
+    fun exportKeepsHudsThatOnlyTheExportedProfileHas(@TempDir dir: Path) {
+        val provider = SecretHud()
+        HudManager.register(provider)
+        try {
+            launch()
+            ConfigManager.createProfile(PROFILE)
+            val hud = HudManager.getHudsOfType(SecretHud::class.java)[0]
+            hud.key = "hud-secret"
+            hud.note = "shared-note"
+            ConfigManager.active().saveAll()
+            ConfigManager.openProfile("")
+            HudManager.removeHud(HudManager.getHudsOfType(SecretHud::class.java)[0], true)
+            val files = Files.list(ConfigManager.profileDir(PROFILE).resolve("huds")).use { it.toList() }
+            val name = "huds/" + files.single { Files.readString(it).contains("hud-secret") }.fileName
+
+            val archive = dir.resolve("huds.zip")
+            ConfigManager.exportProfile(PROFILE, archive)
+
+            val exported = ZipFile(archive.toFile()).use { zip -> String(zip.getInputStream(zip.getEntry(name)).readAllBytes()) }
+            assertTrue(exported.contains("shared-note"), exported)
+            assertFalse(exported.contains("hud-secret"), exported)
+            assertTrue(HudManager.getHudsOfType(SecretHud::class.java).isEmpty(), "exporting must not add the HUD here")
+        } finally {
+            HudManager.unregister(provider, true, true)
+        }
     }
 
     @Test
@@ -582,6 +613,19 @@ class HudProfileIsolationTest {
         companion object {
             var positionCallbacks: Int = 0
         }
+    }
+
+    class SecretHud : TextHud("test-secret", "Test Secret HUD", Hud.Category.INFO, "", "") {
+
+        @Text(title = "Key", secure = true) var key: String = ""
+
+        @Text(title = "Note") var note: String = ""
+
+        override fun showByDefault(): Boolean = true
+
+        override fun multipleInstancesAllowed(): Boolean = false
+
+        public override fun getText(): String = "test"
     }
 
     class ProfileTestHud : TextHud("test-profile-isolation", "Test Profile Isolation HUD", Hud.Category.INFO, "", "") {

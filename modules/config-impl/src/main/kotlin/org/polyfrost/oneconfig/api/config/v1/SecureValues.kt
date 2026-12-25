@@ -31,36 +31,41 @@ private fun hasSecure(tree: Tree, syntheticSeen: MutableSet<Class<*>>, liveSeen:
     }
 }
 
-internal fun stripSecure(live: Tree, saved: Tree) {
-    stripSecure(live, saved, null)
+/** Whether a mod has declared any option in [tree], which one that was only read from a file has none of */
+internal fun declaresOptions(tree: Tree): Boolean = tree.map.values.any { node ->
+    if (node is Tree) declaresOptions(node) else node is Property<*> && !node.isStoredOnly
 }
 
-private fun stripSecure(live: Tree, saved: Tree, migrations: Map<*, *>?) {
-    val activeMigrations = (live.getMetadata<Any?>("migrationMap") as? Map<*, *>) ?: migrations
+/** Removes the values from [saved] that are secure, or may be as [live] doesn't declare them, and returns if there were any */
+internal fun stripSecure(live: Tree, saved: Tree): Boolean = stripSecure(listOf(live), saved, null)
+
+private fun stripSecure(live: List<Tree>, saved: Tree, migrations: Map<*, *>?): Boolean {
+    val activeMigrations = live.firstNotNullOfOrNull { it.getMetadata<Any?>("migrationMap") as? Map<*, *> } ?: migrations
+    var changed = false
     for (id in saved.map.keys.toList()) {
         val stored = saved[id] ?: continue
-        val nodes = resolveAll(live, id, migrations)
-        if (nodes.isEmpty()) continue
-        if (nodes.any { it is Property<*> && it.isSecure }) {
-            saved.remove(id)
+        val nodes = live.flatMap { resolveAll(it, id, migrations) }.filterNot { it is Property<*> && it.isStoredOnly }
+        val options = nodes.filterIsInstance<Property<*>>()
+        if (stored is Tree && options.isEmpty()) {
+            if (stripSecure(nodes.filterIsInstance<Tree>(), stored, activeMigrations)) changed = true
             continue
         }
-        when (stored) {
-            is Tree -> nodes.filterIsInstance<Tree>().forEach { stripSecure(it, stored, activeMigrations) }
-            is Property<*> -> {
-                if (stored.unappliedStoredValue != null) {
-                    // nobody can tell which part of unreadable data is secure
-                    if (nodes.any { if (it is Tree) hasSecure(it) else (it as Property<*>).holdsSecure }) saved.remove(id)
-                    continue
-                }
-                val entries = stored.get() as? List<*> ?: continue
-                val schemas = nodes.filterIsInstance<Property<*>>().mapNotNull { TreeList.of(it) }.flatMap { it.schemas() }
-                if (schemas.none { hasSecure(it) }) continue
-                saved.remove(id)
-                saved.put(Properties.simple(id, null, null, withoutSecure(schemas, entries)))
-            }
+        val unreadable = stored is Property<*> && stored.unappliedStoredValue != null
+        if (options.any { it.isSecure } || options.isEmpty() && (nodes.isEmpty() || !unreadable)) {
+            saved.remove(id)
+            changed = true
+            continue
         }
+        if (nodes.none { if (it is Tree) hasSecure(it) else (it as Property<*>).holdsSecure }) continue
+        changed = true
+        saved.remove(id)
+        // nobody can tell which part of unreadable data is secure
+        if (stored !is Property<*> || unreadable) continue
+        val entries = stored.get() as? List<*> ?: continue
+        val schemas = options.mapNotNull { TreeList.of(it) }.flatMap { it.schemas() }
+        saved.put(Properties.simple(id, null, null, withoutSecure(schemas, entries)))
     }
+    return changed
 }
 
 private fun resolveAll(tree: Tree, key: String, migrations: Map<*, *>?): List<Node> {
