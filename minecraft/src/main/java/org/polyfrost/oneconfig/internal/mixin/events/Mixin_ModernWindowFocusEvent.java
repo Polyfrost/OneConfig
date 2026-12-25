@@ -51,7 +51,7 @@ import org.spongepowered.asm.mixin.Shadow;
 public class Mixin_ModernWindowFocusEvent {
     @Inject(method = "onFocus", at = @At("TAIL"))
     //~ if sdl 'long window, boolean focused' -> 'boolean focused'
-    private void onGameFocused(boolean focused, CallbackInfo ci) {
+    private void oneconfig$onGameFocused(boolean focused, CallbackInfo ci) {
         if (focused) EventManager.INSTANCE.post(WindowFocusEvent.Gained.INSTANCE);
         else EventManager.INSTANCE.post(WindowFocusEvent.Lost.INSTANCE);
     }
@@ -60,7 +60,7 @@ public class Mixin_ModernWindowFocusEvent {
 /*@Mixin(Minecraft.class)
 public class Mixin_ModernWindowFocusEvent {
     @Inject(method = "setWindowActive", at = @At("HEAD"))
-    private void onGameFocused(boolean focused, CallbackInfo ci) {
+    private void oneconfig$onGameFocused(boolean focused, CallbackInfo ci) {
         if (focused) EventManager.INSTANCE.post(WindowFocusEvent.Gained.INSTANCE);
         else EventManager.INSTANCE.post(WindowFocusEvent.Lost.INSTANCE);
     }

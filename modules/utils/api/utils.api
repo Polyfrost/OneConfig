@@ -1,47 +1,61 @@
 public final class org/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils {
-	public static fun getLocation ()Lorg/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$Location;
-	public static fun getPartyInfo ()Lorg/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$PartyInfo;
-	public static fun getPlayerInfo ()Lorg/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$PlayerInfo;
-	public static fun isHypixel ()Z
+	public static final field Companion Lorg/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$Companion;
+	public static final fun getLocation ()Lorg/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$Location;
+	public static final fun getPartyInfo ()Lorg/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$PartyInfo;
+	public static final fun getPlayerInfo ()Lorg/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$PlayerInfo;
+	public static final fun isHypixel ()Z
 }
 
-public final class org/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$Location {
-	public fun getGameType ()Ljava/util/Optional;
-	public fun getLastGameType ()Ljava/util/Optional;
-	public fun getLastLobbyName ()Ljava/util/Optional;
-	public fun getLastMapName ()Ljava/util/Optional;
-	public fun getLastMode ()Ljava/util/Optional;
-	public fun getLastServerName ()Ljava/util/Optional;
-	public fun getLastServerType ()Ljava/util/Optional;
-	public fun getLobbyName ()Ljava/util/Optional;
-	public fun getMapName ()Ljava/util/Optional;
-	public fun getMode ()Ljava/util/Optional;
-	public synthetic fun getPacket ()Lnet/hypixel/modapi/packet/ClientboundHypixelPacket;
-	public fun getServerName ()Ljava/util/Optional;
-	public fun getServerType ()Ljava/util/Optional;
-	public fun inGame ()Z
-	public fun inLobby ()Z
+public final class org/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$Companion {
+	public final fun getLocation ()Lorg/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$Location;
+	public final fun getPartyInfo ()Lorg/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$PartyInfo;
+	public final fun getPlayerInfo ()Lorg/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$PlayerInfo;
+	public final fun isHypixel ()Z
+}
+
+public abstract class org/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$InfoBase {
+	protected fun <init> ()V
+	public fun getPacket ()Lnet/hypixel/modapi/packet/ClientboundHypixelPacket;
+	protected abstract fun getPacketClass ()Ljava/lang/Class;
+	protected fun onPacket (Lnet/hypixel/modapi/packet/ClientboundHypixelPacket;)V
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class org/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$Location : org/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$InfoBase {
+	public final fun getGameType ()Ljava/util/Optional;
+	public final fun getLastGameType ()Ljava/util/Optional;
+	public final fun getLastLobbyName ()Ljava/util/Optional;
+	public final fun getLastMapName ()Ljava/util/Optional;
+	public final fun getLastMode ()Ljava/util/Optional;
+	public final fun getLastServerName ()Ljava/util/Optional;
+	public final fun getLastServerType ()Ljava/util/Optional;
+	public final fun getLobbyName ()Ljava/util/Optional;
+	public final fun getMapName ()Ljava/util/Optional;
+	public final fun getMode ()Ljava/util/Optional;
+	public final fun getServerName ()Ljava/util/Optional;
+	public final fun getServerType ()Ljava/util/Optional;
+	public final fun inGame ()Z
+	public final fun inLobby ()Z
+	public synthetic fun onPacket (Lnet/hypixel/modapi/packet/ClientboundHypixelPacket;)V
 	public fun update ()V
-	public fun wasInGame ()Z
-	public fun wasInLobby ()Z
+	public final fun wasInGame ()Z
+	public final fun wasInLobby ()Z
 }
 
-public final class org/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$PartyInfo {
+public final class org/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$PartyInfo : org/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$InfoBase {
 	public fun <init> ()V
-	public fun getMembers ()Ljava/util/Map;
-	public synthetic fun getPacket ()Lnet/hypixel/modapi/packet/ClientboundHypixelPacket;
-	public fun getPartySize ()I
-	public fun isInParty ()Z
+	public final fun getMembers ()Ljava/util/Map;
+	public final fun getPartySize ()I
+	public final fun isInParty ()Z
 	public fun update ()V
 }
 
-public final class org/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$PlayerInfo {
+public final class org/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$PlayerInfo : org/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$InfoBase {
 	public fun <init> ()V
-	public fun getMonthlyPackageRank ()Ljava/util/Optional;
-	public fun getPackageRank ()Ljava/util/Optional;
-	public synthetic fun getPacket ()Lnet/hypixel/modapi/packet/ClientboundHypixelPacket;
-	public fun getPrefix ()Ljava/util/Optional;
-	public fun getRank ()Ljava/util/Optional;
+	public final fun getMonthlyPackageRank ()Ljava/util/Optional;
+	public final fun getPackageRank ()Ljava/util/Optional;
+	public final fun getPrefix ()Ljava/util/Optional;
+	public final fun getRank ()Ljava/util/Optional;
 	public fun update ()V
 }
 
@@ -49,6 +63,7 @@ public abstract interface class org/polyfrost/oneconfig/api/platform/v1/Compatib
 	public fun displayChatMessage (Ljava/lang/String;)V
 	public abstract fun displayChatMessage (Lnet/kyori/adventure/text/Component;)V
 	public abstract fun fps ()I
+	public fun getModLinks (Ljava/lang/String;)Ljava/util/Map;
 	public abstract fun getMods ()Ljava/util/Set;
 	public abstract fun isDevelopment ()Z
 	public abstract fun keys ()Lorg/polyfrost/oneconfig/api/platform/v1/Keys;
@@ -221,11 +236,27 @@ public abstract interface class org/polyfrost/oneconfig/api/platform/v1/Options 
 }
 
 public final class org/polyfrost/oneconfig/api/platform/v1/Platform {
-	public static fun compatibility ()Lorg/polyfrost/oneconfig/api/platform/v1/CompatibilityPlatform;
-	public static fun desktop ()Lorg/polyfrost/oneconfig/api/platform/v1/DesktopPlatform;
-	public static fun i18n ()Lorg/polyfrost/oneconfig/api/platform/v1/I18nPlatform;
-	public static fun loader ()Lorg/polyfrost/oneconfig/api/platform/v1/LoaderPlatform;
-	public static fun screen ()Lorg/polyfrost/oneconfig/api/platform/v1/ScreenPlatform;
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/platform/v1/Platform;
+	public static final fun compatibility ()Lorg/polyfrost/oneconfig/api/platform/v1/CompatibilityPlatform;
+	public static final fun desktop ()Lorg/polyfrost/oneconfig/api/platform/v1/DesktopPlatform;
+	public static final fun i18n ()Lorg/polyfrost/oneconfig/api/platform/v1/I18nPlatform;
+	public static final fun loader ()Lorg/polyfrost/oneconfig/api/platform/v1/LoaderPlatform;
+	public static final fun player ()Lorg/polyfrost/oneconfig/api/platform/v1/PlayerPlatform;
+	public static final fun screen ()Lorg/polyfrost/oneconfig/api/platform/v1/ScreenPlatform;
+}
+
+public abstract interface class org/polyfrost/oneconfig/api/platform/v1/PlayerPlatform {
+	public abstract fun capeTexture (Ljava/util/UUID;)Ljava/lang/String;
+	public fun displayCapeTexture (Ljava/util/UUID;)Ljava/lang/String;
+	public fun displayName ()Ljava/lang/String;
+	public fun displaySkinTexture (Ljava/util/UUID;)Ljava/lang/String;
+	public fun displaySlimSkin (Ljava/util/UUID;)Z
+	public abstract fun name ()Ljava/lang/String;
+	public fun overridesSkin (Ljava/util/UUID;)Z
+	public fun revision ()I
+	public abstract fun skinTexture (Ljava/util/UUID;)Ljava/lang/String;
+	public abstract fun slimSkin (Ljava/util/UUID;)Z
+	public abstract fun uuid ()Ljava/util/UUID;
 }
 
 public abstract interface class org/polyfrost/oneconfig/api/platform/v1/ScreenPlatform {
@@ -257,36 +288,39 @@ public abstract interface class org/polyfrost/oneconfig/api/platform/v1/ScreenPl
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/ArrayCastUtils {
-	public static fun b2b ([Ljava/lang/Object;)[B
-	public static fun b2i ([B)[I
-	public static fun b2l ([B)[J
-	public static fun c2c ([Ljava/lang/Object;)[C
-	public static fun c2i ([C)[I
-	public static fun c2l ([C)[J
-	public static fun d2d ([Ljava/lang/Object;)[D
-	public static fun d2f ([D)[F
-	public static fun f2d ([F)[D
-	public static fun f2f ([Ljava/lang/Object;)[F
-	public static fun i2i ([Ljava/lang/Object;)[I
-	public static fun i2l ([I)[J
-	public static fun l2i ([J)[I
-	public static fun l2l ([Ljava/lang/Object;)[J
-	public static fun s2i ([S)[I
-	public static fun s2l ([S)[J
-	public static fun s2s ([Ljava/lang/Object;)[S
-	public static fun unboxNumberArray ([Ljava/lang/Object;Ljava/lang/Class;)Ljava/lang/Object;
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/utils/v1/ArrayCastUtils;
+	public static final fun b2b ([Ljava/lang/Object;)[B
+	public static final fun b2i ([B)[I
+	public static final fun b2l ([B)[J
+	public static final fun c2c ([Ljava/lang/Object;)[C
+	public static final fun c2i ([C)[I
+	public static final fun c2l ([C)[J
+	public static final fun d2d ([Ljava/lang/Object;)[D
+	public static final fun d2f ([D)[F
+	public static final fun f2d ([F)[D
+	public static final fun f2f ([Ljava/lang/Object;)[F
+	public static final fun i2i ([Ljava/lang/Object;)[I
+	public static final fun i2l ([I)[J
+	public static final fun l2i ([J)[I
+	public static final fun l2l ([Ljava/lang/Object;)[J
+	public static final fun s2i ([S)[I
+	public static final fun s2l ([S)[J
+	public static final fun s2s ([Ljava/lang/Object;)[S
+	public static final fun unboxNumberArray ([Ljava/lang/Object;Ljava/lang/Class;)Ljava/lang/Object;
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/ClipboardHelper {
-	public static fun clear ()Z
-	public static fun getString ()Ljava/lang/String;
-	public static fun setImage (Ljava/awt/image/BufferedImage;)Z
-	public static fun setString (Ljava/lang/String;)Z
-	public static fun setTransferable (Ljava/awt/datatransfer/Transferable;)Z
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/utils/v1/ClipboardHelper;
+	public static final fun clear ()Z
+	public static final fun getString ()Ljava/lang/String;
+	public static final fun setImage (Ljava/awt/image/BufferedImage;)Z
+	public static final fun setString (Ljava/lang/String;)Z
+	public static final fun setTransferable (Ljava/awt/datatransfer/Transferable;)Z
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/Deprecator {
-	public static fun markDeprecated ()V
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/utils/v1/Deprecator;
+	public static final fun markDeprecated ()V
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/Formatters {
@@ -304,24 +338,27 @@ public final class org/polyfrost/oneconfig/utils/v1/Formatters {
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/IOUtils {
-	public static fun getFileChecksum (Ljava/nio/file/Path;)Ljava/lang/String;
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/utils/v1/IOUtils;
+	public static final fun getFileChecksum (Ljava/nio/file/Path;)Ljava/lang/String;
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/JsonUtils {
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/utils/v1/JsonUtils;
 	public static final field PARSER Lcom/google/gson/JsonParser;
-	public static fun parse (Ljava/lang/String;)Lcom/google/gson/JsonElement;
-	public static fun parse (Ljava/lang/String;Ljava/util/function/Consumer;)V
-	public static fun parseFromUrl (Ljava/lang/String;)Lcom/google/gson/JsonElement;
-	public static fun parseFromUrl (Ljava/lang/String;Ljava/util/function/Consumer;)V
-	public static fun parseFromUrlAsync (Ljava/lang/String;Ljava/util/function/Consumer;)V
-	public static fun parseOrNull (Ljava/lang/String;)Lcom/google/gson/JsonElement;
+	public static final fun parse (Ljava/lang/String;)Lcom/google/gson/JsonElement;
+	public static final fun parse (Ljava/lang/String;Ljava/util/function/Consumer;)V
+	public static final fun parseFromUrl (Ljava/lang/String;)Lcom/google/gson/JsonElement;
+	public static final fun parseFromUrl (Ljava/lang/String;Ljava/util/function/Consumer;)V
+	public static final fun parseFromUrlAsync (Ljava/lang/String;Ljava/util/function/Consumer;)V
+	public static final fun parseOrNull (Ljava/lang/String;)Lcom/google/gson/JsonElement;
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/LogScanner {
-	public static fun identifyCallerFromStacktrace (Ljava/lang/Throwable;)Ljava/util/Set;
-	public static fun identifyFromClass (Ljava/lang/Class;)Ljava/util/Set;
-	public static fun identifyFromClass (Ljava/lang/String;)Ljava/util/Set;
-	public static fun identifyFromStacktrace (Ljava/lang/Throwable;)Ljava/util/Set;
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/utils/v1/LogScanner;
+	public static final fun identifyCallerFromStacktrace (Ljava/lang/Throwable;)Ljava/util/Set;
+	public static final fun identifyFromClass (Ljava/lang/Class;)Ljava/util/Set;
+	public static final fun identifyFromClass (Ljava/lang/String;)Ljava/util/Set;
+	public static final fun identifyFromStacktrace (Ljava/lang/Throwable;)Ljava/util/Set;
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/MHUtils$Result {
@@ -349,35 +386,38 @@ public final class org/polyfrost/oneconfig/utils/v1/MHUtils$Result$Failure {
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/Multithreading {
-	public static fun getExecutor ()Ljava/util/concurrent/ExecutorService;
-	public static fun getScheduledExecutor ()Ljava/util/concurrent/ScheduledExecutorService;
-	public static fun schedule (Ljava/lang/Runnable;JLjava/util/concurrent/TimeUnit;)V
-	public static fun submit (Ljava/lang/Runnable;)Ljava/util/concurrent/Future;
-	public static fun submit ([Ljava/lang/Runnable;)V
-	public static fun submitScheduled (Ljava/lang/Runnable;JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/utils/v1/Multithreading;
+	public static final fun getExecutor ()Ljava/util/concurrent/ExecutorService;
+	public static final fun getScheduledExecutor ()Ljava/util/concurrent/ScheduledExecutorService;
+	public static final fun schedule (Ljava/lang/Runnable;JLjava/util/concurrent/TimeUnit;)V
+	public static final fun submit (Ljava/lang/Runnable;)Ljava/util/concurrent/Future;
+	public static final fun submit ([Ljava/lang/Runnable;)V
+	public static final fun submitScheduled (Ljava/lang/Runnable;JLjava/util/concurrent/TimeUnit;)Ljava/util/concurrent/ScheduledFuture;
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/NetworkUtils {
 	public static final field DEF_AGENT Ljava/lang/String;
-	public static fun browseLink (Ljava/lang/String;)V
-	public static fun downloadFile (Ljava/lang/String;Ljava/nio/file/Path;)Z
-	public static fun downloadFile (Ljava/lang/String;Ljava/nio/file/Path;Ljava/lang/String;IZ)Z
-	public static fun getString (Ljava/lang/String;)Ljava/lang/String;
-	public static fun getString (Ljava/lang/String;Ljava/lang/String;IZ)Ljava/lang/String;
-	public static fun post (Ljava/lang/String;[BLjava/lang/String;)Ljava/lang/String;
-	public static fun post (Ljava/lang/String;[BLjava/lang/String;Ljava/util/Map;)Ljava/lang/String;
-	public static fun post (Ljava/lang/String;[BLjava/lang/String;Ljava/util/Map;I)Ljava/lang/String;
-	public static fun postAsync (Ljava/lang/String;[BLjava/lang/String;)Ljava/util/concurrent/CompletableFuture;
-	public static fun postAsync (Ljava/lang/String;[BLjava/lang/String;Ljava/util/Map;)Ljava/util/concurrent/CompletableFuture;
-	public static fun postAsync (Ljava/lang/String;[BLjava/lang/String;Ljava/util/Map;I)Ljava/util/concurrent/CompletableFuture;
-	public static fun postJson (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-	public static fun postJson (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
-	public static fun postJson (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;I)Ljava/lang/String;
-	public static fun setupConnection (Ljava/lang/String;)Ljava/io/InputStream;
-	public static fun setupConnection (Ljava/lang/String;Ljava/lang/String;IZ)Ljava/io/InputStream;
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/utils/v1/NetworkUtils;
+	public static final fun browseLink (Ljava/lang/String;)V
+	public static final fun downloadFile (Ljava/lang/String;Ljava/nio/file/Path;)Z
+	public static final fun downloadFile (Ljava/lang/String;Ljava/nio/file/Path;Ljava/lang/String;IZ)Z
+	public static final fun getString (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun getString (Ljava/lang/String;Ljava/lang/String;IZ)Ljava/lang/String;
+	public static final fun post (Ljava/lang/String;[BLjava/lang/String;)Ljava/lang/String;
+	public static final fun post (Ljava/lang/String;[BLjava/lang/String;Ljava/util/Map;)Ljava/lang/String;
+	public static final fun post (Ljava/lang/String;[BLjava/lang/String;Ljava/util/Map;I)Ljava/lang/String;
+	public static final fun postAsync (Ljava/lang/String;[BLjava/lang/String;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun postAsync (Ljava/lang/String;[BLjava/lang/String;Ljava/util/Map;)Ljava/util/concurrent/CompletableFuture;
+	public static final fun postAsync (Ljava/lang/String;[BLjava/lang/String;Ljava/util/Map;I)Ljava/util/concurrent/CompletableFuture;
+	public static final fun postJson (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun postJson (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)Ljava/lang/String;
+	public static final fun postJson (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;I)Ljava/lang/String;
+	public static final fun setupConnection (Ljava/lang/String;)Ljava/io/InputStream;
+	public static final fun setupConnection (Ljava/lang/String;Ljava/lang/String;IZ)Ljava/io/InputStream;
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/OneImage {
+	public static final field Companion Lorg/polyfrost/oneconfig/utils/v1/OneImage$Companion;
 	public final field height I
 	public final field image Ljava/awt/image/BufferedImage;
 	public final field width I
@@ -385,22 +425,26 @@ public final class org/polyfrost/oneconfig/utils/v1/OneImage {
 	public fun <init> (Ljava/awt/image/BufferedImage;)V
 	public fun <init> (Ljava/io/InputStream;)V
 	public fun <init> (Ljava/nio/file/Path;)V
-	public fun copyToClipboard ()V
-	public fun crop (IIII)Lorg/polyfrost/oneconfig/utils/v1/OneImage;
-	public fun dispose ()V
-	public fun flipHorizontal ()Lorg/polyfrost/oneconfig/utils/v1/OneImage;
-	public fun flipVertical ()Lorg/polyfrost/oneconfig/utils/v1/OneImage;
-	public fun getColorAtPos (II)I
-	public fun getG2D ()Ljava/awt/Graphics2D;
-	public fun maskColor (Ljava/awt/Color;)V
-	public fun maskPaint (Ljava/awt/Paint;)V
-	public fun rotate (D)Lorg/polyfrost/oneconfig/utils/v1/OneImage;
-	public fun save (Ljava/nio/file/Path;)V
-	public fun scale (DD)Lorg/polyfrost/oneconfig/utils/v1/OneImage;
-	public fun scaleToSize (II)Lorg/polyfrost/oneconfig/utils/v1/OneImage;
-	public fun setBrightness (F)V
-	public fun setColorAtPos (III)V
-	public fun uploadToImgur ()Ljava/lang/String;
+	public final fun copyToClipboard ()V
+	public final fun crop (IIII)Lorg/polyfrost/oneconfig/utils/v1/OneImage;
+	public final fun dispose ()V
+	public final fun flipHorizontal ()Lorg/polyfrost/oneconfig/utils/v1/OneImage;
+	public final fun flipVertical ()Lorg/polyfrost/oneconfig/utils/v1/OneImage;
+	public final fun getColorAtPos (II)I
+	public final fun getG2D ()Ljava/awt/Graphics2D;
+	public final fun maskColor (Ljava/awt/Color;)V
+	public final fun maskPaint (Ljava/awt/Paint;)V
+	public static final fun parseImgurLink$utils (Ljava/lang/String;)Ljava/lang/String;
+	public final fun rotate (D)Lorg/polyfrost/oneconfig/utils/v1/OneImage;
+	public final fun save (Ljava/nio/file/Path;)V
+	public final fun scale (DD)Lorg/polyfrost/oneconfig/utils/v1/OneImage;
+	public final fun scaleToSize (II)Lorg/polyfrost/oneconfig/utils/v1/OneImage;
+	public final fun setBrightness (F)V
+	public final fun setColorAtPos (III)V
+	public final fun uploadToImgur ()Ljava/lang/String;
+}
+
+public final class org/polyfrost/oneconfig/utils/v1/OneImage$Companion {
 }
 
 public abstract interface class org/polyfrost/oneconfig/utils/v1/OverwriteMergeable {
@@ -408,25 +452,26 @@ public abstract interface class org/polyfrost/oneconfig/utils/v1/OverwriteMergea
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/SimpleProfiler {
-	public static fun pop (Ljava/lang/String;)F
-	public static fun pop (Ljava/lang/String;Lorg/apache/logging/log4j/Level;)F
-	public static fun push (Ljava/lang/String;)Z
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/utils/v1/SimpleProfiler;
+	public static final fun pop (Ljava/lang/String;)F
+	public static final fun pop (Ljava/lang/String;Lorg/apache/logging/log4j/Level;)F
+	public static final fun push (Ljava/lang/String;)Z
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/TableHelper {
-	public fun <init> ()V
-	public static fun makeTableFromColumns (Ljava/lang/String;[[Ljava/lang/String;)Ljava/lang/String;
-	public static fun makeTableFromRows (Ljava/lang/String;[[Ljava/lang/String;)Ljava/lang/String;
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/utils/v1/TableHelper;
+	public static final fun makeTableFromColumns (Ljava/lang/String;[[Ljava/lang/String;)Ljava/lang/String;
+	public static final fun makeTableFromRows (Ljava/lang/String;[[Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/WrappingUtils {
-	public fun <init> ()V
-	public static fun getUnwrapped (Ljava/lang/Class;)Ljava/lang/Class;
-	public static fun getWrapped (Ljava/lang/Class;)Ljava/lang/Class;
-	public static fun isPrimitiveWrapper (Ljava/lang/Object;)Z
-	public static fun isSimpleClass (Ljava/lang/Class;)Z
-	public static fun isSimpleObject (Ljava/lang/Object;)Z
-	public static fun richCast (Ljava/lang/Object;Ljava/lang/Class;)Ljava/lang/Object;
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/utils/v1/WrappingUtils;
+	public static final fun getUnwrapped (Ljava/lang/Class;)Ljava/lang/Class;
+	public static final fun getWrapped (Ljava/lang/Class;)Ljava/lang/Class;
+	public static final fun isPrimitiveWrapper (Ljava/lang/Object;)Z
+	public static final fun isSimpleClass (Ljava/lang/Class;)Z
+	public static final fun isSimpleObject (Ljava/lang/Object;)Z
+	public static final fun richCast (Ljava/lang/Object;Ljava/lang/Class;)Ljava/lang/Object;
 }
 
 public final class org/polyfrost/oneconfig/utils/v1/dsl/IoKt {

@@ -48,6 +48,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.util.Base64
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -322,7 +323,7 @@ data class CustomThemeSpec(
             return Color(s.substring(1).toLong(16).toInt())
         }
 
-        private fun hex(color: Color): String = "#%08X".format(color.toArgb())
+        private fun hex(color: Color): String = "#%08X".format(Locale.ROOT, color.toArgb())
 
         private fun JsonObject.string(key: String): String? =
             get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString

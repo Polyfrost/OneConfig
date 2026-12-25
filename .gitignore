@@ -17,7 +17,7 @@ out
 .fleet
 
 # kotlin k2
-/.kotlin
+.kotlin
 
 # gradle
 build

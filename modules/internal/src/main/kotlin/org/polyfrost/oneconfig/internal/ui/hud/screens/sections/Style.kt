@@ -70,6 +70,8 @@ private val BACKGROUND_OPTIONS = listOf(
 enum class CaseType(val icon: String) {
     Aa("capitalized"),
     AA("uppercase"),
+    // the constant names show the casing they stand for
+    @Suppress("EnumNaming")
     aa("lowercase");
 }
 enum class Modifiers(val icon: String) {
@@ -238,10 +240,10 @@ fun Style(hud: Hud?, query: String) {
                             ColorSwatch(
                                 textColor,
                                 chroma = textChroma, chromaSpeed = textChromaSpeed,
-                                onColorChanged = {
+                                onColorChange = {
                                     Snapshot.withMutableSnapshot { textColor = it; hud.textColor = it.toArgb() }
                                 },
-                                onChromaChanged = { en, sp ->
+                                onChromaChange = { en, sp ->
                                     Snapshot.withMutableSnapshot {
                                         textChroma = en; hud.textChroma = en
                                         textChromaSpeed = sp; hud.textChromaSpeed = sp
@@ -288,10 +290,10 @@ fun Style(hud: Hud?, query: String) {
                                 ColorSwatch(
                                     shadowColor,
                                     chroma = shadowChroma, chromaSpeed = shadowChromaSpeed,
-                                    onColorChanged = {
+                                    onColorChange = {
                                         Snapshot.withMutableSnapshot { shadowColor = it; hud.shadowColor = it.toArgb() }
                                     },
-                                    onChromaChanged = { en, sp ->
+                                    onChromaChange = { en, sp ->
                                         Snapshot.withMutableSnapshot {
                                             shadowChroma = en; hud.shadowChroma = en
                                             shadowChromaSpeed = sp; hud.shadowChromaSpeed = sp
@@ -333,10 +335,10 @@ fun Style(hud: Hud?, query: String) {
                             ColorSwatch(
                                 bgColor,
                                 chroma = bgChroma, chromaSpeed = bgChromaSpeed,
-                                onColorChanged = {
+                                onColorChange = {
                                     Snapshot.withMutableSnapshot { bgColor = it; hud.bgColor = it.toArgb() }
                                 },
-                                onChromaChanged = { en, sp ->
+                                onChromaChange = { en, sp ->
                                     Snapshot.withMutableSnapshot {
                                         bgChroma = en; hud.bgChroma = en
                                         bgChromaSpeed = sp; hud.bgChromaSpeed = sp
@@ -379,10 +381,10 @@ fun Style(hud: Hud?, query: String) {
                                     ColorSwatch(
                                         borderColor,
                                         chroma = borderChroma, chromaSpeed = borderChromaSpeed,
-                                        onColorChanged = {
+                                        onColorChange = {
                                             Snapshot.withMutableSnapshot { borderColor = it; hud.borderColor = it.toArgb() }
                                         },
-                                        onChromaChanged = { en, sp ->
+                                        onChromaChange = { en, sp ->
                                             Snapshot.withMutableSnapshot {
                                                 borderChroma = en; hud.borderChroma = en
                                                 borderChromaSpeed = sp; hud.borderChromaSpeed = sp
@@ -492,16 +494,16 @@ internal fun ModifierButtons(toggles: List<ModifierToggle>) {
 @Composable
 internal fun ColorSwatch(
     color: Color,
+    onColorChange: (Color) -> Unit,
     chroma: Boolean = false,
     chromaSpeed: Float = 1f,
-    onColorChanged: (Color) -> Unit,
-    onChromaChanged: (Boolean, Float) -> Unit = { _, _ -> },
+    onChromaChange: (Boolean, Float) -> Unit = { _, _ -> },
 ) {
     ColorSwatchButton(
         PolyColor(color.toArgb(), chroma, chromaSpeed),
         onColorChanged = { picked ->
-            onColorChanged(Color(picked.rawArgb))
-            onChromaChanged(picked.chroma, picked.chromaSpeed)
+            onColorChange(Color(picked.rawArgb))
+            onChromaChange(picked.chroma, picked.chromaSpeed)
         },
         chromaCapable = true,
     )
