@@ -184,6 +184,8 @@ public object HudManager {
     @Volatile @JvmField public var isTabListVisible: Boolean = false
     @Volatile @JvmField public var isGuiScreenOpen: Boolean = false
     @Volatile @JvmField public var isChatScreenOpen: Boolean = false
+
+    /** Set by mods like Chatting while they show the full chat without opening the chat screen */
     @Volatile @JvmField public var isChatPeeking: Boolean = false
 
     private val isChatShown: Boolean get() = isChatScreenOpen || isChatPeeking && !isGuiScreenOpen
