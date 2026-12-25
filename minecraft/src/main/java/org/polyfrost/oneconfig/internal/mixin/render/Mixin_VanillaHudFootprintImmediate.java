@@ -21,9 +21,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-//? if >= 1.21.4 {
-import java.util.function.Function;
-//?}
 
 @Mixin(GuiGraphics.class)
 public abstract class Mixin_VanillaHudFootprintImmediate {
@@ -58,13 +55,7 @@ public abstract class Mixin_VanillaHudFootprintImmediate {
         return VanillaHudFootprint.isSampling();
     }
 
-    //? if >= 1.21.4 {
-    @Inject(method = "innerBlit(Ljava/util/function/Function;Lnet/minecraft/resources/ResourceLocation;IIIIFFFFI)V", at = @At("HEAD"), cancellable = true)
-    private void oneconfig$blit(Function<ResourceLocation, RenderType> renderType, ResourceLocation atlas, int x1, int x2, int y1, int y2, float minU, float maxU, float minV, float maxV, int color, CallbackInfo ci) {
-        if (oneconfig$measure(x1, y1, x2, y2)) ci.cancel();
-    }
-    //?} else {
-    /^@Inject(method = "innerBlit(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFF)V", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "innerBlit(Lnet/minecraft/resources/ResourceLocation;IIIIIFFFF)V", at = @At("HEAD"), cancellable = true)
     private void oneconfig$blit(ResourceLocation atlas, int x1, int x2, int y1, int y2, int z, float minU, float maxU, float minV, float maxV, CallbackInfo ci) {
         if (oneconfig$measure(x1, y1, x2, y2)) ci.cancel();
     }
@@ -73,7 +64,6 @@ public abstract class Mixin_VanillaHudFootprintImmediate {
     private void oneconfig$tintedBlit(ResourceLocation atlas, int x1, int x2, int y1, int y2, int z, float minU, float maxU, float minV, float maxV, float red, float green, float blue, float alpha, CallbackInfo ci) {
         if (oneconfig$measure(x1, y1, x2, y2)) ci.cancel();
     }
-    ^///?}
 
     @Inject(method = "fill(Lnet/minecraft/client/renderer/RenderType;IIIIII)V", at = @At("HEAD"), cancellable = true)
     private void oneconfig$fill(RenderType renderType, int x1, int y1, int x2, int y2, int z, int color, CallbackInfo ci) {

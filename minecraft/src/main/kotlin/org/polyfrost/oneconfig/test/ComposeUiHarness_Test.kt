@@ -11,9 +11,12 @@ import androidx.compose.ui.semantics.SemanticsOwner
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import com.mojang.blaze3d.platform.InputConstants
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
@@ -35,6 +38,7 @@ import org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode
 object ComposeUiHarness_Test {
     //? if sdl {
     private const val MOUSE_BACK = 4
+
     //?} else
     //private const val MOUSE_BACK = 3
     private const val MOUSE_FORWARD = MOUSE_BACK + 1
@@ -42,6 +46,8 @@ object ComposeUiHarness_Test {
     private val SHOTS = setOf("page-Themes", "page-Profiles", "mod-config", "dropdown-open", "bob-after", "search-te", "submenu", "nested-submenu", "accordion-primaries")
     private var fails = 0
 
+    // this debug harness reports to stderr
+    @Suppress("PrintStackTrace")
     fun start() {
         if (System.getProperty("oneconfig.test.composeui.harness") == null) return
         CoroutineScope(RenderThreadDispatcher).launch {
@@ -49,6 +55,7 @@ object ComposeUiHarness_Test {
                 delay(3000)
                 run()
             } catch (t: Throwable) {
+                if (t is CancellationException) currentCoroutineContext().ensureActive()
                 log("FAIL harness crashed: $t")
                 t.printStackTrace()
             }
@@ -64,7 +71,10 @@ object ComposeUiHarness_Test {
         for (page in listOf("Profiles", "Keybinds", "Themes", "Preferences", "Mods")) {
             val before = texts()
             val entry = nodes().filter { text(it) == page }.minByOrNull { it.boundsInWindow.left }
-            if (entry == null) { check("nav $page: sidebar entry", false); continue }
+            if (entry == null) {
+                check("nav $page: sidebar entry", false)
+                continue
+            }
             click(entry.boundsInWindow.center)
             delay(900)
             val after = texts()
@@ -75,7 +85,7 @@ object ComposeUiHarness_Test {
         scrollTest("Mods")
         textInputTest()
 
-        val card = nodes().filter { text(it) == "OneConfig Test Mod" || text(it)?.startsWith("Test Mod") == true }.firstOrNull()
+        val card = nodes().firstOrNull { text(it) == "OneConfig Test Mod" || text(it)?.startsWith("Test Mod") == true }
             ?: nodes().firstOrNull { it.config.getOrNull(SemanticsActions.OnClick) != null && it.boundsInWindow.top > 150 && it.boundsInWindow.left > 300 }
         if (card == null) check("open mod: card", false) else {
             val before = texts()
@@ -97,7 +107,8 @@ object ComposeUiHarness_Test {
             val before2 = texts()
             var backs = 0
             while (backs < 6 && "Test Kt Config" !in texts()) {
-                press(true, MOUSE_BACK); press(false, MOUSE_BACK)
+                press(true, MOUSE_BACK)
+                press(false, MOUSE_BACK)
                 backs++
                 delay(1000)
                 dump("back-$backs")
@@ -139,23 +150,29 @@ object ComposeUiHarness_Test {
         clickHeader("Test Mod")
         delay(1000)
         check("breadcrumb: mod segment opens the root page", "Submenus" in texts() && "Accordions" in texts() && !headerHas("Showcase"))
-        press(true, MOUSE_BACK); press(false, MOUSE_BACK)
+        press(true, MOUSE_BACK)
+        press(false, MOUSE_BACK)
         delay(1000)
-        press(true, MOUSE_BACK); press(false, MOUSE_BACK)
+        press(true, MOUSE_BACK)
+        press(false, MOUSE_BACK)
         delay(1000)
         check("breadcrumb: back returns to the nested page", headerHas("Nested page"))
-        press(true, MOUSE_BACK); press(false, MOUSE_BACK)
+        press(true, MOUSE_BACK)
+        press(false, MOUSE_BACK)
         delay(1000)
         check("nested submenu: back shows the parent page", headerHas("Showcase") && !headerHas("Nested page"))
 
-        press(true, MOUSE_BACK); press(false, MOUSE_BACK)
+        press(true, MOUSE_BACK)
+        press(false, MOUSE_BACK)
         delay(1000)
         check("submenu: back lists the rows", "Showcase" in texts() && "Showcase switch" !in texts())
-        press(true, MOUSE_FORWARD); press(false, MOUSE_FORWARD)
+        press(true, MOUSE_FORWARD)
+        press(false, MOUSE_FORWARD)
         delay(1000)
         check("submenu: forward shows the page", headerHas("Test Mod", "Showcase"))
         check("submenu: forward restores the scroll position", "Nested page" in texts() && "Showcase switch" !in texts())
-        press(true, MOUSE_BACK); press(false, MOUSE_BACK)
+        press(true, MOUSE_BACK)
+        press(false, MOUSE_BACK)
         delay(1000)
         check("submenu: back again lists the rows", "Showcase" in texts() && "Showcase switch" !in texts())
     }
@@ -171,8 +188,12 @@ object ComposeUiHarness_Test {
         textInputTest()
         val k = Platform.screen().windowWidth() / HudManager.guiScreenWidth
         val hud = HudManager.instances().filter { it.scaledWidth > 10 && it.y > 40 }.minByOrNull { it.y }
-        if (hud == null) { check("hud: instance", false); return }
-        val x0 = hud.x; val y0 = hud.y
+        if (hud == null) {
+            check("hud: instance", false)
+            return
+        }
+        val x0 = hud.x
+        val y0 = hud.y
         val c = Offset((x0 + hud.scaledWidth / 2) * k, (y0 + hud.scaledHeight / 2) * k)
         log("hud: dragging ${hud.javaClass.simpleName} at $x0,$y0 k=$k")
         drag(c, c + Offset(80f, 50f))
@@ -183,20 +204,24 @@ object ComposeUiHarness_Test {
             delay(600)
         }
         shot()
-        check("hud drag: ${x0},${y0} -> ${hud.x},${hud.y}", hud.x > x0 + 10 && hud.y > y0 + 5)
-        hud.x = x0; hud.y = y0
+        check("hud drag: $x0,$y0 -> ${hud.x},${hud.y}", hud.x > x0 + 10 && hud.y > y0 + 5)
+        hud.x = x0
+        hud.y = y0
         delay(800)
         moveTo(c)
         delay(100)
-        press(true, InputConstants.MOUSE_BUTTON_RIGHT); delay(60); press(false, InputConstants.MOUSE_BUTTON_RIGHT)
+        press(true, InputConstants.MOUSE_BUTTON_RIGHT)
+        delay(60)
+        press(false, InputConstants.MOUSE_BUTTON_RIGHT)
         delay(700)
         shot()
         val alignLeft = nodes().firstOrNull { text(it) == "Align left" }
         if (alignLeft == null) check("hud align: button in context menu", false) else {
             click(alignLeft.boundsInWindow.center)
             delay(600)
-            check("hud align left: x ${x0} -> ${hud.x}", hud.x < 1f)
-            hud.x = x0; hud.y = y0
+            check("hud align left: x $x0 -> ${hud.x}", hud.x < 1f)
+            hud.x = x0
+            hud.y = y0
         }
         delay(800)
         key(InputConstants.KEY_ESCAPE)
@@ -208,9 +233,12 @@ object ComposeUiHarness_Test {
         val area = nodes().filter { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
             .maxByOrNull { it.boundsInWindow.height } ?: return
         moveTo(area.boundsInWindow.center)
-        repeat(60) { scroll(1.0); delay(30) }
+        repeat(60) {
+            scroll(1.0)
+            delay(30)
+        }
         delay(300)
-        for (i in 0 until 60) {
+        for (ignored in 0 until 60) {
             if (label in texts()) break
             scroll(-1.0)
             delay(60)
@@ -223,15 +251,24 @@ object ComposeUiHarness_Test {
     private suspend fun scrollTest(label: String) {
         val area = nodes().filter { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }
             .maxByOrNull { it.boundsInWindow.height }
-        if (area == null) { check("scroll $label: scrollable", false); return }
+        if (area == null) {
+            check("scroll $label: scrollable", false)
+            return
+        }
         val ab = area.boundsInWindow
         val probe = nodes().firstOrNull { text(it) != null && it.visible() && it.boundsInWindow.top > ab.top + 20 && ab.contains(it.boundsInWindow.center) }
         val max = area.config[SemanticsProperties.VerticalScrollAxisRange].maxValue()
-        if (probe == null) { check("scroll $label: probe text", false); return }
+        if (probe == null) {
+            check("scroll $label: probe text", false)
+            return
+        }
         val y0 = probe.boundsInWindow.top
         moveTo(ab.center)
         delay(100)
-        repeat(3) { scroll(-1.0); delay(50) }
+        repeat(3) {
+            scroll(-1.0)
+            delay(50)
+        }
         for (i in 0 until 6) {
             delay(150)
             log("  scroll settle $i: y=${nodes().firstOrNull { it.id == probe.id }?.boundsInWindow?.top}")
@@ -242,7 +279,10 @@ object ComposeUiHarness_Test {
 
     private suspend fun textInputTest() {
         val field = nodes().firstOrNull { it.config.getOrNull(SemanticsActions.SetText) != null }
-        if (field == null) { check("text: field", false); return }
+        if (field == null) {
+            check("text: field", false)
+            return
+        }
         click(field.boundsInWindow.center)
         delay(300)
         type("tes")
@@ -252,7 +292,8 @@ object ComposeUiHarness_Test {
         delay(300)
         check("text: backspace '${editable(field.id)}'", editable(field.id) == "te")
         dump("search-te")
-        key(InputConstants.KEY_BACKSPACE); key(InputConstants.KEY_BACKSPACE)
+        key(InputConstants.KEY_BACKSPACE)
+        key(InputConstants.KEY_BACKSPACE)
         delay(400)
         check("text: cleared '${editable(field.id)}'", editable(field.id).isNullOrEmpty())
     }
@@ -278,11 +319,14 @@ object ComposeUiHarness_Test {
     private fun rowControls(title: String): List<SemanticsNode> {
         val t = nodes().firstOrNull { text(it) == title && it.visible() } ?: return emptyList()
         val tb = t.boundsInWindow
-        return nodes().filter { n -> val b = n.boundsInWindow; n.visible() && b.left > tb.right + 50 && b.center.y in (tb.top - tb.height * 0.5f)..(tb.bottom + tb.height * 1.5f) }
+        return nodes().filter { n ->
+            val b = n.boundsInWindow
+            n.visible() && b.left > tb.right + 50 && b.center.y in (tb.top - tb.height * 0.5f)..(tb.bottom + tb.height * 1.5f)
+        }
     }
 
     private suspend fun dropdownTest() {
-        for (i in 0 until 30) {
+        for (ignored in 0 until 30) {
             val t = nodes().firstOrNull { text(it) == "A dropdown" && it.visible() }
             if (t != null && t.boundsInWindow.bottom < 600) break
             scroll(-1.0)
@@ -290,7 +334,10 @@ object ComposeUiHarness_Test {
         }
         delay(500)
         val ctl = rowControls("A dropdown").maxByOrNull { it.boundsInWindow.right }
-        if (ctl == null) { check("dropdown: control", false); return }
+        if (ctl == null) {
+            check("dropdown: control", false)
+            return
+        }
         click(ctl.boundsInWindow.center)
         delay(600)
         check("dropdown: popup lists options", "FGAW" in texts())
@@ -304,7 +351,10 @@ object ComposeUiHarness_Test {
     private suspend fun checkboxTest() {
         val before = TestConfig_Test.checkbox
         val ctl = rowControls("checkbox").maxByOrNull { it.boundsInWindow.right }
-        if (ctl == null) { check("checkbox: control", false); return }
+        if (ctl == null) {
+            check("checkbox: control", false)
+            return
+        }
         click(ctl.boundsInWindow.center)
         delay(500)
         check("checkbox: $before -> ${TestConfig_Test.checkbox}", TestConfig_Test.checkbox != before)
@@ -317,7 +367,10 @@ object ComposeUiHarness_Test {
         val row = rowControls("Slide")
         log("slider row: " + row.joinToString { "${text(it)}@${it.boundsInWindow}" })
         val b = row.maxByOrNull { it.boundsInWindow.width }?.boundsInWindow
-        if (b == null) { check("slider: control", false); return }
+        if (b == null) {
+            check("slider: control", false)
+            return
+        }
         drag(Offset(b.left + b.width * 0.5f, b.center.y), Offset(b.left + b.width * 0.9f, b.center.y))
         delay(400)
         check("slider drag: $before -> ${TestConfig_Test.p}", TestConfig_Test.p != before)
@@ -337,7 +390,10 @@ object ComposeUiHarness_Test {
         field(scene, "mainOwner")?.let(owners::add)
         (field(scene, "layers") as? List<*>)?.forEach { layer -> layer?.let { field(it, "owner") }?.let(owners::add) }
         val result = ArrayList<SemanticsNode>()
-        fun walk(n: SemanticsNode) { result += n; n.children.forEach(::walk) }
+        fun walk(n: SemanticsNode) {
+            result += n
+            n.children.forEach(::walk)
+        }
         for (o in owners) {
             val so = o.javaClass.getMethod("getSemanticsOwner").invoke(o) as SemanticsOwner
             walk(so.unmergedRootSemanticsNode)
@@ -348,7 +404,9 @@ object ComposeUiHarness_Test {
     private fun field(o: Any, name: String): Any? {
         var c: Class<*>? = o.javaClass
         while (c != null) {
-            try { return c.getDeclaredField(name).apply { isAccessible = true }.get(o) } catch (_: NoSuchFieldException) {}
+            try {
+                return c.getDeclaredField(name).apply { isAccessible = true }.get(o)
+            } catch (_: NoSuchFieldException) {}
             c = c.superclass
         }
         return null
@@ -401,7 +459,9 @@ object ComposeUiHarness_Test {
         println("[CUIH] $line")
     }
 
-    private fun moveTo(p: Offset) { screen()?.testPointer = p }
+    private fun moveTo(p: Offset) {
+        screen()?.testPointer = p
+    }
 
     private suspend fun click(p: Offset) {
         if (System.getProperty("oneconfig.test.composeui.harness") == "debug") {
@@ -449,7 +509,8 @@ object ComposeUiHarness_Test {
         //? if >= 1.21.10 {
         val s = screen() ?: return
         //? if sdl {
-        val e = KeyEvent(code, SDL_GetKeyFromScancode(code, 0.toShort(), false), 0)
+        //~ if >= 26.4 ', 0)' -> ', 0, false)'
+        val e = KeyEvent(code, SDL_GetKeyFromScancode(code, 0.toShort(), false), 0, false)
         //?} else
         //val e = KeyEvent(code, 0, 0)
         s.keyPressed(e)

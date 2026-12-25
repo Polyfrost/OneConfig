@@ -88,6 +88,7 @@ public open class KtConfig(id: String, title: String, category: Category, icon: 
     /**
      * return the property with the given id by a kotlin property reference
      */
+    // the option was created from this Kotlin property, so it has its type
     @Suppress("UNCHECKED_CAST")
     protected val <V> KProperty<V>.property: Property<V>
         get() = optionAt(this.name) as Property<V>
@@ -245,9 +246,12 @@ public open class KtConfig(id: String, title: String, category: Category, icon: 
         subcategoryKey: String? = null,
         placeholder: String? = null,
         placeholderKey: String? = "oneconfig.textinput.placeholder",
-        regex: String? = null
+        regex: String? = null,
+        secure: Boolean = false,
+        secureShowLast: Int = 0,
+        secureShowChars: String = ""
     ): Provider<String> = Provider(def, name, description, category, subcategory, String::class.java, Visualizer.TextVisualizer(), { t, id ->
-        t.text(id, name, def, placeholder, multiline, regex, description.orEmpty(), category, subcategory)
+        t.text(id, name, def, placeholder, multiline, regex, description.orEmpty(), category, subcategory, secure, secureShowLast, secureShowChars)
     }) {
         addMetadata(
             name,
@@ -263,6 +267,25 @@ public open class KtConfig(id: String, title: String, category: Category, icon: 
         if (placeholderKey.isNullOrEmpty()) this.removeMetadata("placeholderKey")
         else this.addMetadata("placeholderKey", placeholderKey)
     }
+
+    @JvmSynthetic
+    @Deprecated(message = "Binary compatibility for mods compiled before secure was added", level = DeprecationLevel.HIDDEN)
+    protected fun text(
+        name: String,
+        def: String = "",
+        nameKey: String? = null,
+        description: String? = null,
+        descriptionKey: String? = null,
+        icon: String? = null,
+        multiline: Boolean = false,
+        category: String? = "General",
+        categoryKey: String? = null,
+        subcategory: String? = "General",
+        subcategoryKey: String? = null,
+        placeholder: String? = null,
+        placeholderKey: String? = "oneconfig.textinput.placeholder",
+        regex: String? = null
+    ): Provider<String> = text(name, def, nameKey, description, descriptionKey, icon, multiline, category, categoryKey, subcategory, subcategoryKey, placeholder, placeholderKey, regex, false)
 
     @JvmSynthetic
     @Deprecated(message = "Binary compatibility for mods compiled before regex was added", level = DeprecationLevel.HIDDEN)
@@ -1204,10 +1227,10 @@ public open class KtConfig(id: String, title: String, category: Category, icon: 
         val path = pathOf(name)
         val split = path.lastIndexOf('.')
         require(split > 0) { "primary option '$name' must be placed in an accordion or submenu with inside()" }
-        val group = rootTree().getChild(*path.substring(0, split).split('.').toTypedArray())
-        val option = group.getProp(name)
+        val group = requireNotNull(rootTree().getChild(*path.substring(0, split).split('.').toTypedArray())) { "no group for '$path'" }
+        val option = requireNotNull(group.getProp(name)) { "no option at '$path'" }
         val other = group.map.values.firstOrNull { it is Property<*> && it !== option && it.getMetadata<Any?>("primary") != null }
-        require(other == null) { "'${group.id}' already has the primary option '${other!!.id}', only one is allowed" }
+        require(other == null) { "'${group.id}' already has the primary option '${other?.id}', only one is allowed" }
         option.addMetadata("primary", true)
     }
 
@@ -1218,7 +1241,7 @@ public open class KtConfig(id: String, title: String, category: Category, icon: 
     ) {
         internal fun resolve(root: Tree): Tree =
             (if ('.' in path) root.getChild(*path.split('.').toTypedArray()) else root.getChild(path))
-                ?: throw IllegalStateException("group '$path' is missing from the config tree")
+                ?: error("group '$path' is missing from the config tree")
     }
 
     public fun hideIf(option: KProperty<*>, condition: () -> Boolean) {

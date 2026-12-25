@@ -59,7 +59,9 @@ object ComposeUiCheck_Test {
             opened = true
             when (System.getProperty("oneconfig.test.composeui")) {
                 "shell" -> Platform.screen().display(OneConfigUIScreen.forRoute(testRoute()))
+
                 "hud" -> HudManager.openEditor()
+
                 else -> Platform.screen().display(object : ComposeScreen() {
                     @Composable
                     override fun compose() = Sample()

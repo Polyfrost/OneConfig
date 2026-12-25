@@ -14,6 +14,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.platform.v1.internal.CompatibilityPlatformImpl
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
+import org.polyfrost.oneconfig.internal.ui.api.TreeConfigData
 import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
@@ -104,7 +105,7 @@ object ModMenuCompat {
                     val foreignScreen = runCatching {
                         var screen: Screen? = null
                         CompatLoader.withForcedModId(ownId) {
-                            screen = ModMenu.getConfigScreen(mod.id, Platform.screen().current())
+                            screen = ModMenu.getConfigScreen(mod.id, currentParent())
                         }
                         screen
                     }.getOrNull()
@@ -128,7 +129,9 @@ object ModMenuCompat {
                     when {
                         showOc && ShellController.shared.navigation.isReady ->
                             ShellController.shared.navigation.navigate(ModConfigRoute(ownId))
+
                         showOc -> Platform.screen().display(OneConfigUIScreen(initialTreeId = ownId))
+
                         foreignScreen != null -> Platform.screen().display(foreignScreen)
                     }
                 }
@@ -143,12 +146,16 @@ object ModMenuCompat {
         scheduleWarmup(foundMods)
     }
 
+    // Mod Menu 22 marks the parent non-null, but config screens have always been handed null when no screen is open
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> currentParent(): T = Platform.screen().current<T>() as T
+
     private fun scheduleWarmup(mods: List<Mod>) {
         mods.forEach { mod ->
             CompatLoader.queueScreenWarmup {
                 CompatLoader.withForcedModId(mod.ownId) {
                     // the screen is thrown away because building it is what makes the compat mixins fire
-                    ModMenu.getConfigScreen(mod.id, Platform.screen().current())
+                    ModMenu.getConfigScreen(mod.id, currentParent())
                 }
             }
         }
@@ -159,15 +166,16 @@ object ModMenuCompat {
     private val Mod.ownId: String get() = CompatibilityPlatformImpl.liveCopies[id] ?: id
 
     // a mod can ship both a native OneConfig config and a Mod Menu entrypoint
-    // the native one registers under its file id "legacyskyblock.json" while Mod Menu uses the bare
-    // loader id "legacyskyblock" so the differing ids would show as two cards
+    // the native one registers under a file id such as "legacyskyblock.json" or "lootbeams-oneconfig.json" while
+    // Mod Menu uses the bare loader id, so the differing ids would show as two cards
+    // the tree is matched to its mod the way its card is, so the card it shows is the one that is kept
     // nativeLoadedConfigs tracks foreign-compat configs and mods with a config entrypoint, not other native
     // configs, so detect the native tree from the registry
     private fun hasNativeOcConfig(modId: String): Boolean = runCatching {
         ConfigManager.active().trees().any { tree ->
-            val id = tree.id ?: return@any false
-            id.removeSuffix(".json") == modId &&
-                tree.getMetadata<Boolean>(Backend.UI_ONLY_METADATA) != true
+            ConfigRegistry.showsCard(tree) &&
+                tree.getMetadata<Boolean>(Backend.UI_ONLY_METADATA) != true &&
+                TreeConfigData(tree, ConfigSource.OC).modId == modId
         }
     }.getOrDefault(false)
 
@@ -195,6 +203,5 @@ object ModMenuCompat {
             tree.addMetadata("mod_card_icon_path", iconPath)
         }
     }
-
 }
 //? }

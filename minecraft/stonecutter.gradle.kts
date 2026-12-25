@@ -1,19 +1,46 @@
 plugins {
     id("dev.kikugie.stonecutter")
+    id("org.polyfrost.quality")
 }
 
-stonecutter active "26.3-fabric"
-stonecutter tasks {
-    order("publishModrinth")
-    order("publishCurseforge")
+stonecutter active "26.4-fabric"
+
+repositories {
+    mavenCentral()
 }
 
-tasks.register("publishMods") {
-    group = "publishing"
-    description = "Publishes all nodes to Modrinth and CurseForge."
-    dependsOn(stonecutter.tasks.names("publishMods"))
-}
+val nodes = stonecutter.versions.map { it.project }
+val nodesParent = path
+val collectedVersion = version
 
+// Sync rather than Copy because node build/dist keeps jars of previously built versions
+tasks.register<Sync>("buildAndCollect") {
+    group = "build"
+    description = "Builds every OneConfig Minecraft node and collects the production jars into build/libs."
+
+    // task paths rather than task providers so the nodes aren't all configured with this project
+    dependsOn(nodes.map { "$nodesParent:$it:bundleJar" })
+
+    // version filter skips stale jars from earlier project versions
+    from(nodes.map { layout.projectDirectory.dir("versions/$it/build/dist") }) {
+        include("*-$collectedVersion.jar")
+    }
+    into(rootDir.resolve("build/libs"))
+
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    val noMinecraftNodes = nodes.isEmpty()
+    doFirst {
+        if (noMinecraftNodes) {
+            throw GradleException("No Minecraft nodes were registered — check the stonecutter tree in settings.gradle.kts.")
+        }
+    }
+
+    doLast {
+        val target = destinationDir
+        logger.lifecycle("Collected ${target.listFiles { f -> f.extension == "jar" }?.size ?: 0} jars into $target")
+    }
+}
 stonecutter handlers {
     inherit("aw", "classtweaker")
 }
@@ -26,7 +53,7 @@ stonecutter {
                 "fabric",
                 "ornithe"
             )
-            val catalogue = rootProject.getForwardingVersionCatalog(current)
+            val catalogue = getForwardingVersionCatalog(current)
 
             this["sdl"] = eval(current.version, ">= 26.3") || eval(current.version, "= 1.8.9")
 
@@ -70,17 +97,34 @@ stonecutter {
             string(eval(current.version, ">= 26.2"), "main_render_target") {
                 replace("mainRenderTarget", "gameRenderer.mainRenderTarget()")
             }
-            string(eval(current.version, "< 1.21.11", "> 1.8.9")) {
+            string(eval(current.version, "< 1.21.11")) {
                 replace(
                     "import net.minecraft.resources.Identifier\n",
                     "import net.minecraft.resources.ResourceLocation as Identifier\n",
                 )
             }
+            // 1.8.9 text goes through OneConfig's own chat classes, except in the files that implement or hook the vanilla ones
             string(eval(current.version, "= 1.8.9")) {
                 replace(
-                    "import net.minecraft.resources.Identifier\n",
-                    "import net.minecraft.resource.Identifier\n",
+                    "net.minecraft.network.chat.Component",
+                    "org.polyfrost.oneconfig.internal.legacy.chat.Component"
                 )
+                replace(
+                    "net.minecraft.network.chat.MutableComponent",
+                    "org.polyfrost.oneconfig.internal.legacy.chat.MutableComponent"
+                )
+                replace(
+                    "net.minecraft.network.chat.Style",
+                    "org.polyfrost.oneconfig.internal.legacy.chat.Style"
+                )
+                replace(
+                    "net.minecraft.ChatFormatting",
+                    "org.polyfrost.oneconfig.internal.legacy.chat.ChatFormatting"
+                )
+                exclude("org/polyfrost/oneconfig/internal/legacy/chat/**")
+                exclude("org/polyfrost/oneconfig/internal/legacy/FabricClientAudiences.kt")
+                exclude("org/polyfrost/oneconfig/internal/mixin/events/Mixin_ChatReceiveEvent.java")
+                exclude("org/polyfrost/oneconfig/internal/utils/ComponentConverter.*")
             }
 
             string(eval(current.version, "< 1.21.2")) {
@@ -117,22 +161,6 @@ stonecutter {
                     "org.polyfrost.oneconfig.internal.legacy.SoundEvents"
                 )
                 replace(
-                    "net.minecraft.network.chat.Component",
-                    "org.polyfrost.oneconfig.internal.legacy.chat.Component"
-                )
-                replace(
-                    "net.minecraft.network.chat.MutableComponent",
-                    "org.polyfrost.oneconfig.internal.legacy.chat.MutableComponent"
-                )
-                replace(
-                    "net.minecraft.network.chat.Style",
-                    "org.polyfrost.oneconfig.internal.legacy.chat.Style"
-                )
-                replace(
-                    "net.minecraft.ChatFormatting",
-                    "org.polyfrost.oneconfig.internal.legacy.chat.ChatFormatting"
-                )
-                replace(
                     "net.minecraft.network.chat.FormattedText",
                     "org.polyfrost.oneconfig.internal.legacy.chat.FormattedText"
                 )
@@ -145,84 +173,12 @@ stonecutter {
                     "org.polyfrost.oneconfig.internal.legacy.chat.FormattedCharSink"
                 )
                 replace(
-                    "net.minecraft.server.Bootstrap",
-                    "net.minecraft.Bootstrap"
-                )
-                replace(
-                    "net.minecraft.client.gui.screens.Screen",
-                    "net.minecraft.client.gui.screen.Screen"
-                )
-                replace(
-                    "net.minecraft.client.gui.screens.TitleScreen",
-                    "net.minecraft.client.gui.screen.menu.TitleScreen"
-                )
-                replace(
-                    "net.minecraft.client.gui.screens.ChatScreen",
-                    "net.minecraft.client.gui.screen.game.ChatScreen"
-                )
-                replace(
-                    "net.minecraft.client.gui.screens.ConnectScreen",
-                    "net.minecraft.client.gui.screen.menu.multiplayer.ConnectScreen"
-                )
-                replace(
-                    "net.minecraft.client.gui.screens.ProgressScreen",
-                    "net.minecraft.client.gui.screen.ProgressScreen"
-                )
-                replace(
-                    "com.mojang.blaze3d.pipeline.RenderTarget",
-                    "net.minecraft.client.render.pipeline.RenderTarget"
-                )
-                replace(
-                    "com.mojang.blaze3d.platform.GlStateManager",
-                    "net.minecraft.client.render.platform.GlStateManager"
-                )
-                replace(
                     "net.minecraft.server.packs.repository.RepositorySource",
                     "net.ornithemc.osl.resource.loader.api.resource.repository.ResourcePackRepository"
                 )
                 replace(
-                    "net.minecraft.world.phys.HitResult",
-                    "net.minecraft.world.HitResult"
-                )
-                replace(
-                    "import net.minecraft.network.protocol.Packet",
-                    "import net.minecraft.network.packet.Packet"
-                )
-                replace(
-                    "net.minecraft.client.resources.sounds.SoundInstance",
-                    "net.minecraft.client.sound.instance.SoundInstance"
-                )
-                replace(
-                    "net.minecraft.client.resources.sounds.AbstractTickableSoundInstance",
-                    "net.minecraft.client.sound.instance.AbstractTickableSoundInstance"
-                )
-                replace(
                     "net.minecraft.client.resources.language.I18n",
                     "net.ornithemc.osl.localization.api.L10n"
-                )
-                replace(
-                    "net.minecraft.client.sounds.SoundManager",
-                    "net.minecraft.client.sound.system.SoundManager"
-                )
-                replace(
-                    "net.minecraft.client.sounds.SoundEngine",
-                    "net.minecraft.client.sound.system.SoundEngine"
-                )
-                replace(
-                    "net.minecraft.sounds.SoundSource",
-                    "net.minecraft.client.sound.SoundCategory"
-                )
-                replace(
-                    "net.minecraft.client.renderer.entity.LivingEntityRenderer",
-                    "net.minecraft.client.render.entity.LivingEntityRenderer"
-                )
-                replace(
-                    "net.minecraft.world.entity.LivingEntity",
-                    "net.minecraft.entity.living.LivingEntity"
-                )
-                replace(
-                    "net.minecraft.world.item",
-                    "net.minecraft.item"
                 )
                 replace(
                     "net.minecraft.server.packs.resources.PreparableReloadListener",
@@ -241,24 +197,8 @@ stonecutter {
                     "net.ornithemc.osl.resource.loader.impl.resource.manager.SimpleReloadableResourceManager"
                 )
                 replace(
-                    "net.minecraft.core.Direction",
-                    "net.minecraft.util.math.Direction"
-                )
-                replace(
                     "net.minecraft.server.packs.resources.ReloadInstance",
                     "net.ornithemc.osl.resource.loader.api.resource.reload.ResourceReload"
-                )
-                replace(
-                    "net.minecraft.client.gui.components.DebugScreenOverlay",
-                    "net.minecraft.client.gui.overlay.DebugOverlay"
-                )
-                replace(
-                    "net.minecraft.client.renderer.texture.AbstractTexture",
-                    "net.minecraft.client.render.texture.Texture"
-                )
-                replace(
-                    "net.minecraft.client.renderer.texture.DynamicTexture",
-                    "net.minecraft.client.render.texture.HttpTexture"
                 )
                 replace(
                     "net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents",

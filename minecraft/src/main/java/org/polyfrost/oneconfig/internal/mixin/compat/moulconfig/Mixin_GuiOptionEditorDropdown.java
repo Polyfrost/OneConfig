@@ -5,9 +5,9 @@ import io.github.notenoughupdates.moulconfig.gui.editors.GuiOptionEditorDropdown
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.oneconfig.internal.utils.MoulConfigGuiOptionEditorDropdownAccessor;
 import org.polyfrost.oneconfig.relocator.annotations.MoulConfig;
-import org.polyfrost.oneconfig.relocator.annotations.RelocatedMixin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
@@ -15,34 +15,39 @@ import org.spongepowered.asm.mixin.Unique;
 
 @Pseudo
 @MoulConfig
-@RelocatedMixin
 @Mixin(value = GuiOptionEditorDropdown.class, remap = false)
 public class Mixin_GuiOptionEditorDropdown implements MoulConfigGuiOptionEditorDropdownAccessor {
     @Shadow
     private boolean useOrdinal;
     @Shadow
-    private Enum<?>[] constants;
+    private Enum<?> @Nullable [] constants;
 
     @Unique
-    private String[] oneconfig$resolvedValues;
+    private String @Nullable [] oneconfig$resolvedValues;
+
+    @Override
+    public String[] oneconfig$values() {
+        String[] values = oneconfig$resolvedValues;
+        if (values == null) oneconfig$resolvedValues = values = oneconfig$resolveValues();
+        return values;
+    }
 
     // MoulConfig 3.x uses String[] for this field and 4.x uses List<StructuredText>
     // reflection avoids the @Shadow descriptor mismatch that breaks mixin application
-    public String[] oneconfig$values() {
-        if (oneconfig$resolvedValues != null) return oneconfig$resolvedValues;
+    @Unique
+    private String[] oneconfig$resolveValues() {
         try {
             Field f = this.getClass().getDeclaredField("values");
             f.setAccessible(true);
             Object val = f.get(this);
-            if (val instanceof String[]) {
-                oneconfig$resolvedValues = (String[]) val;
-            } else if (val instanceof List<?>) {
-                List<?> list = (List<?>) val;
+            if (val instanceof String[] strings) {
+                return strings;
+            } else if (val instanceof List<?> list) {
                 String[] result = new String[list.size()];
                 for (int i = 0; i < list.size(); i++) {
                     Object item = list.get(i);
-                    if (item instanceof String) {
-                        result[i] = (String) item;
+                    if (item instanceof String string) {
+                        result[i] = string;
                     } else {
                         try {
                             Method getText = item.getClass().getMethod("getText");
@@ -52,21 +57,21 @@ public class Mixin_GuiOptionEditorDropdown implements MoulConfigGuiOptionEditorD
                         }
                     }
                 }
-                oneconfig$resolvedValues = result;
-            } else {
-                oneconfig$resolvedValues = new String[0];
+                return result;
             }
         } catch (Exception e) {
-            oneconfig$resolvedValues = new String[0];
+            // a MoulConfig that names or types the field differently, so the dropdown stays empty
         }
-        return oneconfig$resolvedValues;
+        return new String[0];
     }
 
+    @Override
     public boolean oneconfig$useOrdinal() {
         return this.useOrdinal;
     }
 
-    public Enum<?>[] oneconfig$constants() {
+    @Override
+    public Enum<?> @Nullable [] oneconfig$constants() {
         return this.constants;
     }
 

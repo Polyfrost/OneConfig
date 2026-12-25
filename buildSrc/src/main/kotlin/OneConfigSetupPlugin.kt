@@ -1,8 +1,11 @@
 import com.google.devtools.ksp.gradle.KspExtension
+import dev.kikugie.fletching_table.FTBaseExtension
+import dev.kikugie.fletching_table.FTMixinExtension
 import dev.kikugie.stonecutter.build.StonecutterBuildExtension
 import gg.essential.gradle.util.RelocationTransform.Companion.registerRelocationAttribute
 import gg.essential.gradle.util.prebundle
 import groovy.json.JsonOutput
+import net.fabricmc.loom.task.RemapJarTask
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -10,14 +13,15 @@ import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.ExternalModuleDependency
 import org.gradle.api.artifacts.ExternalModuleDependencyBundle
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.plugins.ExtensionAware
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
+import org.gradle.api.tasks.SourceSet
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.bundling.Jar
 import org.gradle.api.tasks.compile.JavaCompile
-import org.gradle.authentication.http.BasicAuthentication
 import org.gradle.kotlin.dsl.apply
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.create
@@ -26,16 +30,17 @@ import org.gradle.kotlin.dsl.exclude
 import org.gradle.kotlin.dsl.get
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.invoke
-import org.gradle.kotlin.dsl.maven
 import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
-import org.gradle.kotlin.dsl.repositories
 import org.gradle.kotlin.dsl.withType
 import org.gradle.language.jvm.tasks.ProcessResources
 import org.gradle.plugins.signing.SigningExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import org.polyfrost.gradle.ModRepositories
+import org.polyfrost.gradle.Standalone
+import org.polyfrost.gradle.features.RelaxMixinConfig
 
 class OneConfigSetupPlugin : Plugin<Project> {
     override fun apply(target: Project): Unit = with(target) {
@@ -44,34 +49,15 @@ class OneConfigSetupPlugin : Plugin<Project> {
         pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
         pluginManager.apply("com.google.devtools.ksp")
         pluginManager.apply("maven-publish")
+
+        val stonecutter = project.extensions.getByName("stonecutter") as StonecutterBuildExtension
+        val isOrnithe = stonecutter.current.project.substringAfterLast("-") == "ornithe"
+
+        oneConfigRepositories(lwjglFromCentral = isOrnithe)
+        compatRepositories()
+        ModRepositories.restrictLoom(repositories)
         pluginManager.apply(OneConfigLintPlugin::class.java)
 
-        repositories {
-            fun scopedMaven(url: String, vararg groups: String) = maven(url) {
-                content { for (group in groups) includeGroupAndSubgroups(group) }
-            }
-
-            scopedMaven("https://repo.polyfrost.org/releases", "org.polyfrost")
-            scopedMaven("https://repo.polyfrost.org/snapshots", "org.polyfrost")
-            scopedMaven("https://repo.hypixel.net/repository/Hypixel/", "net.hypixel")
-            scopedMaven("https://maven.deftu.dev/releases", "dev.deftu")
-            scopedMaven("https://maven.notenoughupdates.org/releases/", "org.notenoughupdates")
-            scopedMaven("https://maven.teamresourceful.com/repository/maven-releases", "com.teamresourceful")
-            scopedMaven("https://maven.isxander.dev/releases", "dev.isxander")
-            scopedMaven("https://api.modrinth.com/maven", "maven.modrinth") // some yacl versions only exist here and not on the official repo
-            scopedMaven("https://jitpack.io", "com.github")
-            scopedMaven("https://maven.terraformersmc.com/releases", "com.terraformersmc")
-            scopedMaven("https://maven.teamresourceful.com/repository/maven-public/", "me.owdding", "tech.thatgravyboat")
-            scopedMaven("https://maven.azureaaron.net/releases", "net.azureaaron")
-            scopedMaven("https://maven.bawnorton.com/releases", "com.github.bawnorton")
-            scopedMaven("https://redirector.kotlinlang.org/maven/compose-dev", "org.jetbrains")
-            scopedMaven("https://central.sonatype.com/repository/maven-snapshots/", "net.kyori")
-            scopedMaven("https://maven.azureaaron.net/snapshots", "net.azureaaron")
-            google()
-            mavenLocal()
-        }
-
-        evaluationDependsOn(":modules")
         val polyComposeVersion = versionedCatalog.versions["polycompose"].requiredVersion
 
         // nested into the jar shipped to players by OneConfigDistributionPlugin
@@ -84,9 +70,8 @@ class OneConfigSetupPlugin : Plugin<Project> {
                 usingSourceSet(sourceSets.create("oneConfigModules"))
             }
         }
+        registerMixins(sourceSets.getByName("main"))
 
-        val stonecutter = project.extensions.getByName("stonecutter") as StonecutterBuildExtension
-        val isOrnithe = stonecutter.current.project.substringAfterLast("-") == "ornithe"
         val enableMoulRelocatorKsp = !isOrnithe && versionedCatalog.has("moulconfig")
 
         if (!isOrnithe) {
@@ -94,7 +79,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
             val compileModMenuApiShimJava = tasks.register<JavaCompile>("compileModMenuApiShimJava") {
                 val mainSourceSet = sourceSets.named("main").get()
                 javaCompiler.set(tasks.named<JavaCompile>("compileJava").flatMap { it.javaCompiler })
-                source(rootProject.projectDir.resolve("minecraft/src/modMenuShim/java"))
+                source(rootDir.resolve("minecraft/src/modMenuShim/java"))
                 classpath = files(mainSourceSet.output.classesDirs, mainSourceSet.compileClasspath)
                 destinationDirectory.set(modMenuShimClasses)
                 dependsOn(tasks.named("compileJava"), tasks.named("compileKotlin"))
@@ -109,15 +94,17 @@ class OneConfigSetupPlugin : Plugin<Project> {
                     into("META-INF/oneconfig")
                 }
             }
-        }
-
-        // The legacy fade_in_blur post/program shaders use the pre-1.21.4 format and are unused on 1.21.1+
-        if (stonecutter.eval(stonecutter.current.version, ">= 1.21.4")
-            && stonecutter.eval(stonecutter.current.version, "< 1.21.5")) {
-            tasks.named<ProcessResources>("processResources") {
-                exclude("assets/minecraft/shaders/post/fade_in_blur.json")
-                exclude("assets/minecraft/shaders/program/fade_in_blur.json")
-                exclude("assets/minecraft/shaders/program/fade_in_blur.fsh")
+            if (pluginManager.hasPlugin("net.fabricmc.fabric-loom-remap")) {
+                val remappedShimJar = tasks.register<RemapJarTask>("remapModMenuApiShimJar") {
+                    inputFile.set(modMenuApiShimJar.flatMap { it.archiveFile })
+                    archiveFileName.set("modmenu-api-shim-intermediary.jar")
+                    destinationDirectory.set(layout.buildDirectory.dir("modMenuShim"))
+                }
+                tasks.named<Jar>("jar") {
+                    from(remappedShimJar) {
+                        into("META-INF/oneconfig")
+                    }
+                }
             }
         }
 
@@ -147,14 +134,11 @@ class OneConfigSetupPlugin : Plugin<Project> {
 
         val adventurePlatform = when {
             isOrnithe -> null
+            stonecutter.eval(stonecutter.current.version, ">= 26.4") -> "7.3.0-20261203.155821-6"
             stonecutter.eval(stonecutter.current.version, ">= 26.3") -> "7.2.0"
             stonecutter.eval(stonecutter.current.version, ">= 26.2") -> "7.1.1"
             stonecutter.eval(stonecutter.current.version, ">= 26.1") -> "6.9.0"
             stonecutter.eval(stonecutter.current.version, ">= 1.21.11") -> "6.8.0"
-            stonecutter.eval(stonecutter.current.version, ">= 1.21.10") -> "6.7.0"
-            stonecutter.eval(stonecutter.current.version, ">= 1.21.8") -> "6.6.0"
-            stonecutter.eval(stonecutter.current.version, ">= 1.21.5") -> "6.4.0"
-            stonecutter.eval(stonecutter.current.version, ">= 1.21.4") -> "6.3.0"
             stonecutter.eval(stonecutter.current.version, ">= 1.21.1") -> "5.14.2"
             else -> error("No adventure-platform-fabric version for ${stonecutter.current.version}")
         }?.let { "net.kyori:adventure-platform-fabric:$it" }
@@ -197,7 +181,11 @@ class OneConfigSetupPlugin : Plugin<Project> {
             handleApiDep(versionedCatalog["snakeyaml"])
             handleApiDep(versionedCatalog.bundles["twelvemonkeys"])
             handleApiDep(versionedCatalog["java-objc-bridge"])
-            val hypixelModApiVersion = if (stonecutter.eval(stonecutter.current.version, ">= 26.1") || isOrnithe) "1.0.2" else "1.0.1"
+            val hypixelModApiVersion = when {
+                stonecutter.eval(stonecutter.current.version, ">= 26.1") -> "1.0.3"
+                isOrnithe -> "1.0.2"
+                else -> "1.0.1"
+            }
             // the bundled Hypixel Mod API mod ships it
             handleApiDep("net.hypixel:mod-api:$hypixelModApiVersion", bundle = false)
             handleApiDep(versionedCatalog["hypixel-data"])
@@ -209,7 +197,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
             } else {
                 val hypixelFabricMod =
                     if (stonecutter.eval(stonecutter.current.version, ">= 26.1")) {
-                        "maven.modrinth:hypixel-mod-api:1.0.2+build.1+mc26.1"
+                        "maven.modrinth:hypixel-mod-api:1.0.3+build.1+mc26.1"
                     } else {
                         "maven.modrinth:hypixel-mod-api:1.0.1+build.1+mc1.21"
                     }
@@ -232,14 +220,11 @@ class OneConfigSetupPlugin : Plugin<Project> {
                 handleApiDep(versionedCatalog["fabric-loader"], isMod = true, transitive = true, bundle = false)
 
                 val fullFabricApiVersion = when {
+                    stonecutter.eval(stonecutter.current.version, ">= 26.4") -> "0.169.2+26.4"
                     stonecutter.eval(stonecutter.current.version, ">= 26.3") -> "0.160.3+26.3"
                     stonecutter.eval(stonecutter.current.version, ">= 26.2") -> "0.159.0+26.2"
                     stonecutter.eval(stonecutter.current.version, ">= 26.1") -> "0.155.2+26.1.2"
                     stonecutter.eval(stonecutter.current.version, ">= 1.21.11") -> "0.141.6+1.21.11"
-                    stonecutter.eval(stonecutter.current.version, ">= 1.21.10") -> "0.138.4+1.21.10"
-                    stonecutter.eval(stonecutter.current.version, ">= 1.21.8") -> "0.136.1+1.21.8"
-                    stonecutter.eval(stonecutter.current.version, ">= 1.21.5") -> "0.128.2+1.21.5"
-                    stonecutter.eval(stonecutter.current.version, ">= 1.21.4") -> "0.119.4+1.21.4"
                     else -> "0.116.17+1.21.1"
                 }
                 "modApi"("net.fabricmc.fabric-api:fabric-api:$fullFabricApiVersion")
@@ -275,12 +260,14 @@ class OneConfigSetupPlugin : Plugin<Project> {
                 "ksp"(project(":modules:relocator"))
             }
 
-            for (project in rootProject.project(":modules").subprojects) {
-                if ("relocator" in project.path) {
-                    "compileOnly"(project(project.path))
+            val modules = rootDir.resolve("modules").listFiles { file -> file.resolve("build.gradle.kts").isFile }.orEmpty()
+            for (module in modules) {
+                val path = ":modules:${module.name}"
+                if (module.name == "relocator") {
+                    "compileOnly"(project(path))
                 } else {
-                    "api"(project(project.path))
-                    "bundle"(project(project.path))
+                    "api"(project(path))
+                    "bundle"(project(path))
                 }
             }
         }
@@ -295,29 +282,16 @@ class OneConfigSetupPlugin : Plugin<Project> {
             }
         }
 
-        group = rootProject.group
-        version = rootProject.version
+        Standalone.extension(this).publishing {
+            mavenRepositories("releases", "snapshots")
+        }
 
         afterEvaluate {
             configure<PublishingExtension> {
-                repositories {
-                    listOf("releases", "snapshots").forEach { type ->
-                        maven {
-                            name = type
-                            url = uri("https://repo.polyfrost.org/$type")
-                            credentials {
-                                username = providers.gradleProperty("polyfrostRepoUsername").orNull
-                                password = providers.gradleProperty("polyfrostRepoToken").orNull
-                            }
-                            authentication { create<BasicAuthentication>("basic") }
-                        }
-                    }
-                }
-
                 publications {
                     create<MavenPublication>("mavenJava") {
                         from(components["java"])
-                        groupId = rootProject.group.toString()
+                        groupId = project.group.toString()
                         artifactId = project.name
                         suppressAllPomMetadataWarnings()
                     }
@@ -356,6 +330,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
                             if (isOrnithe) {
                                 put("pylon", ">=0.2.4")
                                 put("osl-core", ">=0.10.0")
+                                put("osl-executors", ">=0.1.0")
                                 put("osl-config", ">=0.6.2")
                                 put("osl-localization", ">=0.1.1")
                                 put("osl-networking", ">=0.10.0")
@@ -406,15 +381,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
             jvmToolchain(javaVersion)
         }
 
-        val inCI = providers.environmentVariable("CI").map { it.toBoolean() }.orElse(false).get()
-
-        tasks.withType<JavaCompile>().configureEach {
-            if (inCI) return@configureEach
-            // standalone compile tasks like compileModMenuApiShimJava have no checkstyle task
-            val sourceSet = sourceSets.find { it.compileJavaTaskName == name } ?: return@configureEach
-            finalizedBy("checkstyle${sourceSet.name.replaceFirstChar(Char::uppercaseChar)}")
-        }
-
         tasks.withType<KotlinCompile>().configureEach {
             returnValueCheckerMode.set(ReturnValueCheckerMode.Disabled)
             // FixedScrollConfig relies on Compose internals, for which there is no public alternative
@@ -425,7 +391,33 @@ class OneConfigSetupPlugin : Plugin<Project> {
         tasks.withType<Jar>().configureEach {
             exclude("org/polyfrost/oneconfig/test/**")
         }
+
+        // a clash with another mod should cost players one feature instead of the game; dev runs and tests stay strict
+        tasks.named<Jar>("jar") {
+            inputs.property("mixinRequirements", "relaxed")
+            filteringCharset = "UTF-8"
+            filesMatching("mixins.oneconfigv1*.json") { filter(RelaxMixinConfig::class.java) }
+        }
     }
+}
+
+/**
+ * Lets Fletching Table register every compiled `@Mixin` class into the config whose package it is in.
+ */
+private fun Project.registerMixins(main: SourceSet) {
+    pluginManager.apply("dev.kikugie.fletching-table.mixin")
+    val fletchingTable = extensions.getByType<FTBaseExtension>() as ExtensionAware
+    val mixins = fletchingTable.extensions.getByType<FTMixinExtension>()
+    mixins.backend.set(FTMixinExtension.MixinBackend.JAVA)
+    val ownRepositories = repositories.toList()
+    // this has to run while the plugin is applied: the first mixin() call adds dependencies, which Loom resolves soon after
+    mixins.configure(main) {
+        // OneConfig is a client-only mod, so its mixins keep going into the client array
+        mixin("mixins.oneconfigv1.json", "mixins.oneconfigv1.json") { env("CLIENT") }
+        mixin("mixins.oneconfigv1.init.json", "mixins.oneconfigv1.init.json")
+    }
+    // Fletching Table adds an unfiltered mavenLocal() and its snapshot repo, which is already there with a filter
+    repositories.removeIf { it !in ownRepositories }
 }
 
 private fun Project.handleApiDep(dependency: String, isMod: Boolean = false, transitive: Boolean = false, bundle: Boolean = true) {

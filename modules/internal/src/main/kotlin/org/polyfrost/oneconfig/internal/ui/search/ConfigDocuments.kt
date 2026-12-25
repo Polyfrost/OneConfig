@@ -4,6 +4,7 @@ import net.kyori.adventure.text.ComponentLike
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.dsl.subcategory
 import org.polyfrost.oneconfig.api.config.v1.internal.ConfigVisualizer
 import org.polyfrost.oneconfig.api.hud.v1.Hud
@@ -84,12 +85,6 @@ object KeybindDocumentSource : SearchDocumentSource {
     }
 }
 
-internal fun ConfigData.searchAliases(): List<String> = when (this) {
-    is TreeConfigData -> (tree.getMetadata<Any?>("aliases") as? Iterable<*>)?.filterIsInstance<String>().orEmpty()
-    is HudModCardData -> hud.searchTags.mapNotNull { localizedLabel(it)?.takeIf { l -> l.isNotBlank() } }
-    else -> emptyList()
-}
-
 private fun modDocument(config: ConfigData): SearchDocument<ConfigData> {
     val tree = (config as? TreeConfigData)?.tree
     return SearchDocument(
@@ -101,7 +96,7 @@ private fun modDocument(config: ConfigData): SearchDocument<ConfigData> {
             description = config.description?.asRenderText()?.takeIf { it.isNotBlank() },
             category = localizedLabel(config.category.name)?.takeIf { it.isNotBlank() },
             subcategory = tree?.subcategory?.asRenderText()?.takeIf { it.isNotBlank() },
-            tags = config.searchAliases(),
+            tags = (tree?.getMetadata<Any?>("aliases") as? Iterable<*>)?.filterIsInstance<String>().orEmpty(),
         ),
         payload = config,
     )
@@ -129,9 +124,9 @@ private fun treeDocuments(
         val nodeCategory = node.localizedGroup("category", "categoryKey", category)
         val nodeSubcategory = node.localizedGroup("subcategory", "subcategoryKey", subcategory)
         val searchTags = node.metadata?.get("searchTags")?.let {
-            if (it is Iterable<*>) it.mapNotNull {
-                if (it !is String && it !is ComponentLike) return@mapNotNull null
-                it.asRenderText()
+            if (it is Iterable<*>) it.mapNotNull { entry ->
+                if (entry !is String && entry !is ComponentLike) return@mapNotNull null
+                entry.asRenderText()
             } else if (it is String) listOf(it) else listOf()
         } ?: emptyList()
         documents += SearchDocument(
@@ -155,6 +150,10 @@ private fun treeDocuments(
         if (node is Tree) {
             node.map.forEach { (id, child) ->
                 walk(child, "$path.$id", nodeCategory, nodeSubcategory, title)
+            }
+        } else if (node is Property<*>) {
+            TreeList.of(node)?.trees()?.forEachIndexed { index, entry ->
+                walk(entry, "$path[$index]", nodeCategory, nodeSubcategory, title)
             }
         }
     }

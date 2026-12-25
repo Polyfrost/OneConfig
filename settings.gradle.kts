@@ -1,13 +1,15 @@
-@file:Suppress("PropertyName")
-
 pluginManagement {
     repositories {
-        maven("https://maven.kikugie.dev/snapshots")
-
-        mavenLocal()
-
         mavenCentral()
-        gradlePluginPortal()
+        exclusiveContent {
+            forRepository { maven("https://maven.kikugie.dev/releases") { name = "KikuGie" } }
+            filter { includeGroupAndSubgroups("dev.kikugie") }
+        }
+        exclusiveContent {
+            // the portal redirects whatever it doesn't host to Maven Central, past the mirror CI sets up
+            forRepository { gradlePluginPortal() }
+            filter { includeGroupAndSubgroups("org.gradle.toolchains") }
+        }
     }
 
     plugins {
@@ -16,10 +18,9 @@ pluginManagement {
 }
 
 plugins {
-    id("dev.kikugie.stonecutter") version "0.10"
+    id("dev.kikugie.stonecutter") version "0.10.1"
     id("org.gradle.toolchains.foojay-resolver-convention") version ("1.0.0")
 }
-
 
 interface ModLoader {
     val name: String
@@ -28,7 +29,7 @@ interface ModLoader {
 }
 
 val stonecutterExt = stonecutter
-val FABRIC: ModLoader = object : ModLoader {
+val fabricLoader: ModLoader = object : ModLoader {
     override val name: String = "fabric"
     override fun versionName(version: String) = "$version-fabric"
     override fun buildFile(version: String) = if (stonecutterExt.eval(version, ">= 26.1")) {
@@ -38,24 +39,21 @@ val FABRIC: ModLoader = object : ModLoader {
     }
 }
 
-val ORNITHE: ModLoader = object : ModLoader {
+val ornitheLoader: ModLoader = object : ModLoader {
     override val name: String = "ornithe"
     override fun versionName(version: String) = "$version-ornithe"
     override fun buildFile(version: String) = "ornithe.gradle.kts"
 }
 
 val versions = buildList {
-    fun fabric(version: String) = add(version to listOf(FABRIC))
-    fun ornithe(version: String) = add(version to listOf(ORNITHE))
+    fun fabric(version: String) = add(version to listOf(fabricLoader))
+    fun ornithe(version: String) = add(version to listOf(ornitheLoader))
 
+    fabric("26.4")
     fabric("26.3")
     fabric("26.2")
     fabric("26.1")
     fabric("1.21.11")
-    fabric("1.21.10")
-    fabric("1.21.8")
-    fabric("1.21.5")
-    fabric("1.21.4")
     fabric("1.21.1")
     ornithe("1.8.9")
 }
@@ -79,7 +77,7 @@ dependencyResolutionManagement {
             from(files(rootProject.projectDir.resolve("gradle/ornithe.versions.toml")))
         }
         versions.forEach { (version, loaders) ->
-            val common = "common$version".replace(".", "")
+            val common = "common$version".replace(Regex("[.-]"), "")
             create(common) {
                 println("creating version catalogue $common")
                 val file = rootProject.projectDir.resolve("gradle/common/$version.versions.toml")
@@ -93,7 +91,7 @@ dependencyResolutionManagement {
             }
 
             loaders.forEach { loader ->
-                val name = "${loader.name}$version".replace(".", "")
+                val name = "${loader.name}$version".replace(Regex("[.-]"), "")
                 create(name) {
                     println("creating version catalogue $name")
                     val file = rootProject.projectDir.resolve("gradle/${loader.name}/$version.versions.toml")
@@ -108,6 +106,11 @@ dependencyResolutionManagement {
             }
         }
     }
+}
+
+// the release tasks need this in every project but the root
+gradle.lifecycle.beforeProject {
+    if (path != ":") pluginManager.apply("org.polyfrost.release.project")
 }
 
 include(":modules")

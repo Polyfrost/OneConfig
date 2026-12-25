@@ -9,11 +9,13 @@ import net.minecraft.network.chat.Component;
 import org.polyfrost.oneconfig.internal.compat.DandelionCompat;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+@Pseudo
 @Mixin(DandelionConfigScreenImpl.class)
 public class DandelionScreenImplMixin {
     @Shadow
@@ -29,7 +31,7 @@ public class DandelionScreenImplMixin {
     private ConfigManager<?> manager;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    public void init(CallbackInfo ci) {
+    public void oneconfig$init(CallbackInfo ci) {
         DandelionCompat.initialize(this.title, this.categories, this.manager::save);
     }
 

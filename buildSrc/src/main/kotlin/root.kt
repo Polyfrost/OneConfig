@@ -51,8 +51,8 @@ data class ForwardingVersionCatalog(
 
 fun Project.getForwardingVersionCatalog(project: StonecutterProject): ForwardingVersionCatalog {
     val loader = project.project.substringAfterLast("-")
-    val version = project.version.replace(".", "")
-    val verisonCatalog = rootProject.extensions.getByType<VersionCatalogsExtension>()
+    val version = project.version.replace(Regex("[.-]"), "")
+    val verisonCatalog = extensions.getByType<VersionCatalogsExtension>()
     return ForwardingVersionCatalog(
         verisonCatalog.named("$loader$version"),
         verisonCatalog.named("common$version"),
