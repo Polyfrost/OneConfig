@@ -165,10 +165,15 @@ class CorruptOptionLoadTest {
         var shape: Shape = Circle()
     }
 
+    class Tagged {
+        var tags: MutableList<String> = mutableListOf("a")
+    }
+
     class ObjectHolder {
         var mode: Mode = Mode.A
         var size: Dimension = Dimension(1, 2)
         var outer: Outer = Outer()
+        var tagged: Tagged = Tagged()
         var any: Any = "default"
         var good: Mode = Mode.A
         var flag: Boolean = false
@@ -188,9 +193,10 @@ class CorruptOptionLoadTest {
         val gone = mapOf(
             "missing enum" to ("mode" to """{ "class": "gone.Mode", "value": "X" }"""),
             "missing constant" to ("mode" to """{ "class": "${Mode::class.java.name}", "value": "GONE" }"""),
-            "missing object" to ("size" to """{ "class": "gone.Size", "width": 5, "tags": ["a", { "class": "gone.Tag" }] }"""),
+            "missing object" to ("size" to """{ "class": "gone.Size", "width": 5, "none": null, "mod.id": 1, "tags": ["a", null, { "class": "gone.Tag" }] }"""),
             "missing parent class" to ("size" to """{ "class": "gone.Parent", "width": 5 }"""),
             "missing class in an object" to ("outer" to """{ "class": "${Outer::class.java.name}", "shape": { "class": "gone.Shape", "side": 3 } }"""),
+            "class that is not a name" to ("mode" to """{ "class": 17 }"""),
             "option of any type" to ("any" to """{ "class": "gone.Any" }"""),
             "option the mod no longer has" to ("removed" to """{ "class": "gone.Removed", "value": "X" }"""),
         )
@@ -214,6 +220,10 @@ class CorruptOptionLoadTest {
             assertEquals(Mode.B, h.good, case)
             assertTrue(h.flag, case)
 
+            // whoever reads the file themselves must not mistake the stored data for a value
+            val read = requireNotNull(backend.load("objects.json"), { case })
+            assertNull((if (nested) read.getChild("category") else read).getProp(id).get(), case)
+
             // saved twice, as the second start reads what the first one wrote
             assertTrue(backend.save(code), case)
             val again = ObjectHolder()
@@ -233,7 +243,7 @@ class CorruptOptionLoadTest {
     @Test
     fun changingAnOptionReplacesTheObjectKeptForIt() {
         val dir = Files.createTempDirectory("oc-missing-class")
-        Files.writeString(dir.resolve("objects.json"), """{ "mode": { "class": "gone.Mode", "value": "X" }, "size": { "class": "gone.Size" } }""")
+        Files.writeString(dir.resolve("objects.json"), """{ "mode": { "class": "gone.Mode", "value": "X" }, "size": { "class": "gone.Size" }, "tagged": { "class": "gone.Tagged" } }""")
         val h = ObjectHolder()
         val code = objectTree(h, false)
         val backend = backend(dir)
@@ -242,12 +252,72 @@ class CorruptOptionLoadTest {
         code.getProp("mode").setAs(Mode.B)
         // mods change their own objects without going through the option
         h.size.width = 9
+        h.tagged.tags += "b"
         backend.save(code)
 
         val again = ObjectHolder()
         backend(dir).register(objectTree(again, false))
         assertEquals(Mode.B, again.mode)
         assertEquals(Dimension(9, 2), again.size)
+        assertEquals(listOf("a", "b"), again.tagged.tags)
+    }
+
+    // switching a mod off and on again sets its options this way, see ConfigMask
+    @Test
+    fun aSilentChangeThatIsUndoneLeavesTheKeptObject() {
+        val dir = Files.createTempDirectory("oc-missing-class")
+        Files.writeString(dir.resolve("objects.json"), """{ "mode": { "class": "gone.Mode", "value": "X" } }""")
+        val code = objectTree(ObjectHolder(), false)
+        val backend = backend(dir)
+        backend.register(code)
+
+        code.getProp("mode").setAsSilently(Mode.B)
+        code.getProp("mode").setAsSilently(Mode.A)
+        backend.save(code)
+
+        assertTrue(Files.readString(dir.resolve("objects.json")).contains("gone.Mode"))
+    }
+
+    @Test
+    fun everyFormatKeepsAnObjectThatCannotBeBuilt() {
+        val sources = mapOf(
+            NightConfigSerializer.JSON to """{ "size": { "class": "gone.Size", "width": 5, "none": null } }""",
+            NightConfigSerializer.YAML to "size: { class: gone.Size, width: 5, none: null }",
+            NightConfigSerializer.TOML to "[size]\nclass = \"gone.Size\"\nwidth = 5",
+        )
+        for ((serializer, source) in sources) {
+            val saved = serializer.serialize(serializer.deserialize(source))
+            assertEquals(saved, serializer.serialize(serializer.deserialize(saved)))
+            for (part in listOf("gone.Size", "width", "5")) assertTrue(saved.contains(part), saved)
+            assertEquals(source.contains("none"), saved.contains("none"), saved)
+            assertFalse(saved.contains("NullObject"), saved)
+        }
+    }
+
+    class MapHolder {
+        var map: Map<String, String> = mapOf("a" to "b")
+    }
+
+    @Test
+    fun aMapOptionDoesNotTurnIntoAStoredObject() {
+        val dir = Files.createTempDirectory("oc-missing-class")
+        Files.writeString(dir.resolve("map.json"), """{ "map": { "class": "gone.Map" } }""")
+        val h = MapHolder()
+        val code = Tree.tree("map.json").put(Properties.field<Any?>("map", null, MapHolder::class.java.getDeclaredField("map"), h))
+        val backend = backend(dir)
+        backend.register(code)
+        assertEquals(mapOf("a" to "b"), h.map)
+
+        backend.save(code)
+        assertTrue(Files.readString(dir.resolve("map.json")).contains("gone.Map"))
+    }
+
+    @Test
+    fun aMapSetByAModIsNotMistakenForAStoredObject() {
+        val h = ObjectHolder()
+        val value = mapOf("class" to "Warrior")
+        objectTree(h, false).overwrite(Tree.tree("objects.json").put(Properties.simple("any", null, null, value)), true)
+        assertEquals(value, h.any)
     }
 
     @Test
@@ -265,7 +335,7 @@ class CorruptOptionLoadTest {
         private fun objectTree(h: ObjectHolder, nested: Boolean): Tree {
             val root = Tree.tree("objects.json")
             val t = if (nested) root.getOrPutChild("category") else root
-            for (name in listOf("mode", "size", "outer", "any", "good", "flag")) {
+            for (name in listOf("mode", "size", "outer", "tagged", "any", "good", "flag")) {
                 t.put(Properties.field<Any?>(name, null, ObjectHolder::class.java.getDeclaredField(name), h))
             }
             return root
