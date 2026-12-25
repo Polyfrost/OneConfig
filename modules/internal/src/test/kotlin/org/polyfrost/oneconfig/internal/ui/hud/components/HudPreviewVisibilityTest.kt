@@ -90,7 +90,7 @@ class HudPreviewVisibilityTest {
 
     private val renderer = Proxy.newProxyInstance(PolyRenderer::class.java.classLoader, arrayOf(PolyRenderer::class.java)) { proxy, method, args ->
         if (method.name == "live") {
-            @Suppress("UNCHECKED_CAST")
+            @Suppress("UNCHECKED_CAST") // the last argument of live is its draw callback
             (args.last() as (PolyRenderer) -> Unit)(proxy as PolyRenderer)
         }
         when (method.returnType) {
@@ -117,7 +117,7 @@ class HudPreviewVisibilityTest {
             }
         }
         val scene = CanvasLayersComposeScene(recomposer, density = Density(1f), size = VIEWPORT, platformContext = platform)
-        @Suppress("UNCHECKED_CAST")
+        @Suppress("UNCHECKED_CAST") // hudProviders holds Hud values under Any keys
         val registry = HudManager::class.java.getDeclaredField("hudProviders").apply { isAccessible = true }.get(HudManager) as MutableMap<Any, Hud>
         try {
             scene.setContent(content = content)
