@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,11 +60,17 @@ internal fun choose(bridge: HotwireBridge, setting: HotwireBridge.Setting, choic
 @Composable
 internal fun HotwireSettingsDialog(bridge: HotwireBridge, onDismiss: () -> Unit) {
     val theme = LocalTheme.current
-    val groups = remember { bridge.settings() }
-    // what was picked here, as Hotwire applies a choice a moment after it's made
-    val picked = remember { mutableStateMapOf<String, Int>() }
+    var groups by remember { mutableStateOf(bridge.settings()) }
+    // read again while it shows, as Hotwire applies a choice a moment after it's made, and a folder only once it's picked
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(SETTINGS_POLL_MILLIS)
+            groups = bridge.settings()
+        }
+    }
+    var changed by remember { mutableStateOf(false) }
     // a setting can change which mods a switch takes along, so what was planned before is planned again
-    DisposableEffect(Unit) { onDispose { if (picked.isNotEmpty()) HotwireBridge.invalidate() } }
+    DisposableEffect(Unit) { onDispose { if (changed) HotwireBridge.invalidate() } }
     ModalDialog(
         onDismiss = onDismiss,
         title = { DialogTitle(translated("oneconfig.page.hotwire.settings.title", "Hotwire settings")) },
@@ -75,7 +80,12 @@ internal fun HotwireSettingsDialog(bridge: HotwireBridge, onDismiss: () -> Unit)
             Text(group.title, color = theme.textColor, fontSize = 15.sp)
             if (group.note.isNotBlank()) Text(group.note, color = theme.textColorSecondary, fontSize = 12.sp)
             group.settings.forEach { setting ->
-                SettingChoices(setting, picked[setting.id] ?: setting.chosen) { if (choose(bridge, setting, it)) picked[setting.id] = it }
+                SettingChoices(setting, setting.chosen) {
+                    if (choose(bridge, setting, it)) {
+                        changed = true
+                        groups = bridge.settings()
+                    }
+                }
             }
         }
         SwitchCache(bridge)
@@ -92,7 +102,7 @@ private fun SwitchCache(bridge: HotwireBridge) {
     // it fills in the background, so how far it is is read again while it shows
     LaunchedEffect(Unit) {
         while (true) {
-            delay(CACHE_POLL_MILLIS)
+            delay(SETTINGS_POLL_MILLIS)
             cache = bridge.switchCache()
         }
     }
@@ -148,4 +158,4 @@ private fun SwitchCache(bridge: HotwireBridge) {
     }
 }
 
-private const val CACHE_POLL_MILLIS = 500L
+private const val SETTINGS_POLL_MILLIS = 500L
