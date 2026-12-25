@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The HUD card's "Copy mod id" action now copies the owning mod's ID
+
 ## [1.13.0] - 2026-12-25
 
 ### Added
@@ -41,7 +44,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Removed the empty `TableHelper()` and `WrappingUtils()` constructors and the protected field `HypixelUtils.InfoBase.packet`. Use `getPacket()` instead of the field
 
 ### Fixed
-- The HUD card's "Copy mod id" action now copies the owning mod's ID
 - The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G
 - A saved option that needs a removed mod no longer resets the whole config. Only that option uses its default, and its saved value comes back with the mod
 - Clearing or changing a OneConfig keybind no longer leaves its old key active
