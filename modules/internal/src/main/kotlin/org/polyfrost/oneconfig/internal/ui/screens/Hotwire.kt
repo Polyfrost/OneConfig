@@ -674,10 +674,12 @@ private fun PlanDialog(bridge: HotwireBridge, title: String, plan: HotwireBridge
 private fun UrgentBanner(bridge: HotwireBridge, urgent: HotwireBridge.UrgentUpdate) {
     val theme = LocalTheme.current
     var updating by remember { mutableStateOf(false) }
+    // the update takes the newest version, which can be later than the urgent one
+    val newest = bridge.newerHotwire().ifBlank { urgent.version }
     val title = translated("oneconfig.page.hotwire.urgent.title", "Hotwire needs an urgent update")
     val text = listOf(
         urgent.message,
-        translated("oneconfig.page.hotwire.urgent.next_start", "Update puts Hotwire %s in your mods folder when the game closes.", urgent.version),
+        translated("oneconfig.page.hotwire.urgent.next_start", "Update puts Hotwire %s in your mods folder when the game closes.", newest),
     ).filter { it.isNotBlank() }.joinToString(" ")
     Card(Modifier.fillMaxWidth().padding(horizontal = PageGutter), contentPadding = PaddingValues(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
