@@ -18,6 +18,7 @@ public class Mixin_ConfigBuilderImpl {
         try {
             ClothConfigCompat.parseClothBuilder(this);
         } catch (Throwable ignored) {
+            // a broken compat layer must not break the mod it hooks into
         }
     }
 }

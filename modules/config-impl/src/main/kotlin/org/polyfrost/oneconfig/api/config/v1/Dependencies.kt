@@ -89,6 +89,7 @@ private fun Tree.requireNode(id: String): Node =
 private fun Tree.requireProperty(id: String): Property<*> =
     requireNode(id) as? Property<*> ?: throw IllegalArgumentException("$id in tree ${this.id} is not a property")
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 private fun Tree.requireToggle(id: String): Property<Boolean> {
     val prop = requireProperty(id)

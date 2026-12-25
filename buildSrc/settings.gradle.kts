@@ -1,7 +1,11 @@
 pluginManagement {
     repositories {
         mavenCentral()
-        gradlePluginPortal()
+        exclusiveContent {
+            // the portal redirects whatever it doesn't host to Maven Central, past the mirror CI sets up
+            forRepository { gradlePluginPortal() }
+            filter { includeGroupAndSubgroups("org.gradle") }
+        }
     }
 }
 

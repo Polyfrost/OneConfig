@@ -20,7 +20,7 @@ internal val hudActionKeyName: String
 
 internal fun hudShortcutsKeyName(): String? =
     listOf(OneConfigConfig.hudShortcutsKeybind, OneConfigConfig.hudShortcutsAltKeybind)
-        .firstOrNull { it != null && it.isBound }
+        .firstOrNull { it.isBound }
         ?.displayName()
 
 private fun shortcutText(key: String, fallback: String) = translated("oneconfig.hud.shortcuts.$key", fallback)
