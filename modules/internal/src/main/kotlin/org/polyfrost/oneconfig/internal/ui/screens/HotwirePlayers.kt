@@ -29,6 +29,9 @@ internal class ModDifferences(player: HotwireBridge.OtherPlayer, mine: Map<Strin
 
     /** How many mods differ, where one both off and at another version counts once */
     val count = listOf(toAdd, notOnModrinth, toTurnOn, toTurnOff, otherVersion).flatten().distinctBy { it.id }.size
+
+    /** How many of them Hotwire's match changes, which leaves versions and what isn't on Modrinth alone */
+    val matchable = toAdd.size + toTurnOn.size + toTurnOff.size
 }
 
 /** The others in this world and how their mods differ, as Hotwire's Players page shows them; matching one goes through [onMatch], as it's a plan to confirm */
@@ -61,8 +64,8 @@ internal fun PlayersDialog(bridge: HotwireBridge, onMatch: (UUID, String) -> Uni
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(summary, Modifier.weight(1f), theme.textColor, fontSize = 14.sp)
-                if (player.sharing && differences.count > 0) {
-                    val match = translated("oneconfig.page.hotwire.players.match_all", "Match all %s", differences.count)
+                if (player.sharing && differences.matchable > 0) {
+                    val match = translated("oneconfig.page.hotwire.players.match_all", "Match all %s", differences.matchable)
                     TextButton(match, { onMatch(player.id, player.name) }, style = ControlStyle.Primary, contentDescription = "$match: ${player.name}")
                 }
             }

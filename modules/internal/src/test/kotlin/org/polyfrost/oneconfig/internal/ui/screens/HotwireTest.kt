@@ -39,5 +39,15 @@ class HotwireTest {
         assertEquals(listOf("both"), differences.otherVersion.map { it.id })
         assertEquals(listOf("new"), differences.notOnModrinth.map { it.id })
         assertEquals(2, differences.count)
+        // Hotwire's match neither changes versions nor adds what isn't on Modrinth
+        assertEquals(1, differences.matchable)
+    }
+
+    @Test
+    fun aProfileNameThatOnlyDiffersInWhatHotwireDropsIsTheSameProfile() {
+        assertEquals("PvP", savedProfileName(" #PvP "))
+        assertEquals("PvP", savedProfileName("@ PvP"))
+        assertEquals("A-B", savedProfileName("A=B"))
+        assertEquals("", savedProfileName("#"))
     }
 }
