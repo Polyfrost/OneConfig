@@ -298,6 +298,33 @@ class HudPreviewVisibilityTest {
     }
 
     @Test
+    fun presetUpdatesOnlyMembersWithContent() {
+        var side by mutableFloatStateOf(0f)
+        val full = TrackedHud(0)
+        val empty = TrackedHud(1) { side }
+        var shown by mutableStateOf(true)
+        scene(listOf(full, empty), {
+            val parts = listOf(full, empty).map { HudPresetPart(rememberHudPreview(it), 0f, 0f, 1f) }
+            if (shown) HudPresetPreviewCanvas(parts, 1f, false, Modifier.size(100.dp))
+        }) { frame ->
+            repeat(3) { frame() }
+            assertTrue(previewed(full))
+            assertFalse(previewed(empty))
+
+            side = 50f
+            tick(10)
+            repeat(4) { frame() }
+            assertTrue(previewed(full) && previewed(empty), "it is updated once it has content")
+            assertEquals(empty.updates, empty.drawnUpdates)
+
+            shown = false
+            Snapshot.sendApplyNotifications()
+            repeat(3) { frame() }
+            assertFalse(previewed(full) || previewed(empty))
+        }
+    }
+
+    @Test
     fun newPreviewIsUpdatedOnce() {
         val hud = TrackedHud(0)
         scene(emptyList(), { HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp)) }) { frame ->

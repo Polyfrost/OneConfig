@@ -326,7 +326,7 @@ internal fun HudPresetPreviewCanvas(
     inEditor: Boolean = false,
 ) {
     val tick = rememberRedrawTick(alwaysRedraw)
-    val states = remember(parts) { parts.map { it.state } }
+    val states = parts.map { it.state }.filter { it.ready }
 
     key(states) {
         Canvas(modifier.updatesWhileVisible(states, inEditor)) {
