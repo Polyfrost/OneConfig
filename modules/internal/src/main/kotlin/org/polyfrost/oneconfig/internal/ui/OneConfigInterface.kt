@@ -169,7 +169,7 @@ fun OneConfigInterface(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            if (!shell.warming && !HudManager.hideInMenu) HudDragLayer()
+            if (!HudManager.hideInMenu) HudDragLayer()
 
             val currentDensity = LocalDensity.current
             val scaleFactor = run {
@@ -215,7 +215,7 @@ fun OneConfigInterface(
                         }
                         val latestShellContent by rememberUpdatedState(shellContent)
                         val movableShell = remember { movableContentOf { latestShellContent() } }
-                        if (shell.warming) movableShell() else FeedbackHosts(movableShell)
+                        FeedbackHosts(movableShell)
                     }
                 }
             }

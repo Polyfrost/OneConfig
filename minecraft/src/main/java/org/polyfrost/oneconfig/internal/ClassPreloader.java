@@ -30,6 +30,11 @@ import jdk.jfr.Recording;
 import jdk.jfr.consumer.RecordedEvent;
 import jdk.jfr.consumer.RecordingFile;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
+//? if > 1.8.9
+import net.minecraft.client.gui.screens.ConnectScreen;
+//? if > 1.8.9 && < 1.21.9
+//import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
@@ -79,9 +84,20 @@ public final class ClassPreloader {
         preloader.start();
         EventManager.register(InitializationEvent.class, init -> EventHandler.ofRemoving(FramebufferRenderEvent.End.class, e -> {
             if (preloader.isAlive() || !CompatLoader.INSTANCE.getQueuedCompatsRan()) return false;
-            boolean allowed = Minecraft.getInstance().level == null ? MainMenuFpsSampler.isMainMenu(Platform.screen().current()) : IN_WORLD;
+            Object screen = Platform.screen().current();
+            boolean allowed = isLoadingScreen(screen) || (Minecraft.getInstance().level == null ? MainMenuFpsSampler.isMainMenu(screen) : IN_WORLD);
             return OneConfigUIScreen.warmStep(allowed);
         }).register());
+    }
+
+    private static boolean isLoadingScreen(Object screen) {
+        //? if > 1.8.9 && < 1.21.9 {
+        /*if (screen instanceof ReceivingLevelScreen) return true;
+        *///?}
+        //? if > 1.8.9 {
+        if (screen instanceof ConnectScreen) return true;
+        //?}
+        return screen instanceof LevelLoadingScreen;
     }
 
     // getDeclaredMethods() is only called to load and link each class

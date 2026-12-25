@@ -31,7 +31,8 @@ import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 
 private val LOGGER = LogManager.getLogger("OneConfig/UI")
 
-class ShellController(val warming: Boolean = false) {
+// PolyPlus calls the constructor generated for this default argument, so removing the parameter breaks it
+class ShellController(@Suppress("UNUSED_PARAMETER") warming: Boolean = false) {
     val session = ShellSession()
     val search = ShellSearch()
     val appearance = ShellAppearance()

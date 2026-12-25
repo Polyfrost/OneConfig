@@ -19,7 +19,6 @@ import org.polyfrost.design.ui.host.PolyLayer
 import org.polyfrost.design.ui.host.PolyRoot
 import org.polyfrost.design.ui.internal.components.AnimationsMotionScale
 import org.polyfrost.design.ui.internal.components.WheelGlideRouter
-import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindRecordingBus
 
 object OneConfigComposeOptions : ComposeOptions() {
@@ -30,10 +29,6 @@ object OneConfigComposeOptions : ComposeOptions() {
     @Composable
     override fun Decorate(owner: Any, content: @Composable () -> Unit) {
         PolyRoot(owner, if (owner is HudLayer) PolyLayer.Hud else PolyLayer.Screen, content = content)
-    }
-
-    override fun onSceneCreated(owner: Any, kind: SceneKind) {
-        if (kind == SceneKind.HudLayer) OneConfigUIScreen.stopWarmUp()
     }
 
     override fun onInputKind(owner: Any, keyboard: Boolean) = A11y.reportInput(keyboard)

@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import org.polyfrost.oneconfig.api.toggle.v1.ModToggle
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
 import org.polyfrost.oneconfig.internal.ui.api.PropertyModToggle
-import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import java.util.function.Predicate
 
 /** Whether [toggle] is on, kept current when it is flipped from anywhere else */
@@ -22,7 +21,7 @@ internal fun rememberModEnabled(toggle: ModToggle?): MutableState<Boolean> {
     val flips = ModToggleFlips.count
     val state = remember(toggle, revision, flips) { ModEnabledState(toggle) }
     // a switch that is one of the mod's own options changes without ModToggles hearing of it
-    val property = if (LocalShell.current.warming) null else (toggle as? PropertyModToggle)?.property
+    val property = (toggle as? PropertyModToggle)?.property
     DisposableEffect(System.identityHashCode(property), state) {
         val listener = Predicate<Boolean> { value -> state.value = value != false; false }
         property?.addCallback(listener)

@@ -1,38 +1,17 @@
 package org.polyfrost.oneconfig.internal.ui.compose.impls
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.InternalComposeUiApi
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.PlatformContext
-import androidx.compose.ui.platform.WindowInfo
-import androidx.compose.ui.scene.CanvasLayersComposeScene
-import androidx.compose.ui.scene.ComposeScene
-import androidx.compose.ui.scene.SingleComposeSceneRenderingScope
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
 import com.mojang.blaze3d.platform.InputConstants
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
-import kotlin.coroutines.CoroutineContext
 import kotlin.math.pow
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineExceptionHandler
 import org.apache.logging.log4j.LogManager
-import org.polyfrost.compose.backend.PolyCanvas
-import org.polyfrost.compose.backend.PolyCompose
-import org.polyfrost.compose.host.LocalComposeOptions
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.minecraft.mc.McItemIcons
 import org.polyfrost.compose.render.PolyBitmap
@@ -43,9 +22,6 @@ import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.platform.v1.Platform
-import org.polyfrost.design.ui.ExperimentalDesignUiApi
-import org.polyfrost.design.ui.InternalDesignUiApi
-import org.polyfrost.design.ui.components.releaseFeedback
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigComposeOptions
 import org.polyfrost.oneconfig.internal.ClassPreloader
@@ -60,10 +36,8 @@ import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigScreenOptions
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
-import org.polyfrost.design.ui.internal.components.AnimationsMotionScale
 import org.polyfrost.compose.minecraft.screen.ComposeScreen
 import org.polyfrost.compose.minecraft.screen.ComposeSupport
-import org.polyfrost.compose.minecraft.screen.sceneDensity
 import org.polyfrost.oneconfig.internal.ui.compose.ConfigPreviewContent
 import org.polyfrost.oneconfig.internal.ui.compose.OneConfigComposeHooks
 import org.polyfrost.oneconfig.internal.ui.guiCloseAnimationMillis
@@ -128,12 +102,16 @@ class OneConfigUIScreen @JvmOverloads constructor(
 
         private var sharedScreen: OneConfigUIScreen? = null
 
-        private fun shared(): OneConfigUIScreen =
-            sharedScreen ?: run {
+        private var opened = false
+
+        private fun shared(): OneConfigUIScreen {
+            if (!opened) {
+                opened = true
                 ClassPreloader.recordFirstOpen()
                 dropPrerasteredLater()
-                OneConfigUIScreen()
-            }.also { sharedScreen = it }
+            }
+            return sharedScreen ?: OneConfigUIScreen().also { sharedScreen = it }
+        }
 
         @JvmStatic
         fun forRoute(route: Any?): OneConfigUIScreen = shared().also {
@@ -195,7 +173,9 @@ class OneConfigUIScreen @JvmOverloads constructor(
 
         private const val PRERASTER_DROP_DELAY_S = 5L
 
-        private var warm: WarmScene? = null
+        private var warmRenderer: WarmRenderer? = null
+
+        private var warmFrames = 0
 
         @Volatile
         private var warmStopped = false
@@ -210,53 +190,51 @@ class OneConfigUIScreen @JvmOverloads constructor(
         @JvmStatic
         fun warmStep(allowed: Boolean): Boolean {
             warmDeferred = !warmStopped && !allowed
-            if (warmDeferred) {
-                warm?.close()
-                warm = null
-                warmNanos = 0L
-                return false
-            }
+            if (warmDeferred) return false
             if (!warmStopped && MainMenuFpsSampler.isAnySampling()) return false
             if (!warmStopped) {
+                if (Platform.screen().windowWidth() <= 0 || Platform.screen().windowHeight() <= 0) return false
                 val start = System.nanoTime()
                 val more = try {
-                    warm?.let {
-                        it.frame()
-                        it.frames < WARM_FRAMES
-                    } ?: (createWarmScene()?.also { warm = it } != null)
+                    prepareShared()
                 } catch (t: Throwable) {
-                    LOGGER.warn("Failed to warm the OneConfig UI after {} frames; it will start cold", warm?.frames ?: 0, t)
+                    LOGGER.warn("Failed to warm the OneConfig UI after {} frames; it will start cold", warmFrames, t)
                     false
                 }
                 warmNanos += System.nanoTime() - start
                 if (more) return false
-                warm?.takeIf { it.frames >= WARM_FRAMES }?.let {
-                    LOGGER.info("Warmed the OneConfig UI ({} frames) in {}ms", it.frames, warmNanos / 1_000_000L)
-                }
+                if (warmFrames >= WARM_FRAMES) LOGGER.info("Warmed the OneConfig UI ({} frames) in {}ms", warmFrames, warmNanos / 1_000_000L)
             }
-            warmStopped = true
-            warm?.close()
-            warm = null
+            stopWarmUp()
             return true
+        }
+
+        private fun prepareShared(): Boolean {
+            if (java.lang.Boolean.getBoolean("oneconfig.debug.noWarmCompose") || !ComposeSupport.isAvailable) return false
+            val screen = sharedScreen ?: run {
+                updateAccent()
+                ConfigRegistry.loadFrom(ConfigManager.active(), ConfigSource.OC)
+                OneConfigUIScreen().also { sharedScreen = it }
+            }
+            val renderer = warmRenderer ?: WarmRenderer().also { warmRenderer = it }
+            shell.session.resume()
+            // opening a built menu again replays its open animation, which has its own first-use cost
+            if (warmFrames == WARM_FRAMES / 2) screen.openRevision++
+            if (!screen.prepare(renderer)) return false
+            return ++warmFrames <= WARM_FRAMES
         }
 
         @JvmStatic
         fun stopWarmUp() {
+            if (!warmStopped && warmFrames > 0) shell.session.stop()
             warmStopped = true
+            warmRenderer = null
         }
 
         private fun dropPrerasteredLater() {
             Multithreading.schedule({
                 LOGGER.info("Dropped {} unused prerasterized glyphs", PolyGlyphPage.dropPrerastered())
             }, PRERASTER_DROP_DELAY_S, TimeUnit.SECONDS)
-        }
-
-        private fun createWarmScene(): WarmScene? {
-            if (java.lang.Boolean.getBoolean("oneconfig.debug.noWarmCompose") || sharedScreen != null || !ComposeSupport.isAvailable) return null
-            val w = Platform.screen().windowWidth()
-            val h = Platform.screen().windowHeight()
-            if (w <= 0 || h <= 0) return null
-            return WarmScene(w, h, sceneDensity(), Platform.screen().viewportWidth().toFloat() / w)
         }
 
         @JvmStatic
@@ -566,97 +544,6 @@ class OneConfigUIScreen @JvmOverloads constructor(
                 requestOpenCallback = openRequest
             },
         ) { }
-    }
-}
-
-@OptIn(InternalComposeUiApi::class)
-private class WarmScene(w: Int, h: Int, density: Float, private val surface: Float) {
-    private val queue = ConcurrentLinkedQueue<Runnable>()
-    private val failure = AtomicReference<Throwable?>()
-    private val scope = SingleComposeSceneRenderingScope {}
-    private val shell = ShellController(warming = true)
-    private val renderer = WarmRenderer()
-    private val canvas = PolyCanvas(renderer)
-    private var nanos = System.nanoTime()
-    var frames = 0
-        private set
-    private val recomposer: FrameRecomposer
-    private val scene: ComposeScene
-
-    init {
-        val thread = Thread.currentThread()
-        val dispatcher = object : CoroutineDispatcher() {
-            override fun isDispatchNeeded(context: CoroutineContext) = Thread.currentThread() !== thread
-            override fun dispatch(context: CoroutineContext, block: Runnable) {
-                queue += block
-            }
-        }
-        PolyCompose.install()
-        recomposer = FrameRecomposer(dispatcher + AnimationsMotionScale + CoroutineExceptionHandler { _, t -> failure.compareAndSet(null, t) }) {}
-        scene = try {
-            CanvasLayersComposeScene(
-                frameRecomposer = recomposer,
-                platformContext = WarmPlatformContext(IntSize(w, h)),
-                invalidateLayout = scope::onSceneInvalidation,
-                invalidateDraw = scope::onSceneInvalidation,
-            )
-        } catch (t: Throwable) {
-            recomposer.close()
-            throw t
-        }
-        try {
-            scene.density = Density(density)
-            scene.size = IntSize(w, h)
-            shell.session.resume()
-            if (OneConfigConfig.instantSearch) shell.search.requestFocus(SearchFocus.SelectAll)
-            scene.setContent {
-                CompositionLocalProvider(LocalComposeOptions provides OneConfigComposeOptions) {
-                    OneConfigComposeOptions.Decorate(this@WarmScene) { OneConfigInterface(w.toFloat(), h.toFloat(), shell = shell) }
-                }
-            }
-        } catch (t: Throwable) {
-            close()
-            throw t
-        }
-    }
-
-    fun frame() {
-        drain()
-        recomposer.performFrame(nanos)
-        scene.measureAndLayout()
-        scene.sendPointerEvent(PointerEventType.Move, Offset(1f, 1f))
-        renderer.save()
-        renderer.scale(surface, surface)
-        with(scope) { scene.render(recomposer, canvas, nanos) }
-        renderer.restore()
-        failure.get()?.let { throw it }
-        nanos += 16_666_667L
-        frames++
-    }
-
-    @OptIn(ExperimentalDesignUiApi::class, InternalDesignUiApi::class)
-    fun close() {
-        try {
-            scene.close()
-            recomposer.close()
-            shell.session.stop()
-            drain()
-            releaseFeedback(this)
-        } catch (t: Throwable) {
-            LogManager.getLogger("OneConfig/UI").debug("Ignoring failure while closing the OneConfig UI warm-up scene", t)
-        }
-    }
-
-    private fun drain() {
-        while (true) (queue.poll() ?: return).run()
-    }
-}
-
-@OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
-private class WarmPlatformContext(size: IntSize) : PlatformContext by PlatformContext.Empty() {
-    override val windowInfo: WindowInfo = object : WindowInfo {
-        override val isWindowFocused: Boolean get() = true
-        override val containerSize: IntSize = size
     }
 }
 
