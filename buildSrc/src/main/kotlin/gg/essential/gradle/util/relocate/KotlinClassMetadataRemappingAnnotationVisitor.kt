@@ -91,6 +91,7 @@ internal class KotlinClassMetadataRemappingAnnotationVisitor(private val remappe
         }
     }
 
+    // ASM hands annotation values over untyped
     @Suppress("UNCHECKED_CAST")
     private fun readHeader(): Metadata? {
         var kind: Int? = null

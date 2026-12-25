@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalOneConfigUiApi::class)
+// keeps the deprecated UI kit working on top of design-ui
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.components
@@ -39,7 +40,7 @@ import org.polyfrost.design.ui.components.ToggleRowDefaults as KitToggleRowDefau
 @ExperimentalOneConfigUiApi
 @Composable
 public fun IconButton(iconName: String, tooltip: String?, modifier: Modifier, onClick: () -> Unit) {
-    LegacyIconButton(iconName, tooltip, modifier, TooltipPlacement.BelowStart, onClick, null, OneConfigTheme.current.textColor, null)
+    LegacyIconButton(iconName, tooltip, TooltipPlacement.BelowStart, onClick, null, OneConfigTheme.current.textColor, null, modifier = modifier)
 }
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
@@ -55,7 +56,7 @@ public fun IconButton(
     placement: TooltipPlacement,
     onClick: () -> Unit,
 ) {
-    LegacyIconButton(iconName, tooltip, modifier, placement, onClick, label, tint, background)
+    LegacyIconButton(iconName, tooltip, placement, onClick, label, tint, background, modifier = modifier)
 }
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
@@ -70,7 +71,7 @@ public fun IconButton(
     onClick: () -> Unit,
     glyph: @Composable () -> Unit,
 ) {
-    LegacyIconButtonFrame(tooltip, label, modifier, background, placement, onClick, glyph)
+    LegacyIconButtonFrame(tooltip, label, background, placement, onClick, modifier = modifier, glyph = glyph)
 }
 
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.ToggleControl. This will be removed in a later release.", ReplaceWith("ToggleControl", "org.polyfrost.design.ui.components.ToggleControl"))
@@ -150,14 +151,14 @@ private val LEGACY_ICON_BUTTON_SIZE = 34.dp
 private fun LegacyIconButton(
     iconName: String,
     tooltip: String?,
-    modifier: Modifier,
     placement: TooltipPlacement,
     onClick: () -> Unit,
     label: String?,
     tint: Color,
     background: Color?,
+    modifier: Modifier = Modifier,
 ) {
-    LegacyIconButtonFrame(tooltip, label, modifier, background, placement, onClick) {
+    LegacyIconButtonFrame(tooltip, label, background, placement, onClick, modifier = modifier) {
         Icon(iconName, null, Modifier.size(16.dp), tint)
     }
 }
@@ -166,10 +167,10 @@ private fun LegacyIconButton(
 private fun LegacyIconButtonFrame(
     tooltip: String?,
     label: String?,
-    modifier: Modifier,
     background: Color?,
     placement: TooltipPlacement,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     glyph: @Composable () -> Unit,
 ) {
     val theme = OneConfigTheme.current

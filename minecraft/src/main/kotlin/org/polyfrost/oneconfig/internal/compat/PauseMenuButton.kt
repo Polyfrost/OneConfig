@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.PauseScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.resources.Identifier
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen
 
 object PauseMenuButton {
@@ -21,7 +22,9 @@ object PauseMenuButton {
 
     @JvmStatic
     fun register() {
+        OneConfigConfig.pauseMenuButtonAvailable = true
         ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
+            if (!OneConfigConfig.pauseMenuButton) return@register
             if (screen !is PauseScreen || !screen.showsPauseMenu()) return@register
             //? if >= 26.1 {
             val buttons = Screens.getWidgets(screen)

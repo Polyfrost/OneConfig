@@ -129,7 +129,9 @@ object ModMenuCompat {
                     when {
                         showOc && ShellController.shared.navigation.isReady ->
                             ShellController.shared.navigation.navigate(ModConfigRoute(ownId))
+
                         showOc -> Platform.screen().display(OneConfigUIScreen(initialTreeId = ownId))
+
                         foreignScreen != null -> Platform.screen().display(foreignScreen)
                     }
                 }
@@ -171,7 +173,7 @@ object ModMenuCompat {
     // configs, so detect the native tree from the registry
     private fun hasNativeOcConfig(modId: String): Boolean = runCatching {
         ConfigManager.active().trees().any { tree ->
-            tree.id != null &&
+            ConfigRegistry.showsCard(tree) &&
                 tree.getMetadata<Boolean>(Backend.UI_ONLY_METADATA) != true &&
                 TreeConfigData(tree, ConfigSource.OC).modId == modId
         }
@@ -201,6 +203,5 @@ object ModMenuCompat {
             tree.addMetadata("mod_card_icon_path", iconPath)
         }
     }
-
 }
 //? }
