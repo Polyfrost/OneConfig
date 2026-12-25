@@ -128,7 +128,8 @@ jobs:
 
       - name: Check
         run: |
-          PULL_REQUEST_DESCRIPTION="$(cat "$RUNNER_TEMP/description.md" 2>/dev/null || true)"
+          # Linux refuses to start programs with a variable over 128 KiB
+          PULL_REQUEST_DESCRIPTION="$(head -c 100000 "$RUNNER_TEMP/description.md" 2>/dev/null || true)"
           export PULL_REQUEST_DESCRIPTION
           ./gradlew --continue polyCheck
 
