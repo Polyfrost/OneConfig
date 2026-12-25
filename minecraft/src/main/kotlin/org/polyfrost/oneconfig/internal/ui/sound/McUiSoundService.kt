@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.internal.ui.sound
 
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import java.util.concurrent.atomic.AtomicLong
@@ -30,6 +31,10 @@ class McUiSoundService : UiSoundService {
 
     private val ambienceShuffle = mutableMapOf<UiSoundTheme, MutableList<String>>()
     private val lastAmbienceSoundId = mutableMapOf<UiSoundTheme, String>()
+    private val readyAmbience = ConcurrentHashMap<UiSoundTheme, List<String>>()
+
+    @Volatile
+    private var wantedAmbience: Pair<UiSoundTheme, Float>? = null
 
     private val mc get() = Minecraft.getInstance()
 
@@ -70,16 +75,23 @@ class McUiSoundService : UiSoundService {
     private fun playMinecraft(event: UiSoundEvent, volume: Float) {
         when (event) {
             UiSoundEvent.CLICK -> playVanilla(SoundEvents.UI_BUTTON_CLICK, 1f, 0.5f * volume)
+
             UiSoundEvent.OPEN -> playModernSound("ui.open", 1f, volume)
+
             UiSoundEvent.CLOSE -> playModernSound("ui.close", 1f, volume)
+
             UiSoundEvent.SLIDER_TICK -> {
                 val steps = floatArrayOf(1.334840f, 1.414214f, 1.498307f, 1.587401f, 1.681793f, 1.781797f)
                 val pitch = steps[sliderTick.getAndIncrement().mod(steps.size)]
                 playVanilla(SoundEvents.NOTE_BLOCK_BASS, pitch, 0.3f * volume)
             }
+
             UiSoundEvent.HUD_SELECT -> playVanilla(SoundEvents.UI_BUTTON_CLICK, 1f, 0.3f * volume)
+
             UiSoundEvent.HUD_DRAG_END -> playVanilla(SoundEvents.UI_BUTTON_CLICK, 1f, 0.3f * volume)
+
             UiSoundEvent.HUD_RESIZE_END -> playVanilla(SoundEvents.UI_BUTTON_CLICK, 1f, 0.3f * volume)
+
             else -> { }
         }
     }
@@ -91,13 +103,35 @@ class McUiSoundService : UiSoundService {
     }
 
     //? if > 1.8.9 {
+    // SoundEvents only hands out holders on some versions
     @Suppress("unused")
     private fun playVanilla(holder: Holder<SoundEvent>, pitch: Float, volume: Float) =
         playVanilla(holder.value(), pitch, volume)
     //?}
 
     override fun startAmbience(theme: UiSoundTheme, volume: Float) {
+        wantedAmbience = theme to volume
+        val request = ExternalSounds.request(ambienceFiles(theme).values)
+        if (request.isDone) {
+            startReadyAmbience(theme, volume, request.join())
+            return
+        }
+        request.thenAccept { ready ->
+            mc.execute {
+                val (wantedTheme, wantedVolume) = wantedAmbience ?: return@execute
+                if (wantedTheme == theme) startReadyAmbience(theme, wantedVolume, ready)
+            }
+        }
+    }
+
+    private fun startReadyAmbience(theme: UiSoundTheme, volume: Float, readyFiles: Set<String>) {
         try {
+            readyAmbience[theme] = ambienceFiles(theme).filterValues { it in readyFiles }.keys.toList()
+            if (readyAmbience[theme].isNullOrEmpty()) {
+                UiSoundDucking.setActive(false)
+                driveMusicDuckFade()
+                return
+            }
             val current = ambience
             if (current != null && !current.isStopped && current.theme == theme && isAlive(current)) {
                 current.updateTargetVolume(ambienceVolumeFor(theme, volume))
@@ -122,12 +156,9 @@ class McUiSoundService : UiSoundService {
     }
 
     override fun stopAmbience(setDucking: Boolean) {
-        val instance = ambience ?: return
-        if (instance.isStopped) {
-            ambience = null
-            return
-        }
-        instance.beginFadeOut()
+        wantedAmbience = null
+        val instance = ambience
+        if (instance?.isStopped == true) ambience = null else instance?.beginFadeOut()
         UiSoundDucking.setActive(setDucking)
         driveMusicDuckFade()
     }
@@ -137,13 +168,14 @@ class McUiSoundService : UiSoundService {
         UiSoundTheme.MINECRAFT -> 0.08f * volume
     }.coerceIn(0f, 1f)
 
-    private fun ambienceSoundIds(theme: UiSoundTheme): List<String> = when (theme) {
-        UiSoundTheme.MODERN -> listOf("ui.pad_loop")
-        UiSoundTheme.MINECRAFT -> listOf(
-            "ui.mc_ambient.trees",
-            "ui.mc_ambient.moog_1",
-            "ui.mc_ambient.moog_2",
-            "ui.mc_ambient.lullaby",
+    private fun ambienceFiles(theme: UiSoundTheme): Map<String, String> = when (theme) {
+        UiSoundTheme.MODERN -> mapOf("ui.pad_loop" to "ui/pad_loop.ogg")
+
+        UiSoundTheme.MINECRAFT -> mapOf(
+            "ui.mc_ambient.trees" to "ambient/trees.ogg",
+            "ui.mc_ambient.moog_1" to "ambient/moog_1.ogg",
+            "ui.mc_ambient.moog_2" to "ambient/moog_2.ogg",
+            "ui.mc_ambient.lullaby" to "ambient/lullaby.ogg",
         )
     }
 
@@ -152,7 +184,8 @@ class McUiSoundService : UiSoundService {
         targetVolume: Float,
         fadeIn: Boolean,
     ) {
-        val soundIds = ambienceSoundIds(theme)
+        val soundIds = readyAmbience[theme].orEmpty()
+        if (soundIds.isEmpty()) return
         val soundId = nextAmbienceSoundId(theme, soundIds)
         //? if > 1.8.9 {
         val event = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("oneconfig", soundId))
@@ -226,7 +259,6 @@ class McUiSoundService : UiSoundService {
     private fun willPause(): Boolean {
         if (mc.isPaused) return true
         val screen = Platform.screen().current<Screen>() ?: return false
-        //~ if = 1.8.9 'singleplayerServer' -> 'server'
         val integrated = mc.singleplayerServer ?: return false
         return mc.isLocalServer && screen.isPauseScreen && !integrated.isPublished
     }
@@ -247,8 +279,7 @@ class McUiSoundService : UiSoundService {
                             //? if >= 1.21.11 {
                             mc.soundManager.refreshCategoryVolume(SoundSource.MUSIC)
                             //? } else {
-                            /*//~ if = 1.8.9 'SoundSource' -> 'SoundCategory'
-                            mc.soundManager.updateSourceVolume(SoundSource.MUSIC, mc.options.getSoundSourceVolume(SoundSource.MUSIC))
+                            /*mc.soundManager.updateSourceVolume(SoundSource.MUSIC, mc.options.getSoundSourceVolume(SoundSource.MUSIC))
                             *///? }
                         } catch (_: Throwable) {
                         }
@@ -273,7 +304,7 @@ class McUiSoundService : UiSoundService {
         val theme: UiSoundTheme,
         private val nativeLoop: Boolean,
         fadeIn: Boolean,
-        //~ if = 1.8.9 '(event, source, RandomSource.create())' -> '(event)'
+    //~ if = 1.8.9 '(event, source, RandomSource.create())' -> '(event)'
     ) : AbstractTickableSoundInstance(event, source, RandomSource.create()) {
 
         @Volatile

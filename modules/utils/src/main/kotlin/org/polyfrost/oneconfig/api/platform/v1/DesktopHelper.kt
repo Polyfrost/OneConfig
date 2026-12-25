@@ -80,6 +80,7 @@ public object DesktopHelper {
     @JvmStatic
     public fun edit(file: File): Boolean = open(file)
 
+    // hidden from new code but kept for mods compiled against it
     @Suppress("unused")
     @Deprecated("Use browse(URI), open(File) instead", ReplaceWith("browse(uri) || open(file)"),
         DeprecationLevel.HIDDEN)

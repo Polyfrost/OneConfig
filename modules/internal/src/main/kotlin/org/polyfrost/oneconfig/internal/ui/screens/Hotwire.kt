@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -324,11 +325,17 @@ internal fun modIconPath(bridge: HotwireBridge, id: String, version: String): St
     iconPaths.computeIfAbsent(id to version) { runCatching { bridge.icon(id) }.getOrNull().orEmpty() }.ifEmpty { null }
 
 @Composable
-internal fun ModIcon(bridge: HotwireBridge, id: String, version: String, size: Int) {
+internal fun ModIcon(
+    bridge: HotwireBridge,
+    id: String,
+    version: String,
+    size: Int,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
     val key = id to version
     // null while the jar is read, and blank once it's known to have no icon
     val path by produceState(iconPaths[key], key) {
-        value = withContext(Dispatchers.IO) { modIconPath(bridge, id, version).orEmpty() }
+        value = withContext(ioDispatcher) { modIconPath(bridge, id, version).orEmpty() }
     }
     // keeps names lined up while an icon loads
     Box(Modifier.size(size.dp)) {
@@ -482,7 +489,7 @@ fun Hotwire() {
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
                 ) {
                     val picked = states.filter { it.id in selected }
-                    if (picked.isNotEmpty()) SwitchBar(bridge, picked, Modifier.weight(1f), onDeselect = { selected.removeAll(it) })
+                    if (picked.isNotEmpty()) SwitchBar(bridge, picked, onDeselect = { selected.removeAll(it) }, modifier = Modifier.weight(1f))
                     TextButton(translated("oneconfig.page.hotwire.add_mods", "Add mods"), "plus", { navigation.navigate(HotwireAddRoute) }, style = ControlStyle.Primary)
                 }
             }
@@ -625,7 +632,7 @@ internal const val DOWNLOAD_POLL_MILLIS = 100L
 
 /** The picked mods and what switching them does, with the button that does it, as Hotwire's own screen offers */
 @Composable
-private fun SwitchBar(bridge: HotwireBridge, picked: List<HotwireBridge.ModState>, modifier: Modifier = Modifier, onDeselect: (Set<String>) -> Unit) {
+private fun SwitchBar(bridge: HotwireBridge, picked: List<HotwireBridge.ModState>, onDeselect: (Set<String>) -> Unit, modifier: Modifier = Modifier) {
     val theme = LocalTheme.current
     val turnOff = remember(picked) { picked.filter { it.on }.map { it.id } }
     val turnOn = remember(picked) { picked.filterNot { it.on }.map { it.id } }

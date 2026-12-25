@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,6 +39,7 @@ import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.internal.ui.components.Text
+import org.polyfrost.oneconfig.internal.ui.components.settings.OptionControlHeight
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.screens.Accordion
 import org.polyfrost.oneconfig.internal.ui.screens.displayAlpha
@@ -147,7 +149,7 @@ internal fun LabeledControl(label: String, mixed: Boolean = false, content: @Com
             Text(label, color = LocalTheme.current.textColor, fontSize = PolyTheme.typography.body.fontSize)
             if (mixed) Text("Mixed", color = LocalTheme.current.textColorSecondary, fontSize = 12.sp)
         }
-        content()
+        Box(Modifier.heightIn(min = OptionControlHeight), contentAlignment = Alignment.CenterStart) { content() }
     }
 }
 

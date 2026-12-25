@@ -17,6 +17,7 @@ public class Mixin_BaseConfigScreen {
     // hooked on construction rather than init so a screen that is only built and thrown away, which is what the
     // Mod Menu warmup does, is still picked up
     // the config manager is coerced because ukulib is not on the compile classpath
+    @SuppressWarnings("EmptyCatch")
     @Inject(method = "<init>", at = @At("TAIL"))
     private void oneconfig$onCreated(String key, Screen parent, @Coerce Object manager, CallbackInfo ci) {
         try {

@@ -1,13 +1,15 @@
-@file:Suppress("PropertyName")
-
 pluginManagement {
     repositories {
-        maven("https://maven.kikugie.dev/snapshots")
-
-        mavenLocal()
-
         mavenCentral()
-        gradlePluginPortal()
+        exclusiveContent {
+            forRepository { maven("https://maven.kikugie.dev/releases") { name = "KikuGie" } }
+            filter { includeGroupAndSubgroups("dev.kikugie") }
+        }
+        exclusiveContent {
+            // the portal redirects whatever it doesn't host to Maven Central, past the mirror CI sets up
+            forRepository { gradlePluginPortal() }
+            filter { includeGroupAndSubgroups("org.gradle.toolchains") }
+        }
     }
 
     plugins {
@@ -20,7 +22,6 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version ("1.0.0")
 }
 
-
 interface ModLoader {
     val name: String
     fun buildFile(version: String): String
@@ -28,7 +29,7 @@ interface ModLoader {
 }
 
 val stonecutterExt = stonecutter
-val FABRIC: ModLoader = object : ModLoader {
+val fabricLoader: ModLoader = object : ModLoader {
     override val name: String = "fabric"
     override fun versionName(version: String) = "$version-fabric"
     override fun buildFile(version: String) = if (stonecutterExt.eval(version, ">= 26.1")) {
@@ -38,15 +39,15 @@ val FABRIC: ModLoader = object : ModLoader {
     }
 }
 
-val ORNITHE: ModLoader = object : ModLoader {
+val ornitheLoader: ModLoader = object : ModLoader {
     override val name: String = "ornithe"
     override fun versionName(version: String) = "$version-ornithe"
     override fun buildFile(version: String) = "ornithe.gradle.kts"
 }
 
 val versions = buildList {
-    fun fabric(version: String) = add(version to listOf(FABRIC))
-    fun ornithe(version: String) = add(version to listOf(ORNITHE))
+    fun fabric(version: String) = add(version to listOf(fabricLoader))
+    fun ornithe(version: String) = add(version to listOf(ornitheLoader))
 
     fabric("26.4")
     fabric("26.3")
@@ -105,6 +106,11 @@ dependencyResolutionManagement {
             }
         }
     }
+}
+
+// the release tasks need this in every project but the root
+gradle.lifecycle.beforeProject {
+    if (path != ":") pluginManager.apply("org.polyfrost.release.project")
 }
 
 include(":modules")

@@ -9,8 +9,8 @@ import java.lang.reflect.Proxy
 
 class TestCompatibilityPlatform : CompatibilityPlatform {
     override fun displayChatMessage(text: Component) = Unit
-    override fun getMods(): Set<ModInfo> = emptySet()
-    override fun isDevelopment() = true
+    override val mods: Set<ModInfo> = emptySet()
+    override val isDevelopment = true
     override fun version() = "test"
     override fun loader() = "test"
     override fun options(): Options = throw UnsupportedOperationException("no game options in tests")
