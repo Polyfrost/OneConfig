@@ -59,11 +59,10 @@ public final class ClassPreloader {
     private static final String GLYPHS = "/assets/oneconfig/open-glyphs.txt";
     private static final String RECORD = System.getProperty("oneconfig.debug.recordOpenClasses");
     private static final boolean IN_WORLD = Boolean.getBoolean("oneconfig.debug.preloadInWorld");
-    // game and library classes the menu doesn't need, like sounds that happen to load during a recording
     private static final String[] SKIP = {
-        "java.", "javax.", "jdk.", "sun.", "com.sun.", "org.w3c.", "org.xml.",
-        "net.minecraft.", "com.mojang.blaze3d.audio.", "com.jcraft.", "com.google.", "it.unimi.", "org.apache.",
-        "net.fabricmc.", "net.kyori.",
+                "java.", "javax.", "jdk.", "sun.", "com.sun.", "org.w3c.", "org.xml.",
+                "net.minecraft.", "com.mojang.blaze3d.audio.", "com.jcraft.", "com.google.", "it.unimi.", "org.apache.",
+                "net.fabricmc.", "net.kyori.",
     };
 
     private static boolean recorded = false;
