@@ -80,6 +80,17 @@ class StoredClassNameTest {
 
     class AdapterCanary
 
+    open class Shade : Color(1)
+
+    // read by the adapter of Color, like Shade
+    class SiblingCanary : Color(2) {
+        companion object {
+            init {
+                Seen.events += "sibling initialized"
+            }
+        }
+    }
+
     private class CanaryAdapter : Adapter<AdapterCanary, String>() {
         override fun deserialize(`in`: String): AdapterCanary = AdapterCanary().also { Seen.events += "adapter used" }
         override fun serialize(`in`: AdapterCanary): String = "canary"
@@ -98,6 +109,8 @@ class StoredClassNameTest {
         var number: Int = 1
         var any: Any = "default"
         var inner: Inner = Inner()
+        var shade: Color = Color(1, 2, 3)
+        var ownShade: Shade = Shade()
         var flag: Boolean = false
     }
 
@@ -138,6 +151,8 @@ class StoredClassNameTest {
             check(canary, option, canary)
         }
         check(canaries[0], "any", canaries[0])
+        val sibling = """{ "class": "${SiblingCanary::class.java.name}", "value": [1, 2, 3, 4] }"""
+        for (option in listOf("ownShade", "size", "removed")) check(sibling, option, sibling)
         for (canary in canaries) check(canary, "inner", """{ "class": "${Inner::class.java.name}", "color": $canary }""")
     }
 
@@ -176,6 +191,35 @@ class StoredClassNameTest {
         codeTree(loaded).overwrite(NightConfigSerializer.JSON.deserialize(NightConfigSerializer.JSON.serialize(codeTree(saved))), true)
 
         assertEquals(Dimension(5, 6), loaded.any)
+    }
+
+    @Test
+    fun anOptionOfAnyTypeCanGoBackToTheClassOfItsDefault() {
+        val h = Holder().also { it.any = Dimension(5, 6) }
+        val code = codeTree(h)
+        Config.captureDefaults(code)
+        val backup = NightConfigSerializer.JSON.serialize(code)
+        h.any = Point2D.Double(1.0, 2.0)
+
+        code.overwrite(NightConfigSerializer.JSON.deserialize(backup), true)
+
+        assertEquals(Dimension(5, 6), h.any)
+    }
+
+    class Binds {
+        var bind: BindNotInScreen = BindNotInScreen(intArrayOf(1), null, 0, 0L) { true }
+    }
+
+    @Test
+    fun aKeybindOptionTakesTheKeysOfAnotherKindAndKeepsItsOwn() {
+        ObjectSerializer.INSTANCE.registerTypeAdapter(OneConfigKeybindAdapter())
+        val h = Binds()
+        val code = Tree.tree("binds.json").put(Properties.field<Any?>("bind", null, Binds::class.java.getDeclaredField("bind"), h))
+        val saved = """{ "bind": { "class": "${OneConfigKeybind::class.java.name}", "keyCodes": [4], "durationNanos": 7 } }"""
+
+        code.overwrite(NightConfigSerializer.JSON.deserialize(saved), true)
+
+        assertEquals(7L, h.bind.durationNanos)
     }
 
     // migrations edit the tree of one file and merge it into that of another
@@ -228,7 +272,7 @@ class StoredClassNameTest {
 
         private fun codeTree(h: Holder): Tree {
             val t = Tree.tree("classes.json")
-            for (name in listOf("size", "point", "unit", "number", "any", "inner", "flag")) {
+            for (name in listOf("size", "point", "unit", "number", "any", "inner", "shade", "ownShade", "flag")) {
                 t.put(Properties.field<Any?>(name, null, Holder::class.java.getDeclaredField(name), h))
             }
             return t

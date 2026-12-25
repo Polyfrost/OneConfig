@@ -266,8 +266,8 @@ public open class ObjectSerializer private constructor() {
     /**
      * Deserialize the given complex object map into a value of the given type
      *
-     * The class named by the map is neither initialized nor built unless it is a subtype of `type` or shares its
-     * [Adapter]. As every class is a subtype of [Any], that type only gets enums and types with a registered [Adapter]
+     * The class named by the map is neither initialized nor built unless it is a subtype of `type`. As every class
+     * is a subtype of [Any], that type only gets enums and types with a registered [Adapter]
      *
      * @param in   the map, which must contain the class field
      * @param type the type the value is for, or null if it is not known yet (see the overload without it)
@@ -291,7 +291,11 @@ public open class ObjectSerializer private constructor() {
             if (type == null) return `in`
             throw SerializationException("Failed to deserialize object: " + clsName + " is not a " + type.name)
         }
-        return if (type == null || type == Any::class.java) build(`in`, cls) else deserializeAs(`in`, cls)
+        if (type == null || type == Any::class.java) return build(`in`, cls)
+        val out = deserializeAs(`in`, cls)
+        // a subtype without an adapter of its own is read by its parent's
+        if (!declared(type).isInstance(out)) throw SerializationException("Failed to deserialize object: " + out.javaClass.name + " is not a " + type.name)
+        return out
     }
 
     /**
@@ -321,13 +325,12 @@ public open class ObjectSerializer private constructor() {
         return deserializeFields(`in`, cls)
     }
 
-    private fun allows(type: Class<*>, cls: Class<*>): Boolean {
-        val adapter = getAdapter(cls)
-        if (type == Any::class.java) return adapter != null || Enum::class.java.isAssignableFrom(cls)
-        // a constant with a body has a class of its own, but is saved under its enum's
-        val wanted = type.superclass?.takeIf { it.isEnum } ?: type
-        return wanted.isAssignableFrom(cls) || (adapter != null && adapter === getAdapter(type))
-    }
+    private fun allows(type: Class<*>, cls: Class<*>): Boolean =
+        if (type == Any::class.java) getAdapter(cls) != null || Enum::class.java.isAssignableFrom(cls)
+        else declared(type).isAssignableFrom(cls)
+
+    // a constant with a body has a class of its own, but is saved under its enum's
+    private fun declared(type: Class<*>): Class<*> = type.superclass?.takeIf { it.isEnum } ?: type
 
     // serialized config data is untyped, and enum classes found at runtime are raw
     @Suppress("UNCHECKED_CAST")
