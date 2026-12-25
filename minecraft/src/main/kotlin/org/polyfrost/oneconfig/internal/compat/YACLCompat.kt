@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.world.item.Item
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -38,7 +39,7 @@ object YACLCompat {
     private val contexts = HashMap<String, Ctx>()
 
     /**
-     * The option a property reads and writes, which moves to the matching option of every newer screen.
+     * The option or placeholder category behind a property, which moves to its match on every newer screen.
      */
     private class Slot(var option: Any) {
         var property: Property<*>? = null
@@ -161,7 +162,7 @@ object YACLCompat {
     // a mod can have several screens, whose options may share their ids
     private fun screenKey(yaclInstance: Any): String {
         fun label(component: Any?) = componentKey(component) ?: resolveComponent(component)
-        val categories = (yaclInstance.call("categories") as? Collection<*>)?.map { label(it?.call("name")) }
+        val categories = (yaclInstance.call("categories") as? Collection<*>)?.map { label(it?.call("name")) }?.sortedBy { it.orEmpty() }
         return "${label(yaclInstance.call("title"))}|$categories"
     }
 
@@ -225,7 +226,17 @@ object YACLCompat {
             tree.addMetadata("icon_path", it)
         }
         mod?.id?.let { id ->
-            CompatLoader.originalScreenOpener(id)?.let { tree.addMetadata(CompatLoader.OPEN_ORIGINAL_SCREEN, it) }
+            CompatLoader.originalScreenOpener(id)?.let { open ->
+                tree.addMetadata(
+                    CompatLoader.OPEN_ORIGINAL_SCREEN,
+                    Runnable {
+                        // the new screen takes over saving, and may be built from what the mod saved last
+                        val configs = ConfigManager.active()
+                        if (configs.exists(id)) configs.save(id)
+                        open.run()
+                    }
+                )
+            }
         }
 
         for (category in categories) {
@@ -271,37 +282,36 @@ object YACLCompat {
         root: Tree,
         ctx: Ctx,
     ) {
-        val screenFactory = category::class.java.methods
-            .firstOrNull { it.name == "screen" && it.parameterCount == 0 }
-            ?.let { runCatching { it.invoke(category) as? BiFunction<*, *, *> }.getOrNull() }
-            ?: return
+        if (category.call("screen") !is BiFunction<*, *, *>) return
 
         val tooltip = category::class.java.methods
             .firstOrNull { it.name == "tooltip" && it.parameterCount == 0 }
             ?.let { runCatching { resolveComponent(it.invoke(category)) }.getOrNull() }
             ?.nonBlankOrNull()
 
+        val id = uniqueId(ctx.usedIds, "$categoryPath/open")
+        val slot = Slot(category).also { ctx.slots[id] = it }
         val property = Properties.dummy(
-            id = uniqueId(ctx.usedIds, "$categoryPath/open"),
+            id = id,
             name = categoryName,
             description = tooltip,
         )
         property.addMetadata("visualizer", Visualizer.ButtonVisualizer::class.java)
         property.addMetadata("textKey", "Open")
         property.category = categoryName
-        property.addMetadata("runnable", Runnable { openPlaceholderScreen(screenFactory, ctx) })
+        property.addMetadata("runnable", Runnable { openPlaceholderScreen(slot, ctx) })
 
         root.put(property)
     }
 
     // YACL keeps its screen factories untyped
     @Suppress("UNCHECKED_CAST")
-    private fun openPlaceholderScreen(screenFactory: BiFunction<*, *, *>, ctx: Ctx) {
+    private fun openPlaceholderScreen(slot: Slot, ctx: Ctx) {
         runCatching {
+            val screenFactory = slot.option.call("screen") as BiFunction<Any?, Any?, Any?>
             val client = Minecraft.getInstance()
             val parent = yaclScreen(ctx) ?: Platform.screen().current<Any>()
-            val screen = (screenFactory as BiFunction<Any?, Any?, Any?>)
-                .apply(client, parent) ?: return@runCatching
+            val screen = screenFactory.apply(client, parent) ?: return@runCatching
             Platform.screen().display(screen)
         }.onFailure { LOGGER.warn("Failed to open YACL placeholder screen", it) }
     }
