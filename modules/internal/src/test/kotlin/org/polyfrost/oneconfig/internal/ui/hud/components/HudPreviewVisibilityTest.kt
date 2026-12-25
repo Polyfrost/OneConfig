@@ -40,6 +40,8 @@ import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.event.v1.EventManager
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import java.lang.reflect.Proxy
@@ -70,7 +72,13 @@ class HudPreviewVisibilityTest {
     private class PlainFieldHud(id: String) : Hud(id = id, title = id, category = Category.INFO) {
         var text = "0"
         var measuredText = ""
-        private val supplier: () -> String = { text.also { measuredText = it } }
+        var measures = 0
+        var failure: Throwable? = null
+        private val supplier: () -> String = {
+            measures++
+            failure?.let { throw it }
+            text.also { measuredText = it }
+        }
 
         override fun update(): Boolean = false
 
@@ -93,9 +101,9 @@ class HudPreviewVisibilityTest {
         }
     } as PolyRenderer
 
-    private val shownPreviews = HudManager::class.java.getDeclaredField("shownPreviews").apply { isAccessible = true }.get(HudManager) as Map<*, *>
+    private val shownPreviews = HudManager::class.java.getDeclaredField("shownPreviews").apply { isAccessible = true }
 
-    private fun previewed(hud: Hud): Boolean = hud in shownPreviews
+    private fun previewed(hud: Hud): Boolean = hud in shownPreviews.get(HudManager) as Map<*, *>
 
     private fun scene(providers: List<Hud>, content: @Composable () -> Unit, block: (frame: () -> Unit) -> Unit) {
         ConfigManager.active()
@@ -255,10 +263,53 @@ class HudPreviewVisibilityTest {
 
             changing.text = "1"
             hidden.text = "1"
+            EventManager.INSTANCE.post(TickEvent.End.INSTANCE)
             frame()
             assertEquals("1", changing.measuredText)
             assertEquals("0", hidden.measuredText, "a preview that is not on screen is not polled")
             assertEquals(listOf(before[0] + 1, before[1], before[2]), states.map { it.revision }, "only the changed preview is redrawn")
+        }
+    }
+
+    @Test
+    fun unchangedTextIsMeasuredOnceATick() {
+        val hud = PlainFieldHud("polled")
+        scene(listOf(hud), { HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp)) }) { frame ->
+            repeat(3) { frame() }
+            val before = hud.measures
+            repeat(5) { frame() }
+            assertEquals(before, hud.measures, "nothing changed and no tick passed")
+
+            hud.text = "1"
+            EventManager.INSTANCE.post(TickEvent.End.INSTANCE)
+            repeat(5) { frame() }
+            assertEquals("1", hud.measuredText)
+            assertEquals(before + 1, hud.measures)
+        }
+    }
+
+    @Test
+    fun failedLayoutIsRetried() {
+        val hud = PlainFieldHud("failing")
+        lateinit var state: HudPreviewState
+        scene(listOf(hud), {
+            state = rememberHudPreview(hud)
+            HudPreviewCanvas(state, 1f, false, Modifier.size(100.dp))
+        }) { frame ->
+            repeat(3) { frame() }
+            val revision = state.revision
+            hud.failure = IllegalStateException("test")
+            hud.staticWidth = true
+            hud.staticW = 80f
+            hud.staticH = 60f
+            frame()
+            assertEquals(revision, state.revision)
+
+            hud.failure = null
+            EventManager.INSTANCE.post(TickEvent.End.INSTANCE)
+            frame()
+            assertEquals(revision + 1, state.revision)
+            assertEquals(80f, state.naturalWidth, "the size whose layout failed is applied")
         }
     }
 
@@ -268,6 +319,7 @@ class HudPreviewVisibilityTest {
         scene(emptyList(), { HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp)) }) { frame ->
             repeat(3) { frame() }
             hud.text = "1"
+            EventManager.INSTANCE.post(TickEvent.End.INSTANCE)
             frame()
             assertEquals("1", hud.measuredText, "a HUD that is not a registered provider is polled too")
         }

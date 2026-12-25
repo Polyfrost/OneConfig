@@ -35,9 +35,12 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.first
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.drawPoly
+import org.polyfrost.compose.render.FontManager
 import org.polyfrost.compose.runtime.PolyComposeClock
 import org.polyfrost.compose.runtime.PolyComposeRuntime
 import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.oneconfig.api.event.v1.eventHandler
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.internal.ui.components.Text
@@ -49,6 +52,15 @@ private const val MEASURE_BOUNDS = 2000f
 private val LOGGER = LogManager.getLogger("OneConfig/HUD-Preview")
 
 private fun Throwable.isFatalPreviewFailure(): Boolean = this is VirtualMachineError
+
+private object ClientTicks {
+    var count = 0
+        private set
+
+    init {
+        eventHandler { _: TickEvent.End -> count++ }
+    }
+}
 
 internal class HudPreviewState(private val hud: Hud) {
     // a clock of its own, so that measuring one preview doesn't run a frame for all of them
@@ -72,11 +84,18 @@ internal class HudPreviewState(private val hud: Hud) {
 
     private var viewers = 0
     private var contentStamp = -1
+    private var polledTick = 0
+    private var laidOutWidth = 0f
+    private var laidOutHeight = 0f
+    private var laidOutFonts = 0
+    private var stale = true
     private var failing = false
     private val onFrame: (Int) -> Unit = ::update
 
     fun onShown() {
-        if (viewers++ == 0) HudManager.showPreview(hud, onFrame)
+        if (viewers++ > 0) return
+        stale = true
+        HudManager.showPreview(hud, onFrame)
     }
 
     fun onHidden() {
@@ -92,13 +111,24 @@ internal class HudPreviewState(private val hud: Hud) {
 
     private fun update(stamp: Int) {
         try {
-            clock.frame(notify = false)
+            if (clock.frame(notify = false)) stale = true
             if (stamp != contentStamp) {
                 contentStamp = stamp
                 runtime.contentChanged()
+                stale = true
             }
-            // text can come from plain fields, which nothing reports as changed
-            if (!runtime.layoutIfChanged(boundsWidth, boundsHeight)) return
+            val width = boundsWidth
+            val height = boundsHeight
+            val fonts = FontManager.revision
+            // text can come from plain fields, which nothing reports as changed, so it is polled once a tick
+            val tick = ClientTicks.count
+            if (!stale && tick == polledTick && width == laidOutWidth && height == laidOutHeight && fonts == laidOutFonts) return
+            stale = false
+            polledTick = tick
+            laidOutWidth = width
+            laidOutHeight = height
+            laidOutFonts = fonts
+            if (!runtime.layoutIfChanged(width, height)) return
             fitContent()
             failing = false
             revision++
@@ -106,6 +136,8 @@ internal class HudPreviewState(private val hud: Hud) {
             if (failure.isFatalPreviewFailure()) throw failure
             if (!failing) LOGGER.error("Failed to lay out HUD preview for ${hud.title}", failure)
             failing = true
+            // the runtime already counts the changes of the failed layout as laid out
+            runtime.invalidateLayout()
         }
     }
 

@@ -271,7 +271,8 @@ public object HudManager {
     private var wasEditing = false
     private var wasEditorOpen = false
 
-    private val shownPreviews = IdentityHashMap<Hud, (Int) -> Unit>()
+    // replaced on each change, because a preview can hide itself during its frame
+    private var shownPreviews = emptyMap<Hud, (Int) -> Unit>()
 
     @ApiStatus.Internal
     public val renderRevision: MutableIntState = mutableIntStateOf(0)
@@ -982,8 +983,7 @@ public object HudManager {
             contentDirty = true
             if (isEditing) renderRevision.intValue++
         }
-        // copied because a preview can hide itself during its frame
-        if (isEditing) for ((hud, onFrame) in shownPreviews.toList()) onFrame(hud.contentStamp)
+        if (isEditing) for ((hud, onFrame) in shownPreviews) onFrame(hud.contentStamp)
     }
 
     /**
@@ -993,7 +993,7 @@ public object HudManager {
     @ApiStatus.Internal
     @InternalOneConfigUiApi
     public fun showPreview(hud: Hud, onFrame: (contentStamp: Int) -> Unit) {
-        shownPreviews[hud] = onFrame
+        shownPreviews += hud to onFrame
     }
 
     @ApiStatus.Internal
