@@ -51,6 +51,7 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
     // the icon a task shows is the installed jar's, which the icons are kept by
     val versions = remember(HotwireBridge.revision) { bridge.mods().associate { it.id to it.version } }
     val cleanUp = translated("oneconfig.page.hotwire.pending.clean_up", "Clean up")
+    val confirmCleanUp = translated("oneconfig.page.hotwire.pending.clean_up_confirm", "Delete for good?")
 
     fun cleanUp(cleaned: List<HotwireBridge.PendingTask>) {
         val failed = cleaned.filterNot { bridge.cleanUpEarlierVersions(it.modId) }
@@ -62,22 +63,17 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
         HotwireBridge.invalidate()
     }
 
-    // says whose versions go for good, which is also read out
-    fun confirmCleanUp(name: String) = translated("oneconfig.page.hotwire.pending.clean_up_confirm", "Delete earlier versions of %s?", name)
-
     ModalDialog(
         onDismiss = onDismiss,
+        // each row holds a task's buttons beside what it does
+        width = 560.dp,
         title = { DialogTitle(translated("oneconfig.page.hotwire.pending.title", "Pending tasks")) },
         buttons = {
             TextButton(translated("oneconfig.page.hotwire.add.back", "Back"), onDismiss)
             // one by one, as cleaning up every mod at once also deletes the versions that queued reverts put back
             val earlier = tasks.filter { it.kind == Kind.Revertable }
             if (earlier.size > 1) {
-                ArmedConfirmButton(
-                    translated("oneconfig.page.hotwire.pending.clean_up_all", "Clean up all"),
-                    { cleanUp(earlier) },
-                    armedText = confirmCleanUp(translated("oneconfig.page.hotwire.pending.every_mod", "every mod")),
-                )
+                ArmedConfirmButton(translated("oneconfig.page.hotwire.pending.clean_up_all", "Clean up all"), { cleanUp(earlier) }, armedText = confirmCleanUp)
             }
         },
     ) {
@@ -107,7 +103,7 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
                         )
                     }
                 }
-                if (revertable) ArmedConfirmButton(cleanUp, { cleanUp(listOf(task)) }, armedText = confirmCleanUp(task.name))
+                if (revertable) ArmedConfirmButton(cleanUp, { cleanUp(listOf(task)) }, armedText = confirmCleanUp)
                 if (task in undoable) TextButton(undo, {
                     // a set-aside version goes back by a revert, which Hotwire's undo leaves alone
                     if (if (revertable) bridge.revertPendingTask(task.modId) else bridge.cancelPendingTask(task.modId)) {
