@@ -51,6 +51,9 @@ object YACLCompat {
         val slots = HashMap<String, Slot>()
         val slotOf = IdentityHashMap<Any, Slot>()
 
+        // edited on a YACL screen, where edits can still be canceled
+        val unsaved = LinkedHashSet<Slot>()
+
         var save: Runnable? = null
         var cachedScreen: Any? = null
 
@@ -876,8 +879,6 @@ object YACLCompat {
         root.put(property)
     }
 
-    // the option's value type is only known at runtime
-    @Suppress("UNCHECKED_CAST")
     private fun listenForExternalChanges(slot: Slot, ctx: Ctx) {
         val property = slot.property ?: return
         val option = slot.option
@@ -887,21 +888,32 @@ object YACLCompat {
         val listener = BiConsumer<Any?, Any?> { _, _ ->
             if (slot.option !== option || ctx.syncing || ctx.writing === option) return@BiConsumer
             Platform.screen().runOnUiThread {
-                // edits on a YACL screen can still be canceled, and the mod's config has them once they are saved
-                if (!isYaclScreenOpen()) {
-                    ctx.syncing = true
-                    try {
-                        runCatching { (property as Property<Any?>).setAsReferential(property.get()) }
-                            .onFailure { LOGGER.debug("Failed to refresh YACL option '${property.id}'", it) }
-                    } finally {
-                        ctx.syncing = false
-                    }
-                }
+                if (isYaclScreenOpen()) ctx.unsaved += slot else syncProperty(slot, ctx)
                 ctx.revaluateDisplays()
             }
         }
         runCatching { addListener.invoke(option, listener) }
             .onFailure { LOGGER.debug("Failed to listen to YACL option '${property.id}'", it) }
+    }
+
+    // the option's value type is only known at runtime
+    @Suppress("UNCHECKED_CAST")
+    private fun syncProperty(slot: Slot, ctx: Ctx) {
+        val property = slot.property as? Property<Any?> ?: return
+        ctx.syncing = true
+        try {
+            runCatching { property.setAsReferential(property.get()) }
+                .onFailure { LOGGER.debug("Failed to refresh YACL option '${property.id}'", it) }
+        } finally {
+            ctx.syncing = false
+        }
+    }
+
+    @JvmStatic
+    fun syncSavedEdits(yaclInstance: Any) {
+        val ctx = contexts.values.firstOrNull { it.yacl === yaclInstance } ?: return
+        ctx.unsaved.forEach { syncProperty(it, ctx) }
+        ctx.unsaved.clear()
     }
 
     // its popups, like the color picker, are screens of their own
