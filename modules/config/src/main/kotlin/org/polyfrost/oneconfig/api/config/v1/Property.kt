@@ -299,16 +299,17 @@ public abstract class Property<T> protected constructor(
     private fun build(saved: Map<String, Any?>): Any? {
         val problem = try {
             val current = get()
-            val adapted = if (current is OverwriteMergeable) ObjectSerializer.INSTANCE.getAdapter(type)?.getTargetClass() else null
-            // it keeps its own kind and only takes over the content, which its adapter reads for any other kind too
-            if (adapted != null && ObjectSerializer.runningClass.apply(saved["class"] as String)?.let(adapted::isAssignableFrom) == true) {
-                return ObjectSerializer.INSTANCE.deserializeAs(saved, adapted)
+            // the mod chose the class of a value it put here, so the file may name that one
+            val held = listOfNotNull(current, getMetadata<Any>("default")).firstOrNull { ObjectSerializer.savedName.apply(it.javaClass) == saved["class"] }?.javaClass
+            if (current is OverwriteMergeable) {
+                // it keeps its own kind and only takes over the content, so the class in the file is only compared
+                val read = ObjectSerializer.INSTANCE.getAdapter(held ?: type)?.getTargetClass()
+                if (read != null && ObjectSerializer.runningClass.apply(saved["class"] as String)?.let(read::isAssignableFrom) == true) {
+                    return ObjectSerializer.INSTANCE.deserializeAs(saved + ("class" to ObjectSerializer.savedName.apply(read)), read)
+                }
             }
-            // any class would fit an option of type Any, so of those that need a type it only gets the one it holds now or by default
-            val held = if (type == Any::class.java) {
-                listOfNotNull(current, getMetadata<Any>("default")).firstOrNull { ObjectSerializer.savedName.apply(it.javaClass) == saved["class"] }?.javaClass
-            } else null
-            return ObjectSerializer.INSTANCE.deserialize(saved, held ?: WrappingUtils.getWrapped(type))
+            // any class would fit an option of type Any
+            return ObjectSerializer.INSTANCE.deserialize(saved, held.takeIf { type == Any::class.java } ?: WrappingUtils.getWrapped(type))
         } catch (e: Exception) {
             e
         } catch (e: LinkageError) {

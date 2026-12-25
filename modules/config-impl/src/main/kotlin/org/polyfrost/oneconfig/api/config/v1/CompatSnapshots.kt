@@ -208,6 +208,9 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                 return@forEachProp
             }
 
+            // saved as another class than the option holds now, which can't be applied
+            if (stored is Map<*, *> && liveSer is Map<*, *> && stored["class"] != liveSer["class"]) return@forEachProp
+
             val loaded = try {
                 deserialize(stored, p.type)
             } catch (t: Throwable) {
