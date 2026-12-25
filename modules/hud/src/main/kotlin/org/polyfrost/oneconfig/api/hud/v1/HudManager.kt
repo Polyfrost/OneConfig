@@ -139,6 +139,14 @@ public object HudManager {
     @Volatile public var isEditorOpen: Boolean = false
         private set
 
+    /** The HUDs selected in the HUD editor, empty while it is closed */
+    public var editorSelection: Set<Hud>
+        get() = editorSelectionState.value
+        @ApiStatus.Internal set(value) {
+            editorSelectionState.value = Collections.unmodifiableSet(value)
+        }
+    private val editorSelectionState = mutableStateOf<Set<Hud>>(emptySet())
+
     /** `true` while OneConfig draws vanilla HUD elements off-screen to measure them for the HUD editor */
     @Volatile @JvmField public var isSamplingVanilla: Boolean = false
 
@@ -2075,6 +2083,7 @@ public object HudManager {
     public fun onEditorScreenRemoved() {
         val wasOpen = isEditorOpen
         isEditorOpen = false
+        editorSelection = emptySet()
         // a drag interrupted by the editor closing must not leave a HUD unable to merge
         setMergeExclusions(emptyList())
 

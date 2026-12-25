@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- API: `HudManager.editorSelection`, the HUDs selected in the HUD editor
 - Hovering a keybind field shows an × that unbinds it
 - A mod's settings show its Discord, bug report, source code and website links beside the title, read from its Fabric or Mod Menu metadata. Other links are in the ⋮ menu
 - Preferences has a switch to hide the OneConfig button in the pause menu
