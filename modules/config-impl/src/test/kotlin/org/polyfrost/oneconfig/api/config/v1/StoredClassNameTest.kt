@@ -243,6 +243,29 @@ class StoredClassNameTest {
         assertEquals(emptyList<String>(), Seen.events)
     }
 
+    class OwnFormatBind(duration: Long) : OneConfigKeybind(null, null, 0, duration, { true })
+
+    private class OwnFormatAdapter : Adapter<OwnFormatBind, Long>() {
+        override fun deserialize(`in`: Long): OwnFormatBind = OwnFormatBind(`in`)
+        override fun serialize(`in`: OwnFormatBind): Long = `in`.durationNanos
+        override fun getTargetClass(): Class<OwnFormatBind> = OwnFormatBind::class.java
+        override fun getOutputClass(): Class<Long> = Long::class.javaObjectType
+    }
+
+    @Test
+    fun aKeybindWithItsOwnAdapterIsReadByIt() {
+        ObjectSerializer.INSTANCE.registerTypeAdapter(OneConfigKeybindAdapter())
+        ObjectSerializer.INSTANCE.registerTypeAdapter(OwnFormatAdapter())
+        val h = Entry().also { it.bind = OwnFormatBind(7L) }
+        val code = Tree.tree("binds.json").put(Properties.field<Any?>("bind", null, Entry::class.java.getDeclaredField("bind"), h))
+        val saved = NightConfigSerializer.JSON.serialize(code)
+        h.bind = OwnFormatBind(1L)
+
+        code.overwrite(NightConfigSerializer.JSON.deserialize(saved), true)
+
+        assertEquals(7L, h.bind?.durationNanos)
+    }
+
     class CustomBind : OneConfigKeybind(null, null, 0, 5L, { true })
 
     @Test

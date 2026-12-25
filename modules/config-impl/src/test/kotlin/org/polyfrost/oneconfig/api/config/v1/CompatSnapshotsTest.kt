@@ -33,7 +33,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.backend.Backend
+import java.time.DayOfWeek
 import java.util.Arrays
+import java.util.concurrent.TimeUnit
 
 class CompatSnapshotsTest {
 
@@ -132,6 +134,25 @@ class CompatSnapshotsTest {
         } finally {
             defaults().remove(TREE_ID)
         }
+    }
+
+    // as after an update of the mod, or in a profile from a player with another version of it
+    @Test
+    fun aValueSavedAsAnotherClassIsLeftAlone() {
+        val property = Properties.simple("unit", "Unit", "", TimeUnit.DAYS)
+        val treeId = "compat_other_class_test"
+        val tree = Tree.tree(treeId).put(property)
+        val field = CompatSnapshots::class.java.getDeclaredField("store").also { it.isAccessible = true }
+        val store = field.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
+        val profile = ConfigManager.activeProfile()
+        val saved = mapOf("class" to DayOfWeek::class.java.name, "value" to "MONDAY")
+        store.putValueWithoutScheduling(profile, treeId, "path:unit", saved)
+
+        CompatSnapshots::class.java.getDeclaredMethod("applyProfile", Tree::class.java, String::class.java)
+            .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree, profile)
+
+        assertEquals(TimeUnit.DAYS, property.get())
+        assertEquals(saved, store.load(profile)[treeId]?.get("path:unit"))
     }
 
     @Test
