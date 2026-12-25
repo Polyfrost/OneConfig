@@ -76,8 +76,8 @@ public abstract class Property<T> protected constructor(
     @Transient private var conditions: MutableList<Supplier<Display>>? = null
     @Transient private var conditionFailed = false
     @Transient private var dependents: MutableList<WeakReference<Property<*>>>? = null
-    @Transient private var unappliedStored: Any? = null
-    @Transient private var unappliedFallback: Any? = null
+    // the stored value and a snapshot of the one used instead, set together as saves may run on another thread
+    @Transient @Volatile private var unapplied: Pair<Any, Any?>? = null
 
     /**
      * This is used by the frontend to know if this property is able to be displayed which is controlled by [conditions]
@@ -265,15 +265,17 @@ public abstract class Property<T> protected constructor(
         if (skipOverwritten && overwritten is Tree && overwritten.get(with.id) != null) {
             return
         }
-        this.addMetadata(with.metadata)
-        val stored: Any? = with.get()
-        if (stored is Map<*, *> && stored["class"] is String && !Map::class.java.isAssignableFrom(type)) {
-            // serializers leave an object they can't build as its map
-            keepStored(stored)
-        } else if (stored != null) {
-            val coerced = coerceLegacy(stored)
-            val current = this.get()
-            this.setAsReferential(if (current is OverwriteMergeable) current.mergeOverwrite(coerced) else coerced)
+        val unbuilt = with.getMetadata<Any>(UNBUILT)
+        if (unbuilt != null) {
+            unapplied = unbuilt to snapshot()
+        } else {
+            this.addMetadata(with.metadata)
+            val stored: Any? = with.get()
+            if (stored != null) {
+                val coerced = coerceLegacy(stored)
+                val current = this.get()
+                this.setAsReferential(if (current is OverwriteMergeable) current.mergeOverwrite(coerced) else coerced)
+            }
         }
         with.conditions?.let { addDisplayCondition(it) }
         (with.callbacks as Collection<Predicate<T>>?)?.let { addCallback(it) }
@@ -364,8 +366,8 @@ public abstract class Property<T> protected constructor(
             }
         } else set0(value)
         if (!cancelled) {
-            unappliedStored = null
-            unappliedFallback = null
+            unapplied = null
+            removeMetadata(UNBUILT)
         }
         notifyDependents()
         return cancelled
@@ -376,11 +378,10 @@ public abstract class Property<T> protected constructor(
     @get:ApiStatus.Internal
     public val unappliedStoredValue: Any?
         get() {
-            if (unappliedStored != null && snapshot() != unappliedFallback) {
-                unappliedStored = null
-                unappliedFallback = null
-            }
-            return unappliedStored
+            val kept = unapplied ?: return getMetadata(UNBUILT)
+            if (snapshot() == kept.second) return kept.first
+            if (unapplied === kept) unapplied = null
+            return null
         }
 
     // called from Tree, which is Java
@@ -389,17 +390,12 @@ public abstract class Property<T> protected constructor(
         if (stored !is Property<*> || !isImmutableScalar(type)) return false
         val raw = stored.get()
         if (raw == null || !isImmutableScalar(raw.javaClass)) return false
-        keepStored(raw)
+        unapplied = raw to snapshot()
         return true
     }
 
-    private fun keepStored(stored: Any) {
-        unappliedStored = stored
-        unappliedFallback = snapshot()
-    }
-
-    // serialized, as mods may change the object itself without setting this property
-    private fun snapshot(): Any? = ObjectSerializer.INSTANCE.serialize(get(), true)
+    // mods may change the object itself without setting this property
+    private fun snapshot(): Any? = detached(ObjectSerializer.INSTANCE.serialize(get(), true))
 
     final override fun toString(): String = "$id: ${get()}"
 
@@ -601,6 +597,16 @@ public abstract class Property<T> protected constructor(
         @Suppress("UNCHECKED_CAST")
         @JvmStatic
         public fun <T> recast(prop: Property<*>): Property<T> = prop as Property<T>
+
+        // set by serializers, on a stored object that couldn't be built, to the data to save again
+        private const val UNBUILT = "reserved:unbuilt"
+
+        // serializing hands back collections of simple values as they are
+        private fun detached(value: Any?): Any? = when (value) {
+            is Map<*, *> -> value.mapValues { detached(it.value) }
+            is Collection<*> -> value.map(::detached)
+            else -> value
+        }
 
         private fun isImmutableScalar(c: Class<*>): Boolean = c.isEnum || c.isPrimitive || c === String::class.java || c === Boolean::class.javaObjectType || c === Char::class.javaObjectType ||
                 c === Byte::class.javaObjectType || c === Short::class.javaObjectType || c === Int::class.javaObjectType || c === Long::class.javaObjectType || c === Float::class.javaObjectType || c === Double::class.javaObjectType
