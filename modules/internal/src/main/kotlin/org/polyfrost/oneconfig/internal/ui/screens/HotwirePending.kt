@@ -32,6 +32,12 @@ private val HotwireBridge.PendingTask.what: String
             ?: translated("oneconfig.page.hotwire.pending.revertable", "Its earlier version is set aside. Revert to put it back when you close the game.")
     }
 
+/**
+ * The tasks that can be undone now: Hotwire undoes the first one of a mod, whichever was meant, so a later one has to
+ * wait for it, while a revert has a call of its own
+ */
+internal fun List<HotwireBridge.PendingTask>.undoable() = filter { it.kind == Kind.Revertable } + filter { it.kind != Kind.Revertable }.distinctBy { it.modId }
+
 /** Says Hotwire couldn't do [what], as a toast and read out, as notifications aren't */
 private fun notifyFailed(what: String) {
     A11y.announce(what)
@@ -78,6 +84,7 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
         if (tasks.isEmpty()) {
             Text(translated("oneconfig.page.hotwire.pending.none", "Nothing is waiting for the next launch."), color = theme.textColorSecondary, fontSize = 13.sp)
         }
+        val undoable = tasks.undoable()
         // in the order of Hotwire's own page
         tasks.sortedBy { it.kind.ordinal }.forEach { task ->
             val revertable = task.kind == Kind.Revertable
@@ -101,7 +108,7 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
                     }
                 }
                 if (revertable) ArmedConfirmButton(cleanUp, { cleanUp(listOf(task)) }, armedText = confirmCleanUp(task.name))
-                TextButton(undo, {
+                if (task in undoable) TextButton(undo, {
                     // a set-aside version goes back by a revert, which Hotwire's undo leaves alone
                     if (if (revertable) bridge.revertPendingTask(task.modId) else bridge.cancelPendingTask(task.modId)) {
                         HotwireBridge.invalidate()
