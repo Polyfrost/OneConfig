@@ -282,6 +282,46 @@ class CorruptOptionLoadTest {
         assertTrue(Files.readString(dir.resolve("objects.json")).contains("gone.Mode"))
     }
 
+    // a profile switch loads the next file while the options still hold what the last one set
+    @Test
+    fun anOptionThatCannotBeLoadedGoesBackToItsDefault() {
+        val dir = Files.createTempDirectory("oc-missing-class")
+        Files.writeString(dir.resolve("objects.json"), """{ "mode": { "class": "gone.Mode", "value": "X" } }""")
+        val h = ObjectHolder()
+        val code = objectTree(h, false)
+        Config.captureDefaults(code)
+        h.mode = Mode.B
+        val backend = backend(dir)
+        backend.register(code)
+        assertEquals(Mode.A, h.mode)
+
+        backend.save(code)
+        assertTrue(Files.readString(dir.resolve("objects.json")).contains("gone.Mode"))
+    }
+
+    @Test
+    fun aShareCodeLeavesOutWhatTheSenderCouldNotLoad() {
+        val sender = NightConfigSerializer.JSON.deserialize("""{ "style": { "class": "gone.Style", "value": "X" }, "flag": true }""")
+        val receiver = Tree.tree("objects.json").put(Properties.simple("style", null, null, "chosen"), Properties.simple("flag", null, null, false))
+
+        receiver.applyShareCode(sender.toShareCode("OC"), "OC")
+
+        assertEquals("chosen", receiver.getProp("style").get())
+        assertEquals(true, receiver.getProp("flag").get())
+    }
+
+    @Test
+    fun anExportedProfileLeavesOutUnreadableDataThatMayHoldASecureValue() {
+        val login = Tree.tree("login").put(Properties.simple("password", null, null, "").also { it.addMetadata("secure", true) })
+        val live = Tree.tree("objects.json").put(login, Tree.tree("other").put(Properties.simple("name", null, null, "")))
+        val saved = NightConfigSerializer.JSON.deserialize("""{ "login": { "class": "gone.Login", "password": "hunter2" }, "other": { "class": "gone.Other" } }""")
+
+        stripSecure(live, saved)
+
+        assertNull(saved["login"])
+        assertTrue(NightConfigSerializer.JSON.serialize(saved).contains("gone.Other"))
+    }
+
     @Test
     fun everyFormatKeepsAnObjectThatCannotBeBuilt() {
         val sources = mapOf(
