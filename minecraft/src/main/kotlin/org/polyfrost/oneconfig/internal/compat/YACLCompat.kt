@@ -888,7 +888,7 @@ object YACLCompat {
         val listener = BiConsumer<Any?, Any?> { _, _ ->
             if (slot.option !== option || ctx.syncing || ctx.writing === option) return@BiConsumer
             Platform.screen().runOnUiThread {
-                if (isYaclScreenOpen()) ctx.unsaved += slot else syncProperty(slot, ctx)
+                if (isYaclScreenOpen() && option.call("changed") == true) ctx.unsaved += slot else syncProperty(slot, ctx)
                 ctx.revaluateDisplays()
             }
         }
