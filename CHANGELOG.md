@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The log no longer includes the query or login of a URL when a request fails, which could give away things like your location
 - An option that rejects a keybind keeps its old one, and list options go back to the stored list when they reject a change
 - Menu ambience that could not be downloaded is tried again when the menu is opened, without a restart
+- A config preview that fails no longer keeps its texture in memory until its page closes
 
 ## [1.13.0] - 2026-12-25
 
