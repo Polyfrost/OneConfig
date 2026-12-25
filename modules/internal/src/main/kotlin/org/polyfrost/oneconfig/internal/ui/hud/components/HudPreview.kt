@@ -126,6 +126,7 @@ internal class HudPreviewState(private val hud: Hud) {
     private var laidOutFonts = 0
     private var stale = true
     private var failing = false
+    private var fittedStatic = false
     private val onFrame: (Int) -> Unit = ::update
 
     fun onShown(inEditor: Boolean) {
@@ -192,10 +193,22 @@ internal class HudPreviewState(private val hud: Hud) {
     }
 
     private fun fitContent() {
-        // Values like FPS widen after the first measure. Never shrink, or the library reflows
-        // whenever a value flips between digit counts.
-        naturalWidth = if (static) hud.staticW else maxOf(naturalWidth, runtime.root.width)
-        naturalHeight = if (static) hud.staticH else maxOf(naturalHeight, runtime.root.height)
+        val width = runtime.root.width
+        val height = runtime.root.height
+        if (static) {
+            naturalWidth = hud.staticW
+            naturalHeight = hud.staticH
+            fittedStatic = true
+        } else if (fittedStatic && width > 0f && height > 0f) {
+            naturalWidth = width
+            naturalHeight = height
+            fittedStatic = false
+        } else {
+            // Values like FPS widen after the first measure. Never shrink, or the library reflows
+            // whenever a value flips between digit counts.
+            naturalWidth = maxOf(naturalWidth, width)
+            naturalHeight = maxOf(naturalHeight, height)
+        }
     }
 
     fun dispose() {

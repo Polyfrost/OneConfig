@@ -325,6 +325,26 @@ class HudPreviewVisibilityTest {
     }
 
     @Test
+    fun previewFitsItsContentAgainAfterAFixedSize() {
+        val hud = TrackedHud(0)
+        lateinit var state: HudPreviewState
+        scene(listOf(hud), {
+            state = rememberHudPreview(hud)
+            HudPreviewCanvas(state, 1f, false, Modifier.size(100.dp))
+        }) { frame ->
+            hud.staticW = 200f
+            hud.staticH = 80f
+            hud.staticWidth = true
+            repeat(3) { frame() }
+            assertEquals(200f to 80f, state.naturalWidth to state.naturalHeight)
+
+            hud.staticWidth = false
+            repeat(3) { frame() }
+            assertEquals(50f to 50f, state.naturalWidth to state.naturalHeight)
+        }
+    }
+
+    @Test
     fun newPreviewIsUpdatedOnce() {
         val hud = TrackedHud(0)
         scene(emptyList(), { HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp)) }) { frame ->
