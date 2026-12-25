@@ -442,11 +442,29 @@ fun Hotwire() {
     // read again as the dialog closes, as saving one there switches nothing
     val currentProfile = remember(revision, dialog) { bridge.currentProfile() }
 
+    // bumped to drop the plan asked for last, so one that answers late can't take another's place
+    var planRequest by remember { mutableIntStateOf(0) }
+
+    fun dropPlan() {
+        planRequest++
+        review?.second?.cancel()
+        review = null
+    }
+    // a plan only holds for the mods there were when it was made
+    LaunchedEffect(revision) { dropPlan() }
+    DisposableEffect(Unit) { onDispose { dropPlan() } }
+
     fun plan(title: String, planned: CompletableFuture<HotwireBridge.Plan>) {
         dialog = null
+        dropPlan()
+        val request = planRequest
         planned.whenComplete { plan, error ->
             Platform.screen().runOnUiThread {
-                if (plan != null) review = title to plan else notifyHotwireResult(bridge, HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty(), refused = true))
+                when {
+                    request != planRequest -> plan?.cancel()
+                    plan != null -> review = title to plan
+                    else -> notifyHotwireResult(bridge, HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty(), refused = true))
+                }
             }
         }
     }
@@ -591,6 +609,8 @@ private fun PlanDialog(bridge: HotwireBridge, title: String, plan: HotwireBridge
         plan.cancel()
         onDismiss()
     }
+    // a second click before the dialog goes mustn't apply it again
+    var accepted by remember(plan) { mutableStateOf(false) }
     ModalDialog(
         onDismiss = back,
         title = { DialogTitle(title) },
@@ -605,10 +625,13 @@ private fun PlanDialog(bridge: HotwireBridge, title: String, plan: HotwireBridge
                 TextButton(
                     confirm,
                     {
-                        onDismiss()
-                        plan.accept().whenComplete { result, error ->
-                            Platform.screen().runOnUiThread {
-                                notifyHotwireResult(bridge, result ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()))
+                        if (!accepted) {
+                            accepted = true
+                            onDismiss()
+                            plan.accept().whenComplete { result, error ->
+                                Platform.screen().runOnUiThread {
+                                    notifyHotwireResult(bridge, result ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()))
+                                }
                             }
                         }
                     },
