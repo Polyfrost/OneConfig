@@ -65,7 +65,10 @@ internal fun PlayersDialog(bridge: HotwireBridge, onMatch: (player: HotwireBridg
                 Text(summary, Modifier.weight(1f), theme.textColor, fontSize = 14.sp)
                 if (player.sharing && differences.matchable > 0) {
                     val match = translated("oneconfig.page.hotwire.players.match_all", "Match all %s", differences.matchable)
-                    TextButton(match, { onMatch(player, differences.toAdd.isNotEmpty()) }, style = ControlStyle.Primary, contentDescription = "$match: ${player.name}")
+                    TextButton(match, {
+                        // Hotwire also adds the ones that were off since before the game started
+                        onMatch(player, differences.toAdd.isNotEmpty() || differences.toTurnOn.isNotEmpty())
+                    }, style = ControlStyle.Primary, contentDescription = "$match: ${player.name}")
                 }
             }
             if (player.sharing) {
