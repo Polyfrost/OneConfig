@@ -46,7 +46,7 @@ open class TestCommand_Test {
         TestConfig_Test.getInstance().openUI()
     }
 
-    @Handler
+    @Handler("configHelper") // a name keeps it from becoming the root command
     @OptIn(ExperimentalOneConfigUiApi::class) // tries out the preview API
     private fun configHelper() {
         OneConfigScreens.display(TestConfig_Test.getInstance().createScreen())
