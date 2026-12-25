@@ -89,11 +89,12 @@ public open class NightConfigSerializer public constructor(
      * An object from a file. An option it is applied to builds it as its own type, so only somebody who reads this
      * directly gets the class the file names, and only if [ObjectSerializer] builds that without knowing the type.
      */
-    private class StoredObject(id: String, saved: Config, data: Map<String, Any?>) : Property<Any>(id, null, null, Any::class.java) {
-        private var value: Lazy<Any?> = lazy { read(data) }
+    private class StoredObject(id: String, saved: Config) : Property<Any>(id, null, null, Any::class.java) {
+        private var value: Lazy<Any?> = lazy { read(configsToMaps(saved)) }
 
         init {
-            addMetadata(UNBUILT, saved to data)
+            // adapters may change the map they are given, so each gets its own
+            addMetadata(UNBUILT, saved to { configsToMaps(saved) })
         }
 
         override fun get(): Any? = value.value
@@ -171,7 +172,7 @@ public open class NightConfigSerializer public constructor(
                 val v = e.getRawValue<Any>()
                 if (v is Config) {
                     if (v.get<Any>("class") != null) {
-                        b.put(StoredObject(e.key, v, configsToMaps(v)))
+                        b.put(StoredObject(e.key, v))
                     } else b.put(read(v, tree(e.key)))
                 } else if (v is List<*>) {
                     b.put(Properties.simple(e.key, null, null, readList(v)))

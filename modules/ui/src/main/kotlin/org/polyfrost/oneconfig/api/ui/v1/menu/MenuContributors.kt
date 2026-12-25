@@ -195,6 +195,6 @@ private fun copyOf(value: Any): Any = when {
     value is Set<*> -> LinkedHashSet(value)
     value is Map<*, *> -> LinkedHashMap(value)
     else -> runCatching {
-        (ObjectSerializer.INSTANCE.serialize(value, false, false) as? Map<String, Any>)?.let { ObjectSerializer.INSTANCE.deserialize(it, value.javaClass) }
+        (ObjectSerializer.INSTANCE.serialize(value, false, false) as? Map<String, Any>)?.let { ObjectSerializer.INSTANCE.deserializeAs(it, value.javaClass) }
     }.getOrNull() ?: value
 }

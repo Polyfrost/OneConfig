@@ -222,6 +222,63 @@ class StoredClassNameTest {
         assertEquals(7L, h.bind.durationNanos)
     }
 
+    class BindCanary : OneConfigKeybind(null, null, 0, 0L, { true }) {
+        companion object {
+            init {
+                Seen.events += "keybind initialized"
+            }
+        }
+    }
+
+    @Test
+    fun aKeybindOptionDoesNotInitializeAnotherKindToReadIt() {
+        ObjectSerializer.INSTANCE.registerTypeAdapter(OneConfigKeybindAdapter())
+        val h = Binds()
+        val code = Tree.tree("binds.json").put(Properties.field<Any?>("bind", null, Binds::class.java.getDeclaredField("bind"), h))
+        val saved = """{ "bind": { "class": "${BindCanary::class.java.name}", "durationNanos": 7 } }"""
+
+        code.overwrite(NightConfigSerializer.JSON.deserialize(saved), true)
+
+        assertEquals(7L, h.bind.durationNanos)
+        assertEquals(emptyList<String>(), Seen.events)
+    }
+
+    class CustomBind : OneConfigKeybind(null, null, 0, 5L, { true })
+
+    @Test
+    fun theDefaultOfACustomKeybindIsACopy() {
+        ObjectSerializer.INSTANCE.registerTypeAdapter(OneConfigKeybindAdapter())
+        val live = CustomBind()
+        val copy = Config.copyDefault(OneConfigKeybind::class.java, live)
+        live.durationNanos = 9L
+        assertEquals(5L, (copy as OneConfigKeybind).durationNanos)
+    }
+
+    class Consumed(val content: String)
+
+    private class ConsumingAdapter : Adapter<Consumed, MutableMap<String, Any>>() {
+        override fun deserialize(`in`: MutableMap<String, Any>): Consumed = Consumed(`in`.remove("content") as String)
+        override fun serialize(`in`: Consumed): MutableMap<String, Any> = hashMapOf("content" to `in`.content)
+        override fun getTargetClass(): Class<Consumed> = Consumed::class.java
+
+        @Suppress("UNCHECKED_CAST") // a class has no type arguments
+        override fun getOutputClass(): Class<MutableMap<String, Any>> = MutableMap::class.java as Class<MutableMap<String, Any>>
+    }
+
+    // the tree with a config's defaults is kept and applied on every reset
+    @Test
+    fun aFilesTreeCanBeAppliedMoreThanOnce() {
+        ObjectSerializer.INSTANCE.registerTypeAdapter(ConsumingAdapter())
+        val file = NightConfigSerializer.JSON.deserialize("""{ "value": { "class": "${Consumed::class.java.name}", "content": "saved" } }""")
+        val option = Properties.simple("value", null, null, Consumed("default"))
+        val code = Tree.tree("consumed.json").put(option)
+        repeat(2) {
+            option.set(Consumed("changed"))
+            code.overwrite(file, true)
+            assertEquals("saved", option.get()?.content)
+        }
+    }
+
     // migrations edit the tree of one file and merge it into that of another
     @Test
     fun aValueChangedInAFilesTreeIsMergedIntoAnother() {
