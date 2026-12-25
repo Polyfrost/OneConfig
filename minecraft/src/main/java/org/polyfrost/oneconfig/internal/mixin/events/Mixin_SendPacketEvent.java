@@ -25,8 +25,10 @@ import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket;
 import net.minecraft.network.protocol.game.ServerboundChatPacket;
 import net.minecraft.network.protocol.game.ServerboundChatSessionUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket;
-//? if >= 1.21.11
+//? if >= 1.21.11 {
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+//?}
 //?} else {
 /*import net.minecraft.network.NetworkProtocol;
 import net.minecraft.network.PacketFlow;
@@ -86,8 +88,10 @@ public abstract class Mixin_SendPacketEvent {
         //? if > 1.8.9 {
         return packetListener == null || packetListener.protocol() != ConnectionProtocol.PLAY
                 || packet.isTerminal()
-                //? if >= 1.21.11
+                //? if >= 1.21.11 {
                 || packet instanceof ServerboundPlayerLoadedPacket
+                || packet instanceof ServerboundClientTickEndPacket
+                //?}
                 || packet instanceof ServerboundKeepAlivePacket
                 || packet instanceof ServerboundPongPacket
                 || packet instanceof ServerboundAcceptTeleportationPacket

@@ -11,15 +11,17 @@ public abstract class PacketEvent public constructor(private val packet: Any) : 
      * Handlers run on the thread that sends the packet. That is usually the client thread, but login
      * packets and keep-alive replies, for example, can be sent from network threads.
      *
+     * Packets sent by a handler go out before the one it handles.
+     *
      * Cancelling drops the packet, and a callback passed along with it never runs. Packets the
      * connection depends on are still posted, but cancelling them only skips the remaining handlers:
      * - everything sent before the player joins or while the server reconfigures the client
      * - replies to keep-alives, pings, and rejected inventory clicks
      * - on versions above 1.8.9, confirmations of teleports, received chunks, and the player having
-     *   loaded in
-     * - on versions above 1.8.9, chat messages, signed commands, and chat acknowledgements. The server
-     *   needs these in order, so they are posted right after they go out. Chat sent by a handler
-     *   then can't overtake them
+     *   loaded in, and the packet that ends each client tick
+     * - on versions above 1.8.9, chat messages, signed commands, chat acknowledgements, and chat
+     *   session updates. The server needs these in order, so they are posted right after they are
+     *   sent. Packets sent by their handlers go out after them
      *
      * To stop a chat message on any version, cancel [ChatEvent.Send] instead. It is posted before the
      * message is signed.

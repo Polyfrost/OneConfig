@@ -46,8 +46,10 @@ import net.minecraft.network.protocol.game.ServerboundChatAckPacket
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket
 import java.lang.reflect.Proxy
 
-//? if >= 1.21.11
+//? if >= 1.21.11 {
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket
+//?}
 //?} else {
 /*import net.minecraft.network.PacketFlow
 import net.minecraft.network.packet.c2s.play.KeepAliveC2SPacket
@@ -113,8 +115,10 @@ class SendPacketEventTest {
             ServerboundAcceptTeleportationPacket(1, 0.0, 0.0, 0.0, 0f, 0f),
             ServerboundChatAckPacket(1),
             //?}
-            //? if >= 1.21.11
+            //? if >= 1.21.11 {
             ServerboundPlayerLoadedPacket(),
+            ServerboundClientTickEndPacket.INSTANCE,
+            //?}
         )
         required.forEach { connection.send(it) }
 
