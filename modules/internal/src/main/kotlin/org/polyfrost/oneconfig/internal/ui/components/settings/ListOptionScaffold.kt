@@ -221,8 +221,14 @@ internal class ListRowContext(
 }
 
 @Composable
-internal fun <T> rememberListEntries(key: Any?, initial: () -> List<T>, onCommit: (List<T>) -> Unit): ListEntriesState<T> =
-    remember(key) { ListEntriesState(initial(), onCommit) }
+internal fun <T> rememberListEntries(key: Any?, stored: () -> List<T>, write: (List<T>) -> Boolean): ListEntriesState<T> =
+    remember(key) { listEntries(stored, write) }
+
+/** The rows of the list that [stored] reads and [write] stores, which returns whether the option rejected it */
+internal fun <T> listEntries(stored: () -> List<T>, write: (List<T>) -> Boolean): ListEntriesState<T> {
+    var rows: ListEntriesState<T>? = null
+    return ListEntriesState(stored()) { values -> if (write(values)) rows?.sync(stored()) }.also { rows = it }
+}
 
 @Composable
 internal fun <T> ListOptionContainer(

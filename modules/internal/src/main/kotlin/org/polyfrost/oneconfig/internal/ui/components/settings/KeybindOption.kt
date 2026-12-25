@@ -17,11 +17,12 @@ import org.polyfrost.oneconfig.internal.ui.api.settings.KeybindOptionData
 
 // the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
-internal fun writeKeybind(prop: Property<*>, keys: IntArray?, mouse: IntArray?, mods: Byte): OneConfigKeybind {
+internal fun writeKeybind(prop: Property<*>, keys: IntArray?, mouse: IntArray?, mods: Byte): OneConfigKeybind? {
     val old = prop.get() as? OneConfigKeybind
     // copyWith keeps the runtime subtype so a rebound BindNotInScreen is not demoted to the base class
     val newKeybind = old?.copyWith(keys, mouse, mods) ?: OneConfigKeybind(keys, mouse, mods, 0L) { true }
-    (prop as Property<Any>).set(newKeybind)
+    // a copy, as the field only updates for a different instance
+    if ((prop as Property<Any>).set(newKeybind)) return old?.copyWith(old.keyCodes, old.mouseBtns, old.mods)
     val applied = prop.get() as? OneConfigKeybind ?: newKeybind
     applied.keyCodes = keys
     applied.mouseBtns = mouse

@@ -32,6 +32,30 @@ class ResetOptionTest {
     }
 
     @Test
+    fun aKeybindTheOptionRejectsIsNotUsed() {
+        val key = option("key", bind(65), null)
+        key.addCallback { it.keyCodes?.contains(66) == true }
+
+        assertArrayEquals(intArrayOf(65), writeKeybind(key, intArrayOf(66), null, KeyModifiers.NONE)?.keyCodes)
+        assertArrayEquals(intArrayOf(65), key.get()?.keyCodes)
+        assertArrayEquals(intArrayOf(67), writeKeybind(key, intArrayOf(67), null, KeyModifiers.NONE)?.keyCodes)
+        assertArrayEquals(intArrayOf(67), key.get()?.keyCodes)
+    }
+
+    @Test
+    fun aListTheOptionRejectsIsNotShown() {
+        val list = option("list", listOf(1, 2), null)
+        list.addCallback { 9 in it }
+        val rows = listEntries({ list.get().orEmpty() }) { list.set(it) }
+
+        rows.add(9)
+        assertEquals(listOf(1, 2), rows.values)
+        rows.add(3)
+        assertEquals(listOf(1, 2, 3), rows.values)
+        assertEquals(listOf(1, 2, 3), list.get())
+    }
+
+    @Test
     fun aKeybindWithoutADefaultKeepsItsKeysWhenALinkedOptionResets() {
         val linked = option("linked", 2, 1)
         val key = option("key", bind(65), null).also { it.addMetadata("resetWith", listOf(linked)) }

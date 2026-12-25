@@ -30,6 +30,8 @@ fun FileListOption(data: FileListOptionData, ioDispatcher: CoroutineDispatcher =
 
     val state = rememberListEntries(data.prop, { data.strings() }) { values ->
         data.setElements(values.filter { it.isNotBlank() })
+        // a value may be rejected until it is typed out, so the rows keep it
+        false
     }
 
     // clicks while a dialog is open are ignored rather than queueing up another one

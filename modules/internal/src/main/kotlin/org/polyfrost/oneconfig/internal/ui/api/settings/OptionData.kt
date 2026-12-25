@@ -273,7 +273,8 @@ sealed class ListOptionData(prop: Property<*>) : OptionData(prop) {
 
     fun elements(): List<Any?> = prop.listElements()
 
-    fun setElements(values: List<Any?>) = prop.setListElements(values)
+    /** Returns whether the option rejected [values] */
+    fun setElements(values: List<Any?>): Boolean = prop.setListElements(values)
 }
 
 class FileListOptionData(prop: Property<*>) : ListOptionData(prop) {
@@ -315,9 +316,9 @@ class ColorListOptionData(prop: Property<*>) : ListOptionData(prop) {
         }
     }
 
-    fun setArgb(values: List<Int>) {
+    fun setArgb(values: List<Int>): Boolean {
         val component = if (prop.type.isArray) prop.type.componentType else Int::class.javaObjectType
-        setElements(
+        return setElements(
             if (component == Color::class.java) values.map { Color(it, true) } else values
         )
     }
@@ -359,9 +360,9 @@ class RangeListOptionData(prop: Property<*>, val style: RangeOptionData.Style) :
             .chunked(2) { it[0] to it.getOrElse(1) { max } }
     }
 
-    fun setRanges(ranges: List<Pair<Float, Float>>) {
+    fun setRanges(ranges: List<Pair<Float, Float>>): Boolean {
         val type = elementType
-        setElements(ranges.flatMap { (start, end) -> listOf(start.roundedTo(type), end.roundedTo(type)) })
+        return setElements(ranges.flatMap { (start, end) -> listOf(start.roundedTo(type), end.roundedTo(type)) })
     }
 }
 
@@ -489,32 +490,29 @@ private fun Property<*>.listElements(): List<Any?> {
 
 // the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
-private fun Property<*>.setListElements(values: List<Any?>) {
+private fun Property<*>.setListElements(values: List<Any?>): Boolean {
     val prop = this as Property<Any>
     if (!type.isArray) {
-        prop.set(ArrayList(values))
-        return
+        return prop.set(ArrayList(values))
     }
     val component = type.componentType
     val array = ReflectArray.newInstance(component, values.size)
     values.forEachIndexed { index, value ->
         ReflectArray.set(array, index, if (value is Number) value.toComponentType(component) else value)
     }
-    prop.set(array)
+    return prop.set(array)
 }
 
 // the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
-private fun Property<*>.setIdListElements(values: List<String>) {
+private fun Property<*>.setIdListElements(values: List<String>): Boolean {
     if (type.isArray) {
-        (this as Property<Any>).set(values.toTypedArray())
-        return
+        return (this as Property<Any>).set(values.toTypedArray())
     }
 
     val replacement = ArrayList(values)
     if (type.isInstance(replacement)) {
-        (this as Property<Any>).set(replacement)
-        return
+        return (this as Property<Any>).set(replacement)
     }
 
     val candidates = listOfNotNull(get()?.javaClass, type).distinct()
@@ -525,8 +523,7 @@ private fun Property<*>.setIdListElements(values: List<String>) {
             candidate.getConstructor(Collection::class.java).newInstance(values)
         }.getOrNull()?.let { instance ->
             if (instance is List<*>) {
-                (this as Property<Any>).set(instance)
-                return
+                return (this as Property<Any>).set(instance)
             }
         }
 
@@ -535,8 +532,7 @@ private fun Property<*>.setIdListElements(values: List<String>) {
         }.getOrNull()?.let { instance ->
             if (instance is MutableList<*>) {
                 (instance as MutableList<Any?>).addAll(values)
-                (this as Property<Any>).set(instance)
-                return
+                return (this as Property<Any>).set(instance)
             }
         }
     }

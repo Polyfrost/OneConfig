@@ -87,7 +87,7 @@ fun DraggableListOption(data: DraggableListOptionData) {
     val idGen = remember(data.prop) { intArrayOf(0) }
 
     // when checkable this includes disabled items appended after the enabled ones
-    var items by remember(data.prop) {
+    fun storedItems(): List<ListEntry> {
         val ordered = propValueList(data.prop)
         val result = if (data.checkable) {
             val enabledSet = ordered.toSet()
@@ -95,14 +95,16 @@ fun DraggableListOption(data: DraggableListOptionData) {
         } else {
             ordered.ifEmpty { allOptions }
         }
-        mutableStateOf(result.map { ListEntry(idGen[0]++, it) })
+        return result.map { ListEntry(idGen[0]++, it) }
     }
+    var items by remember(data.prop) { mutableStateOf(storedItems()) }
 
-    var enabledIds by remember(data.prop) {
-        if (!data.checkable) return@remember mutableStateOf(emptySet<Int>())
+    fun storedEnabledIds(): Set<Int> {
+        if (!data.checkable) return emptySet()
         val enabled = propValueList(data.prop).toSet()
-        mutableStateOf(items.filter { it.value in enabled }.map { it.id }.toSet())
+        return items.filter { it.value in enabled }.map { it.id }.toSet()
     }
+    var enabledIds by remember(data.prop) { mutableStateOf(storedEnabledIds()) }
 
     val itemHeight = if (data.checkable) CheckableListItemHeight else PlainListItemHeight
     val stridePx = with(density) { (itemHeight + ListItemSpacing).toPx() }
@@ -110,7 +112,11 @@ fun DraggableListOption(data: DraggableListOptionData) {
 
     fun save(list: List<ListEntry> = items) {
         val toSave = if (data.checkable) list.filter { it.id in enabledIds } else list
-        (data.prop as Property<Any>).set(toSave.map { it.value }.toTypedArray())
+        val rejected = (data.prop as Property<Any>).set(toSave.map { it.value }.toTypedArray())
+        if (rejected) {
+            items = storedItems()
+            enabledIds = storedEnabledIds()
+        }
     }
 
     fun moveBy(id: Int, delta: Int): Boolean {
