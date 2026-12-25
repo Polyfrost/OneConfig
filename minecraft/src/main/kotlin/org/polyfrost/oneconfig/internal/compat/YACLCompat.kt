@@ -35,7 +35,7 @@ object YACLCompat {
 
     private const val FLAG_SETTLE_FRAMES = 20
 
-    private val contextsByModId = HashMap<String, Ctx>()
+    private val contexts = HashMap<String, Ctx>()
 
     /**
      * The option a property reads and writes, which moves to the matching option of every newer screen.
@@ -44,12 +44,13 @@ object YACLCompat {
         var property: Property<*>? = null
     }
 
-    private class Ctx(val yacl: Any) {
+    private class Ctx(var yacl: Any) {
         val usedIds = HashSet<String>()
         val properties = ArrayList<Property<*>>()
         val slots = HashMap<String, Slot>()
         val slotOf = IdentityHashMap<Any, Slot>()
 
+        var save: Runnable? = null
         var cachedScreen: Any? = null
 
         var syncing = false
@@ -99,16 +100,13 @@ object YACLCompat {
         }
 
         fun runPendingFlags() {
+            if (synchronized(pendingFlags) { pendingFlags.isEmpty() }) return
             val client = Minecraft.getInstance()
             if (!client.isSameThread) {
-                val pending = synchronized(pendingFlags) { pendingFlags.isNotEmpty() }
-                if (pending) client.execute { runPendingFlags() }
+                client.execute { runPendingFlags() }
                 return
             }
-            val flags = synchronized(pendingFlags) {
-                if (pendingFlags.isEmpty()) return
-                pendingFlags.toList().also { pendingFlags.clear() }
-            }
+            val flags = synchronized(pendingFlags) { pendingFlags.toList().also { pendingFlags.clear() } }
             for (flag in flags) {
                 runCatching { (flag as Consumer<*>).let { consumeFlag(it, client) } }
                     .onFailure { LOGGER.warn("Failed to run YACL option flag", it) }
@@ -126,13 +124,14 @@ object YACLCompat {
     fun parseYACL(yaclInstance: Any) {
         runCatching {
             val mod = CompatLoader.findFirstMod()
-            mod?.let { contextsByModId[it.id] }?.let { ctx ->
+            val key = mod?.let { "${it.id}|${screenKey(yaclInstance)}" }
+            if (ConfigEntrypoints.skipExtraction(mod?.id, yaclInstance) { parseYACL(yaclInstance) }) return
+            if (mod != null && mod.id in CompatLoader.nativeLoadedConfigs) {
                 // Mods build new options for every screen, and edits made there only reach the ones on it.
                 // A masked mod's new options hold the substitutes, so its properties keep the user's values.
-                if (!ModGates.isMasked(mod.id)) retarget(yaclInstance, ctx)
+                if (!ModGates.isMasked(mod.id)) contexts[key]?.let { retarget(yaclInstance, it) }
                 return
             }
-            if (CompatLoader.skipExtraction(mod?.id, yaclInstance) { parseYACL(yaclInstance) }) return
             LOGGER.info("Creating config wrapper for " + mod?.id)
             // the options were built from what the config held, which for a mod that is switched off is not
             // what the user chose, and they keep that copy rather than reading the config again
@@ -145,7 +144,7 @@ object YACLCompat {
                     for (slot in ctx.slots.values) listenForExternalChanges(slot, ctx)
                     CompatSnapshots.register(tree)
                     CompatLoader.markFirstModAsSkip()
-                    mod?.let { contextsByModId[it.id] = ctx }
+                    if (key != null) contexts[key] = ctx
                 }
             }
         }.onFailure {
@@ -153,12 +152,20 @@ object YACLCompat {
         }
     }
 
+    private fun Any.call(name: String): Any? =
+        javaClass.methods.firstOrNull { it.name == name && it.parameterCount == 0 }?.let {
+            it.isAccessible = true
+            runCatching { it.invoke(this) }.getOrNull()
+        }
+
+    // a mod can have several screens, whose options may share their ids
+    private fun screenKey(yaclInstance: Any): String {
+        fun label(component: Any?) = componentKey(component) ?: resolveComponent(component)
+        val categories = (yaclInstance.call("categories") as? Collection<*>)?.map { label(it?.call("name")) }
+        return "${label(yaclInstance.call("title"))}|$categories"
+    }
+
     private fun forgetPendingValues(yaclInstance: Any) {
-        fun Any.call(name: String): Any? =
-            javaClass.methods.firstOrNull { it.name == name && it.parameterCount == 0 }?.let {
-                it.isAccessible = true
-                runCatching { it.invoke(this) }.getOrNull()
-            }
         for (category in yaclInstance.call("categories") as? Collection<*> ?: return) {
             for (group in category?.call("groups") as? Collection<*> ?: continue) {
                 // a list is a group that is an option itself
@@ -173,9 +180,13 @@ object YACLCompat {
     private fun retarget(yaclInstance: Any, ctx: Ctx) {
         val fresh = Ctx(yaclInstance)
         parseYACLInstance(yaclInstance, null, fresh) ?: return
+        ctx.yacl = yaclInstance
+        ctx.cachedScreen = null
+        ctx.save = fresh.save
         for ((id, slot) in fresh.slots) {
             // the property's reflected methods only fit options of the class they were taken from
             val held = ctx.slots[id]?.takeIf { it.option.javaClass == slot.option.javaClass } ?: continue
+            if (held.option === slot.option) continue
             held.option = slot.option
             listenForExternalChanges(held, ctx)
         }
@@ -197,7 +208,7 @@ object YACLCompat {
         val saveMethod = yaclClass.methods.firstOrNull {
             it.name == "saveFunction" && it.parameterCount == 0
         }
-        val saveRunnable = saveMethod?.let {
+        ctx.save = saveMethod?.let {
             runCatching { it.invoke(yaclInstance) as? Runnable }.getOrNull()
         }
 
@@ -206,7 +217,7 @@ object YACLCompat {
         tree.title = mod?.name?.takeIf { it.isNotBlank() } ?: "YACL Config"
         tree.noCache = true
         tree.saveFunction = Runnable {
-            runCatching { saveRunnable?.run() }.onFailure { LOGGER.warn("Failed to save YACL config", it) }
+            runCatching { ctx.save?.run() }.onFailure { LOGGER.warn("Failed to save YACL config", it) }
             ctx.runPendingFlags()
         }
         // YACL exposes no icon so fall back to the mod icon (same source Mod Menu uses)
@@ -864,7 +875,7 @@ object YACLCompat {
             it.name == "addListener" && it.parameterCount == 1 && it.parameterTypes[0] == BiConsumer::class.java
         }?.apply { isAccessible = true } ?: return
         val listener = BiConsumer<Any?, Any?> { _, value ->
-            if (value == null || ctx.syncing || ctx.writing === option) return@BiConsumer
+            if (value == null || slot.option !== option || ctx.syncing || ctx.writing === option) return@BiConsumer
             val sync = Runnable {
                 ctx.syncing = true
                 try {
@@ -1128,9 +1139,6 @@ object YACLCompat {
             ?.let { runCatching { resolveComponent(it.invoke(option)) }.getOrNull() }
             ?.nonBlankOrNull() ?: name
 
-        val actionMethod = optionClass.methods.firstOrNull { it.name == "action" && it.parameterCount == 0 }
-        val action = actionMethod?.let { runCatching { it.invoke(option) }.getOrNull() }
-
         val property = Properties.dummy(
             id = id,
             name = name,
@@ -1141,30 +1149,37 @@ object YACLCompat {
         property.category = categoryName
         property.subcategory = subcategoryName
 
-        if (action != null) {
-            val acceptMethod = action::class.java.methods.firstOrNull {
-                it.name == "accept" && (it.parameterCount == 1 || it.parameterCount == 2)
-            }?.apply { isAccessible = true }
-            if (acceptMethod != null) {
-                property.addMetadata(
-                    "runnable",
-                    Runnable {
-                        runCatching {
-                            val paramTypes = acceptMethod.parameterTypes
-                            val screen = yaclScreen(ctx)?.takeIf { paramTypes[0].isInstance(it) }
-                            if (paramTypes.size == 2) {
-                                acceptMethod.invoke(action, screen, option.takeIf { paramTypes[1].isInstance(it) })
-                            } else {
-                                acceptMethod.invoke(action, screen)
-                            }
-                        }.onFailure { LOGGER.warn("Failed to run YACL button action", it) }
-                    }
-                )
-            }
+        if (buttonAction(option) != null) {
+            val slot = ctx.slotOf.getValue(option)
+            property.addMetadata(
+                "runnable",
+                Runnable {
+                    runCatching {
+                        val target = slot.option
+                        val (action, acceptMethod) = buttonAction(target) ?: return@runCatching
+                        val paramTypes = acceptMethod.parameterTypes
+                        val screen = yaclScreen(ctx)?.takeIf { paramTypes[0].isInstance(it) }
+                        if (paramTypes.size == 2) {
+                            acceptMethod.invoke(action, screen, target.takeIf { paramTypes[1].isInstance(it) })
+                        } else {
+                            acceptMethod.invoke(action, screen)
+                        }
+                    }.onFailure { LOGGER.warn("Failed to run YACL button action", it) }
+                }
+            )
         }
 
         registerProperty(property, option, ctx)
         root.put(property)
+    }
+
+    private fun buttonAction(option: Any): Pair<Any, Method>? {
+        val action = option.call("action") ?: return null
+        val acceptMethod = action::class.java.methods.firstOrNull {
+            it.name == "accept" && (it.parameterCount == 1 || it.parameterCount == 2)
+        } ?: return null
+        acceptMethod.isAccessible = true
+        return action to acceptMethod
     }
 
     private fun resolveController(option: Any): Any? {
