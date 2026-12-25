@@ -330,6 +330,15 @@ class ObjectSerializerTest {
         assertEquals(7, (objectSerializer.deserialize(saved, Color::class.java) as Tinted).tint)
     }
 
+    class PlainShade : Color(0)
+
+    @Test
+    fun anAdapterOfAParentClassCannotStandInForTheTypeItself() {
+        val saved = mapOf<String, Any>("class" to PlainShade::class.java.name, "value" to intArrayOf(1, 2, 3, 4))
+        assertThrows(SerializationException::class.java) { objectSerializer.deserialize(saved, PlainShade::class.java) }
+        assertEquals(Color(1, 2, 3, 4), objectSerializer.deserialize(saved, Color::class.java))
+    }
+
     // as Hotwire does for the classes of a mod it runs as a copy, which are gone after a restart
     @Test
     @Suppress("UNCHECKED_CAST") // the assertions above each cast establish that it is a map
