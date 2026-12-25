@@ -36,8 +36,11 @@ import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.backend.impl.FileBackend
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter
+import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl.OneConfigKeybindAdapter
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.FileSerializer
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NightConfigSerializer
+import org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen
+import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import java.awt.Color
 import java.awt.Dimension
 import java.awt.geom.Point2D
@@ -163,6 +166,48 @@ class StoredClassNameTest {
         assertTrue(h.flag, "$case: the valid sibling option must still load from disk")
         assertFalse(Files.exists(dir.resolve("classes.json.corrupted")), case)
         if (stored == canary) assertTrue(Files.readString(file).contains(canary.split('"')[3]), "$case: the stored value must stay")
+    }
+
+    @Test
+    fun anOptionOfAnyTypeCanStillHoldTheClassItAlreadyHolds() {
+        val saved = Holder().also { it.any = Dimension(5, 6) }
+        val loaded = Holder().also { it.any = Dimension(1, 2) }
+
+        codeTree(loaded).overwrite(NightConfigSerializer.JSON.deserialize(NightConfigSerializer.JSON.serialize(codeTree(saved))), true)
+
+        assertEquals(Dimension(5, 6), loaded.any)
+    }
+
+    // migrations edit the tree of one file and merge it into that of another
+    @Test
+    fun aValueChangedInAFilesTreeIsMergedIntoAnother() {
+        val file = NightConfigSerializer.JSON.serialize(codeTree(Holder()))
+        val from = NightConfigSerializer.JSON.deserialize(file)
+        val into = NightConfigSerializer.JSON.deserialize(file)
+        from.getProp("unit").setAs(TimeUnit.HOURS)
+
+        into.overwrite(from, true)
+
+        val loaded = Holder()
+        codeTree(loaded).overwrite(NightConfigSerializer.JSON.deserialize(NightConfigSerializer.JSON.serialize(into)), true)
+        assertEquals(TimeUnit.HOURS, loaded.unit)
+    }
+
+    class Entry {
+        var bind: OneConfigKeybind? = null
+    }
+
+    @Test
+    fun aKeybindInAListKeepsItsKind() {
+        ObjectSerializer.INSTANCE.registerTypeAdapter(OneConfigKeybindAdapter())
+        val field = Entry::class.java.getDeclaredField("bind")
+        var entries = emptyList<Entry>()
+        val list = TreeList.property("list", null, null, { entries }, { entries = it }, ::Entry, { entry, _ -> Tree.tree().put(Properties.field<Any?>("bind", null, field, entry)) })
+        val saved = Entry().also { it.bind = BindNotInScreen(intArrayOf(4), null, 0, 0L) { true } }
+
+        list.setAs(requireNotNull(TreeList.of(list)).encode(listOf(saved)))
+
+        assertInstanceOf(BindNotInScreen::class.java, entries.single().bind)
     }
 
     // the HUD editor reads where a HUD goes this way before the HUD is there

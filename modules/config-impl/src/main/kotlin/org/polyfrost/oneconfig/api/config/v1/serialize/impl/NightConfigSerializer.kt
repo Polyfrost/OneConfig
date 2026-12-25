@@ -103,7 +103,7 @@ public open class NightConfigSerializer public constructor(
         }
 
         override fun overwrite(with: Node, preserveMissingOptions: Boolean, skipOverwritten: Boolean, root: Tree?) {
-            if (with !is StoredObject) return super.overwrite(with, preserveMissingOptions, skipOverwritten, root)
+            if (with !is StoredObject || with.unappliedStoredValue == null) return super.overwrite(with, preserveMissingOptions, skipOverwritten, root)
             value = with.value
             addMetadata(with.metadata)
         }

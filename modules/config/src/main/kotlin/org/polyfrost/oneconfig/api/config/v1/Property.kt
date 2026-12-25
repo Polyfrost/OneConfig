@@ -297,8 +297,10 @@ public abstract class Property<T> protected constructor(
 
     // this option's type decides what a stored object may become, never the file
     private fun build(saved: Map<String, Any?>): Any? {
+        // any class would fit an option of type Any, so of those that need a type it only gets the one it holds now
+        val held = if (type == Any::class.java) get()?.javaClass?.takeIf { ObjectSerializer.savedName.apply(it) == saved["class"] } else null
         val problem = try {
-            return ObjectSerializer.INSTANCE.deserialize(saved, WrappingUtils.getWrapped(type))
+            return ObjectSerializer.INSTANCE.deserialize(saved, held ?: WrappingUtils.getWrapped(type))
         } catch (e: Exception) {
             e
         } catch (e: LinkageError) {
