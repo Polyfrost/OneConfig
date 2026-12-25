@@ -351,7 +351,6 @@ abstract class HotwireBridge {
         val running: Boolean,
         val savedBytes: Long,
         val estimatedBytes: Long,
-        val millisLeft: Long,
         val outdated: Boolean,
     )
 

@@ -243,23 +243,16 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
             run.stop()
         }
 
-        // ending a search tells no listener, so the page is told here
-        override fun turnBackOn() {
-            run.turnBackOn()
-            HotwireBridge.invalidate()
-        }
+        override fun turnBackOn() = run.turnBackOn()
 
-        override fun leaveOff() {
-            run.leaveOff()
-            HotwireBridge.invalidate()
-        }
+        override fun leaveOff() = run.leaveOff()
     }
 
     override fun cutOffSearch(): List<String> = api.findCutOffSearch()
 
     override fun endCutOffSearch(turnBackOn: Boolean) = if (turnBackOn) api.turnCutOffBackOn() else api.leaveCutOffOff()
 
-    override fun history() = api.history.sortedByDescending { it.atMillis() }.mapNotNull {
+    override fun history() = api.history.mapNotNull {
         val cause = when (it.cause()) {
             HotwireEntry.Cause.PLAYER -> SwitchEntry.Cause.Player
 
@@ -286,7 +279,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override fun dependents(modId: String): List<String> = api.findDependents(modId)
 
     override fun switchCache(): SwitchCache? = api.switchCache.map {
-        SwitchCache(it.done(), it.of(), it.running(), it.savedBytes(), it.estimatedBytes(), it.millisLeft(), it.outdated())
+        SwitchCache(it.done(), it.of(), it.running(), it.savedBytes(), it.estimatedBytes(), it.outdated())
     }.orElse(null)
 
     override fun fillSwitchCache(go: Boolean) = api.fillSwitchCache(go)
