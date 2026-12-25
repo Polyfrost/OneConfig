@@ -884,24 +884,29 @@ object YACLCompat {
         val addListener = option::class.java.methods.firstOrNull {
             it.name == "addListener" && it.parameterCount == 1 && it.parameterTypes[0] == BiConsumer::class.java
         }?.apply { isAccessible = true } ?: return
-        val listener = BiConsumer<Any?, Any?> { _, value ->
-            if (value == null || slot.option !== option || ctx.syncing || ctx.writing === option) return@BiConsumer
-            val sync = Runnable {
-                ctx.syncing = true
-                try {
-                    runCatching { (property as Property<Any?>).setAsReferential(value) }
-                        .onFailure { LOGGER.debug("Failed to refresh YACL option '${property.id}'", it) }
-                } finally {
-                    ctx.syncing = false
+        val listener = BiConsumer<Any?, Any?> { _, _ ->
+            if (slot.option !== option || ctx.syncing || ctx.writing === option) return@BiConsumer
+            Platform.screen().runOnUiThread {
+                // edits on a YACL screen can still be canceled, and the mod's config has them once they are saved
+                if (!isYaclScreenOpen()) {
+                    ctx.syncing = true
+                    try {
+                        runCatching { (property as Property<Any?>).setAsReferential(property.get()) }
+                            .onFailure { LOGGER.debug("Failed to refresh YACL option '${property.id}'", it) }
+                    } finally {
+                        ctx.syncing = false
+                    }
                 }
                 ctx.revaluateDisplays()
             }
-            val client = Minecraft.getInstance()
-            if (client.isSameThread) sync.run() else client.execute(sync)
         }
         runCatching { addListener.invoke(option, listener) }
             .onFailure { LOGGER.debug("Failed to listen to YACL option '${property.id}'", it) }
     }
+
+    // its popups, like the color picker, are screens of their own
+    private fun isYaclScreenOpen(): Boolean =
+        runCatching { Platform.screen().current<Any>() }.getOrNull()?.javaClass?.name?.startsWith("dev.isxander.yacl3.") == true
 
     private fun registerProperty(property: Property<*>, option: Any, ctx: Ctx) {
         ctx.properties.add(property)

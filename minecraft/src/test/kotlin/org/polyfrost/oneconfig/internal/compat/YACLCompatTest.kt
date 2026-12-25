@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import java.util.function.BiConsumer
 
 class YACLCompatTest {
 
@@ -50,18 +51,33 @@ class YACLCompatTest {
         assertEquals(false, old === tree())
     }
 
+    @Test
+    fun aChangedCyclingOptionReportsItsIndex() {
+        val yacl = FakeYacl("Zoom", CyclingOption(4, listOf(1, 2, 4)))
+        open(yacl)
+        val reported = ArrayList<Any?>()
+        option<Any>().addCallback {
+            reported.add(it)
+            false
+        }
+
+        yacl.option.requestSet(1)
+        assertEquals(listOf<Any?>(0), reported)
+    }
+
     private fun open(yacl: FakeYacl) = CompatLoader.withForcedModId(MOD_ID) { YACLCompat.parseYACL(yacl) }
 
     private fun tree(): Tree = checkNotNull(ConfigManager.active().get(MOD_ID))
 
-    @Suppress("UNCHECKED_CAST") // the fake option holds a boolean
-    private fun enabled() = tree().map.values.single { it is Property<*> } as Property<Boolean>
+    private fun enabled() = option<Boolean>()
+
+    @Suppress("UNCHECKED_CAST") // each test knows what its fake option holds
+    private fun <T> option() = tree().map.values.single { it is Property<*> } as Property<T>
 
     /**
      * Has the methods that OneConfig calls by name on YACL's own classes.
      */
-    class FakeYacl(private val title: String) {
-        val option = FakeOption()
+    class FakeYacl(private val title: String, val option: FakeOption = FakeOption(false)) {
         var saves = 0
 
         fun title() = title
@@ -81,14 +97,26 @@ class YACLCompatTest {
         fun options() = listOf(option)
     }
 
-    class FakeOption : Named("Enabled") {
-        private var value = false
+    open class FakeOption(private var value: Any) : Named("Enabled") {
+        private val listeners = ArrayList<BiConsumer<Any?, Any?>>()
 
         fun pendingValue() = value
-        fun requestSet(value: Boolean) {
+        fun requestSet(value: Any) {
             this.value = value
+            listeners.forEach { it.accept(this, value) }
+        }
+        fun addListener(listener: BiConsumer<Any?, Any?>) {
+            listeners.add(listener)
         }
     }
+
+    class CyclingOption(value: Any, private val values: List<Any>) : FakeOption(value) {
+        fun controller() = CyclingController(values)
+    }
+
+    interface ICyclingController
+
+    class CyclingController(val values: List<Any>) : ICyclingController
 
     private companion object {
         const val MOD_ID = "fabricloader"
