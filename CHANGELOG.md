@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-25
+
 ### Added
 - Hovering a keybind field shows an × that unbinds it
 - A mod's settings show its Discord, bug report, source code and website links beside the title, read from its Fabric or Mod Menu metadata. Other links are in the ⋮ menu
@@ -32,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Player heads are drawn in 3D. Skins without a hat layer stay flat
 - The welcome message only shows when PolyPlus is installed
 - Menu ambience is downloaded the first time it plays instead of at startup, and no longer reloads your resource packs
+- Mod Menu lists OneConfig as a library, with links to its issue tracker and Discord
 - Moved the code checks and release tasks to the shared Polyfrost Gradle plugin and fixed the problems those checks found
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 - API: Most of OneConfig is now written in Kotlin. Compiled mods keep working, but Kotlin code can see stricter null types
