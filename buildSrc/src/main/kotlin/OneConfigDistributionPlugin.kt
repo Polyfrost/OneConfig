@@ -40,7 +40,8 @@ class OneConfigDistributionPlugin : Plugin<Project> {
         tasks.named("assemble") { dependsOn(bundleJar) }
 
         val modrinthMinecraftVersionOverride = mapOf(
-            "26.1" to listOf("26.1", "26.1.1", "26.1.2")
+            "26.1" to listOf("26.1", "26.1.1", "26.1.2"),
+            "26.4" to listOf("26.4", "26.4.1"),
         )
 
         val rawMinecraftVersion = versionedCatalog.versions["minecraft"].requiredVersion
