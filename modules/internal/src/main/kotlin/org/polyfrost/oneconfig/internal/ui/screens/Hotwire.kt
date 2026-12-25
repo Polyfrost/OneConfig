@@ -453,6 +453,8 @@ fun Hotwire() {
     }
     // a plan only holds for the mods there were when it was made
     LaunchedEffect(revision) { if (revision != plannedAt) dropPlan() }
+    // one still on its way mustn't come up over a dialog opened since
+    LaunchedEffect(dialog) { if (dialog != null) dropPlan() }
     DisposableEffect(Unit) { onDispose { dropPlan() } }
 
     fun plan(title: String, planned: CompletableFuture<HotwireBridge.Plan>) {
