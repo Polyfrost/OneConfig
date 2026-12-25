@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.currentBackStackEntryAsState
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.polyfrost.design.ui.a11y.A11yRole
@@ -69,7 +71,6 @@ import org.polyfrost.design.ui.internal.components.rememberInteractionSource
 import org.polyfrost.design.ui.internal.themes.Accent
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.ui.v1.keybind.trackTextInputFocus
-import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.resolve
@@ -143,7 +144,7 @@ internal fun BoxScope.CommandPaletteOverlay() {
 }
 
 @Composable
-private fun CommandPalette(onClose: () -> Unit) {
+private fun CommandPalette(defaultDispatcher: CoroutineDispatcher = Dispatchers.Default, onClose: () -> Unit) {
     val theme = LocalTheme.current
     val shell = LocalShell.current
     var query by remember { mutableStateOf("") }
@@ -162,7 +163,7 @@ private fun CommandPalette(onClose: () -> Unit) {
     LaunchedEffect(query, SearchCorpus.revision) {
         val gen = queryGen
         hitsGen = -1
-        hits = if (query.isBlank()) emptyList() else withContext(Dispatchers.Default) { paletteHits(query.trim()) }
+        hits = if (query.isBlank()) emptyList() else withContext(defaultDispatcher) { paletteHits(query.trim()) }
         hitsGen = gen
         selected = selected.coerceAtMost((hits.size - 1).coerceAtLeast(0))
         if (scrolledGen != gen) {
@@ -339,7 +340,8 @@ private fun PaletteRow(hit: PaletteHit, query: String, highlighted: Boolean, onH
     val theme = LocalTheme.current
     val source = rememberInteractionSource()
     val hovered by source.collectIsHoveredAsState()
-    LaunchedEffect(hovered) { if (hovered) onHover() }
+    val currentOnHover by rememberUpdatedState(onHover)
+    LaunchedEffect(hovered) { if (hovered) currentOnHover() }
     val fill by Motion.animateColorAsState(if (highlighted) Accent.copy(alpha = 0.18f) else Accent.copy(alpha = 0f))
     val shape = theme.buttonShape
     Row(
@@ -454,5 +456,3 @@ private fun openOption(row: SearchRow, anchor: Any?, navigation: ShellNavigation
         else -> navigation.navigate(ModConfigRoute(id))
     }
 }
-
-internal fun paletteKeyHint(): String? = OneConfigConfig.paletteKeybind?.takeIf { it.isBound }?.displayName()

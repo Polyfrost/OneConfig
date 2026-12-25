@@ -31,16 +31,16 @@ public class Mixin_Toggle_WaveyCapes {
 
     //? if >= 1.21.10 {
     @Inject(
-        method = {
-            "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/AvatarRenderState;FF)V",
-            "submit(Lnet/minecraft/class_4587;Lnet/minecraft/class_11659;ILnet/minecraft/class_10055;FF)V"
-        },
-        at = @At("HEAD"), cancellable = true, require = 0
+            method = {
+                    "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/AvatarRenderState;FF)V",
+                    "submit(Lnet/minecraft/class_4587;Lnet/minecraft/class_11659;ILnet/minecraft/class_10055;FF)V"
+            },
+            at = @At("HEAD"), cancellable = true, require = 0
     )
     private void oneconfig$vanillaCape(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state, float yRot, float xRot, CallbackInfo ci) {
         if (oneconfig$toggle.isEnabled()) return;
         Object vanilla = ModGates.waveyCapesVanillaLayer();
-        if (vanilla instanceof CapeLayer) ((CapeLayer) vanilla).submit(pose, collector, light, state, yRot, xRot);
+        if (vanilla instanceof CapeLayer layer) layer.submit(pose, collector, light, state, yRot, xRot);
         ci.cancel();
     }
     //?} elif >= 1.21.2 {
@@ -54,7 +54,7 @@ public class Mixin_Toggle_WaveyCapes {
     private void oneconfig$vanillaCape(PoseStack pose, MultiBufferSource buffers, int light, PlayerRenderState state, float yRot, float xRot, CallbackInfo ci) {
         if (oneconfig$toggle.isEnabled()) return;
         Object vanilla = ModGates.waveyCapesVanillaLayer();
-        if (vanilla instanceof CapeLayer) ((CapeLayer) vanilla).render(pose, buffers, light, state, yRot, xRot);
+        if (vanilla instanceof CapeLayer layer) layer.render(pose, buffers, light, state, yRot, xRot);
         ci.cancel();
     }
     *///?} elif >= 1.21.1 {
@@ -68,7 +68,7 @@ public class Mixin_Toggle_WaveyCapes {
     private void oneconfig$vanillaCape(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
         if (oneconfig$toggle.isEnabled()) return;
         Object vanilla = ModGates.waveyCapesVanillaLayer();
-        if (vanilla instanceof CapeLayer) ((CapeLayer) vanilla).render(pose, buffers, light, player, limbSwing, limbSwingAmount, partialTick, ageInTicks, netHeadYaw, headPitch);
+        if (vanilla instanceof CapeLayer layer) layer.render(pose, buffers, light, player, limbSwing, limbSwingAmount, partialTick, ageInTicks, netHeadYaw, headPitch);
         ci.cancel();
     }
     *///?}

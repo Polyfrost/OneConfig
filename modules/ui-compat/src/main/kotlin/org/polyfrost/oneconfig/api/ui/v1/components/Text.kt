@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalOneConfigUiApi::class)
+// keeps the deprecated UI kit working on top of design-ui
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.components
@@ -120,28 +121,28 @@ public fun Text(
         lineHeight = lineHeight ?: TextUnit.Unspecified,
         baselineShift = shift,
     )
-    AnyText(text, modifier, color, style, textAlign, maxLines, overflow)
+    AnyText(text, color, style, textAlign, maxLines, overflow, modifier = modifier)
 }
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Text(text: Any, modifier: Modifier, color: Color) {
-    AnyText(text, modifier, color, OneConfigTheme.typography.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Normal), TextAlign.Start, Int.MAX_VALUE, TextOverflow.Clip)
+    AnyText(text, color, OneConfigTheme.typography.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Normal), TextAlign.Start, Int.MAX_VALUE, TextOverflow.Clip, modifier = modifier)
 }
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Text(text: Any, modifier: Modifier, color: Color, fontSize: TextUnit) {
-    AnyText(text, modifier, color, OneConfigTheme.typography.body.copy(fontSize = fontSize, fontWeight = FontWeight.Normal), TextAlign.Start, Int.MAX_VALUE, TextOverflow.Clip)
+    AnyText(text, color, OneConfigTheme.typography.body.copy(fontSize = fontSize, fontWeight = FontWeight.Normal), TextAlign.Start, Int.MAX_VALUE, TextOverflow.Clip, modifier = modifier)
 }
 
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @ExperimentalOneConfigUiApi
 @Composable
 public fun Text(text: Any, modifier: Modifier, color: Color, fontSize: TextUnit, fontWeight: FontWeight) {
-    AnyText(text, modifier, color, OneConfigTheme.typography.body.copy(fontSize = fontSize, fontWeight = fontWeight), TextAlign.Start, Int.MAX_VALUE, TextOverflow.Clip)
+    AnyText(text, color, OneConfigTheme.typography.body.copy(fontSize = fontSize, fontWeight = fontWeight), TextAlign.Start, Int.MAX_VALUE, TextOverflow.Clip, modifier = modifier)
 }
 
 private val LOGGER = LogManager.getLogger("OneConfig/UI")
@@ -151,12 +152,12 @@ private val warnedTextTypes = ConcurrentHashMap.newKeySet<Class<*>>()
 @Composable
 private fun AnyText(
     text: Any,
-    modifier: Modifier,
     color: Color,
     style: TextStyle,
     textAlign: TextAlign,
     maxLines: Int,
     overflow: TextOverflow,
+    modifier: Modifier = Modifier,
 ) {
     when (val value = runCatching { DesignUi.host.wrapPlatformText(text) }.getOrNull() ?: text) {
         is String -> Text(value, modifier, color, style, maxLines, overflow, textAlign = textAlign, legacyFormatting = true)
@@ -164,7 +165,7 @@ private fun AnyText(
         is Component -> Text(value, modifier, color, style, maxLines, overflow, textAlign = textAlign)
         is ComponentLike -> Text(value.asComponent(), modifier, color, style, maxLines, overflow, textAlign = textAlign)
         is Iterable<*> -> Column(modifier) {
-            for (line in value) if (line != null) AnyText(line, Modifier, color, style, textAlign, maxLines, overflow)
+            for (line in value) if (line != null) AnyText(line, color, style, textAlign, maxLines, overflow)
         }
         else -> {
             if (warnedTextTypes.add(value.javaClass)) LOGGER.warn("Text does not support {}; drawing its toString() instead", value.javaClass.name)

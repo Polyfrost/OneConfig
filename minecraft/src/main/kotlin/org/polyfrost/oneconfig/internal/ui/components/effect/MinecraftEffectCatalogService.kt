@@ -17,10 +17,10 @@ import net.minecraft.resources.Identifier
 import net.minecraft.world.effect.MobEffectCategory
 //?} else {
 /*import kotlin.math.roundToInt
-import net.minecraft.client.resource.language.I18n
 import net.minecraft.entity.living.effect.StatusEffect
 import net.minecraft.server.packs.resources.ResourceManager
 import net.ornithemc.osl.core.api.util.NamespacedIdentifiers
+import net.ornithemc.osl.localization.api.L10n
 *///?}
 
 class MinecraftEffectCatalogService : EffectCatalogService {
@@ -72,7 +72,7 @@ class MinecraftEffectCatalogService : EffectCatalogService {
         /*return StatusEffect.getKeys().mapNotNull { key ->
             val effect = StatusEffect.get(key.toString()) ?: return@mapNotNull null
             val category = if (effect.isHarmful) EffectCategory.HARMFUL else EffectCategory.BENEFICIAL
-            EffectDescriptor(key.toString(), I18n.translate(effect.translationKey), category)
+            EffectDescriptor(key.toString(), L10n.get(effect.translationKey), category)
         }
         *///?}
     }

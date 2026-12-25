@@ -35,7 +35,6 @@ import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.internal.compat.CompatIds.idPart
 import org.polyfrost.oneconfig.internal.compat.CompatIds.uniqueId
-import org.polyfrost.oneconfig.internal.mixin.compat.ukulib.ScreenAccessor
 
 /**
  * Compat for ukulib (https://github.com/uku3lig/ukulib)
@@ -63,12 +62,15 @@ object UkulibCompat {
     private val pressingHost = AtomicReference<Any?>()
 
     init {
-        EventManager.register(ScreenOpenEvent::class.java, Consumer<ScreenOpenEvent> { event ->
-            val host = pressingHost.get() ?: return@Consumer
-            if (Platform.screen().current<Any?>() !== host && event.getScreen<Any?>() === readField(host, "parent")) {
-                event.cancelled = true
+        EventManager.register(
+            ScreenOpenEvent::class.java,
+            Consumer<ScreenOpenEvent> { event ->
+                val host = pressingHost.get() ?: return@Consumer
+                if (Platform.screen().current<Any?>() !== host && event.getScreen<Any?>() === readField(host, "parent")) {
+                    event.cancelled = true
+                }
             }
-        })
+        )
     }
 
     /**
@@ -224,13 +226,21 @@ object UkulibCompat {
     private fun property(kind: String, creator: Any, ref: CreatorRef, id: String): Property<*>? = when (kind) {
         "CyclingOption" -> cyclingProperty(creator, ref, id)
             ?.addDisplayCondition { if (ref.read("active") == false) Display.DISABLED else Display.SHOWN }
+
         "SliderOption" -> sliderProperty(creator, ref, id, int = false)
+
         "IntSliderOption" -> sliderProperty(creator, ref, id, int = true)
+
         "InputOption" -> inputProperty(creator, ref, id, typed = false)
+
         "TypedInputOption" -> inputProperty(creator, ref, id, typed = true)
+
         "ColorOption" -> colorProperty(creator, ref, id)
+
         "SimpleButton", "ScreenOpenButton" -> buttonProperty(creator, ref, id, kind)
+
         "TextOption" -> infoProperty(creator, id)
+
         else -> null
     }
 
@@ -319,9 +329,11 @@ object UkulibCompat {
         val property = Properties.functional(
             { ref.read("initialValue") as? String ?: "" },
             { text: String ->
+                // reflection only hands out Object
                 @Suppress("UNCHECKED_CAST")
                 val validator = ref.read("validator") as? Predicate<Any?>
                 if (typed) {
+                    // ukulib keeps its converters and validators untyped
                     @Suppress("UNCHECKED_CAST")
                     val converted = (converter as? Function<Any?, *>)
                         ?.let { runCatching { it.apply(text) }.getOrNull() as? Optional<Any?> }
@@ -373,16 +385,20 @@ object UkulibCompat {
         property.addMetadata("visualizer", Visualizer.ButtonVisualizer::class.java)
         val textKey = creatorKey(creator)
         if (textKey != null) property.addMetadata("textKey", textKey) else property.addMetadata("text", text)
-        property.addMetadata("runnable", Runnable {
-            runCatching {
-                val current = ref.get() ?: return@runCatching
-                if (kind == "ScreenOpenButton") openScreen(current) else press(current, ref.host)
-            }.onFailure { LOGGER.warn("Failed to run ukulib button action", it) }
-        })
+        property.addMetadata(
+            "runnable",
+            Runnable {
+                runCatching {
+                    val current = ref.get() ?: return@runCatching
+                    if (kind == "ScreenOpenButton") openScreen(current) else press(current, ref.host)
+                }.onFailure { LOGGER.warn("Failed to run ukulib button action", it) }
+            }
+        )
         return property
     }
 
     private fun openScreen(creator: Any) {
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val opener = readField(creator, "opener") as? UnaryOperator<Screen?> ?: return
         val parent: Screen = Platform.screen().current<Screen>() ?: return
@@ -392,8 +408,7 @@ object UkulibCompat {
 
     private fun press(creator: Any, host: Any) {
         val action = readField(creator, "action") as? Button.OnPress ?: return
-        (host as? ScreenAccessor)?.takeIf { it.`oneconfig$getMinecraft`() == null }
-            ?.`oneconfig$setMinecraft`(Minecraft.getInstance())
+        (host as? Screen)?.takeIf { it.minecraft == null }?.minecraft = Minecraft.getInstance()
         pressingHost.set(host)
         try {
             // the action is handed the button that owns it, which ukulib options never read, so a throwaway is enough
@@ -420,6 +435,7 @@ object UkulibCompat {
     }
 
     private fun tooltipText(supplier: Any, value: Any?): String? {
+        // ukulib keeps its tooltip and label functions untyped
         @Suppress("UNCHECKED_CAST")
         val function = supplier as? Function<Any?, *> ?: return null
         val tooltip = runCatching { function.apply(value) }.getOrNull() ?: return null
@@ -435,6 +451,7 @@ object UkulibCompat {
     }
 
     private fun valueLabel(label: Any?, value: Any?): String {
+        // ukulib keeps its tooltip and label functions untyped
         @Suppress("UNCHECKED_CAST")
         val function = label as? Function<Any?, *>
         val component = function?.let { runCatching { it.apply(value) }.getOrNull() }
@@ -552,8 +569,11 @@ object UkulibCompat {
             runCatching {
                 when (target) {
                     is IntConsumer -> target.accept((value as? Number)?.toInt() ?: return)
+
                     is DoubleConsumer -> target.accept((value as? Number)?.toDouble() ?: return)
+
                     else -> {
+                        // ukulib keeps its setters untyped
                         @Suppress("UNCHECKED_CAST")
                         (target as? Consumer<Any?>)?.accept(value)
                     }

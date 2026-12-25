@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.polyfrost.design.ui.a11y.A11yRole
@@ -78,7 +80,9 @@ import org.polyfrost.design.ui.internal.components.canRenderIcon
 import org.polyfrost.design.ui.internal.components.rememberInteractionSource
 import org.polyfrost.design.ui.internal.components.rememberSvgResourcePainter
 import org.polyfrost.design.ui.internal.themes.Accent
+import org.polyfrost.design.ui.internal.themes.DEFAULT_PAGE_OPACITY
 import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.design.ui.internal.themes.surfaceOpacity
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
@@ -110,6 +114,7 @@ import org.polyfrost.oneconfig.internal.ui.search.SearchRow
 import org.polyfrost.oneconfig.internal.ui.search.SearchScope
 import org.polyfrost.oneconfig.internal.ui.search.isShownKeybind
 import org.polyfrost.oneconfig.internal.ui.search.leadsTo
+import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
 import kotlin.math.roundToInt
 
@@ -125,7 +130,6 @@ private val LAUNCHER_CONTROL = 40.dp
 private val ISLAND_LEADING_WIDTH = 172.dp
 private val ISLAND_PILL_RADIUS = 26.dp
 private val ISLAND_PANEL_RADIUS = 20.dp
-private val ISLAND_GLASS_ALPHA = 0.66f
 private val BRAND_BLUE_SOFT = Color(0xFF5187F1)
 private val LAUNCHER_GLASS = Color(0x9911171C)
 private val LAUNCHER_SHADOW = Color(0x2E000000)
@@ -148,7 +152,7 @@ internal class IslandHudInfo(
 @Composable
 internal fun Modifier.islandGlass(shape: Shape): Modifier {
     val theme = LocalTheme.current
-    val fill = if (theme.isMinecraftStyle) theme.pageBackground else theme.pageBackground.copy(alpha = ISLAND_GLASS_ALPHA)
+    val fill = theme.surfaceOpacity(theme.pageBackground, LocalShell.current.appearance.pageOpacity, DEFAULT_PAGE_OPACITY)
     return this
         .then(
             if (theme.shadowEnabled) Modifier.shadow(16.dp, shape, clip = false, ambientColor = theme.shadowColor, spotColor = theme.shadowColor)
@@ -344,7 +348,8 @@ private fun IslandPillContent(modifier: Modifier = Modifier) {
 internal fun IslandHudRow(
     info: IslandHudInfo,
     onSettings: () -> Unit,
-    onToggleHidden: () -> Unit,
+    // named after the toggle it fires
+    @Suppress("ParameterNaming") onToggleHidden: () -> Unit,
     onDelete: () -> Unit,
     onCollapse: () -> Unit,
 ) {
@@ -568,15 +573,18 @@ private fun islandSearchHits(query: String, providers: Collection<Hud>, hudLabel
     return out.groupBy { it.kind }.toSortedMap(compareBy { it.ordinal }).values.flatten()
 }
 
+// built-in pages are opened by their internal graph route, which only open(route) takes
 @Suppress("DEPRECATION")
 internal fun openModsPage() = OneConfigUI.open(ModsGraph)
 
+// built-in pages are opened by their internal graph route, which only open(route) takes
 @Suppress("DEPRECATION")
 private fun openKeybind(title: String) {
     ShellController.shared.navigation.searchAfterNextNavigation(title)
     OneConfigUI.open(KeybindsGraph)
 }
 
+// built-in pages are opened by their internal graph route, which only open(route) takes
 @Suppress("DEPRECATION")
 internal fun openPreferencesPage() = OneConfigUI.open(PreferencesGraph)
 
@@ -585,6 +593,7 @@ private fun openMod(mod: ConfigData) {
     if (onOpen != null) onOpen() else OneConfigUI.open(OneConfigDestination.ModConfig(OneConfigPages.modConfig(mod.id)))
 }
 
+// built-in pages are opened by their internal graph route, which only open(route) takes
 @Suppress("DEPRECATION")
 private fun openOption(row: SearchRow, anchor: Any?) {
     val id = row.mod?.id ?: return
@@ -604,18 +613,22 @@ internal fun IslandSearchResults(
     providers: Collection<Hud>,
     hudLabel: (Hud) -> String,
     submittedQuery: String?,
-    onSubmitHandled: () -> Unit,
+    onConsumeSubmit: () -> Unit,
     onHud: (Hud) -> Unit,
     onHudMod: (Hud) -> Unit,
     onPreset: (HudPreset) -> Unit,
     modifier: Modifier = Modifier,
+    defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     val theme = LocalTheme.current
     var hits by remember { mutableStateOf(emptyList<IslandHit>()) }
     var hitsQuery by remember { mutableStateOf<String?>("") }
+    val currentHudLabel by rememberUpdatedState(hudLabel)
+    val currentOnConsumeSubmit by rememberUpdatedState(onConsumeSubmit)
     LaunchedEffect(query, providers, SearchCorpus.revision) {
         hitsQuery = null
-        hits = if (query.isBlank()) emptyList() else withContext(Dispatchers.Default) { islandSearchHits(query.trim(), providers, hudLabel) }
+        val label = currentHudLabel
+        hits = if (query.isBlank()) emptyList() else withContext(defaultDispatcher) { islandSearchHits(query.trim(), providers, label) }
         hitsQuery = query
     }
 
@@ -631,7 +644,7 @@ internal fun IslandSearchResults(
     LaunchedEffect(submittedQuery, hitsQuery) {
         val wanted = submittedQuery ?: return@LaunchedEffect
         if (hitsQuery != query) return@LaunchedEffect
-        onSubmitHandled()
+        currentOnConsumeSubmit()
         if (wanted == query) hits.firstOrNull()?.let(::activate)
     }
     if (query.isBlank()) return

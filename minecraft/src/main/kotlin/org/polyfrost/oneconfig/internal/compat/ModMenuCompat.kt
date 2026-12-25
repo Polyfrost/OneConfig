@@ -129,7 +129,9 @@ object ModMenuCompat {
                     when {
                         showOc && ShellController.shared.navigation.isReady ->
                             ShellController.shared.navigation.navigate(ModConfigRoute(ownId))
+
                         showOc -> Platform.screen().display(OneConfigUIScreen(initialTreeId = ownId))
+
                         foreignScreen != null -> Platform.screen().display(foreignScreen)
                     }
                 }
@@ -201,6 +203,5 @@ object ModMenuCompat {
             tree.addMetadata("mod_card_icon_path", iconPath)
         }
     }
-
 }
 //? }

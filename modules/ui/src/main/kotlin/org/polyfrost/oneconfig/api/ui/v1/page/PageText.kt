@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import org.polyfrost.design.ui.host.DesignUi
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
+import java.util.Locale
 import org.polyfrost.design.ui.components.UiText as KitUiText
 
 @ExperimentalOneConfigUiApi
@@ -30,6 +31,8 @@ public class PageText internal constructor(public val key: String?, public val f
 }
 
 @ExperimentalOneConfigUiApi
+// public API that stays composable for callers
+@Suppress("UnnecessaryComposable")
 @Composable
 public fun PageText.resolve(): String = translate()
 
@@ -55,7 +58,7 @@ public fun KitUiText.toPageText(): PageText {
         value != null -> PageText.literal(runCatching { DesignUi.host.resolveText(value) }.getOrNull() ?: fallback)
         else -> {
             val translated = key?.let { runCatching { DesignUi.host.translate(it, *args.toTypedArray()) }.getOrNull() }
-            PageText.literal(translated ?: runCatching { fallback.format(*args.toTypedArray()) }.getOrDefault(fallback))
+            PageText.literal(translated ?: runCatching { fallback.format(Locale.getDefault(Locale.Category.FORMAT), *args.toTypedArray()) }.getOrDefault(fallback))
         }
     }
 }

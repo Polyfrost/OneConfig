@@ -38,7 +38,11 @@ internal object AxolotlClientConfigCompat {
         runCatching {
             if (!seen.add(manager)) return
             val mod = CompatLoader.findFirstMod()
-            if (ConfigEntrypoints.skipExtraction(mod?.id, manager) { seen.remove(manager); addManager(manager) }) return
+            if (ConfigEntrypoints.skipExtraction(mod?.id, manager) {
+                    seen.remove(manager)
+                    addManager(manager)
+                }
+            ) return
             if (mod != null && mod.id !in ownMods && CompatLoader.nativeLoadedConfigs.contains(mod.id)) return
             mod?.id?.let(ownMods::add)
             CompatLoader.requireTranslations(skip = true) {
@@ -71,12 +75,15 @@ internal object AxolotlClientConfigCompat {
             runCatching { invoke(manager, "save") }
                 .onFailure { LOGGER.warn("Failed to save AxolotlClient config {}", rootName, it) }
         }
-        tree.addMetadata(CompatSnapshots.CUSTOM_RESET_METADATA, Runnable {
-            runCatching {
-                entries.forEach { entry -> runCatching { invoke(entry.option, "setDefault") } }
-                invoke(manager, "save")
-            }.onFailure { LOGGER.warn("Failed to reset AxolotlClient config {}", rootName, it) }
-        })
+        tree.addMetadata(
+            CompatSnapshots.CUSTOM_RESET_METADATA,
+            Runnable {
+                runCatching {
+                    entries.forEach { entry -> runCatching { invoke(entry.option, "setDefault") } }
+                    invoke(manager, "save")
+                }.onFailure { LOGGER.warn("Failed to reset AxolotlClient config {}", rootName, it) }
+            }
+        )
         mod?.extractIconFile()?.let { tree.addMetadata("icon_path", it) }
         mod?.id?.let { tree.addMetadata(CompatSnapshots.OWNER_METADATA, it) }
         mod?.id?.let { id ->
@@ -139,8 +146,14 @@ internal object AxolotlClientConfigCompat {
                 collect(sub, suppressed, label(subName) ?: prettify(subName), subName, emptyList(), emptyList(), out, visited)
             } else {
                 collect(
-                    sub, suppressed, categoryName, categoryKey,
-                    subNames + (label(subName) ?: prettify(subName)), subKeys + subName, out, visited,
+                    sub,
+                    suppressed,
+                    categoryName,
+                    categoryKey,
+                    subNames + (label(subName) ?: prettify(subName)),
+                    subKeys + subName,
+                    out,
+                    visited,
                 )
             }
         }
@@ -208,6 +221,7 @@ internal object AxolotlClientConfigCompat {
         val min = (invoke(option, "getMin") as? Number)?.toFloat()
         val max = (invoke(option, "getMax") as? Number)?.toFloat()
 
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         val property = Properties.functional<Any?>(
             getter = { coerceNumber(read(option) as? Number, type) },
@@ -363,7 +377,7 @@ internal object AxolotlClientConfigCompat {
 
     private fun translateOrNull(key: String): String? =
         if (Platform.i18n().hasTranslation(key)) {
-            Platform.i18n().translateString(key)?.takeIf { it.isNotBlank() && it != key }
+            Platform.i18n().translateString(key).takeIf { it.isNotBlank() && it != key }
         } else {
             null
         }

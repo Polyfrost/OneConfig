@@ -229,11 +229,37 @@ public final class org/polyfrost/oneconfig/api/ui/v1/OneConfigPrefs {
 	public static final fun getUiScale ()F
 }
 
+public final class org/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions {
+	public static final field $stable I
+	public static final field Companion Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions$Companion;
+	public static final field FULL Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions;
+	public static final field MINIMAL Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions;
+	public static final fun builder ()Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions$Builder;
+	public final fun getAmbience ()Z
+	public final fun getBranding ()Z
+	public final fun getMinecraftTheme ()Z
+	public final fun getSidebar ()Z
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions$Builder {
+	public static final field $stable I
+	public final fun ambience (Z)Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions$Builder;
+	public final fun branding (Z)Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions$Builder;
+	public final fun build ()Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions;
+	public final fun minecraftTheme (Z)Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions$Builder;
+	public final fun sidebar (Z)Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions$Builder;
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions$Companion {
+	public final fun builder ()Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions$Builder;
+}
+
 public final class org/polyfrost/oneconfig/api/ui/v1/OneConfigUI {
 	public static final field $stable I
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigUI;
 	public static final fun createScreen ()Ljava/lang/Object;
 	public static final fun createScreen (Ljava/lang/Object;)Ljava/lang/Object;
+	public static final fun createScreen (Ljava/lang/Object;Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions;)Ljava/lang/Object;
 	public static synthetic fun createScreen$default (Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Object;
 	public static final fun ensureInitialized ()V
 	public static final fun getCurrentPageArgument ()Ljava/lang/Object;
@@ -251,6 +277,7 @@ public final class org/polyfrost/oneconfig/api/ui/v1/OneConfigUI {
 
 public abstract interface class org/polyfrost/oneconfig/api/ui/v1/OneConfigUIBridge {
 	public abstract fun createScreen (Ljava/lang/Object;)Ljava/lang/Object;
+	public fun createScreen (Ljava/lang/Object;Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions;)Ljava/lang/Object;
 	public fun ensureInitialized ()V
 	public fun isOneConfigScreen (Ljava/lang/Object;)Z
 	public abstract fun open (Ljava/lang/Object;)V
@@ -259,6 +286,7 @@ public abstract interface class org/polyfrost/oneconfig/api/ui/v1/OneConfigUIBri
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/OneConfigUIBridge$DefaultImpls {
+	public static fun createScreen (Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigUIBridge;Ljava/lang/Object;Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigScreenOptions;)Ljava/lang/Object;
 	public static fun ensureInitialized (Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigUIBridge;)V
 	public static fun isOneConfigScreen (Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigUIBridge;Ljava/lang/Object;)Z
 	public static fun openPage (Lorg/polyfrost/oneconfig/api/ui/v1/OneConfigUIBridge;Lorg/polyfrost/oneconfig/api/ui/v1/page/OneConfigPage;Ljava/lang/Object;)V
@@ -315,6 +343,7 @@ public abstract interface class org/polyfrost/oneconfig/api/ui/v1/api/NanoSvgApi
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/api/NanoSvgApi$SVG {
+	public static final field $stable I
 	public final field address J
 	public final field height F
 	public final field width F
@@ -364,6 +393,7 @@ public abstract interface class org/polyfrost/oneconfig/api/ui/v1/api/StbApi$Stb
 }
 
 public abstract interface class org/polyfrost/oneconfig/api/ui/v1/api/TinyFdApi {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/ui/v1/api/TinyFdApi$Companion;
 	public static final field ERROR_ICON Ljava/lang/String;
 	public static final field INFO_ICON Ljava/lang/String;
 	public static final field OK_CANCEL_DIALOG Ljava/lang/String;
@@ -379,6 +409,18 @@ public abstract interface class org/polyfrost/oneconfig/api/ui/v1/api/TinyFdApi 
 	public abstract fun openSaveSelector (Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Ljava/nio/file/Path;
 	public abstract fun showMessageBox (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Z
 	public abstract fun showNotification (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+}
+
+public final class org/polyfrost/oneconfig/api/ui/v1/api/TinyFdApi$Companion {
+	public static final field ERROR_ICON Ljava/lang/String;
+	public static final field INFO_ICON Ljava/lang/String;
+	public static final field OK_CANCEL_DIALOG Ljava/lang/String;
+	public static final field OK_DIALOG Ljava/lang/String;
+	public static final field QUESTION_ICON Ljava/lang/String;
+	public static final field WARNING_ICON Ljava/lang/String;
+	public static final field YES_NO_CANCEL_DIALOG Ljava/lang/String;
+	public static final field YES_NO_DIALOG Ljava/lang/String;
+	public final fun getInstance ()Lorg/polyfrost/oneconfig/api/ui/v1/api/TinyFdApi;
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/catalog/EffectCatalog {
@@ -642,6 +684,7 @@ public final class org/polyfrost/oneconfig/api/ui/v1/keybind/KeybindManager {
 	public static final fun hasTriggeredMouseBind (I)Z
 	public static final fun isInputCaptured ()Z
 	public static final fun isRegistered (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;)Z
+	public static final fun isTriggeredByKey (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;I)Z
 	public static final fun isTriggeredByMouse (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;I)Z
 	public static final fun notifyMenuEdit (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;)V
 	public static final fun rebindFromMinecraft (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;[I)Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;

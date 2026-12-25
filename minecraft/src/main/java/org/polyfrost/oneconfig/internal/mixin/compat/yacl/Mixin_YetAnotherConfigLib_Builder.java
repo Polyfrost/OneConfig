@@ -18,8 +18,8 @@ public class Mixin_YetAnotherConfigLib_Builder {
         try {
             YACLCompat.parseYACL(this);
         } catch (Throwable ignored) {
+            // a broken compat layer must not break the mod it hooks into
         }
     }
 }
 //? }
-
