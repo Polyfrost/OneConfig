@@ -453,13 +453,14 @@ fun Hotwire() {
     }
     // a plan only holds for the mods there were when it was made
     LaunchedEffect(revision) { if (revision != plannedAt) dropPlan() }
-    // one still on its way mustn't come up over a dialog opened since
-    LaunchedEffect(dialog) { if (dialog != null) dropPlan() }
+    // one still on its way mustn't come up over a dialog opened or updates planned since
+    LaunchedEffect(dialog, HotwireUpdates.planning) { if (dialog != null || HotwireUpdates.planning) dropPlan() }
     DisposableEffect(Unit) { onDispose { dropPlan() } }
 
     fun plan(title: String, planned: CompletableFuture<HotwireBridge.Plan>) {
         dialog = null
         dropPlan()
+        HotwireUpdates.dismissReview()
         plannedAt = HotwireBridge.revision
         val request = planRequest
         planned.whenComplete { plan, error ->
@@ -522,7 +523,7 @@ fun Hotwire() {
                     TextButton(translated("oneconfig.page.hotwire.pending.button", "Pending (%s)", pending.size), "list", { dialog = HotwireDialog.Pending })
                 }
                 // named after the one on now, as Hotwire's own screen does
-                TextButton(currentProfile ?: translated("oneconfig.page.hotwire.profiles.button", "Profiles"), "profiles", { dialog = HotwireDialog.Profiles })
+                TextButton(currentProfile ?: translated("oneconfig.page.hotwire.profiles.button", "Profiles"), "profiles", { dialog = HotwireDialog.Profiles }, Modifier.widthIn(max = 200.dp))
                 TextButton(translated("oneconfig.page.hotwire.report.title", "Bug report"), "alert-circle", { dialog = HotwireDialog.Report })
                 IconSegments(
                     listOf(
