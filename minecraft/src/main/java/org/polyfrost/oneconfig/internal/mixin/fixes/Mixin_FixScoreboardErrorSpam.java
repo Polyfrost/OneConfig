@@ -12,14 +12,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class Mixin_FixScoreboardErrorSpam {
 
     @Inject(method = "removePlayerTeam", at = @At("HEAD"), cancellable = true)
-    private void checkNPETeam(PlayerTeam team, CallbackInfo ci) {
+    private void oneconfig$checkNPETeam(PlayerTeam team, CallbackInfo ci) {
         if (team == null) {
             ci.cancel();
         }
     }
 
     @Inject(method = "removeObjective", at = @At("HEAD"), cancellable = true)
-    private void checkNPEObj(Objective objective, CallbackInfo ci) {
+    private void oneconfig$checkNPEObj(Objective objective, CallbackInfo ci) {
         if (objective == null) {
             ci.cancel();
         }

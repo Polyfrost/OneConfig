@@ -33,23 +33,31 @@ private fun joinTouching(rects: List<Rect>): List<Rect> {
     val out = ArrayList(rects)
     var merged = true
     while (merged) {
-        merged = false
-        loop@ for (i in out.indices) {
-            for (j in i + 1 until out.size) {
-                val a = out[i]
-                val b = out[j]
-                if (a.left > b.right + GHOST_JOIN_PX || b.left > a.right + GHOST_JOIN_PX ||
-                    a.top > b.bottom + GHOST_JOIN_PX || b.top > a.bottom + GHOST_JOIN_PX
-                ) continue
-                out[i] = Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
-                out.removeAt(j)
-                merged = true
-                break@loop
-            }
-        }
+        merged = mergeFirstTouching(out)
     }
     return out
 }
+
+private fun mergeFirstTouching(out: MutableList<Rect>): Boolean {
+    for (i in out.indices) {
+        val a = out[i]
+        val j = (i + 1 until out.size).firstOrNull { !apart(a, out[it]) }
+        if (j != null) {
+            val b = out[j]
+            out[i] = Rect(
+                minOf(a.left, b.left), minOf(a.top, b.top),
+                maxOf(a.right, b.right), maxOf(a.bottom, b.bottom),
+            )
+            out.removeAt(j)
+            return true
+        }
+    }
+    return false
+}
+
+private fun apart(a: Rect, b: Rect): Boolean =
+    a.left > b.right + GHOST_JOIN_PX || b.left > a.right + GHOST_JOIN_PX ||
+        a.top > b.bottom + GHOST_JOIN_PX || b.top > a.bottom + GHOST_JOIN_PX
 
 internal fun DrawScope.drawVanillaGhosts(ghosts: List<Rect>, mcToScreen: Float, base: Color, badgeRadius: Dp) {
     val radius = CornerRadius(badgeRadius.toPx())

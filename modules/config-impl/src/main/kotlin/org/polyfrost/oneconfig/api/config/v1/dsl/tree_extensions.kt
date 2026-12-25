@@ -5,6 +5,7 @@ import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 
+// only visualizer classes are stored under this key
 @Suppress("UNCHECKED_CAST")
 public var Property<*>.visualizer: Class<out Visualizer>?
     get() = metadata?.get("visualizer") as? Class<out Visualizer>

@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -47,11 +48,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -160,7 +164,7 @@ private val ProfileIconOptions = listOf(
 )
 
 @Composable
-fun Profiles() {
+fun Profiles(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     var activeCategory by remember { mutableStateOf(ProfileCategory.All) }
     var profiles by remember { mutableStateOf(emptyList<UiProfile>()) }
     var newProfileName by remember { mutableStateOf("") }
@@ -176,7 +180,7 @@ fun Profiles() {
     LaunchedEffect(loadAttempt) {
         loadState = LoadState.Loading
         try {
-            val loaded = withContext(Dispatchers.IO) {
+            val loaded = withContext(ioDispatcher) {
                 loadProfiles() to ConfigManager.profileSpecificControls()
             }
             profiles = loaded.first
@@ -204,11 +208,11 @@ fun Profiles() {
             // closed while its blocking IO is still running. Enter the non-cancellable section
             // before the first suspension so disposal of the composition cannot strand the UI on
             // the previous profile.
-            val ownerJob = scope.coroutineContext[Job]!!
+            val ownerJob = checkNotNull(scope.coroutineContext[Job])
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 withContext(NonCancellable) {
                     if (instant) awaitOverlayDrawn()
-                    val result = withContext(Dispatchers.IO) {
+                    val result = withContext(ioDispatcher) {
                         try {
                             action()
                             ProfileActionResult(loadProfiles(), null)
@@ -259,8 +263,9 @@ fun Profiles() {
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 withContext(NonCancellable) {
                     val choice = try {
-                        withContext(Dispatchers.IO) { prompt() }
+                        withContext(ioDispatcher) { prompt() }
                     } catch (failure: Throwable) {
+                        if (failure is CancellationException) currentCoroutineContext().ensureActive()
                         Platform.screen().runOnUiThread {
                             busy = false
                             Notifications.error(actionFailedTitle(), failure.messageOrType())
@@ -278,7 +283,7 @@ fun Profiles() {
     }
 
     fun openProfilesFolder() {
-        scope.launch(Dispatchers.IO) {
+        scope.launch(ioDispatcher) {
             runCatching {
                 Files.createDirectories(ConfigManager.PROFILES_DIR)
                 DesktopHelper.open(ConfigManager.PROFILES_DIR.toFile())
@@ -667,7 +672,7 @@ private fun importProfileArchive(archive: Path) {
     ConfigManager.profiles()
     if (Files.exists(dropped)) {
         if (!inPlace) Files.deleteIfExists(dropped)
-        throw IllegalStateException(translated("oneconfig.profiles.import.invalid", "That file isn't a OneConfig profile."))
+        error(translated("oneconfig.profiles.import.invalid", "That file isn't a OneConfig profile."))
     }
 }
 
@@ -722,8 +727,9 @@ private fun CreateProfileCard(
     onCreatingChange: (Boolean) -> Unit,
 ) {
     val theme = LocalTheme.current
+    val currentOnCreatingChange by rememberUpdatedState(onCreatingChange)
     LaunchedEffect(createTick) {
-        if (createTick > 0) onCreatingChange(false)
+        if (createTick > 0) currentOnCreatingChange(false)
     }
     val label = translated("oneconfig.profiles.new", "New profile")
     Card(
@@ -799,7 +805,7 @@ private fun KeybindCaps(name: String) {
 }
 
 @Composable
-private fun ProfileStar(favorite: Boolean, shown: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun ProfileStar(favorite: Boolean, shown: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val theme = LocalTheme.current
     val color by Motion.animateColorAsState(if (favorite) theme.favoriteColor else theme.textColor)
     val glow by Motion.animateFloatAsState(if (favorite) 1f else 0f)
@@ -1108,8 +1114,8 @@ private fun BoxScope.ActionRow(content: @Composable RowScope.() -> Unit) {
 private fun ActionIcon(
     icon: String,
     label: String,
-    enabled: Boolean = true,
     tint: Color,
+    enabled: Boolean = true,
     hoveredTint: Color = tint,
     tooltip: String? = label,
     onClick: () -> Unit,
@@ -1137,9 +1143,9 @@ private fun ProfileTextField(
     value: String,
     placeholder: String,
     width: Dp,
+    onValueChange: (String) -> Unit,
     error: String? = null,
     enabled: Boolean = true,
-    onValueChange: (String) -> Unit,
     onSubmit: () -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }

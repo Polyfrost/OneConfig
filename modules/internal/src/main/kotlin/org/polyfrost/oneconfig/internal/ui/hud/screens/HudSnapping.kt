@@ -228,15 +228,11 @@ internal class HudSnapContext(
                 (line.center && abs(p - mid) < ALIGN_EPSILON) ||
                 (line.end && abs(p - hi) < ALIGN_EPSILON)
             if (!matched) continue
-            var merged = false
-            for (i in first until out.size) {
+            val i = (first until out.size).firstOrNull { abs(out[it].position - p) < ALIGN_EPSILON }
+            if (i != null) {
                 val g = out[i]
-                if (abs(g.position - p) >= ALIGN_EPSILON) continue
                 out[i] = HudSnapGuide(h, g.position, minOf(g.start, line.spanStart), maxOf(g.end, line.spanEnd))
-                merged = true
-                break
-            }
-            if (!merged) {
+            } else {
                 out.add(
                     HudSnapGuide(
                         h, p,
@@ -377,13 +373,13 @@ internal class HudDragSnapper {
     fun edges(startRect: Rect, prefer: HudAnchor, start: Pair<HudSnapEdge, HudSnapEdge>): Pair<HudSnapEdge, HudSnapEdge> {
         val ctx = context
         val aimed = startRect.translate(delta)
-        fun axis(h: Boolean, offset: Float, prefer: HudSnapEdge, start: HudSnapEdge): HudSnapEdge {
+        fun axis(h: Boolean, offset: Float, preferEdge: HudSnapEdge, startEdge: HudSnapEdge): HudSnapEdge {
             val guide = if (ctx != null && snapped) {
-                ctx.edge(aimed, h, start.takeUnless { it == HudSnapEdge.None } ?: prefer)
+                ctx.edge(aimed, h, startEdge.takeUnless { it == HudSnapEdge.None } ?: preferEdge)
             } else HudSnapEdge.None
             return when {
                 guide != HudSnapEdge.None -> guide
-                offset == 0f -> start
+                offset == 0f -> startEdge
                 else -> HudSnapEdge.None
             }
         }

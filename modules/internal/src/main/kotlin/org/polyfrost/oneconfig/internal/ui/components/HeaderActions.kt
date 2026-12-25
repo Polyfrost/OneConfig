@@ -1,5 +1,10 @@
 package org.polyfrost.oneconfig.internal.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -7,10 +12,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.polyfrost.design.ui.components.Confirm
 import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonStyle
 import org.polyfrost.design.ui.components.MenuAction
 import org.polyfrost.design.ui.components.MenuEntry
 import org.polyfrost.design.ui.components.MenuSeparator
@@ -26,6 +35,7 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
+import org.polyfrost.oneconfig.internal.ui.api.ModLink
 import org.polyfrost.oneconfig.internal.ui.components.settings.bumpResetEpoch
 import org.polyfrost.oneconfig.internal.ui.screens.confirmReset
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper
@@ -54,6 +64,40 @@ internal fun HeaderMoreButton(entries: () -> List<MenuEntry>) {
         contentDescription = translated("oneconfig.header.more", "More actions"),
         size = ControlSize.Regular,
     )
+}
+
+private val ModLinkButtonSize = 32.dp
+private val ModLinkSpacing = 4.dp
+private val ModLinkInset = 12.dp
+
+internal fun modLinkButtonsWidth(count: Int): Dp =
+    ModLinkInset * 2 + 1.dp + (ModLinkButtonSize + ModLinkSpacing) * count
+
+@Composable
+internal fun ModLinkButtons(links: List<ModLink>) {
+    val theme = LocalTheme.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.padding(horizontal = ModLinkInset).size(1.dp, 20.dp).background(theme.borderColor))
+        Row(horizontalArrangement = Arrangement.spacedBy(ModLinkSpacing)) {
+            for (link in links) {
+                IconButton(link.icon, link.label, link::open, Modifier.size(ModLinkButtonSize), style = IconButtonStyle.Ghost)
+            }
+        }
+    }
+}
+
+internal fun withModLinks(entries: (() -> List<MenuEntry>)?, links: List<ModLink>): (() -> List<MenuEntry>)? {
+    if (links.isEmpty()) return entries
+    return {
+        buildList {
+            for (link in links) add(MenuAction(link.label, link::open, icon = link.icon))
+            val others = entries?.invoke().orEmpty()
+            if (others.isNotEmpty()) {
+                add(MenuSeparator)
+                addAll(others)
+            }
+        }
+    }
 }
 
 private fun shareCodePrefix(id: String): String = "oneconfig:$id:"
