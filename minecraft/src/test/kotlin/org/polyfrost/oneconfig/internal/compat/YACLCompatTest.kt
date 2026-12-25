@@ -69,26 +69,25 @@ class YACLCompatTest {
         fun saveFunction() = Runnable { saves++ }
     }
 
-    class FakeCategory(private val option: FakeOption) {
-        fun name() = "General"
+    open class Named(private val name: String) {
+        fun name() = name
+    }
+
+    class FakeCategory(private val option: FakeOption) : Named("General") {
         fun groups() = listOf(FakeGroup(option))
     }
 
-    class FakeGroup(private val option: FakeOption) {
-        fun name() = ""
-        fun isRoot() = true
+    class FakeGroup(private val option: FakeOption) : Named("Group") {
         fun options() = listOf(option)
     }
 
-    class FakeOption {
+    class FakeOption : Named("Enabled") {
         private var value = false
 
-        fun name() = "Enabled"
         fun pendingValue() = value
         fun requestSet(value: Boolean) {
             this.value = value
         }
-        fun applyValue() = true
     }
 
     private companion object {
