@@ -597,7 +597,7 @@ fun Hotwire() {
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
                 ) {
                     val picked = states.filter { it.id in selected }
-                    if (picked.isNotEmpty()) SwitchBar(bridge, picked, onDeselect = { selected.removeAll(it) }, modifier = Modifier.weight(1f))
+                    if (picked.isNotEmpty()) SwitchBar(bridge, picked, onDeselect = { selected.removeAll(it) }, onSwitch = ::dropPlan, modifier = Modifier.weight(1f))
                     TextButton(translated("oneconfig.page.hotwire.add_mods", "Add mods"), "plus", { navigation.navigate(HotwireAddRoute) }, style = ControlStyle.Primary)
                 }
             }
@@ -843,9 +843,12 @@ internal fun rememberDownloadWatch(bridge: HotwireBridge, tag: String, active: B
 
 internal const val DOWNLOAD_POLL_MILLIS = 100L
 
-/** The picked mods and what switching them does, with the button that does it, as Hotwire's own screen offers */
+/**
+ * The picked mods and what switching them does, with the button that does it, as Hotwire's own screen offers; [onSwitch]
+ * runs as it's pressed, before anything is confirmed
+ */
 @Composable
-private fun SwitchBar(bridge: HotwireBridge, picked: List<HotwireBridge.ModState>, onDeselect: (Set<String>) -> Unit, modifier: Modifier = Modifier) {
+private fun SwitchBar(bridge: HotwireBridge, picked: List<HotwireBridge.ModState>, onDeselect: (Set<String>) -> Unit, onSwitch: () -> Unit, modifier: Modifier = Modifier) {
     val theme = LocalTheme.current
     val turnOff = remember(picked) { picked.filter { it.on }.map { it.id } }
     val turnOn = remember(picked) { picked.filterNot { it.on }.map { it.id } }
@@ -980,6 +983,7 @@ private fun SwitchBar(bridge: HotwireBridge, picked: List<HotwireBridge.ModState
             // the narrator reads only controls, so the button carries the plan it switches by
             if (canSwitch) {
                 TextButton(label, {
+                    onSwitch()
                     when {
                         crashed.isNotEmpty() -> confirmingCrashed = true
                         plan.needsReopen -> reopenPlan = plan
