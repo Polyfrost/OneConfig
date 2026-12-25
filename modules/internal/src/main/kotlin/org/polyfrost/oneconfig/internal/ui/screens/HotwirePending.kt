@@ -105,8 +105,11 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
                 }
                 if (revertable) ArmedConfirmButton(cleanUp, { cleanUp(listOf(task)) }, armedText = confirmCleanUp)
                 if (task in undoable) TextButton(undo, {
+                    // a second click before this is drawn again mustn't undo the mod's next task
+                    val stillNext = bridge.pendingTasks().undoable().any { it.modId == task.modId && it.kind == task.kind }
                     // a set-aside version goes back by a revert, which Hotwire's undo leaves alone
-                    if (if (revertable) bridge.revertPendingTask(task.modId) else bridge.cancelPendingTask(task.modId)) {
+                    if (!stillNext || if (revertable) bridge.revertPendingTask(task.modId) else bridge.cancelPendingTask(task.modId)) {
+                        if (task.kind == Kind.Update) HotwireUpdates.forgetUnlessChecked()
                         HotwireBridge.invalidate()
                     } else {
                         notifyFailed(translated("oneconfig.page.hotwire.pending.failed", "Hotwire couldn't undo that for %s.", task.name))
