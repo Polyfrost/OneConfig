@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -177,15 +178,18 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
                 Text(translated("oneconfig.page.hotwire.profiles.none", "No saved profiles yet."), color = theme.textColorSecondary, fontSize = 13.sp)
             }
             profiles.forEach { profile ->
-                ProfileRow(
-                    profile,
-                    current = profile.name == current,
-                    onSwitch = { onSwitch(profile.name) },
-                    onRename = { startNaming(profile.name) },
-                    onServers = { serversOf = profile.name },
-                    onDelete = { change(bridge.deleteProfile(profile.name)) },
-                    onLooks = { packs, shader -> change(bridge.setProfileLooks(profile.name, packs, shader)) },
-                )
+                // a button armed to delete stays with its profile when the rows move
+                key(profile.name) {
+                    ProfileRow(
+                        profile,
+                        current = profile.name == current,
+                        onSwitch = { onSwitch(profile.name) },
+                        onRename = { startNaming(profile.name) },
+                        onServers = { serversOf = profile.name },
+                        onDelete = { change(bridge.deleteProfile(profile.name)) },
+                        onLooks = { packs, shader -> change(bridge.setProfileLooks(profile.name, packs, shader)) },
+                    )
+                }
             }
         }
     }
