@@ -2150,22 +2150,7 @@ public abstract class Hud(
                     addDisplayCondition(hideFromConfigUi)
                 }
             }
-            if (out.hasVisibilityKeyMode()) {
-                tree["visibilityKeyMode"] = ktProperty(out::visibilityKeyMode, "Key Mode").apply {
-                    description = "Held: only while the key is held. Toggle: each press switches. Quick Press: a tap switches, holding switches back on release."
-                    addMetadata("optionLabels", arrayOf("Held", "Toggle", "Quick Press"))
-                    addDisplayCondition(hideFromConfigUi)
-                }
-                tree["visibilityKeyHoldThreshold"] = ktProperty(out::visibilityKeyHoldThreshold, "Hold Threshold").apply {
-                    description = "How long the key must be held in Quick Press mode before releasing it switches back."
-                    addDisplayCondition(hideFromConfigUi)
-                }
-                tree["visibilityKeyShows"] = ktProperty(out::visibilityKeyShows, "Key Action").apply {
-                    description = "Flip: the key hides a shown HUD and shows a hidden one. Show: the HUD only shows while the key is active."
-                    addDisplayCondition(hideFromConfigUi)
-                }
-                tree["visibilityKeyToggled"] = ktProperty(out::visibilityKeyToggled).apply { addDisplayCondition(hideFromConfigUi) }
-            }
+            if (out.hasVisibilityKeyMode()) addVisibilityKeyModeOptions(tree, hideFromConfigUi)
             tree["alignment"] = ktProperty(out::alignment).apply { addDisplayCondition(hideFromConfigUi) }
             tree["growthAnchor"] = ktProperty(out::growthAnchor).apply {
                 description = "The point this HUD stays pinned to when its size changes, so it only ever grows away from that point."
@@ -2258,6 +2243,23 @@ public abstract class Hud(
             this.tree = tree
         }
         return out
+    }
+
+    private fun addVisibilityKeyModeOptions(tree: Tree, hideFromConfigUi: Supplier<Property.Display>) {
+        tree["visibilityKeyMode"] = ktProperty(this::visibilityKeyMode, "Key Mode").apply {
+            description = "Held: only while the key is held. Toggle: each press switches. Quick Press: a tap switches, holding switches back on release."
+            addMetadata("optionLabels", arrayOf("Held", "Toggle", "Quick Press"))
+            addDisplayCondition(hideFromConfigUi)
+        }
+        tree["visibilityKeyHoldThreshold"] = ktProperty(this::visibilityKeyHoldThreshold, "Hold Threshold").apply {
+            description = "How long the key must be held in Quick Press mode before releasing it switches back."
+            addDisplayCondition(hideFromConfigUi)
+        }
+        tree["visibilityKeyShows"] = ktProperty(this::visibilityKeyShows, "Key Action").apply {
+            description = "Flip: the key hides a shown HUD and shows a hidden one. Show: the HUD only shows while the key is active."
+            addDisplayCondition(hideFromConfigUi)
+        }
+        tree["visibilityKeyToggled"] = ktProperty(this::visibilityKeyToggled).apply { addDisplayCondition(hideFromConfigUi) }
     }
 
     internal fun registerTree() {
