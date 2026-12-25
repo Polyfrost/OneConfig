@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -63,6 +64,8 @@ internal fun HotwireSettingsDialog(bridge: HotwireBridge, onDismiss: () -> Unit)
     val groups = remember { bridge.settings() }
     // what was picked here, as Hotwire applies a choice a moment after it's made
     val picked = remember { mutableStateMapOf<String, Int>() }
+    // a setting can change which mods a switch takes along, so what was planned before is planned again
+    DisposableEffect(Unit) { onDispose { if (picked.isNotEmpty()) HotwireBridge.invalidate() } }
     ModalDialog(
         onDismiss = onDismiss,
         title = { DialogTitle(translated("oneconfig.page.hotwire.settings.title", "Hotwire settings")) },
