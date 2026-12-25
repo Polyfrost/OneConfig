@@ -1,8 +1,6 @@
 package org.polyfrost.oneconfig.internal.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -26,17 +25,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.LoadState
 import org.polyfrost.design.ui.components.ScrollContainer
 import org.polyfrost.design.ui.internal.components.Icon
-import org.polyfrost.design.ui.internal.components.blockInteraction
-import org.polyfrost.design.ui.internal.components.rememberInteractionSource
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.config.v1.Property
-import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.asRenderText
@@ -45,10 +42,10 @@ import org.polyfrost.oneconfig.internal.ui.components.localizedDescription
 import org.polyfrost.oneconfig.internal.ui.components.localizedTitle
 import org.polyfrost.oneconfig.internal.ui.components.scrollFade
 import org.polyfrost.oneconfig.internal.ui.components.settings.KeybindConflicts
+import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOptionEnabled
 import org.polyfrost.oneconfig.internal.ui.components.settings.Option
-import org.polyfrost.oneconfig.internal.ui.components.settings.OptionMoreButton
+import org.polyfrost.oneconfig.internal.ui.components.settings.OptionResetButton
 import org.polyfrost.oneconfig.internal.ui.components.settings.optionContextMenu
-import org.polyfrost.oneconfig.internal.ui.components.settings.rememberChangedFromDefault
 import org.polyfrost.oneconfig.internal.ui.components.settings.rememberOptionMenu
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.keybind.KeybindEntry
@@ -147,12 +144,16 @@ private class KeybindOwner(val group: KeybindGroup, val entry: KeybindEntry)
 private class KeybindSearchResults(val groups: List<KeybindGroup>?, val query: String?)
 
 @Composable
-private fun rememberKeybindSearchResults(groups: List<KeybindGroup>, query: String): KeybindSearchResults {
+private fun rememberKeybindSearchResults(
+    groups: List<KeybindGroup>,
+    query: String,
+    defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
+): KeybindSearchResults {
     var results by remember { mutableStateOf<List<KeybindGroup>?>(null) }
     var searchedQuery by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(groups, query) {
         results = if (query.isBlank()) null
-        else withContext(Dispatchers.Default) { searchKeybindGroups(groups, query) }
+        else withContext(defaultDispatcher) { searchKeybindGroups(groups, query) }
         searchedQuery = query
     }
     return KeybindSearchResults(results, searchedQuery)
@@ -189,18 +190,12 @@ private fun KeybindRow(entry: KeybindEntry, conflictsWith: List<Property<*>>) {
     if (display == Property.Display.HIDDEN) return
     val enabled = display != Property.Display.DISABLED
     val menu = rememberOptionMenu(prop)
-    val rowInteraction = rememberInteractionSource()
-    val isRowHovered by rowInteraction.collectIsHoveredAsState()
-    val showActionButton = OneConfigConfig.showOptionActionButtons
-
-    val changed = rememberChangedFromDefault(prop)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .hoverable(rowInteraction)
             .optionContextMenu(menu)
-            .padding(start = 16.dp, end = if (showActionButton) 8.dp else 16.dp, top = 12.dp, bottom = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -213,11 +208,15 @@ private fun KeybindRow(entry: KeybindEntry, conflictsWith: List<Property<*>>) {
                 Icon(it, color = theme.textColor, modifier = Modifier.size(32.dp))
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    prop.localizedTitle(),
-                    theme.typography.headingMedium,
-                    color = theme.textColor,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        prop.localizedTitle(),
+                        theme.typography.headingMedium,
+                        Modifier.weight(1f, fill = false),
+                        color = theme.textColor,
+                    )
+                    OptionResetButton(prop, enabled)
+                }
                 prop.localizedDescription()?.takeUnless { it.isEmptyText() }?.let {
                     Text(it, color = theme.textColorSecondary, fontSize = theme.typography.label.fontSize)
                 }
@@ -242,9 +241,6 @@ private fun KeybindRow(entry: KeybindEntry, conflictsWith: List<Property<*>>) {
                 }
             }
         }
-        Box(Modifier.alpha(displayAlpha(display)).blockInteraction(!enabled)) {
-            Option(prop)
-        }
-        if (showActionButton) OptionMoreButton(menu, hovered = isRowHovered, changed = changed, enabled = enabled)
+        CompositionLocalProvider(LocalOptionEnabled provides enabled) { Option(prop) }
     }
 }

@@ -93,6 +93,8 @@ public abstract class TextHud(
         private var source: String? = null
         private var built = ""
 
+        // a new text instance is what signals a change
+        @Suppress("AvoidReferentialEquality")
         override fun invoke(): String {
             val text = displayText
             if (text !== source) {
@@ -210,6 +212,8 @@ public abstract class TextHud(
     @ExperimentalOneConfigUiApi
     protected open fun getTextRuns(): List<TextRun>? = null
 
+    // a new list instance is what signals a change
+    @Suppress("AvoidReferentialEquality")
     private fun updateRuns(runs: List<TextRun>): Boolean {
         val p = prefix
         val sfx = suffix
@@ -260,6 +264,8 @@ public abstract class TextHud(
         return lines
     }
 
+    // a new template instance is what signals a change
+    @Suppress("AvoidReferentialEquality")
     override fun update(): Boolean {
         val runs = getTextRuns()
         if (runs != null) return updateRuns(runs)
@@ -361,6 +367,8 @@ public abstract class TextHud(
         private var frequencyTemplate: String? = null
         private var frequency = 0L
 
+        // a new template instance is what signals a change
+        @Suppress("AvoidReferentialEquality")
         override fun updateFrequency(): Long {
             val t = template
             if (t !== frequencyTemplate) {

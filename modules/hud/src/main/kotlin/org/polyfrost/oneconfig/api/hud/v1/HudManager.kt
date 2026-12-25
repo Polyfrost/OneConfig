@@ -31,6 +31,7 @@ package org.polyfrost.oneconfig.api.hud.v1
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateObserver
@@ -68,6 +69,8 @@ import java.util.function.Predicate
 
 internal fun Throwable.isFatalHudFailure(): Boolean = this is VirtualMachineError
 
+// the HUD registry, layout and persistence share this object's state
+@Suppress("LargeClass")
 public object HudManager {
     internal val LOGGER = LogManager.getLogger("OneConfig/HUD")
 
@@ -98,13 +101,11 @@ public object HudManager {
         val trees: Collection<Tree>? = null,
     )
     private val pendingProfileReload = AtomicReference<ProfileReload?>(null)
-    private val profileChangeListener = object : ConfigManager.ProfileChangeListener {
-        override fun onProfileChanged(newProfile: String) {
-            pendingProfileReload.set(
-                ProfileReload(newProfile, saveCurrent = false, trees = gatherHudTrees())
-            )
-            applyPendingProfileReload()
-        }
+    private val profileChangeListener = ConfigManager.ProfileChangeListener { newProfile ->
+        pendingProfileReload.set(
+            ProfileReload(newProfile, saveCurrent = false, trees = gatherHudTrees())
+        )
+        applyPendingProfileReload()
     }
     private const val HIDDEN_HUD_ALPHA = 0.35f
     private const val VOLATILE_HITS = 60
@@ -123,6 +124,16 @@ public object HudManager {
     /** Whether [hud] should render example content right now, see [isEditing] and [Hud.previewsBehindMenu] */
     @JvmStatic
     public fun isPreviewing(hud: Hud): Boolean = isEditorOpen || isConfigUiOpen && hud.previewsBehindMenu
+
+    @get:ApiStatus.Internal
+    @set:ApiStatus.Internal
+    @JvmStatic
+    public var hideInMenu: Boolean by mutableStateOf(false)
+
+    /** Only skip drawing when this is true, skipping layout would detach merged HUDs */
+    @get:ApiStatus.Internal
+    @JvmStatic
+    public val isHiddenByMenu: Boolean get() = hideInMenu && isConfigUiOpen && !isEditorOpen
 
     /** `true` only while the HUD editor screen itself is open */
     @Volatile public var isEditorOpen: Boolean = false
@@ -258,8 +269,6 @@ public object HudManager {
 
     private var wasEditing = false
     private var wasEditorOpen = false
-
-    private val showingPreviews get() = isConfigUiOpen || isEditorOpen
 
     @ApiStatus.Internal
     public val previewRevision: MutableIntState = mutableIntStateOf(0)
@@ -634,6 +643,7 @@ public object HudManager {
                 iter.remove()
                 instancesRevision.intValue++
                 disposeHudLogging(it, delete)
+                // the class was compared just before
                 @Suppress("UNCHECKED_CAST")
                 out.add(it as T)
             }
@@ -645,6 +655,7 @@ public object HudManager {
         val out = ArrayList<T>(10.coerceAtMost(activeInstances.size))
         for (it in activeInstances) {
             if (it::class.java == hudClass) {
+                // the class was compared just before
                 @Suppress("UNCHECKED_CAST")
                 out.add(it as T)
             }
@@ -714,8 +725,8 @@ public object HudManager {
         // A user DisposableEffect is allowed to run while the composition is disposed. Even if it
         // fails, finish detaching the HUD so a profile switch cannot leave instances from two
         // profiles active at the same time.
-        cleanup { hud._runtime?.dispose() }
-        hud._runtime = null
+        cleanup { hud.runtimeInstance?.dispose() }
+        hud.runtimeInstance = null
         hud.lastDraw = null
         drawReadObserver.clear(hud)
         hud.lastUpdate = Long.MIN_VALUE
@@ -730,7 +741,6 @@ public object HudManager {
             if (it.mergeLinkX?.parent === hud || it.mergeLinkY?.parent === hud) cleanup { it.clearMergeLink() }
         }
         lastMergeKey = null
-        notShowing.remove(hud)
         if (delete) cleanup { dropSuppressionsOf(hud) }
         cleanup { invalidate() }
         try { hud.remove() } catch (_: Throwable) {}
@@ -817,6 +827,8 @@ public object HudManager {
     private var pointerCache: List<Hud> = emptyList()
     private val pointerScratch = FloatArray(4)
 
+    // the ordering rules are one decision chain
+    @Suppress("CyclomaticComplexMethod")
     internal fun pointerOrder(): List<Hud> {
         val list = activeInstances
         val n = list.size
@@ -964,16 +976,16 @@ public object HudManager {
 
     private fun updateAndAdvance() {
         var providerContent = false
-        if (showingPreviews) for (hud in hudProviders.values) {
+        if (isEditing) for (hud in hudProviders.values) {
             val stamp = hud.contentStamp
             updateIfDue(hud)
             if (hud.contentStamp != stamp) providerContent = true
         }
         if (PolyComposeHost.frameWithReport()) {
             contentDirty = true
-            if (showingPreviews) renderRevision.intValue++
+            if (isEditing) renderRevision.intValue++
         }
-        if (showingPreviews) {
+        if (isEditing) {
             PolyComposeHost.previews.frame(notify = false)
             if (PolyComposeHost.previews.appliedChange || providerContent) previewRevision.intValue++
         }
@@ -1030,9 +1042,17 @@ public object HudManager {
         return layout(hud, screenWidth, screenHeight, scale)
     }
 
-    private fun shouldDraw(hud: Hud): Boolean {
+    /** Whether [hud], one of the [activeInstances], should be drawn right now */
+    @JvmStatic
+    public fun shouldDraw(hud: Hud): Boolean =
+        !isHiddenByMenu && passesVisibilityRules(hud) && (isPreviewing(hud) || shouldShow(hud))
+
+    /** Everything [shouldDraw] checks apart from [isHiddenByMenu] and [Hud.shouldShow], which needs the HUD to be updated first */
+    @ApiStatus.Internal
+    @JvmStatic
+    public fun passesVisibilityRules(hud: Hud): Boolean {
         if (!isPreviewing(hud) && ((hud.frameHidden && !drawsWhileHidden(hud)) || isSuppressed(hud))) return false
-        return isShown(hud)
+        return allowedOnScreen(hud)
     }
 
     private fun drawsWhileHidden(hud: Hud): Boolean = try {
@@ -1043,7 +1063,7 @@ public object HudManager {
     }
 
     private fun keepsBackgroundOnly(hud: Hud): Boolean =
-        !isPreviewing(hud) && hud.frameHidden && !isSuppressed(hud) && hud.keepsHiddenBackground && isShown(hud)
+        !isPreviewing(hud) && hud.frameHidden && !isSuppressed(hud) && hud.keepsHiddenBackground && allowedOnScreen(hud)
 
     private class Suppression(owner: Hud, val target: String, val reason: String) : AutoCloseable {
         private val ownerRef = WeakReference(owner)
@@ -1075,9 +1095,7 @@ public object HudManager {
 
     private val frameClaims = ArrayList<Suppression>()
 
-    private val notShowing: MutableSet<Hud> = Collections.newSetFromMap(IdentityHashMap())
-
-    private fun isOwnerShown(hud: Hud): Boolean = !hud.frameHidden && isShown(hud) && hud !in notShowing
+    private fun isOwnerShown(hud: Hud): Boolean = !hud.frameHidden && allowedOnScreen(hud) && shouldShow(hud)
 
     private fun refreshSuppressed() {
         if (suppressions.isEmpty()) {
@@ -1179,8 +1197,8 @@ public object HudManager {
 
     internal val previewSession: Int get() = previewSessionId
 
-    /** Everything [shouldDraw] checks apart from the HUD's own hidden flag */
-    private fun isShown(hud: Hud): Boolean {
+    /** Whether the current game state lets [hud] show */
+    private fun allowedOnScreen(hud: Hud): Boolean {
         if (isPreviewing(hud)) return true
         if (isGuiHidden) return false
         if (allHudsHiddenByKey) return false
@@ -1282,11 +1300,11 @@ public object HudManager {
             val hud = instances[i]
             hud.frameUnderChat = false
             if (hud is LegacyHudMarker) continue
-            val visible = shouldDraw(hud)
+            val visible = passesVisibilityRules(hud)
             val backgroundOnly = !visible && keepsBackgroundOnly(hud)
             if (visible || backgroundOnly) {
                 updateIfDue(hud)
-                val show = isPreviewing(hud) || showsLive(hud)
+                val show = isPreviewing(hud) || shouldShow(hud)
                 if (!show) {
                     hud.setVisible(false)
                     continue
@@ -1328,15 +1346,11 @@ public object HudManager {
         return volatileContent
     }
 
-    private fun showsLive(hud: Hud): Boolean {
-        val show = try {
-            hud.shouldShow()
-        } catch (e: Throwable) {
-            LOGGER.error("Failed to check whether HUD ${hud.title} should show", e)
-            true
-        }
-        if (show) notShowing.remove(hud) else notShowing.add(hud)
-        return show
+    private fun shouldShow(hud: Hud): Boolean = try {
+        hud.shouldShow()
+    } catch (e: Throwable) {
+        LOGGER.error("Failed to check whether HUD ${hud.title} should show", e)
+        true
     }
 
     private inline fun prepareFrame(
@@ -1372,7 +1386,7 @@ public object HudManager {
         layoutAll(huds, screenWidth, screenHeight, scale)
         if (relaidOut) {
             contentDirty = true
-            if (showingPreviews) renderRevision.intValue++
+            if (isEditing) renderRevision.intValue++
         }
         updateBackgroundGroups(huds, screenWidth, screenHeight, scale)
         assignChatLayers()
@@ -1440,6 +1454,8 @@ public object HudManager {
      * Cheap on frames where nothing moved because the shapes are only re-traced
      * when a position or size or background style actually changed
      */
+    // the grouping rules are one decision chain
+    @Suppress("CyclomaticComplexMethod")
     private fun updateBackgroundGroups(huds: List<Hud>, screenWidth: Float, screenHeight: Float, scale: Float) {
         val writes = hudStateWrites.get()
         val skip = geometrySkip && lastMergeKey != null && writes == mergeWrites
@@ -1797,11 +1813,11 @@ public object HudManager {
                 val hud = instances[i]
                 if (hud is LegacyHudMarker) continue
                 val previewing = isPreviewing(hud)
-                val visible = previewing || inWorld && shouldDraw(hud)
+                val visible = previewing || inWorld && passesVisibilityRules(hud)
                 val backgroundOnly = !visible && inWorld && keepsBackgroundOnly(hud)
                 if (visible || backgroundOnly) {
                     updateIfDue(hud)
-                    if (previewing || showsLive(hud)) {
+                    if (previewing || shouldShow(hud)) {
                         hud.setVisible(visible)
                         prepareOrder.add(hud)
                         continue
@@ -2076,7 +2092,7 @@ public object HudManager {
 
     @ApiStatus.Internal
     public fun initialize() {
-        if (init) throw IllegalStateException("HudManager.initialize() called twice!")
+        check(!init) { "HudManager.initialize() called twice!" }
         ConfigManager.active()
         runPendingRegistrations()
         init = true
@@ -2145,7 +2161,7 @@ public object HudManager {
     }
 
     private fun drawing(): List<PolyComposeRuntime> =
-        (activeInstances + hudProviders.values).mapNotNull { it._runtime }
+        (activeInstances + hudProviders.values).mapNotNull { it.runtimeInstance }
 
     private fun providerNames(): Set<String> = hudProviders.keys.mapTo(HashSet()) { it.name }
 
@@ -2287,7 +2303,8 @@ public object HudManager {
         }
     }
 
-    @Suppress("UNCHECKED_CAST")
+    // the class was looked up by the name the HUD was saved under, and each throw is a distinct load failure
+    @Suppress("UNCHECKED_CAST", "ThrowsCount")
     private fun loadHuds(now: Long, prefetched: Collection<Tree>?) {
         val used = HashSet<Class<Hud>>(hudProviders.size)
         val failedProviders = HashSet<Class<Hud>>()
@@ -2337,7 +2354,7 @@ public object HudManager {
                 val savedSchema = data.getProp("posSchema")?.getAs<Number?>()?.toInt() ?: 0
                 var made: Hud? = null
                 val failures = Tree.collectFailures { made = h.make(data) }
-                val hud = made ?: throw IllegalStateException("HUD from ${data.id} was not created")
+                val hud = made ?: error("HUD from ${data.id} was not created")
                 candidate = hud
                 if (failures.isNotEmpty()) LOGGER.warn("Reset {} unreadable value(s) of HUD {} to defaults: {}", failures.size, hud.title, failures)
                 val sec = data.getProp("section")?.getAs<Section?>()

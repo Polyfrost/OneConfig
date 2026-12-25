@@ -10,7 +10,11 @@ import org.polyfrost.design.ui.components.ColorPickerModel as KitColorPickerMode
 import org.polyfrost.design.ui.internal.components.ColorPickerPanel as KitColorPickerPanel
 
 @ExperimentalOneConfigUiApi
-public open class ColorPickerModel private constructor(private val delegate: KitColorPickerModel?, @Suppress("UNUSED_PARAMETER") marker: Unit) {
+public open class ColorPickerModel private constructor(
+    private val delegate: KitColorPickerModel?,
+    // the marker only tells this constructor apart from the protected one
+    @Suppress("UNUSED_PARAMETER") marker: Unit,
+) {
     protected constructor() : this(null, Unit)
 
     internal constructor(kit: KitColorPickerModel) : this(kit, Unit)
