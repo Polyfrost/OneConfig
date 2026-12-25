@@ -208,14 +208,11 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                 return@forEachProp
             }
 
-            // saved as another class than the option holds now, which can't be applied
-            if (stored is Map<*, *> && liveSer is Map<*, *> && stored["class"] != liveSer["class"]) return@forEachProp
-
             val loaded = try {
                 deserialize(stored, p.type)
             } catch (t: Throwable) {
-                ConfigManager.LOGGER.warn("Failed to deserialize compat value for '{}', re-snapshotting from live value", key, t)
-                if (liveSer != null) pending[key] = liveSer
+                ConfigManager.LOGGER.warn("Failed to deserialize compat value for '{}', keeping it until the option changes", key, t)
+                if (liveSer != null) setBaseline(treeId, key, liveSer)
                 return@forEachProp
             }
             if (loaded is OneConfigKeybind && loaded.hasUnresolvedInputs) {

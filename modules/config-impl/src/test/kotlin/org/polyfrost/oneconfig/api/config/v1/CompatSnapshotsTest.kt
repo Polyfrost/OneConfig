@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.backend.Backend
+import java.awt.Color
 import java.time.DayOfWeek
 import java.util.Arrays
 import java.util.concurrent.TimeUnit
@@ -136,23 +137,37 @@ class CompatSnapshotsTest {
         }
     }
 
-    // as after an update of the mod, or in a profile from a player with another version of it
-    @Test
-    fun aValueSavedAsAnotherClassIsLeftAlone() {
-        val property = Properties.simple("unit", "Unit", "", TimeUnit.DAYS)
-        val treeId = "compat_other_class_test"
-        val tree = Tree.tree(treeId).put(property)
+    // applies [saved] to [property] the way a profile switch does, and returns what the profile holds afterwards
+    private fun apply(property: Property<*>, saved: Any): Any? {
+        val treeId = "compat_apply_test_" + property.id
         val field = CompatSnapshots::class.java.getDeclaredField("store").also { it.isAccessible = true }
         val store = field.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
         val profile = ConfigManager.activeProfile()
-        val saved = mapOf("class" to DayOfWeek::class.java.name, "value" to "MONDAY")
-        store.putValueWithoutScheduling(profile, treeId, "path:unit", saved)
-
+        store.putValueWithoutScheduling(profile, treeId, "path:" + property.id, saved)
         CompatSnapshots::class.java.getDeclaredMethod("applyProfile", Tree::class.java, String::class.java)
-            .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree, profile)
+            .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, Tree.tree(treeId).put(property), profile)
+        return store.load(profile)[treeId]?.get("path:" + property.id)
+    }
 
-        assertEquals(TimeUnit.DAYS, property.get())
-        assertEquals(saved, store.load(profile)[treeId]?.get("path:unit"))
+    // as after an update of the mod, or in a profile from a player with another version of it
+    @Test
+    fun aValueSavedAsAnotherClassIsLeftAlone() {
+        val unit = Properties.simple("unit", "Unit", "", TimeUnit.DAYS)
+        val saved = mapOf("class" to DayOfWeek::class.java.name, "value" to "MONDAY")
+        assertEquals(saved, apply(unit, saved))
+        assertEquals(TimeUnit.DAYS, unit.get())
+
+        unit.set(TimeUnit.HOURS)
+        assertEquals(TimeUnit::class.java.name, (apply(unit, saved) as Map<*, *>)["class"], "a value changed since replaces it")
+    }
+
+    class Tint : Color(0)
+
+    @Test
+    fun aValueSavedAsASubclassIsAppliedIfItsAdapterMakesOneThatFits() {
+        val color = Properties.simple("color", "Color", "", Color(0))
+        apply(color, mapOf("class" to Tint::class.java.name, "value" to listOf(1, 2, 3, 4)))
+        assertEquals(Color(1, 2, 3, 4), color.get())
     }
 
     @Test
