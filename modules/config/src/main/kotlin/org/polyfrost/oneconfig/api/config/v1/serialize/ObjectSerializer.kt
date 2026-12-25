@@ -278,8 +278,8 @@ public open class ObjectSerializer private constructor() {
         if (`in` == null) return null
         val clsName = `in`["class"] as String?
         if (clsName == null) {
-            LOGGER.error("Offending map: {}", `in`)
-            stderrMap(`in`)
+            // logs get shared and the values may be secret
+            LOGGER.error("Keys of the offending map: {}", `in`.keys)
             throw SerializationException("Cannot deserialize object: missing class field (internal error)!")
         }
         val cls = runningClass.apply(clsName)
@@ -462,12 +462,6 @@ public open class ObjectSerializer private constructor() {
 
         @JvmStatic
         public fun fieldStream(cls: Class<*>): Stream<Field> = Arrays.stream(getAllFields(cls))
-
-        private fun stderrMap(map: Map<String, Any?>) {
-            for (e in map.entries) {
-                LOGGER.error("  {}: {}", e.key, e.value)
-            }
-        }
 
         // serialized config data is untyped, and each throw is a different reason to replace the value instead
         @Suppress("UNCHECKED_CAST", "ThrowsCount")
