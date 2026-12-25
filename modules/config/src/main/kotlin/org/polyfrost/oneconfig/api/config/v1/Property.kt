@@ -299,17 +299,18 @@ public abstract class Property<T> protected constructor(
     private fun build(saved: Map<String, Any?>): Any? {
         val problem = try {
             val current = get()
-            // the mod chose the class of a value it put here, so the file may name that one
-            val held = listOfNotNull(current, getMetadata<Any>("default")).firstOrNull { ObjectSerializer.savedName.apply(it.javaClass) == saved["class"] }?.javaClass
-            if (current is OverwriteMergeable) {
-                // it keeps its own kind and only takes over the content, so the class in the file is only compared
-                val read = ObjectSerializer.INSTANCE.getAdapter(held ?: type)?.getTargetClass()
-                if (read != null && ObjectSerializer.runningClass.apply(saved["class"] as String)?.let(read::isAssignableFrom) == true) {
-                    return ObjectSerializer.INSTANCE.deserializeAs(saved + ("class" to ObjectSerializer.savedName.apply(read)), read)
-                }
+            val family = if (current is OverwriteMergeable) ObjectSerializer.INSTANCE.getAdapter(type)?.getTargetClass() else null
+            val named = family?.let { ObjectSerializer.runningClass.apply(saved["class"] as String) }?.takeIf(family::isAssignableFrom)
+            if (named != null) {
+                // it keeps its own kind and only takes over the content, so the adapter for the named one is enough
+                val read = ObjectSerializer.INSTANCE.getAdapter(named)?.getTargetClass() ?: family
+                return ObjectSerializer.INSTANCE.deserializeAs(saved + ("class" to ObjectSerializer.savedName.apply(read)), read)
             }
-            // any class would fit an option of type Any
-            return ObjectSerializer.INSTANCE.deserialize(saved, held.takeIf { type == Any::class.java } ?: WrappingUtils.getWrapped(type))
+            // any class would fit an option of type Any, so of those that need a type it only gets the one it holds now or by default
+            val held = if (type == Any::class.java) {
+                listOfNotNull(current, getMetadata<Any>("default")).firstOrNull { ObjectSerializer.savedName.apply(it.javaClass) == saved["class"] }?.javaClass
+            } else null
+            return ObjectSerializer.INSTANCE.deserialize(saved, held ?: WrappingUtils.getWrapped(type))
         } catch (e: Exception) {
             e
         } catch (e: LinkageError) {
@@ -416,7 +417,13 @@ public abstract class Property<T> protected constructor(
     // called from Tree, which is Java
     @JvmName("keepUnappliedStoredValue")
     internal fun keepUnappliedStoredValue(stored: Node): Boolean {
-        if (stored !is Property<*> || !isImmutableScalar(type)) return false
+        if (stored !is Property<*>) return false
+        val unbuilt = stored.getMetadata<Pair<Any, Any?>>(UNBUILT)
+        if (unbuilt != null) {
+            unapplied = unbuilt.first to snapshot()
+            return true
+        }
+        if (!isImmutableScalar(type)) return false
         val raw = stored.get()
         if (raw == null || !isImmutableScalar(raw.javaClass)) return false
         unapplied = raw to snapshot()

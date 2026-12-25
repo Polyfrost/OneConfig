@@ -271,7 +271,8 @@ public open class ObjectSerializer private constructor() {
      *
      * @param in   the map, which must contain the class field
      * @param type the type the value is for, or null if it is not known yet (see the overload without it)
-     * @return the completed object
+     * @return the completed object, or the given map if `type` is null and it cannot be built yet
+     * @throws SerializationException if the class does not exist or does not fit `type`
      */
     public open fun deserialize(`in`: Map<String, @JvmSuppressWildcards Any?>?, type: Class<*>?): Any? {
         if (`in` == null) return null

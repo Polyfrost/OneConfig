@@ -259,11 +259,24 @@ class StoredClassNameTest {
         val h = Entry().also { it.bind = OwnFormatBind(7L) }
         val code = Tree.tree("binds.json").put(Properties.field<Any?>("bind", null, Entry::class.java.getDeclaredField("bind"), h))
         val saved = NightConfigSerializer.JSON.serialize(code)
-        h.bind = OwnFormatBind(1L)
+        for (now in listOf(OwnFormatBind(1L), OneConfigKeybind(null, null, 0, 1L) { true })) {
+            h.bind = now
+            code.overwrite(NightConfigSerializer.JSON.deserialize(saved), true)
+            assertEquals(7L, h.bind?.durationNanos, now.javaClass.name)
+        }
+    }
 
-        code.overwrite(NightConfigSerializer.JSON.deserialize(saved), true)
+    @Test
+    fun anOptionThatCannotBeSetDoesNotBuildTheObjectEither() {
+        val option = Properties.functional<Int>({ 2 }, { error("cannot be set") }, "value", null, null, Int::class.javaObjectType)
+        option.addMetadata("default", 1)
+        val code = Tree.tree("classes.json").put(option)
+        val file = """{ "value": { "class": "${EnumCanary::class.java.name}", "value": "A" } }"""
 
-        assertEquals(7L, h.bind?.durationNanos)
+        assertEquals(emptyList<String>(), Tree.collectFailures { code.overwrite(NightConfigSerializer.JSON.deserialize(file), true) })
+
+        assertEquals(emptyList<String>(), Seen.events)
+        assertTrue(NightConfigSerializer.JSON.serialize(code).contains("EnumCanary"))
     }
 
     class CustomBind : OneConfigKeybind(null, null, 0, 5L, { true })
