@@ -186,8 +186,7 @@ public object HudManager {
     @Volatile @JvmField public var isChatScreenOpen: Boolean = false
     @Volatile @JvmField public var isChatPeeking: Boolean = false
 
-    @JvmStatic
-    public val isChatShown: Boolean get() = isChatScreenOpen || isChatPeeking && !isGuiScreenOpen
+    private val isChatShown: Boolean get() = isChatScreenOpen || isChatPeeking && !isGuiScreenOpen
 
     /**
      * Mirrors MC's `options.hideGui` (F1)
