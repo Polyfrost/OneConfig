@@ -19,7 +19,7 @@ import net.minecraft.client.gui.Gui;
 @Mixin(Gui.class)
 public class Mixin_ScreenOpenEvent_Fabric {
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
-    private void screenOpenCallback(Screen screen, CallbackInfo ci) {
+    private void oneconfig$screenOpenCallback(Screen screen, CallbackInfo ci) {
         //? if = 1.8.9
         //LegacyPanoramaTracker.capture(((Minecraft) (Object) this).screen);
         ScreenOpenEvent event = new ScreenOpenEvent(screen);

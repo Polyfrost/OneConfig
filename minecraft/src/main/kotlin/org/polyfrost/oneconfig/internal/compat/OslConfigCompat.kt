@@ -107,6 +107,7 @@ internal object OslConfigCompat {
 
     private fun parseOption(option: Option, path: String, usedIds: MutableSet<String>): Property<*>? {
         if (option !is BaseOption<*>) return null
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         val opt = option as BaseOption<Any?>
         val default = opt.default ?: return null
@@ -211,6 +212,7 @@ internal object OslConfigCompat {
         return property
     }
 
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     private fun wrap(
         opt: BaseOption<Any?>,
@@ -323,7 +325,7 @@ internal object OslConfigCompat {
 
     private fun translateOrNull(key: String): String? =
         if (Platform.i18n().hasTranslation(key)) {
-            Platform.i18n().translateString(key)?.takeIf { it.isNotBlank() && it != key }
+            Platform.i18n().translateString(key).takeIf { it.isNotBlank() && it != key }
         } else {
             null
         }

@@ -72,14 +72,18 @@ object YACLCompat {
 
         private fun awaitSettle() {
             val stamp = writeStamp
-            EventDelay.of(FramebufferRenderEvent.End::class.java, FLAG_SETTLE_FRAMES, Runnable {
-                if (writeStamp != stamp) {
-                    awaitSettle()
-                } else {
-                    drainScheduled = false
-                    runPendingFlags()
+            EventDelay.of(
+                FramebufferRenderEvent.End::class.java,
+                FLAG_SETTLE_FRAMES,
+                Runnable {
+                    if (writeStamp != stamp) {
+                        awaitSettle()
+                    } else {
+                        drainScheduled = false
+                        runPendingFlags()
+                    }
                 }
-            })
+            )
         }
 
         fun runPendingFlags() {
@@ -99,6 +103,7 @@ object YACLCompat {
             }
         }
 
+        // YACL keeps its flags untyped
         @Suppress("UNCHECKED_CAST")
         private fun consumeFlag(flag: Consumer<*>, client: Any) {
             (flag as Consumer<Any>).accept(client)
@@ -151,6 +156,7 @@ object YACLCompat {
             it.name == "categories" && it.parameterCount == 0
         } ?: return null
 
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val categories = categoriesMethod.invoke(yaclInstance) as? Collection<*> ?: return null
         if (categories.isEmpty()) return null
@@ -206,6 +212,7 @@ object YACLCompat {
             it.name == "groups" && it.parameterCount == 0
         }
 
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val groups = groupsMethod?.invoke(category) as? Collection<*> ?: return
 
@@ -245,6 +252,7 @@ object YACLCompat {
         root.put(property)
     }
 
+    // YACL keeps its screen factories untyped
     @Suppress("UNCHECKED_CAST")
     private fun openPlaceholderScreen(screenFactory: BiFunction<*, *, *>, ctx: Ctx) {
         runCatching {
@@ -306,6 +314,7 @@ object YACLCompat {
             it.name == "options" && it.parameterCount == 0
         }
 
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val options = optionsMethod?.invoke(group) as? Collection<*> ?: return
         if (options.isEmpty()) return
@@ -317,6 +326,8 @@ object YACLCompat {
         }
     }
 
+    // one branch per option type of the mod's config library
+    @Suppress("CyclomaticComplexMethod", "LongMethod")
     private fun parseOption(
         option: Any,
         categoryName: String,
@@ -346,7 +357,14 @@ object YACLCompat {
         // ButtonOption exposes no readable value (its binding throws) so handle it before the binding logic
         if (isButtonOption(optionClass)) {
             parseButtonOption(
-                option, name, desc, uniqueId(usedIds, optionPath), categoryName, subcategoryName, root, ctx,
+                option,
+                name,
+                desc,
+                uniqueId(usedIds, optionPath),
+                categoryName,
+                subcategoryName,
+                root,
+                ctx,
             )
             return
         }
@@ -373,6 +391,7 @@ object YACLCompat {
             .firstOrNull { it.name == "applyValue" && it.parameterCount == 0 }?.apply { isAccessible = true }
 
         val getter: () -> Any?
+
         /** Writes the value and reports whether it changed which is what gates the flags */
         val baseSetter: (Any?) -> Boolean
 
@@ -488,12 +507,18 @@ object YACLCompat {
 
         val visualizer: Class<out Visualizer> = when {
             currentValue is Boolean -> Visualizer.SwitchVisualizer::class.java
+
             numberField -> Visualizer.NumberVisualizer::class.java
+
             currentValue is Int || currentValue is Float || currentValue is Double || currentValue is Long ->
                 Visualizer.SliderVisualizer::class.java
+
             currentValue is String -> Visualizer.TextVisualizer::class.java
+
             currentValue is Enum<*> -> Visualizer.DropdownVisualizer::class.java
+
             currentValue is Color -> Visualizer.ColorVisualizer::class.java
+
             else -> return
         }
 
@@ -520,18 +545,21 @@ object YACLCompat {
                 property.addMetadata("optionValues", values)
                 resolveEnumLabels(option, values)?.let { property.addMetadata("optionLabels", it) }
             }
+
             numberField -> {
                 val range = sliderRange(resolveController(option))
                 val type = currentValue.javaClass
                 property.addMetadata("min", boundedFloat(range?.first, type) ?: -Float.MAX_VALUE)
                 property.addMetadata("max", boundedFloat(range?.second, type) ?: Float.MAX_VALUE)
             }
+
             currentValue is Number -> {
                 val range = sliderRange(resolveController(option))
                 property.addMetadata("min", range?.first ?: 0f)
                 property.addMetadata("max", range?.second ?: 100f)
                 range?.third?.let { property.addMetadata("step", it) }
             }
+
             currentValue is Color -> {
                 if (resolveAllowAlpha(option) == false) property.addMetadata("noAlpha", true)
             }
@@ -541,6 +569,7 @@ object YACLCompat {
         root.put(property)
     }
 
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     private fun parseListOption(
         option: Any,
@@ -793,6 +822,7 @@ object YACLCompat {
         root.put(property)
     }
 
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     private fun listenForExternalChanges(property: Property<*>, option: Any, ctx: Ctx) {
         val addListener = option::class.java.methods.firstOrNull {
@@ -1081,17 +1111,20 @@ object YACLCompat {
                 it.name == "accept" && (it.parameterCount == 1 || it.parameterCount == 2)
             }?.apply { isAccessible = true }
             if (acceptMethod != null) {
-                property.addMetadata("runnable", Runnable {
-                    runCatching {
-                        val paramTypes = acceptMethod.parameterTypes
-                        val screen = yaclScreen(ctx)?.takeIf { paramTypes[0].isInstance(it) }
-                        if (paramTypes.size == 2) {
-                            acceptMethod.invoke(action, screen, option.takeIf { paramTypes[1].isInstance(it) })
-                        } else {
-                            acceptMethod.invoke(action, screen)
-                        }
-                    }.onFailure { LOGGER.warn("Failed to run YACL button action", it) }
-                })
+                property.addMetadata(
+                    "runnable",
+                    Runnable {
+                        runCatching {
+                            val paramTypes = acceptMethod.parameterTypes
+                            val screen = yaclScreen(ctx)?.takeIf { paramTypes[0].isInstance(it) }
+                            if (paramTypes.size == 2) {
+                                acceptMethod.invoke(action, screen, option.takeIf { paramTypes[1].isInstance(it) })
+                            } else {
+                                acceptMethod.invoke(action, screen)
+                            }
+                        }.onFailure { LOGGER.warn("Failed to run YACL button action", it) }
+                    }
+                )
             }
         }
 

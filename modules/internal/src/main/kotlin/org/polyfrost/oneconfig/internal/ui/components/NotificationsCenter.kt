@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,7 +64,7 @@ import org.polyfrost.oneconfig.utils.v1.Formatters
 import java.time.Instant
 
 private val PanelWidth = 368.dp
-private val ButtonShape @Composable get() = LocalTheme.current.buttonShape
+private val ButtonShape @Composable @ReadOnlyComposable get() = LocalTheme.current.buttonShape
 
 @Composable
 fun NotificationsCenter() {
@@ -235,6 +236,7 @@ private fun Footer() {
 }
 
 @Composable
+@ReadOnlyComposable
 private fun accentFor(type: NotificationType): Color = when (type) {
     NotificationType.INFO -> LocalTheme.current.textColor
     NotificationType.SUCCESS -> LocalTheme.current.success
