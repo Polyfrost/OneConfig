@@ -266,8 +266,8 @@ public abstract class Property<T> protected constructor(
         if (skipOverwritten && overwritten is Tree && overwritten.get(with.id) != null) {
             return
         }
-        val unbuilt = with.getMetadata<Pair<Any, Map<String, Any?>>>(UNBUILT)
-        val stored: Any? = if (unbuilt == null) with.get() else build(unbuilt.second)
+        val unbuilt = with.getMetadata<Pair<Any, () -> Map<String, Any?>>>(UNBUILT)
+        val stored: Any? = if (unbuilt == null) with.get() else build(unbuilt.second())
         if (unbuilt != null && stored == null) {
             // still holds the previous profile's value on a profile switch
             // shortcut: other types keep it, as sharing their default would let changes reach it; copy it here if they need this
@@ -297,17 +297,18 @@ public abstract class Property<T> protected constructor(
 
     // this option's type decides what a stored object may become, never the file
     private fun build(saved: Map<String, Any?>): Any? {
-        val current = get()
-        val wanted = when {
-            // any class would fit, so of those that need a type it only gets the one it holds now or by default
-            type == Any::class.java -> listOfNotNull(current, getMetadata<Any>("default")).map { it.javaClass }
-                .firstOrNull { ObjectSerializer.savedName.apply(it) == saved["class"] }
-            // takes over the content of any other kind that its adapter reads
-            current is OverwriteMergeable -> ObjectSerializer.INSTANCE.getAdapter(type)?.getTargetClass()
-            else -> null
-        }
         val problem = try {
-            return ObjectSerializer.INSTANCE.deserialize(saved, wanted ?: WrappingUtils.getWrapped(type))
+            val current = get()
+            val adapted = if (current is OverwriteMergeable) ObjectSerializer.INSTANCE.getAdapter(type)?.getTargetClass() else null
+            // it keeps its own kind and only takes over the content, which its adapter reads for any other kind too
+            if (adapted != null && ObjectSerializer.runningClass.apply(saved["class"] as String)?.let(adapted::isAssignableFrom) == true) {
+                return ObjectSerializer.INSTANCE.deserializeAs(saved, adapted)
+            }
+            // any class would fit an option of type Any, so of those that need a type it only gets the one it holds now or by default
+            val held = if (type == Any::class.java) {
+                listOfNotNull(current, getMetadata<Any>("default")).firstOrNull { ObjectSerializer.savedName.apply(it.javaClass) == saved["class"] }?.javaClass
+            } else null
+            return ObjectSerializer.INSTANCE.deserialize(saved, held ?: WrappingUtils.getWrapped(type))
         } catch (e: Exception) {
             e
         } catch (e: LinkageError) {
@@ -625,7 +626,7 @@ public abstract class Property<T> protected constructor(
         @JvmStatic
         public fun <T> recast(prop: Property<*>): Property<T> = prop as Property<T>
 
-        // set by serializers on a stored object, to the data to save again and the map to build it from
+        // set by serializers on a stored object, to the data to save again and what makes a map to build it from
         private const val UNBUILT = "reserved:unbuilt"
 
         // serializing hands back collections of simple values as they are, and adapters return arrays
