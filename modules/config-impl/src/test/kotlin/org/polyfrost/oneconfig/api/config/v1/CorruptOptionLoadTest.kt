@@ -26,6 +26,8 @@
 
 package org.polyfrost.oneconfig.api.config.v1
 
+import com.electronwill.nightconfig.json.JsonFormat
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -36,12 +38,15 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.backend.impl.FileBackend
+import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.FileSerializer
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NightConfigSerializer
+import java.awt.Dimension
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.function.Function
 
 /**
  * Regression test for issue #706 where an incompatible value stored where a [PolyColor]
@@ -150,7 +155,121 @@ class CorruptOptionLoadTest {
         assertEquals("B", backend.load("706enum.json")?.getProp("mode")?.get().toString())
     }
 
+    interface Shape
+
+    class Circle : Shape {
+        var radius: Int = 1
+    }
+
+    class Outer {
+        var shape: Shape = Circle()
+    }
+
+    class ObjectHolder {
+        var mode: Mode = Mode.A
+        var size: Dimension = Dimension(1, 2)
+        var outer: Outer = Outer()
+        var any: Any = "default"
+        var good: Mode = Mode.A
+        var flag: Boolean = false
+    }
+
+    private val runningClass = ObjectSerializer.runningClass
+
+    @AfterEach
+    fun restoreClassLookup() {
+        ObjectSerializer.runningClass = runningClass
+    }
+
+    @Test
+    fun anObjectThatCannotBeBuiltOnlySkipsItsOption() {
+        // a class can also be there while one it needs is not
+        ObjectSerializer.runningClass = Function { if (it == "gone.Parent") throw NoClassDefFoundError(it) else runningClass.apply(it) }
+        val gone = mapOf(
+            "missing enum" to ("mode" to """{ "class": "gone.Mode", "value": "X" }"""),
+            "missing constant" to ("mode" to """{ "class": "${Mode::class.java.name}", "value": "GONE" }"""),
+            "missing object" to ("size" to """{ "class": "gone.Size", "width": 5, "tags": ["a", { "class": "gone.Tag" }] }"""),
+            "missing parent class" to ("size" to """{ "class": "gone.Parent", "width": 5 }"""),
+            "missing class in an object" to ("outer" to """{ "class": "${Outer::class.java.name}", "shape": { "class": "gone.Shape", "side": 3 } }"""),
+            "option of any type" to ("any" to """{ "class": "gone.Any" }"""),
+            "option the mod no longer has" to ("removed" to """{ "class": "gone.Removed", "value": "X" }"""),
+        )
+        for ((case, option) in gone) for (collecting in listOf(true, false)) for (nested in listOf(false, true)) {
+            val (id, stored) = option
+            val dir = Files.createTempDirectory("oc-missing-class")
+            val options = """"$id": $stored, "good": { "class": "${Mode::class.java.name}", "value": "B" }, "flag": true"""
+            Files.writeString(dir.resolve("objects.json"), if (nested) """{ "category": { $options } }""" else "{ $options }")
+
+            val h = ObjectHolder()
+            val code = objectTree(h, nested)
+            val backend = backend(dir)
+            if (collecting) Tree.beginFailureCollection()
+            assertDoesNotThrow({ backend.register(code) }, case)
+            if (collecting) assertTrue(Tree.endFailureCollection().isEmpty(), "$case: a kept value is not a reset")
+
+            assertFalse(Files.exists(dir.resolve("objects.json.corrupted")), case)
+            assertEquals(Mode.A, h.mode, case)
+            assertEquals(Dimension(1, 2), h.size, case)
+            assertEquals("default", h.any, case)
+            assertEquals(Mode.B, h.good, case)
+            assertTrue(h.flag, case)
+
+            // saved twice, as the second start reads what the first one wrote
+            assertTrue(backend.save(code), case)
+            val again = ObjectHolder()
+            val secondCode = objectTree(again, nested)
+            val second = backend(dir)
+            second.register(secondCode)
+            assertTrue(second.save(secondCode), case)
+            assertEquals(Mode.B, again.good, case)
+            assertTrue(again.flag, case)
+
+            val file = JsonFormat.fancyInstance().createParser().parse(Files.readString(dir.resolve("objects.json")))
+            val kept = file.get<Any>(if (nested) listOf("category", id) else listOf(id))
+            assertEquals(JsonFormat.fancyInstance().createParser().parse(stored), kept, "$case: the stored value must stay")
+        }
+    }
+
+    @Test
+    fun changingAnOptionReplacesTheObjectKeptForIt() {
+        val dir = Files.createTempDirectory("oc-missing-class")
+        Files.writeString(dir.resolve("objects.json"), """{ "mode": { "class": "gone.Mode", "value": "X" }, "size": { "class": "gone.Size" } }""")
+        val h = ObjectHolder()
+        val code = objectTree(h, false)
+        val backend = backend(dir)
+        backend.register(code)
+
+        code.getProp("mode").setAs(Mode.B)
+        // mods change their own objects without going through the option
+        h.size.width = 9
+        backend.save(code)
+
+        val again = ObjectHolder()
+        backend(dir).register(objectTree(again, false))
+        assertEquals(Mode.B, again.mode)
+        assertEquals(Dimension(9, 2), again.size)
+    }
+
+    @Test
+    fun aFileThatIsNotJsonIsStillBackedUpAndReset() {
+        val dir = Files.createTempDirectory("oc-invalid")
+        Files.writeString(dir.resolve("objects.json"), """{ "flag": true, "mode": """)
+        val h = ObjectHolder()
+        backend(dir).register(objectTree(h, false))
+        assertFalse(h.flag)
+        assertEquals("""{ "flag": true, "mode": """, Files.readString(dir.resolve("objects.json.corrupted")))
+    }
+
     private companion object {
+
+        private fun objectTree(h: ObjectHolder, nested: Boolean): Tree {
+            val root = Tree.tree("objects.json")
+            val t = if (nested) root.getOrPutChild("category") else root
+            for (name in listOf("mode", "size", "outer", "any", "good", "flag")) {
+                t.put(Properties.field<Any?>(name, null, ObjectHolder::class.java.getDeclaredField(name), h))
+            }
+            return root
+        }
 
         // every NightConfig serializer writes strings
         @Suppress("UNCHECKED_CAST")

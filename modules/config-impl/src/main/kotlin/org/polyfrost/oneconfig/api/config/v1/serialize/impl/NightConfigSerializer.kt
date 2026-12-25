@@ -39,6 +39,7 @@ import com.electronwill.nightconfig.toml.TomlWriter
 import com.electronwill.nightconfig.yaml.YamlFormat
 import com.electronwill.nightconfig.yaml.YamlParser
 import com.electronwill.nightconfig.yaml.YamlWriter
+import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -47,6 +48,7 @@ import org.polyfrost.oneconfig.api.config.v1.TreeList
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils
 import org.yaml.snakeyaml.DumperOptions
+import java.util.concurrent.ConcurrentHashMap
 
 public open class NightConfigSerializer public constructor(
     @JvmField internal val writer: ConfigWriter,
@@ -85,6 +87,9 @@ public open class NightConfigSerializer public constructor(
     }
 
     public companion object {
+        private val LOGGER = LogManager.getLogger("OneConfig/Config")
+        private val reported = ConcurrentHashMap.newKeySet<Pair<String, Map<String, Any?>>>()
+
         @JvmField public val TOML: FileSerializer<String> = NightConfigSerializer(TomlWriter(), TomlParser(), ".toml")
         // 90 KB
         @JvmField public val JSON: FileSerializer<String> = NightConfigSerializer(JsonFormat.fancyInstance().createWriter(), JsonFormat.fancyInstance().createParser(), ".json")
@@ -110,7 +115,7 @@ public open class NightConfigSerializer public constructor(
                     val unapplied = n.unappliedStoredValue
                     val o = unapplied ?: n.get()
                     if (o == null) continue
-                    val list = TreeList.of(n)
+                    val list = if (unapplied == null) TreeList.of(n) else null
                     if (list != null) {
                         cfg.add(n.id, toConfigValue(list.encode(o)))
                     } else if (!WrappingUtils.isSimpleObject(o) && ObjectSerializer.isSerializable(o)) {
@@ -131,10 +136,7 @@ public open class NightConfigSerializer public constructor(
                 val v = e.getRawValue<Any>()
                 if (v is Config) {
                     if (v.get<Any>("class") != null) {
-                        b.put(Properties.simple(
-                                e.key, null, null,
-                                ObjectSerializer.INSTANCE.deserialize(configsToMaps(v))
-                        ))
+                        b.put(Properties.simple(e.key, null, null, readObject(e.key, configsToMaps(v))))
                     } else b.put(read(v, tree(e.key)))
                 } else if (v is List<*>) {
                     b.put(Properties.simple(e.key, null, null, readList(v)))
@@ -143,6 +145,21 @@ public open class NightConfigSerializer public constructor(
                 }
             }
             return b
+        }
+
+        // an object that can't be built stays a plain map, which the property reading it keeps for the next save
+        private fun readObject(id: String, saved: Map<String, Any?>): Any? {
+            val problem = try {
+                return ObjectSerializer.INSTANCE.deserialize(saved)
+            } catch (e: Exception) {
+                e
+            } catch (e: LinkageError) {
+                // the class is there, but one it needs is not
+                e
+            }
+            // files are read more than once, such as by migrations and profile switches
+            if (reported.add(id to saved)) LOGGER.warn("could not load the stored value of option '{}' as {}, skipping it but keeping it in the file: {}", id, saved["class"], problem.toString())
+            return saved
         }
 
         // objects in lists stay plain maps: the file's "class" field doesn't get to pick what is created, the property
