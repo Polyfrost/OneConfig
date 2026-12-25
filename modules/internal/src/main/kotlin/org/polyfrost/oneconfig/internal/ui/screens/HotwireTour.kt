@@ -52,7 +52,9 @@ internal fun HotwireTour(bridge: HotwireBridge, onDone: () -> Unit) {
         listOf(OFF_LASTS, ANTI_CRASH).mapNotNull { all[it] }.takeIf { it.size == 2 }
     }
     val picked = remember { mutableStateMapOf<String, Int>() }
-    var at by remember { mutableIntStateOf(0) }
+    var step by remember { mutableIntStateOf(0) }
+    // the step the buttons are drawn for, so a second click before they're drawn again goes nowhere further
+    val at = step
     val choosing = at == steps.size
     val last = if (choices == null) at == steps.lastIndex else choosing
 
@@ -74,11 +76,11 @@ internal fun HotwireTour(bridge: HotwireBridge, onDone: () -> Unit) {
         title = { DialogTitle(title) },
         buttons = {
             // skipping the tour still leaves the choices, as Hotwire's own skip does
-            if (!last) TextButton(translated("oneconfig.page.hotwire.tour.skip", "Skip"), { if (choices == null) onDone() else at = steps.size })
-            if (at > 0) TextButton(translated("oneconfig.page.hotwire.add.back", "Back"), { at-- })
+            if (!last) TextButton(translated("oneconfig.page.hotwire.tour.skip", "Skip"), { if (choices == null) onDone() else step = steps.size })
+            if (at > 0) TextButton(translated("oneconfig.page.hotwire.add.back", "Back"), { step = at - 1 })
             TextButton(
                 if (last) translated("oneconfig.page.hotwire.tour.done", "Done") else translated("oneconfig.page.hotwire.tour.next", "Next"),
-                { if (last) finish() else at++ },
+                { if (last) finish() else step = at + 1 },
                 style = ControlStyle.Primary,
             )
         },
