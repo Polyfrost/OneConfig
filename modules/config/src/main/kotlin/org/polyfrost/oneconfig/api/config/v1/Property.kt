@@ -268,6 +268,9 @@ public abstract class Property<T> protected constructor(
         }
         val unbuilt = with.getMetadata<Any>(UNBUILT)
         if (unbuilt != null) {
+            // still holds the previous profile's value on a profile switch
+            // shortcut: other types keep it, as sharing their default would let changes reach it; copy it here if they need this
+            if (isImmutableScalar(type)) getMetadata<T>("default")?.let { set(it) }
             unapplied = unbuilt to snapshot()
         } else {
             this.addMetadata(with.metadata)

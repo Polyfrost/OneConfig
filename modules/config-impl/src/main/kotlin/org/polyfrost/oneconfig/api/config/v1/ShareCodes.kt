@@ -79,7 +79,7 @@ private fun encodeTree(tree: Tree, include: (Property<*>) -> Boolean): Config? {
 private fun isButton(prop: Property<*>): Boolean = prop.type == Void.TYPE || prop.type == Void::class.java
 
 private fun exportValue(prop: Property<*>): Any? {
-    val value = prop.get() ?: return if (prop.type.isPrimitive) null else NullObject.NULL_OBJECT
+    val value = prop.get() ?: return if (prop.type.isPrimitive || prop.unappliedStoredValue != null) null else NullObject.NULL_OBJECT
     return encodeValue(prop, value)
 }
 
