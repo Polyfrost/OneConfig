@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The HUD card's "Copy mod id" action now copies the owning mod's ID
+
 ## [1.13.0] - 2026-12-25
 
 ### Added
