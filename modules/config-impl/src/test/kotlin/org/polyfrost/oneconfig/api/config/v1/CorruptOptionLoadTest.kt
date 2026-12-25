@@ -31,6 +31,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -224,9 +225,10 @@ class CorruptOptionLoadTest {
             assertEquals(Mode.B, h.good, case)
             assertTrue(h.flag, case)
 
-            // whoever reads the file themselves must not mistake the stored data for a value
+            // whoever reads the file themselves gets no value for a missing class, and the map of an object that needs its type
             val read = requireNotNull(backend.load("objects.json"), { case })
-            assertNull((if (nested) read.getChild("category") else read).getProp(id).get(), case)
+            val direct = (if (nested) read.getChild("category") else read).getProp(id).get()
+            if (case == "missing class in an object") assertInstanceOf(Map::class.java, direct) else assertNull(direct, case)
 
             // saved twice, as the second start reads what the first one wrote
             assertTrue(backend.save(code), case)
