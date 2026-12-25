@@ -31,6 +31,7 @@ sealed class OptionData(val prop: Property<*>) {
 class BooleanOptionData(prop: Property<*>, val style: Style) : OptionData(prop) {
     enum class Style { Switch, Checkbox }
 
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     val boolProp: Property<Boolean> get() = prop as Property<Boolean>
 }
@@ -41,6 +42,7 @@ class SliderOptionData(prop: Property<*>) : OptionData(prop) {
     val step: Float get() = prop[MetaKeys.STEP]?.toFloat() ?: 0f
     val format: ((Float) -> String)? get() = prop.valueFormat(prop.type)
 
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     val numProp: Property<Number> get() = prop as Property<Number>
 }
@@ -71,7 +73,7 @@ class RangeOptionData(prop: Property<*>, val style: Style) : OptionData(prop) {
         return values[0].withinBounds(min, max) to values[1].withinBounds(min, max)
     }
 
-    fun write(start: Float, end: Float) = prop.writeNumbers(listOf(start, end))
+    fun write(start: Float, end: Float): Boolean = prop.writeNumbers(listOf(start, end))
 }
 
 /**
@@ -105,7 +107,7 @@ class NumberChainOptionData(prop: Property<*>) : OptionData(prop) {
 
     fun read(): List<Float> = prop.readNumbers() ?: emptyList()
 
-    fun write(values: List<Float>) = prop.writeNumbers(values)
+    fun write(values: List<Float>): Boolean = prop.writeNumbers(values)
 }
 
 private fun Property<*>.boundedMin(annotated: Float): Float =
@@ -130,8 +132,9 @@ private fun Property<*>.readNumbers(): List<Float>? = when (val value = get()) {
 }
 
 /** Writes [values] back in whatever container shape the property already holds */
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
-private fun Property<*>.writeNumbers(values: List<Float>) {
+private fun Property<*>.writeNumbers(values: List<Float>): Boolean {
     val written: Any = when (val current = get()) {
         is FloatArray -> values.toFloatArray()
         is DoubleArray -> values.map { it.toDouble() }.toDoubleArray()
@@ -147,9 +150,9 @@ private fun Property<*>.writeNumbers(values: List<Float>) {
             val component = (current.firstOrNull() ?: 0f).javaClass
             values.map { it.roundedTo(component) }
         }
-        else -> return
+        else -> return false
     }
-    (this as Property<Any>).set(written)
+    return (this as Property<Any>).set(written)
 }
 
 /**
@@ -187,9 +190,11 @@ class InheritableSliderOptionData(prop: Property<*>) : OptionData(prop) {
     /** The explicit value or what it inherits while unset */
     val shownValue: Float get() = if (isInherited) inheritedValue else (prop.shown() as? Number)?.toFloat() ?: inheritedValue
 
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     fun set(value: Float) = (prop as Property<Any>).set(value.toNumberType(prop.type))
 
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     fun inherit() = (prop as Property<Any?>).set(inheritSentinel?.let { (it as? Number)?.toFloat()?.toNumberType(prop.type) })
 }
@@ -202,6 +207,7 @@ class NumberOptionData(prop: Property<*>) : OptionData(prop) {
     val unit: String? get() = localizedString(prop.getMetadata("unitKey"), prop[MetaKeys.UNIT]).takeIf { it.isNotBlank() }
     val placeholder: String? get() = localizedString(prop.getMetadata("placeholderKey"), prop.getMetadata<String>("placeholder")).takeIf { it.isNotBlank() }
 
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     val numProp: Property<Number> get() = prop as Property<Number>
 }
@@ -214,6 +220,7 @@ class TextOptionData(prop: Property<*>) : OptionData(prop) {
     val secureShowLast: Int get() = prop.getMetadata("secureShowLast") ?: 0
     val secureShowChars: String get() = prop.getMetadata("secureShowChars") ?: ""
 
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     val strProp: Property<String> get() = prop as Property<String>
 }
@@ -252,6 +259,7 @@ class FileOptionData(prop: Property<*>) : OptionData(prop) {
 
     val filterPatterns: Array<String> get() = prop.filterPatterns(directory)
 
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
     val strProp: Property<String> get() = prop as Property<String>
 }
@@ -439,6 +447,7 @@ class InfoOptionData(prop: Property<*>) : OptionData(prop) {
 }
 
 class TreeListOptionData(prop: Property<*>) : OptionData(prop) {
+    // metadata is stored untyped, and the caller names the type it stored
     @Suppress("UNCHECKED_CAST")
     val list: TreeList<Any?> = TreeList.of(prop) as TreeList<Any?>
     val addText: Any get() = localizedText(prop.getMetadata("addTextKey"), prop.getMetadata<String>("addText")?.takeIf { it.isNotBlank() } ?: "Add")
@@ -478,6 +487,7 @@ private fun Property<*>.listElements(): List<Any?> {
     }
 }
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 private fun Property<*>.setListElements(values: List<Any?>) {
     val prop = this as Property<Any>
@@ -493,6 +503,7 @@ private fun Property<*>.setListElements(values: List<Any?>) {
     prop.set(array)
 }
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 private fun Property<*>.setIdListElements(values: List<String>) {
     if (type.isArray) {

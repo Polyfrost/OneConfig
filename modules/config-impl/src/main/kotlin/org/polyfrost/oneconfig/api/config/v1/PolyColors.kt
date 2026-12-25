@@ -46,7 +46,7 @@ public object PolyColorJson {
             throw IllegalArgumentException("Not a PolyColor: $json", e)
         }
         return try {
-            adapter.deserialize(value)
+            adapter.deserialize(requireNotNull(value) { "Not a PolyColor: $json" })
         } catch (e: IllegalArgumentException) {
             throw e
         } catch (e: Exception) {

@@ -27,6 +27,7 @@
 package org.polyfrost.oneconfig.api.notifications.v1
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.jetbrains.annotations.ApiStatus
@@ -87,13 +88,13 @@ public object NotificationTheme {
     public var fontBody: String? by mutableStateOf<String?>(null)
         private set
 
-    public var radiusCard: Float by mutableStateOf(12f)
+    public var radiusCard: Float by mutableFloatStateOf(12f)
         private set
 
-    public var radiusButton: Float by mutableStateOf(4f)
+    public var radiusButton: Float by mutableFloatStateOf(4f)
         private set
 
-    public var radiusProgress: Float by mutableStateOf(3f)
+    public var radiusProgress: Float by mutableFloatStateOf(3f)
         private set
 
     public var iconFolder: String? by mutableStateOf<String?>(null)
@@ -176,7 +177,7 @@ public object NotificationTheme {
     }
 
     @get:ApiStatus.Experimental
-    public var disabledAlpha: Float by mutableStateOf(0.5f)
+    public var disabledAlpha: Float by mutableFloatStateOf(0.5f)
         private set
 
     @get:ApiStatus.Experimental

@@ -3,7 +3,6 @@ package org.polyfrost.oneconfig.internal.mixin.compat.moulconfig;
 //? if moul_compat {
 import java.util.Objects;
 import org.polyfrost.oneconfig.relocator.annotations.MoulConfig;
-import org.polyfrost.oneconfig.relocator.annotations.RelocatedMixin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
@@ -13,7 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
 @MoulConfig
-@RelocatedMixin
 @Mixin(targets = "io.github.notenoughupdates.moulconfig.observer.PropertyImpl", remap = false)
 public class Mixin_PropertyImpl {
 

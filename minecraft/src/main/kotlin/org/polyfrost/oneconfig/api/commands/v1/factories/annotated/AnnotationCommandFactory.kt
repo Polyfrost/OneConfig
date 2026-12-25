@@ -27,7 +27,7 @@ class AnnotationCommandFactory : CommandFactory {
         help.append("Help for /").append(primaryName)
         if (command.value.isNotEmpty()) {
             help.append(" (")
-            val aliases: Array<String> = command.value
+            val aliases = command.value
             for (i in aliases.indices) {
                 help.append(aliases[i])
                 if (i < aliases.size - 1) {
@@ -75,7 +75,7 @@ class AnnotationCommandFactory : CommandFactory {
             val command =
                 clz.getAnnotation<Command?>(Command::class.java) ?: continue
 
-            val aliases: Array<String> = command.value
+            val aliases = command.value
             val primaryName: String = if (aliases.isEmpty()) clz.getSimpleName() else aliases[0]
 
             val subTree: LiteralArgumentBuilder<ClientCommandSource> = CommandManager.literal(primaryName)
@@ -95,7 +95,9 @@ class AnnotationCommandFactory : CommandFactory {
             if (argumentTypes.size != method.parameterCount) {
                 LOGGER.error(
                     "Failed to find argument type for parameter {} of method {} in class {}",
-                    method.parameters.first { getArgumentType(it.type) == null }.name, method.name, obj.javaClass.name
+                    method.parameters.first { getArgumentType(it.type) == null }.name,
+                    method.name,
+                    obj.javaClass.name
                 )
                 continue
             }
@@ -161,7 +163,7 @@ class AnnotationCommandFactory : CommandFactory {
                         return@executes 1
                     } catch (e: Exception) {
                         LOGGER.error("Failed to execute command!", e)
-                        throw RuntimeException(e)
+                        throw IllegalStateException(e)
                     }
                 }
 
@@ -184,7 +186,7 @@ class AnnotationCommandFactory : CommandFactory {
                             return@executes 1
                         } catch (e: Exception) {
                             LOGGER.error("Failed to execute command!", e)
-                            throw RuntimeException(e)
+                            throw IllegalStateException(e)
                         }
                     }
                 } else {
@@ -202,7 +204,7 @@ class AnnotationCommandFactory : CommandFactory {
                             return@BrigadierCommand 1
                         } catch (e: Exception) {
                             LOGGER.error("Failed to execute command!", e)
-                            throw RuntimeException(e)
+                            throw IllegalStateException(e)
                         }
                     }
 

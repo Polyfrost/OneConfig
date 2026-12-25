@@ -98,7 +98,7 @@ private fun collectKeybindEntries(node: Node, path: String, entries: MutableList
 }
 
 fun Property<*>.isKeybindProperty(): Boolean {
-    return when (val visualizer = getMetadata<Any?>("visualizer")) {
+    return when (getMetadata<Any?>("visualizer")) {
         Visualizer.KeybindVisualizer::class.java -> true
         is Visualizer.KeybindVisualizer -> true
         else -> false

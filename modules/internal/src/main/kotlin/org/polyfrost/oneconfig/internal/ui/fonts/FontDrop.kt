@@ -71,6 +71,7 @@ internal class FontDropTargets {
 internal object FontDrops {
     val targets = FontDropTargets()
 
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     val scenes: CompositionLocal<ComposeScene?>? = try {
         Class.forName("androidx.compose.ui.scene.ComposeScene_skikoKt").getMethod("getLocalComposeScene").invoke(null) as? CompositionLocal<ComposeScene?>

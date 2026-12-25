@@ -10,6 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 
 object CompatOverlayRenderer {
     private val LOG = LoggerFactory.getLogger("OneConfig/CompatOverlayRenderer")
+
     //~ if = 1.8.9 '<(GuiGraphicsExtractor)' -> '<()'
     private val hooks = CopyOnWriteArrayList<(GuiGraphicsExtractor) -> Unit>()
 
