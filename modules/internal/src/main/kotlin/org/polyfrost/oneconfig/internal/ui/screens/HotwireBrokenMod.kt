@@ -193,6 +193,13 @@ internal fun CutOffBanner(bridge: HotwireBridge, off: List<String>) {
     var ended by remember { mutableStateOf(false) }
     if (ended) return
     fun end(on: Boolean) {
+        // Hotwire forgets these mods before it turns them on, so one it would refuse has to be known first
+        val refusal = if (on) off.firstNotNullOfOrNull { bridge.refusal(it, true) } else null
+        if (refusal != null) {
+            A11y.announce(refusal)
+            Notifications.error("Hotwire", refusal)
+            return
+        }
         ended = true
         bridge.endCutOffSearch(on)
         HotwireBridge.invalidateWhenIdle()
