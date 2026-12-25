@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.internal.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -39,7 +40,7 @@ internal fun SettingChoices(setting: HotwireBridge.Setting, chosen: Int, onChoos
     val theme = LocalTheme.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(setting.name, color = theme.textColor, fontSize = 13.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             setting.choices.forEachIndexed { at, (name, _) -> Chip(name, at == chosen, { onChoose(at) }) }
         }
         setting.choices.getOrNull(chosen)?.second?.takeIf { it.isNotBlank() }?.let { Text(it, color = theme.textColorSecondary, fontSize = 12.sp) }
