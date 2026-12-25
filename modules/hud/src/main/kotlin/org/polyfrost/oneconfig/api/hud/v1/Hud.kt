@@ -1743,9 +1743,6 @@ public abstract class Hud(
     @Transient
     internal var contentStamp = 0
 
-    @Transient
-    internal var previewedStamp = 0
-
     protected fun contentChanged() {
         contentStamp++
         runtimeInstance?.contentChanged()

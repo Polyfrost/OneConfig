@@ -217,12 +217,10 @@ import org.polyfrost.oneconfig.internal.ui.components.localizedLabel
 import org.polyfrost.oneconfig.internal.ui.components.settings.asStyledLabel
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.hud.HudCanvasResetMenu
-import org.polyfrost.oneconfig.internal.ui.hud.components.EditorScreenActive
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPresetPart
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPresetPreviewCanvas
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPreviewCanvas
 import org.polyfrost.oneconfig.internal.ui.hud.components.HudPreviewState
-import org.polyfrost.oneconfig.internal.ui.hud.components.LocalPreviewScreenActive
 import org.polyfrost.oneconfig.internal.ui.hud.components.rememberHudPreview
 import org.polyfrost.oneconfig.internal.ui.hud.hudCanvasControllerMenuEntries
 import org.polyfrost.oneconfig.internal.ui.hud.hudCanvasMenuEntries
@@ -1525,16 +1523,9 @@ private fun placeHudCentered(provider: Hud, avoid: ClosedFloatingPointRange<Floa
     null
 }
 
-@Composable
-fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
-    CompositionLocalProvider(LocalPreviewScreenActive provides EditorScreenActive) {
-        HudDesignStudioContent(visible, showLauncher)
-    }
-}
-
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun HudDesignStudioContent(visible: Boolean, showLauncher: Boolean) {
+fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     HudEditorViewport.observe()
     var activeCategory by remember { mutableStateOf(StudioCategory.Settings) }
     var selectedHuds by remember { mutableStateOf<Set<Hud>>(emptySet(), primaryAwareSelection) }

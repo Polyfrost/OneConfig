@@ -271,10 +271,7 @@ public object HudManager {
     private var wasEditing = false
     private var wasEditorOpen = false
 
-    private val previewed: MutableMap<Hud, HudPreviewSource> = IdentityHashMap()
-
-    @ApiStatus.Internal
-    public val previewRevision: MutableIntState = mutableIntStateOf(0)
+    private val shownPreviews = IdentityHashMap<Hud, (Int) -> Unit>()
 
     @ApiStatus.Internal
     public val renderRevision: MutableIntState = mutableIntStateOf(0)
@@ -979,24 +976,30 @@ public object HudManager {
 
     private fun updateAndAdvance() {
         if (isEditing) for (hud in hudProviders.values) {
-            if (hud is LegacyHudMarker || previewed[hud]?.isShown() == true) updateIfDue(hud)
+            if (hud is LegacyHudMarker || hud in shownPreviews) updateIfDue(hud)
         }
         if (PolyComposeHost.frameWithReport()) {
             contentDirty = true
             if (isEditing) renderRevision.intValue++
         }
-        if (isEditing) {
-            PolyComposeHost.previews.frame(notify = false)
-            var changed = false
-            for ((hud, preview) in previewed) {
-                if (!preview.isShown()) continue
-                val stamp = hud.contentStamp
-                val contentChanged = stamp != hud.previewedStamp
-                hud.previewedStamp = stamp
-                if (preview.layoutIfChanged(contentChanged)) changed = true
-            }
-            if (changed) previewRevision.intValue++
-        }
+        // copied because a preview can hide itself during its frame
+        if (isEditing) for ((hud, onFrame) in shownPreviews.toList()) onFrame(hud.contentStamp)
+    }
+
+    /**
+     * Calls [onFrame] with the content stamp of [hud] every frame while the menu or the HUD editor is open. A provider
+     * is only updated while it has a preview shown here
+     */
+    @ApiStatus.Internal
+    @InternalOneConfigUiApi
+    public fun showPreview(hud: Hud, onFrame: (contentStamp: Int) -> Unit) {
+        shownPreviews[hud] = onFrame
+    }
+
+    @ApiStatus.Internal
+    @InternalOneConfigUiApi
+    public fun hidePreview(hud: Hud, onFrame: (contentStamp: Int) -> Unit) {
+        if (shownPreviews[hud] === onFrame) shownPreviews -= hud
     }
 
     private fun layout(hud: Hud, screenWidth: Float, screenHeight: Float, scale: Float): RootNode {
@@ -1022,17 +1025,6 @@ public object HudManager {
         }
         hud.settlePin()
         return root
-    }
-
-    /**
-     * Sets the preview of [hud], which follows the content of [hud] while it is shown in the menu or the HUD editor, `null` for none
-     *
-     * A provider is also updated every frame while its preview is shown
-     */
-    @ApiStatus.Internal
-    @InternalOneConfigUiApi
-    public fun setPreviewed(hud: Hud, preview: HudPreviewSource?) {
-        if (preview != null) previewed[hud] = preview else previewed.remove(hud)
     }
 
     @ApiStatus.Internal

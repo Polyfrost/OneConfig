@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -15,8 +14,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,14 +32,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.first
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.drawPoly
-import org.polyfrost.compose.runtime.PolyComposeHost
+import org.polyfrost.compose.runtime.PolyComposeClock
 import org.polyfrost.compose.runtime.PolyComposeRuntime
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import org.polyfrost.oneconfig.api.hud.v1.HudPreviewSource
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.localizedValue
 
@@ -51,99 +50,75 @@ private val LOGGER = LogManager.getLogger("OneConfig/HUD-Preview")
 
 private fun Throwable.isFatalPreviewFailure(): Boolean = this is VirtualMachineError
 
-private fun Hud.updateForPreview() {
-    try {
-        update()
-    } catch (failure: Throwable) {
-        if (failure.isFatalPreviewFailure()) throw failure
-        LOGGER.error("Failed to update HUD preview for $title", failure)
-    }
-}
+internal class HudPreviewState(private val hud: Hud) {
+    // a clock of its own, so that measuring one preview doesn't run a frame for all of them
+    private val clock = PolyComposeClock()
+    val runtime = PolyComposeRuntime(clock).also { rt -> rt.setContent { hud.Content() } }
 
-internal class HudPreviewState(private val hud: Hud, val runtime: PolyComposeRuntime) : HudPreviewSource {
     var naturalWidth by mutableFloatStateOf(0f)
-        internal set
+        private set
     var naturalHeight by mutableFloatStateOf(0f)
-        internal set
+        private set
     var measured by mutableStateOf(false)
-        internal set
+        private set
+    var revision by mutableIntStateOf(0)
+        private set
 
     val ready: Boolean get() = naturalWidth > 0f && naturalHeight > 0f
-
-    private val viewers = ArrayList<() -> Boolean>()
-    private val consumers = ArrayList<() -> Boolean>()
-    private var disposed = false
-    private var layoutFailing = false
-    private var fittedFixed = false
 
     private val static: Boolean get() = hud.staticWidth && hud.staticW > 0f && hud.staticH > 0f
     private val boundsWidth: Float get() = if (static) hud.staticW else MEASURE_BOUNDS
     private val boundsHeight: Float get() = if (static) hud.staticH else MEASURE_BOUNDS
 
-    fun attach(screenActive: () -> Boolean) {
-        consumers.add(screenActive)
+    private var viewers = 0
+    private var contentStamp = -1
+    private var failing = false
+    private val onFrame: (Int) -> Unit = ::update
+
+    fun onShown() {
+        if (viewers++ == 0) HudManager.showPreview(hud, onFrame)
     }
 
-    fun detach(screenActive: () -> Boolean) {
-        consumers.remove(screenActive)
-    }
-
-    fun onShown(screenActive: () -> Boolean) {
-        if (disposed) return
-        viewers.add(screenActive)
-    }
-
-    fun onHidden(screenActive: () -> Boolean) {
-        viewers.remove(screenActive)
+    fun onHidden() {
+        if (--viewers == 0) HudManager.hidePreview(hud, onFrame)
     }
 
     fun measure() {
-        hud.updateForPreview()
         runtime.frame(boundsWidth, boundsHeight)
         fitContent()
         // Zero-size previews still count as measured so they don't block shortcut navigation
         measured = true
     }
 
+    private fun update(stamp: Int) {
+        try {
+            clock.frame(notify = false)
+            if (stamp != contentStamp) {
+                contentStamp = stamp
+                runtime.contentChanged()
+            }
+            // text can come from plain fields, which nothing reports as changed
+            if (!runtime.layoutIfChanged(boundsWidth, boundsHeight)) return
+            fitContent()
+            failing = false
+            revision++
+        } catch (failure: Throwable) {
+            if (failure.isFatalPreviewFailure()) throw failure
+            if (!failing) LOGGER.error("Failed to lay out HUD preview for ${hud.title}", failure)
+            failing = true
+        }
+    }
+
     private fun fitContent() {
-        val fixed = static
-        val width = if (fixed) hud.staticW else runtime.root.width
-        val height = if (fixed) hud.staticH else runtime.root.height
         // Values like FPS widen after the first measure. Never shrink, or the library reflows
         // whenever a value flips between digit counts.
-        val grow = !fixed && !fittedFixed
-        naturalWidth = if (grow) maxOf(naturalWidth, width) else width
-        naturalHeight = if (grow) maxOf(naturalHeight, height) else height
-        fittedFixed = fixed
+        naturalWidth = if (static) hud.staticW else maxOf(naturalWidth, runtime.root.width)
+        naturalHeight = if (static) hud.staticH else maxOf(naturalHeight, runtime.root.height)
     }
 
     fun dispose() {
-        disposed = true
-        HudManager.setPreviewed(hud, null)
+        HudManager.hidePreview(hud, onFrame)
         runtime.dispose()
-    }
-
-    // a screen that is kept while another one shows gets no frames, so each update asks its screen instead of being told
-    // a zero-size preview has no canvas yet, and only gets one once an update gives it content
-    override fun isShown(): Boolean = viewers.any { it() } || (!ready && consumers.any { it() })
-
-    // text is read outside composition and can come from plain fields, which nothing reports as changed
-    override fun layoutIfChanged(contentChanged: Boolean): Boolean = try {
-        if (contentChanged) runtime.contentChanged()
-        val changed = runtime.layoutIfChanged(boundsWidth, boundsHeight)
-        if (changed) fitContent()
-        layoutFailing = false
-        changed
-    } catch (failure: Throwable) {
-        if (failure.isFatalPreviewFailure()) throw failure
-        if (!layoutFailing) LOGGER.error("Failed to lay out HUD preview for ${hud.title}", failure)
-        layoutFailing = true
-        runtime.invalidateLayout()
-        false
-    }
-
-    init {
-        HudManager.setPreviewed(hud, this)
     }
 }
 
@@ -190,22 +165,21 @@ internal fun rememberHudPreview(hud: Hud): HudPreviewState {
     val revision = HudManager.revision
     val state = remember(hud, revision, released) {
         HudPreviewCache.get(hud, revision) {
-            hud.updateForPreview()
-            HudPreviewState(
-                hud,
-                PolyComposeRuntime(PolyComposeHost.previews).also { rt ->
-                    rt.setContent { hud.Content() }
-                }
-            )
+            HudManager.updateIfDue(hud)
+            HudPreviewState(hud)
         }
     }
-    val screenActive = LocalPreviewScreenActive.current
-    DisposableEffect(state, screenActive) {
-        state.attach(screenActive)
-        onDispose { state.detach(screenActive) }
-    }
     LaunchedEffect(state) {
-        if (!state.ready) state.measure()
+        if (state.ready) return@LaunchedEffect
+        state.measure()
+        if (state.ready) return@LaunchedEffect
+        // an empty preview has no canvas to show it, and only gets one once an update gives it content
+        state.onShown()
+        try {
+            snapshotFlow { state.ready }.first { it }
+        } finally {
+            state.onHidden()
+        }
     }
     return state
 }
@@ -227,16 +201,9 @@ private fun rememberRedrawTick(alwaysRedraw: Boolean): State<Int> {
     return revision
 }
 
-/** Whether the screen showing the previews below is the one on screen, for screens that are kept while another shows */
-internal val LocalPreviewScreenActive = staticCompositionLocalOf<() -> Boolean> { { true } }
-
-internal val MenuScreenActive: () -> Boolean = { HudManager.isConfigUiOpen }
-
-internal val EditorScreenActive: () -> Boolean = { HudManager.isEditorOpen }
-
-private fun Modifier.updatesWhileVisible(states: List<HudPreviewState>, screenActive: () -> Boolean): Modifier =
+private fun Modifier.updatesWhileVisible(states: List<HudPreviewState>): Modifier =
     onVisibilityChanged(minFractionVisible = 0f) { visible ->
-        for (state in states) if (visible) state.onShown(screenActive) else state.onHidden(screenActive)
+        for (state in states) if (visible) state.onShown() else state.onHidden()
     }
 
 @Composable
@@ -248,11 +215,9 @@ internal fun HudPreviewCanvas(
 ) {
     val tick = rememberRedrawTick(alwaysRedraw)
 
-    val screenActive = LocalPreviewScreenActive.current
-
-    key(state, screenActive) {
-        Canvas(modifier.updatesWhileVisible(listOf(state), screenActive)) {
-            HudManager.previewRevision.intValue
+    key(state) {
+        Canvas(modifier.updatesWhileVisible(listOf(state))) {
+            state.revision
             if (alwaysRedraw) tick.value
             val w = size.width
             val h = size.height
@@ -280,11 +245,9 @@ internal fun HudPresetPreviewCanvas(
     val tick = rememberRedrawTick(alwaysRedraw)
     val states = remember(parts) { parts.map { it.state } }
 
-    val screenActive = LocalPreviewScreenActive.current
-
-    key(states, screenActive) {
-        Canvas(modifier.updatesWhileVisible(states, screenActive)) {
-            HudManager.previewRevision.intValue
+    key(states) {
+        Canvas(modifier.updatesWhileVisible(states)) {
+            for (state in states) state.revision
             if (alwaysRedraw) tick.value
             val w = size.width
             val h = size.height

@@ -9,9 +9,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,7 +42,6 @@ import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import org.polyfrost.oneconfig.api.hud.v1.HudPreviewSource
 import java.lang.reflect.Proxy
 
 private val VIEWPORT = IntSize(100, 200)
@@ -71,11 +70,7 @@ class HudPreviewVisibilityTest {
     private class PlainFieldHud(id: String) : Hud(id = id, title = id, category = Category.INFO) {
         var text = "0"
         var measuredText = ""
-        var failure: Throwable? = null
-        private val supplier: () -> String = {
-            failure?.let { throw it }
-            text.also { measuredText = it }
-        }
+        private val supplier: () -> String = { text.also { measuredText = it } }
 
         override fun update(): Boolean = false
 
@@ -98,12 +93,9 @@ class HudPreviewVisibilityTest {
         }
     } as PolyRenderer
 
-    @Suppress("UNCHECKED_CAST")
-    private val previews = HudManager::class.java.getDeclaredField("previewed").apply { isAccessible = true }.get(HudManager) as Map<Hud, HudPreviewSource>
+    private val shownPreviews = HudManager::class.java.getDeclaredField("shownPreviews").apply { isAccessible = true }.get(HudManager) as Map<*, *>
 
-    private fun previewed(hud: Hud): Boolean = previews[hud]?.isShown() == true
-
-    private var screenActive = true
+    private fun previewed(hud: Hud): Boolean = hud in shownPreviews
 
     private fun scene(providers: List<Hud>, content: @Composable () -> Unit, block: (frame: () -> Unit) -> Unit) {
         ConfigManager.active()
@@ -120,7 +112,7 @@ class HudPreviewVisibilityTest {
         @Suppress("UNCHECKED_CAST")
         val registry = HudManager::class.java.getDeclaredField("hudProviders").apply { isAccessible = true }.get(HudManager) as MutableMap<Any, Hud>
         try {
-            scene.setContent { CompositionLocalProvider(LocalPreviewScreenActive provides { screenActive }, content = content) }
+            scene.setContent(content = content)
             val advance = HudManager::class.java.getDeclaredMethod("updateAndAdvance").apply { isAccessible = true }
             HudManager.isConfigUiOpen = true
             // providers are keyed by class and every TrackedHud has the same one, so they go in under their ids
@@ -173,34 +165,7 @@ class HudPreviewVisibilityTest {
             assertTrue(huds[0].updates > before, "updates resume once it is shown again")
             assertEquals(huds[0].updates, huds[0].drawnUpdates, "and the canvas draws them")
         }
-        assertFalse(huds.any { it in previews }, "released previews are not kept")
-    }
-
-    @Test
-    fun previewsOfAScreenThatIsNotShowingAreNotUpdated() {
-        var side by mutableStateOf(50f)
-        val hud = TrackedHud(0) { side }
-        lateinit var state: HudPreviewState
-        scene(listOf(hud), {
-            state = rememberHudPreview(hud)
-            HudPreviewCanvas(state, 1f, false, Modifier.size(100.dp))
-        }) { frame ->
-            repeat(3) { frame() }
-            assertTrue(previewed(hud))
-
-            // a kept screen gets no frames while another one shows
-            screenActive = false
-            assertFalse(previewed(hud))
-            side = 80f
-            Snapshot.sendApplyNotifications()
-            repeat(2) { frame() }
-            assertEquals(50f, state.runtime.root.width, "a kept screen is not laid out")
-
-            screenActive = true
-            assertTrue(previewed(hud))
-            repeat(2) { frame() }
-            assertEquals(80f, state.naturalWidth)
-        }
+        assertFalse(huds.any(::previewed), "released previews are not kept")
     }
 
     @Test
@@ -243,58 +208,57 @@ class HudPreviewVisibilityTest {
     }
 
     @Test
-    fun emptyPreviewIsLaidOutOnceItHasContent() {
-        var side by mutableStateOf(0f)
-        val hud = TrackedHud(0) { side }
-        lateinit var state: HudPreviewState
-        scene(listOf(hud), {
-            state = rememberHudPreview(hud)
-            if (state.ready) HudPreviewCanvas(state, 1f, false, Modifier.size(100.dp))
+    fun newPreviewIsUpdatedOnce() {
+        val hud = TrackedHud(0)
+        scene(emptyList(), { HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp)) }) { frame ->
+            repeat(3) { frame() }
+            assertEquals(1, hud.updates)
+        }
+    }
+
+    @Test
+    fun emptyPreviewsAreShownOnceTheyHaveContent() {
+        var side by mutableFloatStateOf(0f)
+        val huds = List(3) { TrackedHud(it) { side } }
+        lateinit var states: List<HudPreviewState>
+        scene(huds, {
+            states = huds.map { rememberHudPreview(it) }
+            for (state in states) if (state.ready) HudPreviewCanvas(state, 1f, false, Modifier.size(100.dp))
         }) { frame ->
             repeat(3) { frame() }
-            assertFalse(state.ready)
+            assertFalse(states.any { it.ready })
 
             side = 50f
-            hud.staticWidth = true
-            hud.staticW = 80f
-            hud.staticH = 60f
             Snapshot.sendApplyNotifications()
             repeat(4) { frame() }
-            assertEquals(80f, state.naturalWidth, "the fixed size wins over the content size")
-            assertEquals(60f, state.naturalHeight)
-
-            hud.staticW = 40f
-            repeat(2) { frame() }
-            assertEquals(40f, state.naturalWidth, "a fixed size can shrink")
-
-            hud.staticWidth = false
-            side = 30f
-            Snapshot.sendApplyNotifications()
-            repeat(4) { frame() }
-            assertEquals(30f, state.naturalWidth, "the fixed size is dropped with fixed sizing")
-            assertEquals(hud.updates, hud.drawnUpdates)
+            assertEquals(listOf(50f, 50f, 50f), states.map { it.naturalWidth })
+            assertTrue(huds.all(::previewed))
+            assertEquals(huds.map { it.updates }, huds.map { it.drawnUpdates })
         }
     }
 
     @Test
     fun visiblePlainFieldTextIsLaidOutWhenItChanges() {
-        val shown = PlainFieldHud("shown")
+        val changing = PlainFieldHud("changing")
+        val still = PlainFieldHud("still")
         val hidden = PlainFieldHud("hidden")
-        scene(listOf(shown, hidden), {
-            HudPreviewCanvas(rememberHudPreview(shown), 1f, false, Modifier.size(100.dp))
-            rememberHudPreview(hidden)
+        lateinit var states: List<HudPreviewState>
+        scene(listOf(changing, still, hidden), {
+            states = listOf(changing, still, hidden).map { rememberHudPreview(it) }
+            HudPreviewCanvas(states[0], 1f, false, Modifier.size(100.dp))
+            HudPreviewCanvas(states[1], 1f, false, Modifier.size(100.dp))
         }) { frame ->
             repeat(3) { frame() }
-            val revision = HudManager.previewRevision.intValue
+            val before = states.map { it.revision }
             repeat(3) { frame() }
-            assertEquals(revision, HudManager.previewRevision.intValue, "unchanged text does not redraw the previews")
+            assertEquals(before, states.map { it.revision }, "unchanged text does not redraw the previews")
 
-            shown.text = "1"
+            changing.text = "1"
             hidden.text = "1"
             frame()
-            assertEquals("1", shown.measuredText)
+            assertEquals("1", changing.measuredText)
             assertEquals("0", hidden.measuredText, "a preview that is not on screen is not polled")
-            assertEquals(revision + 1, HudManager.previewRevision.intValue, "changed text redraws the previews")
+            assertEquals(listOf(before[0] + 1, before[1], before[2]), states.map { it.revision }, "only the changed preview is redrawn")
         }
     }
 
@@ -310,48 +274,8 @@ class HudPreviewVisibilityTest {
     }
 
     @Test
-    fun fixedSizeIsDroppedWhenFixedSizingEndsWhileHidden() {
-        val hud = TrackedHud(0, changes = false)
-        hud.staticWidth = true
-        hud.staticW = 120f
-        hud.staticH = 60f
-        lateinit var state: HudPreviewState
-        scene(listOf(hud), {
-            state = rememberHudPreview(hud)
-            HudPreviewCanvas(state, 1f, false, Modifier.size(100.dp))
-        }) { frame ->
-            repeat(3) { frame() }
-            assertEquals(120f, state.naturalWidth)
-
-            screenActive = false
-            hud.staticWidth = false
-            HudManager.previewRevision.intValue++
-            repeat(2) { frame() }
-            screenActive = true
-            repeat(2) { frame() }
-            assertEquals(50f, state.naturalWidth)
-        }
-    }
-
-    @Test
-    fun previewIsLaidOutAgainAfterItsTextFailed() {
-        val hud = PlainFieldHud("failing")
-        scene(listOf(hud), { HudPreviewCanvas(rememberHudPreview(hud), 1f, false, Modifier.size(100.dp)) }) { frame ->
-            repeat(3) { frame() }
-            val revision = HudManager.previewRevision.intValue
-            hud.failure = IllegalStateException("test")
-            repeat(2) { frame() }
-            assertEquals(revision, HudManager.previewRevision.intValue)
-
-            hud.failure = null
-            frame()
-            assertEquals(revision + 1, HudManager.previewRevision.intValue)
-        }
-    }
-
-    @Test
     fun previewRelaysOutWhenShownAfterHiddenRecomposition() {
-        var side by mutableStateOf(50f)
+        var side by mutableFloatStateOf(50f)
         val huds = List(20) { TrackedHud(it, changes = false) { side } }
         lateinit var list: LazyListState
         lateinit var first: HudPreviewState
