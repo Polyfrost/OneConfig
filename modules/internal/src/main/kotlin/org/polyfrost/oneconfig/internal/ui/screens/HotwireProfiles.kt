@@ -3,7 +3,6 @@ package org.polyfrost.oneconfig.internal.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -205,9 +204,11 @@ private fun ProfileRow(
     val theme = LocalTheme.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(profile.name, color = theme.textColor, fontSize = 14.sp)
-            if (current) Badge(translated("oneconfig.page.hotwire.profiles.current", "Current"))
-            Spacer(Modifier.weight(1f))
+            // a long name wraps instead of pushing the buttons out
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(profile.name, Modifier.weight(1f, fill = false), theme.textColor, fontSize = 14.sp)
+                if (current) Badge(translated("oneconfig.page.hotwire.profiles.current", "Current"))
+            }
             val switch = translated("oneconfig.page.hotwire.profiles.switch", "Switch")
             if (!current) TextButton(switch, onSwitch, style = ControlStyle.Primary, contentDescription = "$switch: ${profile.name}")
             val rename = translated("oneconfig.page.hotwire.profiles.rename_button", "Rename")
