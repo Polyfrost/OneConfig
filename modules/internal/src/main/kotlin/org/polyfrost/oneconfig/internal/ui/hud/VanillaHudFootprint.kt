@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.internal.ui.hud
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -13,8 +14,7 @@ object VanillaHudFootprint {
 
     const val FULL_CAPTURE: Int = -1
 
-    var supported: Boolean = false
-        private set
+    private var supported = false
 
     private var capturing = false
     private var sampling = false
@@ -30,10 +30,10 @@ object VanillaHudFootprint {
     var sampleRects: List<Rect> by mutableStateOf(emptyList())
         private set
 
-    var measuredWidth: Float = 0f
+    var measuredWidth: Float by mutableFloatStateOf(0f)
         private set
 
-    var measuredHeight: Float = 0f
+    var measuredHeight: Float by mutableFloatStateOf(0f)
         private set
 
     @JvmStatic
@@ -43,6 +43,7 @@ object VanillaHudFootprint {
         sampling = sample
         capturePass = pass
         pendingCount = 0
+        if (!sample && pass == FULL_CAPTURE) dropCycle()
     }
 
     @JvmStatic
@@ -103,13 +104,15 @@ object VanillaHudFootprint {
     }
 
     private fun publish(next: List<Rect>, guiWidth: Float, guiHeight: Float) {
-        measuredWidth = guiWidth
-        measuredHeight = guiHeight
-        if (next != rects) Snapshot.withMutableSnapshot { rects = next }
+        if (next == rects && guiWidth == measuredWidth && guiHeight == measuredHeight) return
+        Snapshot.withMutableSnapshot {
+            measuredWidth = guiWidth
+            measuredHeight = guiHeight
+            rects = next
+        }
     }
 
-    @JvmStatic
-    fun dropCycle() {
+    private fun dropCycle() {
         cycleOpen = false
         cycle.clear()
     }

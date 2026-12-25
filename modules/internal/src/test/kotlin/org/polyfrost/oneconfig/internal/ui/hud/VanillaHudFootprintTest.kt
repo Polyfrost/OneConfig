@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.internal.ui.hud
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.geometry.Rect
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
@@ -54,12 +55,11 @@ class VanillaHudFootprintTest {
     }
 
     @Test
-    fun `sampling and full captures between passes do not cut the cycle short`() {
+    fun `sampling between passes does not cut the cycle short`() {
         frame(1, hotbar)
         VanillaHudFootprint.begin(true)
         VanillaHudFootprint.add(sidebar.left, sidebar.top, sidebar.right, sidebar.bottom)
         VanillaHudFootprint.end(960f, 540f)
-        assertEquals(setOf(hotbar, chat), frame(VanillaHudFootprint.FULL_CAPTURE, hotbar, chat))
         frame(2, chat)
         assertEquals(setOf(hotbar, chat), frame(0))
     }
@@ -75,10 +75,9 @@ class VanillaHudFootprintTest {
     }
 
     @Test
-    fun `a dropped cycle is not published and the next one is`() {
+    fun `a full capture drops the open cycle and the next one is published`() {
         frame(1, hotbar)
         VanillaHudFootprint.begin(false, 2)
-        VanillaHudFootprint.dropCycle()
         val full = frame(VanillaHudFootprint.FULL_CAPTURE, chat, hotbar)
         assertEquals(setOf(chat, hotbar), full)
         assertEquals(full, frame(3, sidebar))
@@ -86,5 +85,15 @@ class VanillaHudFootprintTest {
         frame(1, hotbar)
         frame(2, sidebar)
         assertEquals(setOf(hotbar, sidebar), frame(0))
+    }
+
+    @Test
+    fun `readers of the measured size see it change`() {
+        VanillaHudFootprint.begin()
+        VanillaHudFootprint.end(1920f, 1080f)
+        val size = derivedStateOf { VanillaHudFootprint.measuredWidth to VanillaHudFootprint.measuredHeight }
+        assertEquals(1920f to 1080f, size.value)
+        frame(VanillaHudFootprint.FULL_CAPTURE)
+        assertEquals(960f to 540f, size.value)
     }
 }

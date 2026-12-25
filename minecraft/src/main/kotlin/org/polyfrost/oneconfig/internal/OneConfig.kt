@@ -483,7 +483,6 @@ open class OneConfig : ClientModInitializer {
             VanillaHudFootprint.begin(false, if (isHudCacheRendering()) hudCachePass() else VanillaHudFootprint.FULL_CAPTURE)
             //?} else {
             /*if (readHudCacheFlag(HUD_CACHE_INJECTING)) return
-            VanillaHudFootprint.dropCycle()
             VanillaHudFootprint.begin()
             *///?}
         }

@@ -21,7 +21,7 @@ private const val GUI_SIZE_EPSILON = 0.5f
 private val ghostDashEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 3f), 0f)
 
 internal fun vanillaGhosts(): List<Rect> {
-    if (!HudManager.inWorld || !VanillaHudFootprint.supported) return emptyList()
+    if (!HudManager.inWorld) return emptyList()
     if (abs(VanillaHudFootprint.measuredWidth - HudManager.guiScreenWidth) > GUI_SIZE_EPSILON ||
         abs(VanillaHudFootprint.measuredHeight - HudManager.guiScreenHeight) > GUI_SIZE_EPSILON
     ) return emptyList()
