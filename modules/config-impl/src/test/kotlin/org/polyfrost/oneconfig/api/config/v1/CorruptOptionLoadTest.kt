@@ -41,6 +41,7 @@ import org.polyfrost.oneconfig.api.config.v1.backend.impl.FileBackend
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.FileSerializer
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NightConfigSerializer
+import java.awt.Color
 import java.awt.Dimension
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -174,6 +175,7 @@ class CorruptOptionLoadTest {
         var size: Dimension = Dimension(1, 2)
         var outer: Outer = Outer()
         var tagged: Tagged = Tagged()
+        var color: Color = Color(1, 2, 3)
         var any: Any = "default"
         var good: Mode = Mode.A
         var flag: Boolean = false
@@ -197,6 +199,7 @@ class CorruptOptionLoadTest {
             "missing parent class" to ("size" to """{ "class": "gone.Parent", "width": 5 }"""),
             "missing class in an object" to ("outer" to """{ "class": "${Outer::class.java.name}", "shape": { "class": "gone.Shape", "side": 3 } }"""),
             "class that is not a name" to ("mode" to """{ "class": 17 }"""),
+            "option with an adapter" to ("color" to """{ "class": "gone.Color", "value": [4, 5, 6, 255] }"""),
             "option of any type" to ("any" to """{ "class": "gone.Any" }"""),
             "option the mod no longer has" to ("removed" to """{ "class": "gone.Removed", "value": "X" }"""),
         )
@@ -217,6 +220,7 @@ class CorruptOptionLoadTest {
             assertEquals(Mode.A, h.mode, case)
             assertEquals(Dimension(1, 2), h.size, case)
             assertEquals("default", h.any, case)
+            assertEquals(Color(1, 2, 3), h.color, case)
             assertEquals(Mode.B, h.good, case)
             assertTrue(h.flag, case)
 
@@ -335,7 +339,7 @@ class CorruptOptionLoadTest {
         private fun objectTree(h: ObjectHolder, nested: Boolean): Tree {
             val root = Tree.tree("objects.json")
             val t = if (nested) root.getOrPutChild("category") else root
-            for (name in listOf("mode", "size", "outer", "tagged", "any", "good", "flag")) {
+            for (name in listOf("mode", "size", "outer", "tagged", "color", "any", "good", "flag")) {
                 t.put(Properties.field<Any?>(name, null, ObjectHolder::class.java.getDeclaredField(name), h))
             }
             return root
