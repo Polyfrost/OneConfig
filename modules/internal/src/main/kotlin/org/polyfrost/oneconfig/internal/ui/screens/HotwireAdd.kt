@@ -344,6 +344,9 @@ private fun ModrinthSource(
                     // each kind has categories of its own
                     browse.group = null
                     browse.category = ""
+                    // the rows' buttons act on this kind, so ones of another mustn't stay until the search answers
+                    browse.hits = null
+                    browse.searched = null
                 }
             })
         }
@@ -476,12 +479,12 @@ private fun PackButton(bridge: HotwireBridge, kind: HotwireBridge.StoreKind, hit
     val theme = LocalTheme.current
     var state by remember(kind, hit.projectId) { mutableStateOf<HotwireBridge.PackState?>(null) }
     var busy by remember { mutableStateOf(false) }
-    // a download ends without telling the page, so the state is read again until it settles
-    LaunchedEffect(kind, hit.projectId, busy) {
-        do {
+    // nothing tells the page when a download ends, another shader takes over, or Hotwire has read the folder
+    LaunchedEffect(kind, hit.projectId) {
+        while (true) {
             state = bridge.packState(kind, hit.projectId)
             delay(PACK_POLL_MILLIS)
-        } while (busy || state == HotwireBridge.PackState.Downloading)
+        }
     }
 
     fun run(action: () -> CompletableFuture<HotwireBridge.Result>) {
