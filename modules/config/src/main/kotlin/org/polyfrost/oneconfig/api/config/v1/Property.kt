@@ -43,6 +43,7 @@ import java.util.function.Supplier
 import kotlin.OverloadResolutionByLambdaReturnType
 import kotlin.experimental.ExperimentalTypeInference
 import kotlin.reflect.KMutableProperty0
+import java.lang.reflect.Array as ReflectArray
 
 /**
  * Class which represents a property in a tree
@@ -601,10 +602,11 @@ public abstract class Property<T> protected constructor(
         // set by serializers, on a stored object that couldn't be built, to the data to save again
         private const val UNBUILT = "reserved:unbuilt"
 
-        // serializing hands back collections of simple values as they are
-        private fun detached(value: Any?): Any? = when (value) {
-            is Map<*, *> -> value.mapValues { detached(it.value) }
-            is Collection<*> -> value.map(::detached)
+        // serializing hands back collections of simple values as they are, and adapters return arrays
+        private fun detached(value: Any?): Any? = when {
+            value is Map<*, *> -> value.mapValues { detached(it.value) }
+            value is Collection<*> -> value.map(::detached)
+            value != null && value.javaClass.isArray -> List(ReflectArray.getLength(value)) { detached(ReflectArray.get(value, it)) }
             else -> value
         }
 
