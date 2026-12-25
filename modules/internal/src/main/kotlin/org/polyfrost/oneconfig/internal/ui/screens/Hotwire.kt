@@ -302,7 +302,7 @@ private class FileSelection(private val file: Path) : Transferable {
 }
 
 /** Has Hotwire write a bug report about [reason] and copies it */
-private fun copyHotwireReport(reason: String) {
+internal fun copyHotwireReport(reason: String) {
     val report = HotwireBridge.instance?.writeReport(reason) ?: return
     report.whenComplete { file, error ->
         Platform.screen().runOnUiThread {
@@ -453,7 +453,7 @@ fun Hotwire() {
 
     HeaderMenu {
         listOf(
-            MenuAction(translated("oneconfig.page.hotwire.find.title", "Find the broken mod"), { dialog = HotwireDialog.BrokenMod }, icon = "search", enabled = search == null),
+            MenuAction(translated("oneconfig.page.hotwire.find.title", "Find the broken mod"), { dialog = HotwireDialog.BrokenMod }, icon = "search", enabled = search == null && cutOff.isEmpty()),
             MenuAction(translated("oneconfig.page.hotwire.history.title", "History"), { dialog = HotwireDialog.History }, icon = "undo"),
             MenuAction(translated("oneconfig.page.hotwire.players.title", "Players in this world"), { dialog = HotwireDialog.Players }, icon = "group"),
             MenuAction(translated("oneconfig.page.hotwire.settings.title", "Hotwire settings"), { dialog = HotwireDialog.Settings }, icon = "settings"),

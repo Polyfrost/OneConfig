@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.future.await
 import org.polyfrost.design.ui.a11y.A11y
 import org.polyfrost.design.ui.a11y.Announce
@@ -130,6 +131,17 @@ internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.Broken
         Phase.Done -> search.endLines.firstOrNull() ?: translated("oneconfig.page.hotwire.find.title", "Find the broken mod")
         else -> translated("oneconfig.page.hotwire.find.round", "Find the broken mod: round %s of %s", search.round, search.rounds)
     }
+    // a search stopped or answered while Hotwire still switches ends before the switch does, which leaves its mods off
+    var busy by remember { mutableStateOf(bridge.progress() != null) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            busy = bridge.progress() != null
+            delay(DOWNLOAD_POLL_MILLIS)
+        }
+    }
+    fun whenIdle(act: () -> Unit) {
+        if (bridge.progress() == null) act() else busy = true
+    }
     // read out with each step, as the narrator reads only controls
     Announce((listOf(title) + lines).joinToString(" "))
     Card(Modifier.fillMaxWidth().padding(horizontal = PageGutter), contentPadding = PaddingValues(16.dp)) {
@@ -144,39 +156,23 @@ internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.Broken
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 val stop = translated("oneconfig.page.hotwire.find.stop", "Stop")
                 when (search.phase) {
-                    Phase.Switching -> TextButton(stop, search::stop)
+                    Phase.Switching -> TextButton(stop, { whenIdle(search::stop) }, enabled = !busy)
                     Phase.Asking -> {
-                        TextButton(stop, search::stop)
-                        TextButton(translated("oneconfig.page.hotwire.find.fixed", "Fixed"), { search.answer(false) })
-                        TextButton(translated("oneconfig.page.hotwire.find.still", "Still broken"), { search.answer(true) }, style = ControlStyle.Primary)
+                        TextButton(stop, { whenIdle(search::stop) }, enabled = !busy)
+                        TextButton(translated("oneconfig.page.hotwire.find.fixed", "Fixed"), { whenIdle { search.answer(false) } }, enabled = !busy)
+                        TextButton(translated("oneconfig.page.hotwire.find.still", "Still broken"), { whenIdle { search.answer(true) } }, style = ControlStyle.Primary, enabled = !busy)
                     }
                     Phase.Restoring -> {}
                     Phase.Done -> if (search.named.isEmpty()) {
                         TextButton(translated("oneconfig.page.hotwire.find.done", "Done"), search::leaveOff, style = ControlStyle.Primary)
                     } else {
                         TextButton(translated("oneconfig.page.hotwire.find.report", "Report it"), {
-                            reportFound(bridge, search.named.joinToString(", ") { names[it] ?: it })
+                            copyHotwireReport("Hotwire's search for the broken mod found ${search.named.joinToString(", ") { names[it] ?: it }}")
                         })
                         TextButton(translated("oneconfig.page.hotwire.find.turn_on", "Turn it back on"), search::turnBackOn)
                         TextButton(translated("oneconfig.page.hotwire.find.leave_off", "Keep it off"), search::leaveOff, style = ControlStyle.Primary)
                     }
                 }
-            }
-        }
-    }
-}
-
-/** Has Hotwire write a report about the mods a search found, for their developer, and copies it */
-private fun reportFound(bridge: HotwireBridge, found: String) {
-    bridge.writeReport("Hotwire's search for the broken mod found $found").whenComplete { file, error ->
-        Platform.screen().runOnUiThread {
-            if (file != null) {
-                copyReportFile(file)
-            } else {
-                Notifications.error(
-                    "Hotwire",
-                    translated("oneconfig.page.hotwire.report.failed", "The bug report couldn't be written: %s", (error?.cause ?: error)?.message.orEmpty()),
-                )
             }
         }
     }
