@@ -307,7 +307,7 @@ public open class ObjectSerializer private constructor() {
             return java.lang.Enum.valueOf(declaring as Class<Nothing>, `in`["value"] as String)
         }
         val o = MHUtils.instantiate(cls, true).getOrNull()
-            ?: throw SerializationException("Failed to deserialize object: Failed to instantiate " + cls.name)
+            ?: throw SerializationException("Failed to deserialize object: Failed to instantiate " + cls.name + " for a stored " + `in`["class"])
         return deserializeFields(`in`, o, cls as Class<Any>)
     }
 

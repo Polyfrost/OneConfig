@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G
+- A saved option that needs a removed mod no longer resets the whole config. Only that option uses its default, and its saved value comes back with the mod
 - Clearing or changing a OneConfig keybind no longer leaves its old key active
 - Backspace and delete can now be bound in keybind fields, escape still unbinds
 - Mods using other config libraries no longer re-save on every launch

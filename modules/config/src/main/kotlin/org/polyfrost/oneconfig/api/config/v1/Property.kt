@@ -267,7 +267,10 @@ public abstract class Property<T> protected constructor(
         }
         this.addMetadata(with.metadata)
         val stored: Any? = with.get()
-        if (stored != null) {
+        if (stored is Map<*, *> && stored["class"] is String && !Map::class.java.isAssignableFrom(type)) {
+            // serializers leave an object they can't build as its map
+            keepStored(stored)
+        } else if (stored != null) {
             val coerced = coerceLegacy(stored)
             val current = this.get()
             this.setAsReferential(if (current is OverwriteMergeable) current.mergeOverwrite(coerced) else coerced)
@@ -373,7 +376,7 @@ public abstract class Property<T> protected constructor(
     @get:ApiStatus.Internal
     public val unappliedStoredValue: Any?
         get() {
-            if (unappliedStored != null && !Objects.deepEquals(get(), unappliedFallback)) {
+            if (unappliedStored != null && snapshot() != unappliedFallback) {
                 unappliedStored = null
                 unappliedFallback = null
             }
@@ -386,10 +389,17 @@ public abstract class Property<T> protected constructor(
         if (stored !is Property<*> || !isImmutableScalar(type)) return false
         val raw = stored.get()
         if (raw == null || !isImmutableScalar(raw.javaClass)) return false
-        unappliedStored = raw
-        unappliedFallback = get()
+        keepStored(raw)
         return true
     }
+
+    private fun keepStored(stored: Any) {
+        unappliedStored = stored
+        unappliedFallback = snapshot()
+    }
+
+    // serialized, as mods may change the object itself without setting this property
+    private fun snapshot(): Any? = ObjectSerializer.INSTANCE.serialize(get(), true)
 
     final override fun toString(): String = "$id: ${get()}"
 
