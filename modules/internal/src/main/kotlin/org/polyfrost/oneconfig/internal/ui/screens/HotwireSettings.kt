@@ -81,6 +81,8 @@ internal fun HotwireSettingsDialog(bridge: HotwireBridge, onDismiss: () -> Unit)
 
 /** Hotwire's Switch Cache, which works out each mod's switch ahead of time so switching is faster, as its Cache page shows it */
 @Composable
+// its parts are laid out by the dialog's column
+@Suppress("MultipleEmitters")
 private fun SwitchCache(bridge: HotwireBridge) {
     val theme = LocalTheme.current
     var cache by remember { mutableStateOf(bridge.switchCache()) }

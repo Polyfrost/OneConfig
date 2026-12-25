@@ -126,9 +126,13 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun packState(kind: StoreKind, projectId: String) = when (api.findPackState(kind.hotwire, projectId)) {
         StorePackState.DOWNLOADING -> PackState.Downloading
+
         StorePackState.OFF -> PackState.Off
+
         StorePackState.ON -> PackState.On
+
         StorePackState.NEEDS_WORLD -> PackState.NeedsWorld
+
         // including a state from a newer Hotwire, which a download leaves to Hotwire to sort out
         else -> PackState.Missing
     }
@@ -158,9 +162,13 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override fun pendingTasks() = api.pendingTasks.mapNotNull {
         val kind = when (it.kind()) {
             HotwireTask.Kind.UPDATE -> PendingTask.Kind.Update
+
             HotwireTask.Kind.OFF_AT_START -> PendingTask.Kind.OffAtStart
+
             HotwireTask.Kind.COPIED -> PendingTask.Kind.Copied
+
             HotwireTask.Kind.REVERTABLE -> PendingTask.Kind.Revertable
+
             // a kind from a newer Hotwire has no words here yet, and its own Pending tasks still list it
             else -> return@mapNotNull null
         }
@@ -177,7 +185,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun currentProfile(): String? = api.findCurrentProfile()
 
-    override fun planProfile(name: String) = api.planProfile(name).thenApply<Plan>(::PlanImpl)
+    override fun planProfile(name: String): CompletableFuture<Plan> = api.planProfile(name).thenApply(::PlanImpl)
 
     override fun saveProfile(name: String): CompletableFuture<String> = api.saveProfile(name)
 
@@ -201,7 +209,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun skipOnboarding() = api.skipOnboarding()
 
-    override fun planBrokenModSearch(keepOn: Collection<String>) = api.planBrokenModSearch(keepOn).thenApply { plan ->
+    override fun planBrokenModSearch(keepOn: Collection<String>): CompletableFuture<BrokenModPlan> = api.planBrokenModSearch(keepOn).thenApply { plan ->
         BrokenModPlan(plan.tested(), plan.skipped().map { it.modId() to it.why() }, plan.rounds())
     }
 
@@ -213,8 +221,11 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     private class SearchImpl(private val run: BrokenModSearchRun) : BrokenModSearch {
         override val phase = when (run.phase) {
             BrokenModSearchRun.Phase.SWITCHING -> BrokenModSearch.Phase.Switching
+
             BrokenModSearchRun.Phase.ASKING -> BrokenModSearch.Phase.Asking
+
             BrokenModSearchRun.Phase.RESTORING -> BrokenModSearch.Phase.Restoring
+
             // including a phase from a newer Hotwire, which its own end lines still describe
             else -> BrokenModSearch.Phase.Done
         }
@@ -251,10 +262,15 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override fun history() = api.history.sortedByDescending { it.atMillis() }.mapNotNull {
         val cause = when (it.cause()) {
             HotwireEntry.Cause.PLAYER -> SwitchEntry.Cause.Player
+
             HotwireEntry.Cause.MOD -> SwitchEntry.Cause.Mod
+
             HotwireEntry.Cause.PROFILE -> SwitchEntry.Cause.Profile
+
             HotwireEntry.Cause.ANTI_CRASH -> SwitchEntry.Cause.AntiCrash
+
             HotwireEntry.Cause.UPDATE -> SwitchEntry.Cause.Update
+
             // a cause from a newer Hotwire has no words here yet
             else -> return@mapNotNull null
         }
@@ -265,11 +281,11 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
         OtherPlayer(player.id(), player.name(), player.sharing(), player.mods().map { OtherPlayer.Mod(it.id(), it.on(), it.version(), it.project()) })
     }
 
-    override fun planMatchPlayer(id: UUID) = api.planMatchPlayer(id).thenApply<Plan>(::PlanImpl)
+    override fun planMatchPlayer(id: UUID): CompletableFuture<Plan> = api.planMatchPlayer(id).thenApply(::PlanImpl)
 
     override fun dependents(modId: String): List<String> = api.findDependents(modId)
 
-    override fun switchCache() = api.switchCache.map {
+    override fun switchCache(): SwitchCache? = api.switchCache.map {
         SwitchCache(it.done(), it.of(), it.running(), it.savedBytes(), it.estimatedBytes(), it.millisLeft(), it.outdated())
     }.orElse(null)
 

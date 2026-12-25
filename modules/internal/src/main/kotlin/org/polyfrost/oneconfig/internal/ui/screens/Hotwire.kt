@@ -461,7 +461,7 @@ fun Hotwire() {
     }
     // until it's queued, when Pending tasks has it instead
     val urgent = remember(revision) { bridge.urgentUpdate() }
-        ?.takeUnless { pending.any { it.modId == "hotwire" && it.kind == HotwireBridge.PendingTask.Kind.Update } }
+        ?.takeUnless { pending.any { task -> task.modId == "hotwire" && task.kind == HotwireBridge.PendingTask.Kind.Update } }
     val gridState = rememberRestorableLazyGridState("hotwire")
     val navigation = LocalShell.current.navigation
     val theme = LocalTheme.current
