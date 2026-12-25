@@ -17,7 +17,6 @@ import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.translated
-import java.util.UUID
 
 /** How another player's mods differ from these, by the groups Hotwire's Players page sorts them into */
 internal class ModDifferences(player: HotwireBridge.OtherPlayer, mine: Map<String, HotwireBridge.ModState>) {
@@ -36,7 +35,7 @@ internal class ModDifferences(player: HotwireBridge.OtherPlayer, mine: Map<Strin
 
 /** The others in this world and how their mods differ, as Hotwire's Players page shows them; matching one goes through [onMatch], as it's a plan to confirm */
 @Composable
-internal fun PlayersDialog(bridge: HotwireBridge, onMatch: (UUID, String) -> Unit, onDismiss: () -> Unit) {
+internal fun PlayersDialog(bridge: HotwireBridge, onMatch: (player: HotwireBridge.OtherPlayer, adds: Boolean) -> Unit, onDismiss: () -> Unit) {
     val theme = LocalTheme.current
     val players = remember(HotwireBridge.revision) { bridge.players() }
     val mine = remember(HotwireBridge.revision) { bridge.mods().associateBy { it.id } }
@@ -66,7 +65,7 @@ internal fun PlayersDialog(bridge: HotwireBridge, onMatch: (UUID, String) -> Uni
                 Text(summary, Modifier.weight(1f), theme.textColor, fontSize = 14.sp)
                 if (player.sharing && differences.matchable > 0) {
                     val match = translated("oneconfig.page.hotwire.players.match_all", "Match all %s", differences.matchable)
-                    TextButton(match, { onMatch(player.id, player.name) }, style = ControlStyle.Primary, contentDescription = "$match: ${player.name}")
+                    TextButton(match, { onMatch(player, differences.toAdd.isNotEmpty()) }, style = ControlStyle.Primary, contentDescription = "$match: ${player.name}")
                 }
             }
             if (player.sharing) {

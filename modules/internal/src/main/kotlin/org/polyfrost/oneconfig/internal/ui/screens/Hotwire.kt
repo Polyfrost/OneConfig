@@ -444,6 +444,7 @@ fun Hotwire() {
 
     // bumped to drop the plan asked for last, so one that answers late can't take another's place
     var planRequest by remember { mutableIntStateOf(0) }
+    var plannedAt by remember { mutableIntStateOf(revision) }
 
     fun dropPlan() {
         planRequest++
@@ -451,12 +452,13 @@ fun Hotwire() {
         review = null
     }
     // a plan only holds for the mods there were when it was made
-    LaunchedEffect(revision) { dropPlan() }
+    LaunchedEffect(revision) { if (revision != plannedAt) dropPlan() }
     DisposableEffect(Unit) { onDispose { dropPlan() } }
 
     fun plan(title: String, planned: CompletableFuture<HotwireBridge.Plan>) {
         dialog = null
         dropPlan()
+        plannedAt = HotwireBridge.revision
         val request = planRequest
         planned.whenComplete { plan, error ->
             Platform.screen().runOnUiThread {
@@ -467,6 +469,17 @@ fun Hotwire() {
                 }
             }
         }
+    }
+
+    // Hotwire's warning before its first download, and the match that waits for it, as one that adds mods is refused until then
+    var warning by remember { mutableStateOf<Pair<HotwireBridge.OpeningPrompt, () -> Unit>?>(null) }
+
+    fun match(player: HotwireBridge.OtherPlayer, adds: Boolean) {
+        val go = { plan(translated("oneconfig.page.hotwire.players.match", "Match %s's mods", player.name), bridge.planMatchPlayer(player.id)) }
+        val unread = if (adds) bridge.downloadsWarning() else null
+        if (unread == null) return go()
+        dialog = null
+        warning = unread to go
     }
 
     HeaderMenu {
@@ -483,6 +496,13 @@ fun Hotwire() {
     val gridState = rememberRestorableLazyGridState("hotwire")
     val navigation = LocalShell.current.navigation
     val theme = LocalTheme.current
+    warning?.let { (unread, go) ->
+        OpeningPromptCard(unread) {
+            warning = null
+            go()
+        }
+        return
+    }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             urgent?.let { UrgentBanner(bridge, it) }
@@ -582,7 +602,7 @@ fun Hotwire() {
             HotwireDialog.Profiles -> ProfilesDialog(bridge, { plan(translated("oneconfig.page.hotwire.profiles.switch_to", "Switch to '%s'", it), bridge.planProfile(it)) }, close)
             HotwireDialog.BrokenMod -> BrokenModDialog(bridge, close)
             HotwireDialog.History -> HistoryDialog(bridge, close)
-            HotwireDialog.Players -> PlayersDialog(bridge, { id, name -> plan(translated("oneconfig.page.hotwire.players.match", "Match %s's mods", name), bridge.planMatchPlayer(id)) }, close)
+            HotwireDialog.Players -> PlayersDialog(bridge, ::match, close)
             HotwireDialog.Settings -> HotwireSettingsDialog(bridge, close)
             null -> {}
         }
@@ -631,6 +651,8 @@ private fun PlanDialog(bridge: HotwireBridge, title: String, plan: HotwireBridge
                             plan.accept().whenComplete { result, error ->
                                 Platform.screen().runOnUiThread {
                                     notifyHotwireResult(bridge, result ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()))
+                                    // a profile with the same mods or adds for the next launch switch nothing, which nothing else tells of
+                                    HotwireBridge.invalidateWhenIdle()
                                 }
                             }
                         }
