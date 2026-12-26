@@ -32,8 +32,7 @@ import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import java.io.IOException
-import java.util.Collections
-import java.util.IdentityHashMap
+import java.nio.file.Files
 import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -50,7 +49,10 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
     private val baselineStore = CompatSnapshotStore("compat-baseline.json")
     private val known = ConcurrentHashMap<String, Tree>()
     private val defaults = ConcurrentHashMap<String, MutableMap<String, Any>>()
-    private val applying = Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap<Property<*>, Boolean>()))
+    // every tree seen since the game started, even if it is gone now
+    private val seen = ConcurrentHashMap.newKeySet<String>()
+    // the profile that was active until the first switch, whose values a config still has when it is first seen later on
+    @Volatile private var firstProfile: String? = null
     @Volatile private var dispatcher: Consumer<Runnable> = Consumer<Runnable> { it.run() }
     @Volatile private var currentProfile: String? = null
 
@@ -68,11 +70,14 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         known[idOf(reg)] = reg
         val profile = ConfigManager.activeProfile()
         if (currentProfile == null) currentProfile = profile
+        val owner = firstProfile.takeIf { seen.add(idOf(reg)) && it != profile }
         captureDefaults(reg)
         wire(reg)
         dispatcher.accept {
             try {
-                applyProfile(reg, profile)
+                val replaceLive = owner != null && !store.hasLoadFailure(owner)
+                if (replaceLive && Files.isDirectory(ConfigManager.profileDir(owner))) captureAll(reg, owner)
+                applyProfile(reg, profile, replaceLive)
             } catch (t: Throwable) {
                 ConfigManager.LOGGER.error("Failed to apply compat snapshot for '{}'", reg.id, t)
             }
@@ -104,6 +109,10 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                 }
             }
         }
+    }
+
+    override fun onProfileUnloading(profile: String) {
+        if (firstProfile == null) firstProfile = profile
     }
 
     override fun onProfileSaving(profile: String) {
@@ -147,6 +156,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
 
     override fun onProfileRenamed(oldProfile: String, newProfile: String) {
         if (oldProfile == currentProfile) currentProfile = newProfile
+        if (oldProfile == firstProfile) firstProfile = newProfile
         try {
             store.renameProfile(oldProfile, newProfile)
         } catch (e: IOException) {
@@ -215,9 +225,8 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             val applied = default != null && applyStored(p, treeId, key, default, liveSer, changed)
             val now = if (applied) default else liveSer
             if (now == null) return@forEachProp
-            if (stored == null) pending[key] = now
-            // a stored value that can't be used is kept until the option changes
-            else setBaseline(treeId, key, now)
+            // a default is saved with the profile, and a stored value that can't be used is kept until the option changes
+            if (stored == null && !applied) pending[key] = now else setBaseline(treeId, key, now)
         }
         val ownerStillThere = !gateClosed(tree)
         if (ownerStillThere) {
@@ -250,19 +259,19 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             setBaseline(treeId, key, stored)
             return true
         }
-        applying.add(p)
         APPLYING_HERE.set(true)
         try {
             p.setAsReferential(value)
-            setBaseline(treeId, key, stored)
+            // some setters ignore what they don't know, such as a choice that an update removed
+            if (liveSer != null && valuesEqual(liveSer, trySerialize(p.get()))) return false
             changed[0] = true
+            setBaseline(treeId, key, stored)
             return true
         } catch (t: Throwable) {
             ConfigManager.LOGGER.warn("Failed to apply compat value for '{}'", key, t)
             return false
         } finally {
             APPLYING_HERE.remove()
-            applying.remove(p)
         }
     }
 
@@ -337,7 +346,6 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                 return@forEachProp
             }
             val value = coerceStored(property.get(), loaded) ?: return@forEachProp
-            applying.add(property)
             APPLYING_HERE.set(true)
             try {
                 property.setAsReferential(value)
@@ -346,7 +354,6 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                 ConfigManager.LOGGER.warn("Failed to apply compat default for '{}'", keyOf(property), t)
             } finally {
                 APPLYING_HERE.remove()
-                applying.remove(property)
             }
         }
         if (changed[0]) runSave(tree)
@@ -366,7 +373,8 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             // the option's value type is only known at runtime
             @Suppress("UNCHECKED_CAST") val prop = p as Property<Any>
             prop.addCallback { value ->
-                if (applying.contains(p)) return@addCallback false
+                // also when the mod changes this option because another one was applied
+                if (isApplying()) return@addCallback false
                 tree.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true)
                 val serialized = trySerialize(value)
                 if (serialized != null) {

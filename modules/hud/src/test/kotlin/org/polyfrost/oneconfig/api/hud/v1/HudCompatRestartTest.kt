@@ -174,7 +174,7 @@ class HudCompatRestartTest {
 
         private fun wipeCompatMemory() {
             val inst = CompatSnapshots.INSTANCE
-            for (name in arrayOf("known", "defaults", "applying")) {
+            for (name in arrayOf("known", "defaults", "seen")) {
                 val f = CompatSnapshots::class.java.getDeclaredField(name)
                 f.isAccessible = true
                 val v = f.get(inst)

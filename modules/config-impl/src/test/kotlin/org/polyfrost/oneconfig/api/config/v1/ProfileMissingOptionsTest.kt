@@ -243,6 +243,8 @@ class ProfileMissingOptionsTest {
         ConfigManager.openProfile(PROFILE)
         assertEquals(1, old.get())
         assertEquals(2, new.get())
+        val snapshot = ConfigManager.profileDir(PROFILE).resolve(CompatSnapshotStore.FILE_NAME)
+        assertFalse(Files.readString(snapshot).contains("path:new"), "nothing is written until something saves the profile")
 
         ConfigManager.openProfile("")
         assertEquals(6, old.get())
@@ -262,6 +264,52 @@ class ProfileMissingOptionsTest {
         ConfigManager.openProfile("")
         assertEquals(Mode.B, mode.get())
         assertTrue(Files.readString(snapshot).contains("gone.Mode"))
+    }
+
+    @Test
+    fun aCompatOptionChangedByAnotherOneKeepsItsStoredValue() {
+        val preset = Properties.simple("preset", null, null, 1)
+        val amount = Properties.simple("amount", null, null, 1)
+        CompatSnapshots.register(Tree.tree(compat).put(preset, amount))
+        preset.addCallback { amount.set(2) }
+        preset.set(5)
+        storeCompat(""""path:amount": 9""")
+
+        ConfigManager.openProfile(PROFILE)
+        assertEquals(1, preset.get())
+        assertEquals(9, amount.get())
+
+        ConfigManager.openProfile("")
+        ConfigManager.openProfile(PROFILE)
+        assertEquals(9, amount.get())
+    }
+
+    @Test
+    fun aCompatValueTheModIgnoresUsesTheDefaultAndStaysInTheProfile() {
+        var choice = 0
+        val option = Properties.functional({ choice }, { value: Int -> if (value < 3) choice = value }, "choice", null, null, Int::class.javaObjectType)
+        CompatSnapshots.register(Tree.tree(compat).put(option))
+        option.set(1)
+        val snapshot = storeCompat(""""path:choice": 5""")
+
+        ConfigManager.openProfile(PROFILE)
+        assertEquals(0, choice)
+
+        ConfigManager.openProfile("")
+        assertEquals(1, choice)
+        assertTrue(Files.readString(snapshot).contains("5"))
+    }
+
+    @Test
+    fun aCompatConfigFirstSeenAfterASwitchDoesNotBringTheOldProfilesValues() {
+        ConfigManager.createProfile(PROFILE)
+        val option = Properties.simple("option", null, null, 77).also { it.addMetadata("default", 8) }
+
+        CompatSnapshots.register(Tree.tree(compat).put(option))
+        assertEquals(8, option.get())
+
+        ConfigManager.openProfile("")
+        assertEquals(77, option.get(), "the profile the game started with keeps them")
     }
 
     @Test
