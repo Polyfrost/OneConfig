@@ -179,8 +179,11 @@ class HudProfileIsolationTest {
             // where old versions stored the position
             Files.writeString(file, "x: 124\ny: 72\nz: old-secret\n" + Files.readString(file))
 
+            provider.note = "mine"
+
             val archive = dir.resolve("huds.zip")
             ConfigManager.exportProfile(PROFILE, archive)
+            assertEquals("mine", provider.note, "exporting must not reset the provider")
 
             val exported = ZipFile(archive.toFile()).use { zip -> String(zip.getInputStream(zip.getEntry(name)).readAllBytes()) }
             assertTrue(exported.contains("shared-note"), exported)

@@ -2199,8 +2199,12 @@ public abstract class Hud(
         return out
     }
 
-    /** The options of this HUD, for a provider without values that anybody uses */
-    internal fun optionTree(): Tree? = tree ?: clone().build(Tree.tree(singletonTreeId)).tree
+    /** The options of this HUD, made for a copy if it isn't in use */
+    internal fun optionTree(): Tree? = tree ?: clone().run {
+        // these would be written into the original
+        capturedDefaults = null
+        build(Tree.tree(singletonTreeId)).tree
+    }
 
     internal fun registerTree() {
         val tree = tree ?: return
