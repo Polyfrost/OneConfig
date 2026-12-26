@@ -121,14 +121,18 @@ internal fun BrokenModDialog(bridge: HotwireBridge, onDismiss: () -> Unit) {
 internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.BrokenModSearch) {
     val theme = LocalTheme.current
     val names = remember(HotwireBridge.revision) { bridge.mods().associate { it.id to it.name } }
-    val lines = when (search.phase) {
-        Phase.Switching -> listOf(translated("oneconfig.page.hotwire.find.switching", "Switching mods. One moment."))
-        Phase.Asking -> search.question + translated("oneconfig.page.hotwire.find.check", "Close this screen to check the game, then come back to answer.")
-        Phase.Restoring -> listOf(translated("oneconfig.page.hotwire.find.restoring", "Putting everything back."))
-        Phase.Done -> search.endLines.drop(1)
+    val lines = when {
+        search.needsReopen -> listOf(
+            translated("oneconfig.page.hotwire.find.reopen.line", "Some of these mods only change with your world saved and opened again. Hotwire can do that whenever this search needs it."),
+        )
+        search.phase == Phase.Switching -> listOf(translated("oneconfig.page.hotwire.find.switching", "Switching mods. One moment."))
+        search.phase == Phase.Asking -> search.question + translated("oneconfig.page.hotwire.find.check", "Close this screen to check the game, then come back to answer.")
+        search.phase == Phase.Restoring -> listOf(translated("oneconfig.page.hotwire.find.restoring", "Putting everything back."))
+        else -> search.endLines.drop(1)
     }
-    val title = when (search.phase) {
-        Phase.Done -> search.endLines.firstOrNull() ?: translated("oneconfig.page.hotwire.find.title", "Find the broken mod")
+    val title = when {
+        search.needsReopen -> translated("oneconfig.page.hotwire.find.reopen.title", "This needs your world reopened")
+        search.phase == Phase.Done -> search.endLines.firstOrNull() ?: translated("oneconfig.page.hotwire.find.title", "Find the broken mod")
         else -> translated("oneconfig.page.hotwire.find.round", "Find the broken mod: round %s of %s", search.round, search.rounds)
     }
     // a search stopped or answered while Hotwire still switches ends before the switch does, which leaves its mods off
@@ -162,7 +166,8 @@ internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.Broken
                         TextButton(translated("oneconfig.page.hotwire.find.fixed", "Fixed"), { whenIdle { search.answer(false) } }, enabled = !busy)
                         TextButton(translated("oneconfig.page.hotwire.find.still", "Still broken"), { whenIdle { search.answer(true) } }, style = ControlStyle.Primary, enabled = !busy)
                     }
-                    Phase.Restoring -> {}
+                    // only Hotwire's own screen can leave its mods off instead of reopening the world to put them back
+                    Phase.Restoring -> if (search.needsReopen) TextButton(translated("oneconfig.page.hotwire.find.reopen.elsewhere", "Open Hotwire"), bridge::openScreen)
                     Phase.Done -> if (search.named.isEmpty()) {
                         TextButton(translated("oneconfig.page.hotwire.find.done", "Done"), search::leaveOff, style = ControlStyle.Primary)
                     } else {
@@ -172,6 +177,9 @@ internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.Broken
                         TextButton(translated("oneconfig.page.hotwire.find.turn_on", "Turn it back on"), { if (canTurnOn(bridge, search.named)) search.turnBackOn() })
                         TextButton(translated("oneconfig.page.hotwire.find.leave_off", "Keep it off"), search::leaveOff, style = ControlStyle.Primary)
                     }
+                }
+                if (search.needsReopen) {
+                    TextButton(translated("oneconfig.page.hotwire.find.reopen.yes", "Reopen when needed"), { whenIdle(search::allowReopen) }, style = ControlStyle.Primary, enabled = !busy)
                 }
             }
         }

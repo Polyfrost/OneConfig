@@ -243,9 +243,14 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
         override val question: List<String> = run.question
         override val endLines: List<String> = run.endLines
         override val named: List<String> = run.named
+        override val needsReopen = asksToReopen && run.needsWorldReopen()
 
         override fun answer(stillBroken: Boolean) {
             run.answer(stillBroken)
+        }
+
+        override fun allowReopen() {
+            run.allowWorldReopen()
         }
 
         override fun stop() {
@@ -300,6 +305,9 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override val onServer get() = !Minecraft.getInstance().isLocalServer
 
     private companion object {
+        /** Whether this Hotwire asks before a search reopens the world, which its revision doesn't tell */
+        val asksToReopen = BrokenModSearchRun::class.java.methods.any { it.name == "needsWorldReopen" }
+
         val StoreKind.hotwire
             get() = when (this) {
                 StoreKind.Mod -> HotwireKind.MOD

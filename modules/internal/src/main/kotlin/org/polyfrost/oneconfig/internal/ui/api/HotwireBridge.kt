@@ -293,6 +293,9 @@ abstract class HotwireBridge {
 
         /** Whether its rounds still go on, where an answer only counts for the mods Hotwire turned off */
         val underWay get() = phase != Phase.Done
+
+        /** Whether it waits to be allowed to save and reopen the world, as some mods only switch around that */
+        val needsReopen: Boolean
         val round: Int
         val rounds: Int
 
@@ -306,6 +309,9 @@ abstract class HotwireBridge {
         val named: List<String>
 
         fun answer(stillBroken: Boolean)
+
+        /** Lets it reopen the world now and whenever it has to until it ends */
+        fun allowReopen()
 
         fun stop()
 
