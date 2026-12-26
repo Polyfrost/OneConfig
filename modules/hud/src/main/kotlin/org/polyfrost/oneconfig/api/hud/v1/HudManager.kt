@@ -905,10 +905,11 @@ public object HudManager {
         val has = pointerHas
         val depth = IntArray(n)
         for (i in 0 until n) {
-            if (!has[i]) continue
+            // legacy HUDs are drawn in the order they were added and do not lift the HUDs inside them
+            if (!has[i] || list[i] is LegacyHudMarker) continue
             val oi = i * 4
             for (j in 0 until n) {
-                if (i == j || !has[j]) continue
+                if (i == j || !has[j] || list[j] is LegacyHudMarker) continue
                 val oj = j * 4
                 if (encloses(bounds, oj, oi) && (!encloses(bounds, oi, oj) || j < i)) depth[i]++
             }
@@ -1257,7 +1258,7 @@ public object HudManager {
     @ApiStatus.Internal
     public fun inLayer(hud: Hud, layer: Int): Boolean = layer == LAYER_ALL || hud.frameUnderChat == (layer == LAYER_UNDER_CHAT)
 
-    /** The highest [Hud.zOrder] of the visible Compose HUDs in [layer], which every legacy HUD above it is drawn over */
+    /** The highest [Hud.zOrder] of the visible Compose HUDs and merged backgrounds in [layer], which every legacy HUD above it is drawn over */
     @ApiStatus.Internal
     public fun topComposeZOrder(layer: Int): Int {
         val instances = activeInstances
@@ -1266,6 +1267,8 @@ public object HudManager {
             val hud = instances[i]
             if (hud !is LegacyHudMarker && hud.isVisible.value && inLayer(hud, layer)) top = maxOf(top, hud.zOrder)
         }
+        // hidden HUDs can leave their background behind
+        for (i in frameGroups.indices) if (inLayer(frameGroups[i], layer)) top = maxOf(top, frameGroups[i].zOrder)
         return top
     }
 

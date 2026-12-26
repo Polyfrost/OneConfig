@@ -59,6 +59,12 @@ class HudZOrderTest {
     @AfterEach
     fun removeHuds() {
         HudManager.activeInstances.removeAll(huds)
+        val groups = HudManager::class.java.getDeclaredField("frameGroups")
+        groups.isAccessible = true
+        groups.set(HudManager, emptyList<HudBackgroundMerge.Group>())
+        val key = HudManager::class.java.getDeclaredField("lastMergeKey")
+        key.isAccessible = true
+        key.set(HudManager, null)
         HudManager.inWorld = false
     }
 
@@ -132,6 +138,29 @@ class HudZOrderTest {
         assertEquals(Arrays.asList<Hud>(low, high, legacy), HudManager.pointerOrder().filter { it in huds })
         high.zOrder = 4
         assertEquals(Arrays.asList<Hud>(legacy, low, high), HudManager.pointerOrder().filter { it in huds })
+    }
+
+    @Test
+    fun hudsWhichDrawThemselvesAreClickedInTheOrderTheyWereAdded() {
+        val inner = place(DrawsItselfHud(), 20f, 20f)
+        val outer = place(DrawsItselfHud(), 10f, 100f)
+        assertEquals(Arrays.asList<Hud>(inner, outer), HudManager.pointerOrder().filter { it in huds })
+    }
+
+    @Test
+    fun leftoverBackgroundStaysOverLowerHudsWhichDrawThemselves() {
+        val first = place(BoxHud(), 100f, 40f)
+        val second = place(BoxHud(), 100f, 40f)
+        second.setAbsolutePosition(100f, 140f)
+        first.zOrder = 2
+        second.zOrder = 2
+        fusedHuds()
+        val levels = HudManager::class.java.getDeclaredMethod("updateGroupLevels")
+        levels.isAccessible = true
+        levels.invoke(HudManager)
+        first.isVisible.value = false
+        second.isVisible.value = false
+        assertEquals(2, HudManager.topComposeZOrder(HudManager.LAYER_ALL))
     }
 
     @Test
