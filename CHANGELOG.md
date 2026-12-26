@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
+- API: Registering the same event handler twice no longer makes it run twice. `eventHandler { }` already registers its handler, so `eventHandler { }.register()` did that
 
 ## [1.13.0] - 2026-12-25
 
