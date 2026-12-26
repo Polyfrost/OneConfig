@@ -49,13 +49,17 @@ public open class OneConfigKeybind(
     @Transient
     public var firesWhileTyping: Boolean = false
 
+    @Volatile
+    @Transient
+    internal var registered: Boolean = false
+
     @ExperimentalOneConfigUiApi
     @Transient
     public var mirrorToVanilla: Boolean = true
         set(value) {
             if (field == value) return
             field = value
-            KeybindManager.refreshMinecraftBinding(this)
+            if (registered) KeybindManager.refreshMinecraftBinding(this)
         }
 
     /**
@@ -118,7 +122,7 @@ public open class OneConfigKeybind(
             durationNanos = incoming.durationNanos
             unresolvedKeyInputs = incoming.unresolvedKeyInputs
             unresolvedMouseInputs = incoming.unresolvedMouseInputs
-            KeybindManager.refreshMinecraftBinding(this)
+            if (registered) KeybindManager.refreshMinecraftBinding(this)
         }
         return this
     }

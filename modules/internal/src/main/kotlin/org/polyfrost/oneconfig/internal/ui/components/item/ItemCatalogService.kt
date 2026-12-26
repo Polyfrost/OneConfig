@@ -4,22 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.hud.v1.LocalHud
-import org.polyfrost.oneconfig.internal.ui.components.picker.PickerEntry
+import org.polyfrost.oneconfig.api.ui.v1.catalog.ItemDescriptor
+import org.polyfrost.oneconfig.api.ui.v1.catalog.ItemIconHandle
 import java.util.ServiceLoader
-
-/** A stable item registry ID and the localized name shown to the user */
-data class ItemDescriptor(override val id: String, override val displayName: String) : PickerEntry
-
-/** An item icon registered with the renderer until [close] is called. */
-interface ItemIconHandle : AutoCloseable {
-    /** Returns whether the icon was rendered. */
-    fun draw(ctx: RenderContext, x: Float, y: Float, w: Float, h: Float, alpha: Float = 1f): Boolean
-
-    /** Unregisters this icon from the renderer. */
-    override fun close()
-}
 
 interface ItemCatalogService {
     fun items(): List<ItemDescriptor>

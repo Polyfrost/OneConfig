@@ -56,6 +56,7 @@ import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.internal.components.shellTransition
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.design.ui.theme.fontSized
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ModrinthChangelog
 import org.polyfrost.oneconfig.internal.ui.api.ModrinthChangelogs
 import org.polyfrost.oneconfig.internal.ui.api.ModrinthVersionLink
@@ -124,8 +125,9 @@ internal fun ModrinthChangelogDialog(link: ModrinthVersionLink, onDismiss: () ->
             DialogState.Failed -> EmptyState(
                 translated("oneconfig.changelog.modrinth.failed", "Couldn't load this changelog"),
                 Modifier.fillMaxWidth(),
+                text = if (OneConfigConfig.networkAllowed()) null else translated("oneconfig.changelog.modrinth.network_disabled", "Network requests are off for this session. Turn on Allow Network Requests in Preferences and restart."),
                 state = LoadState.Error(""),
-                onRetry = { attempt++ },
+                onRetry = if (OneConfigConfig.networkAllowed()) ({ attempt++ }) else null,
             )
             is DialogState.Loaded -> {
                 val document = current.changelog.document

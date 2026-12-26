@@ -36,7 +36,7 @@ import kotlin.time.Duration
  *
  * @see Multithreading.submit
  */
-public fun runAsync(block: () -> Unit): Future<*> = Multithreading.submit(block)
+public fun runAsync(block: () -> Unit): Future<*> = Multithreading.submit(Runnable(block))
 
 /**
  * Runs the given [block] asynchronously after the given [delay]

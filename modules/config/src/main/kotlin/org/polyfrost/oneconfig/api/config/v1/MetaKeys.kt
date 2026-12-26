@@ -4,6 +4,7 @@ import org.jetbrains.annotations.ApiStatus
 
 @ApiStatus.Experimental
 public class MetaKey<T> internal constructor(public val name: String, private val convert: (Any) -> T?) {
+    // isInstance checked the value's type just before
     @Suppress("UNCHECKED_CAST")
     public constructor(name: String, type: Class<T>) : this(name, { value ->
         if ((type as Class<Any>).kotlin.javaObjectType.isInstance(value)) value as T else null
@@ -53,6 +54,7 @@ public object MetaKeys {
 
     @JvmField public val HIDE_LABEL: MetaKey<Boolean> = MetaKey("hideLabel", Boolean::class.java)
 
+    // every element was checked to be a String
     @Suppress("UNCHECKED_CAST")
     private fun stringList(value: Any): List<String>? {
         val items = when (value) {
@@ -87,6 +89,7 @@ public operator fun <T> Node.set(key: MetaKey<T>, value: T?) {
 
 @get:ApiStatus.Experimental
 public val Tree.enableToggle: Property<Boolean>?
+    // metadata is stored untyped, and the caller names the type it stored
     @Suppress("UNCHECKED_CAST")
     get() = getMetadata<Any?>(ENABLE_TOGGLE_KEY) as? Property<Boolean>
 

@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.api.ui.v1.internal
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.Dp
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOptionWidth
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOptionWidthOrNull
@@ -16,6 +17,11 @@ class OneConfigUIShellBridgeImpl : OneConfigUIShellBridge {
 
     @Composable
     override fun optionWidthOrNull(): Dp? = LocalOptionWidthOrNull.current
+
+    @Composable
+    override fun ProvideOptionWidth(width: Dp, content: @Composable () -> Unit) {
+        CompositionLocalProvider(LocalOptionWidth provides width, LocalOptionWidthOrNull provides width, content = content)
+    }
 
     @Composable
     override fun pageSearchQueryOrNull(): String? = shellPageSearchQueryOrNull()

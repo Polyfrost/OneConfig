@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,9 +16,11 @@ import androidx.compose.ui.unit.dp
 import org.polyfrost.compose.backend.drawPoly
 import org.polyfrost.design.ui.internal.components.Icon
 import org.polyfrost.design.ui.internal.themes.LocalTheme
-import org.polyfrost.oneconfig.internal.ui.components.picker.PickerTileIcon
+import org.polyfrost.oneconfig.api.ui.v1.catalog.ItemDescriptor
+import org.polyfrost.oneconfig.api.ui.v1.catalog.ItemIconHandle
+import org.polyfrost.oneconfig.api.ui.v1.components.PickerTileIcon
 
-val ItemIconShape @Composable get() = LocalTheme.current.checkBoxShape
+val ItemIconShape @Composable @ReadOnlyComposable get() = LocalTheme.current.checkBoxShape
 
 internal val ItemTileIcon: PickerTileIcon<ItemDescriptor> = { item, modifier, alpha ->
     ItemIcon(item.id, modifier, framed = false, alpha = alpha)

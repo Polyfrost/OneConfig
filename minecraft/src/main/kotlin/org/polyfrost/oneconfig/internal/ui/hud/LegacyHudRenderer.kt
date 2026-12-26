@@ -12,8 +12,13 @@ import org.polyfrost.compose.minecraft.render.gl.GuiDraw
 import net.minecraft.client.gui.GuiGraphicsExtractor
 //?}
 
-//? if = 1.8.9 {
+//? if < 1.21.8 {
 /*import com.mojang.blaze3d.platform.GlStateManager
+import org.lwjgl.opengl.GL11
+*///?}
+
+//? if > 1.8.9 && < 1.21.8 {
+/*import net.minecraft.client.Minecraft
 *///?}
 
 private val LOGGER = LogManager.getLogger("OneConfig/HUD-Render")
@@ -57,21 +62,38 @@ object LegacyHudRenderer {
 
     //~ if = 1.8.9 '(graphics: GuiGraphicsExtractor)' -> '()'
     fun renderLive(graphics: GuiGraphicsExtractor) {
-        //~ if = 1.8.9 'renderLiveHuds(graphics)' -> 'renderLiveHuds()'
-        renderLiveHuds(graphics)
+        //~ if = 1.8.9 '(graphics, ' -> '('
+        renderLive(graphics, HudManager.LAYER_ALL, null)
+    }
+
+    /**
+     * Draws the HUDs of [layer] which sit above every Compose HUD in it when [above] is true, the rest when it is
+     * false, and all of them when it is null
+     */
+    // shortcut: a legacy HUD goes under or over all Compose HUDs, split the Compose layer to put one in between
+    //~ if = 1.8.9 '(graphics: GuiGraphicsExtractor, ' -> '('
+    fun renderLive(graphics: GuiGraphicsExtractor, layer: Int, above: Boolean?) {
+        if (HudManager.isHiddenByMenu) return
+        //~ if = 1.8.9 '(graphics, ' -> '('
+        renderLiveHuds(graphics, layer, above)
+        if (above == true || layer == HudManager.LAYER_UNDER_CHAT) return
         //~ if = 1.8.9 '.render(graphics)' -> '.render()'
         if (CompatOverlayRenderer.oneConfigScreenOpen()) CompatOverlayRenderer.render(graphics)
     }
 
-    //~ if = 1.8.9 '(graphics: GuiGraphicsExtractor)' -> '()'
-    private fun renderLiveHuds(graphics: GuiGraphicsExtractor) {
+    //~ if = 1.8.9 '(graphics: GuiGraphicsExtractor, ' -> '('
+    private fun renderLiveHuds(graphics: GuiGraphicsExtractor, layer: Int, above: Boolean?) {
         frame.clear()
         val instances = HudManager.activeInstances
+        val top = if (above == null) 0 else HudManager.topComposeZOrder(layer)
         for (i in instances.indices) {
             val hud = instances[i]
             if (hud !is LegacyHud) continue
-            if (passesFilters(hud)) frame.add(hud) else setShown(hud, false)
+            if (!HudManager.inLayer(hud, layer)) continue
+            if (above != null && above != (hud.zOrder > top)) continue
+            if (HudManager.passesVisibilityRules(hud)) frame.add(hud) else setShown(hud, false)
         }
+        if (frame.size > 1) frame.sortBy { it.zOrder }
         for (i in frame.indices) {
             val hud = frame[i]
             try {
@@ -90,6 +112,10 @@ object LegacyHudRenderer {
                     }
                 }
                 hud.settlePin()
+                //? if < 1.21.8 {
+                /*//~ if = 1.8.9 '(graphics)' -> '()'
+                clearDepth(graphics)
+                *///?}
                 //? if >= 1.21.8 {
                 val pose = graphics.pose()
                 pose.pushMatrix()
@@ -113,7 +139,7 @@ object LegacyHudRenderer {
                 *///?} else {
                 /*GlStateManager.pushMatrix()
                 try {
-                    GlStateManager.translatef(hud.x, hud.y, 0f)
+                    GlStateManager.translatef(hud.frameX, hud.frameY, 0f)
                     if (hudScale != 1f) GlStateManager.scalef(hudScale, hudScale, 1f)
                     hud.render()
                 } finally {
@@ -127,18 +153,17 @@ object LegacyHudRenderer {
         frame.clear()
     }
 
-    private fun passesFilters(hud: LegacyHud): Boolean {
-        if (HudManager.isPreviewing(hud)) return true
-        if (hud.effectivelyHidden && !hud.drawsWhileHidden()) return false
-        if (HudManager.isGuiHidden || HudManager.allHudsHiddenByKey) return false
-        if (HudManager.isDebugScreenVisible && !hud.showInF3) return false
-        if (HudManager.isTabListVisible && !hud.showInTab) return false
-        if (!HudManager.overrideShowInScreens && !HudManager.isConfigUiOpen) {
-            if (HudManager.isChatScreenOpen) return hud.showInChat
-            if (HudManager.isGuiScreenOpen) return hud.showInScreens
-        }
-        return true
+    //? if < 1.21.8 {
+    /*/** Vanilla HUD layers and items leave depth behind, which would decide what is on top instead of the drawing order */
+    //~ if = 1.8.9 '(graphics: GuiGraphicsExtractor)' -> '()'
+    internal fun clearDepth(graphics: GuiGraphicsExtractor) {
+        //? if > 1.8.9 {
+        graphics.flush()
+        GlStateManager._clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX)
+        //?} else
+        //GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT)
     }
+    *///?}
 
     private fun setShown(hud: LegacyHud, shown: Boolean) {
         if (hud.isVisible.value != shown) Snapshot.withMutableSnapshot { hud.isVisible.value = shown }

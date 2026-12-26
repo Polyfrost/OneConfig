@@ -2,8 +2,8 @@ package org.polyfrost.oneconfig.internal.mixin.compat.toggle;
 
 //? if >= 1.21.1 && < 1.21.10 {
 /*import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.player.Player;
 import org.polyfrost.oneconfig.api.toggle.v1.ModToggle;
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles;
@@ -23,7 +23,7 @@ public class Mixin_Toggle_DetailArmorBarVanilla {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;getArmorValue()I"),
         require = 0
     )
-    private static int oneconfig$realArmor(int original, @Local(argsOnly = true) Player player) {
+    private static int oneconfig$realArmor(int original, GuiGraphics graphics, Player player) {
         return oneconfig$toggle.isEnabled() ? original : player.getArmorValue();
     }
 }
