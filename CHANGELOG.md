@@ -8,12 +8,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- API: `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class fits the given type
+- HUDs with a visibility key have a Key Action option. Set it to Show and the HUD only shows while the key is active
+
+### Changed
+- API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
+
+### Fixed
+- Config files, including those in shared profiles, can no longer create objects of any class they name for an option
+- HUDs no longer hang off the edge of the screen
+- A HUD switched with its visibility key now stays that way after rejoining or restarting
+- Searching for a mod with several words now finds it when they match in any order
+
+## [1.13.0] - 2026-12-25
+
+### Added
 - Hovering a keybind field shows an × that unbinds it
 - A mod's settings show its Discord, bug report, source code and website links beside the title, read from its Fabric or Mod Menu metadata. Other links are in the ⋮ menu
 - Preferences has a switch to hide the OneConfig button in the pause menu
 - Allow Network Requests setting, which stops OneConfig from downloading player heads, mod categories, community translations, UI sounds and changelogs when off. It needs a restart
 - Hide HUD in Menu setting, which hides all HUDs while the OneConfig menu is open
-- HUDs with a visibility key have a Key Action option. Set it to Show and the HUD only shows while the key is active
 - API: `ProvideOptionWidth`, which sets the width `currentOptionWidthOrNull` reports for the options inside it. It is experimental
 - API: `PropertyOption`, which draws the control OneConfig uses for a property so custom layouts can reuse it. It is experimental
 - API: `TilePicker`, `PickerEntry` and `toggleEntry`, a searchable grid of icon tiles for picking entries such as items or effects. They are experimental
@@ -33,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Player heads are drawn in 3D. Skins without a hat layer stay flat
 - The welcome message only shows when PolyPlus is installed
 - Menu ambience is downloaded the first time it plays instead of at startup, and no longer reloads your resource packs
+- Mod Menu lists OneConfig as a library, with links to its issue tracker and Discord
 - Moved the code checks and release tasks to the shared Polyfrost Gradle plugin and fixed the problems those checks found
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 - API: Most of OneConfig is now written in Kotlin. Compiled mods keep working, but Kotlin code can see stricter null types
@@ -50,9 +65,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sliders placed below their title now fill the row
 - Option rows now update when their option is changed from somewhere else while the config page is open
 - Select All inside a HUD group no longer selects HUDs outside the group
-- HUDs no longer hang off the edge of the screen
-- A HUD switched with its visibility key now stays that way after rejoining or restarting
-- Searching for a mod with several words now finds it when they match in any order
 - Keybind Closes Menu now also applies to Quick Search
 - Controlify 4.0.0 and newer has a working on/off switch on its mod card again, and older versions get their controller back when switched on again
 - Picking a folder for an empty file option no longer fails on Minecraft 26.2 and older
