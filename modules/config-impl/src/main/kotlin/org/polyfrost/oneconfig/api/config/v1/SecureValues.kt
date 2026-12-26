@@ -2,6 +2,9 @@
 
 package org.polyfrost.oneconfig.api.config.v1
 
+import com.electronwill.nightconfig.core.CommentedConfig
+import com.electronwill.nightconfig.core.Config
+
 internal val Property<*>.isSecure: Boolean get() = getMetadata<Any?>("secure") == true
 
 internal val Property<*>.holdsSecure: Boolean get() = holdsSecure(HashSet(), HashSet())
@@ -31,7 +34,7 @@ private fun hasSecure(tree: Tree, syntheticSeen: MutableSet<Class<*>>, liveSeen:
 
 /** Whether a mod has declared any option in [tree], which one that was only read from a file has none of */
 internal fun declaresOptions(tree: Tree): Boolean = tree.map.values.any { node ->
-    if (node is Tree) declaresOptions(node) else node is Property<*> && !node.isStoredOnly
+    if (node is Tree) declaresOptions(node) else node is Property<*> && !node.isStoredOnly && !isButton(node)
 }
 
 /** Removes the values from [saved] that are secure, or may be as [live] doesn't declare them */
@@ -50,7 +53,10 @@ private fun stripSecure(live: List<Tree>, saved: Tree, migrations: Map<*, *>?) {
             continue
         }
         val lists = options.mapNotNull { TreeList.of(it) }
-        if (stored is Property<*> && options.isNotEmpty() && lists.isEmpty() && options.none { it.isSecure }) continue
+        if (stored is Property<*> && options.isNotEmpty() && lists.isEmpty() && options.none { it.isSecure }) {
+            clearComments(stored.unappliedStoredValue)
+            continue
+        }
         saved.remove(id)
         if (stored !is Property<*> || lists.isEmpty() || options.any { it.isSecure }) continue
         // nobody can tell which part of unreadable data is secure
@@ -59,7 +65,24 @@ private fun stripSecure(live: List<Tree>, saved: Tree, migrations: Map<*, *>?) {
     }
 }
 
-private fun declaredOptions(nodes: List<Node>): List<Property<*>> = nodes.filterIsInstance<Property<*>>().filterNot { it.isStoredOnly }
+// an object that was read from a file still has its comments
+private fun clearComments(value: Any?) {
+    when (value) {
+        is Config -> {
+            (value as? CommentedConfig)?.clearComments()
+            for (entry in value.entrySet()) clearComments(entry.getRawValue<Any?>())
+        }
+        is Collection<*> -> value.forEach(::clearComments)
+    }
+}
+
+/** [value], which is stored for this option, without the fields that the entries of a list don't declare */
+internal fun Property<*>.withoutUndeclared(value: Any?): Any? {
+    val list = TreeList.of(this) ?: return value
+    return withoutSecure(list.schemas(), value as? List<*> ?: return null)
+}
+
+private fun declaredOptions(nodes: List<Node>): List<Property<*>> = nodes.filterIsInstance<Property<*>>().filterNot { it.isStoredOnly || isButton(it) }
 
 private fun resolveAll(tree: Tree, key: String, migrations: Map<*, *>?): List<Node> {
     val out = ArrayList<Node>(2)

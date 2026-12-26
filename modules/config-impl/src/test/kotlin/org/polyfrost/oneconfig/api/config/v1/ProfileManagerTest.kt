@@ -530,14 +530,14 @@ class ProfileManagerTest {
     fun leavesUndeclaredFieldsOfListEntriesOutOfExports() {
         ConfigManager.createProfile(PROFILE_A)
         Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve(SECURE_CONFIG),
-                """{ "accounts": [ { "label": "work", "password": "hunter2" } ], "proxy": { "password": "hunter2" } }""")
+                """{ "accounts": [ { "label": "work", "password": "hunter2" } ], "proxy": { "password": "hunter2" }, "login": "hunter2" }""")
         ConfigManager.openProfile("")
         var entries = listOf(arrayOf(""))
         val list = TreeList.property("accounts", "Accounts", null, { entries }, { entries = it }, { arrayOf("") }, { entry, _ ->
             Tree.tree("account").put(Properties.functional({ entry[0] }, { entry[0] = it }, "label", null, null, String::class.java))
         })
         try {
-            ConfigManager.active().register(Tree.tree(SECURE_CONFIG).put(list, Properties.simple("proxy", "Proxy", "", "")))
+            ConfigManager.active().register(Tree.tree(SECURE_CONFIG).put(list, Properties.simple("proxy", "Proxy", "", ""), Properties.dummy("login", "Login", "")))
             val out = requireNotNull(exported(PROFILE_A, SECURE_CONFIG))
             assertTrue(out.contains("work"), out)
             assertFalse(out.contains("hunter2"), out)
@@ -566,20 +566,22 @@ class ProfileManagerTest {
         ConfigManager.createProfile(PROFILE_A)
         ConfigManager.openProfile("")
         val file = ConfigManager.profileDir(PROFILE_A).resolve(CompatSnapshotStore.FILE_NAME)
-        val saved = """{ "$COMPAT_CONFIG": { "0|Name": "shared-name", "1|Key": "snapshot-secret", "2|Gone": "gone-secret", "path:old": "old-secret" } }"""
+        val saved = """{ "$COMPAT_CONFIG": { "0|Name": "shared-name", "1|Key": "snapshot-secret", "2|Gone": "gone-secret", "3|Shortcut": "removed-secret", "4|Shortcut": "f", "path:old": "old-secret" } }"""
         Files.writeString(file, saved)
         CompatSnapshots.INSTANCE.onProfileDeleted(PROFILE_A)
         val key = Properties.simple("key", "Key", "", "")
         key.addMetadata("secure", true)
         val old = Properties.simple("old", null, null, "").also { it.isStoredOnly = true }
-        CompatSnapshots.register(Tree.tree(COMPAT_CONFIG).put(key, Properties.simple("name", "Name", "", ""), old))
+        CompatSnapshots.register(Tree.tree(COMPAT_CONFIG).put(key, Properties.simple("name", "Name", "", ""), Properties.simple("shortcut", "Shortcut", "", ""), old))
         try {
             val out = requireNotNull(exported(PROFILE_A, CompatSnapshotStore.FILE_NAME))
             assertTrue(out.contains("shared-name"), out)
-            for (secret in listOf("snapshot-secret", "gone-secret", "old-secret")) assertFalse(out.contains(secret), out)
-            // nothing must be left scheduled either
+            for (secret in listOf("snapshot-secret", "gone-secret", "old-secret", "removed-secret")) assertFalse(out.contains(secret), out)
+            // nor keep the old contents to write them back later
+            Files.writeString(file, saved.replace("shared-name", "edited"))
+            assertTrue(requireNotNull(exported(PROFILE_A, CompatSnapshotStore.FILE_NAME)).contains("edited"))
             CompatSnapshots.INSTANCE.onProfileSaving(PROFILE_A)
-            assertTrue(Files.readString(file).contains("0|Name"))
+            assertTrue(Files.readString(file).contains(""""0|Name": "edited""""))
         } finally {
             CompatSnapshots.untrack(COMPAT_CONFIG)
             ConfigManager.active().unregister(COMPAT_CONFIG)

@@ -327,6 +327,18 @@ class CorruptOptionLoadTest {
     }
 
     @Test
+    fun anExportedObjectHasNoComments() {
+        val live = Tree.tree("objects.toml").put(Properties.simple("size", null, null, null, Any::class.java))
+        val saved = NightConfigSerializer.TOML.deserialize("[size]\n# password: hunter2\nclass = \"gone.Size\"\nwidth = 5 # hunter2\n[size.inner]\n# hunter2\nheight = 2\n")
+
+        stripSecure(live, saved)
+
+        val out = NightConfigSerializer.TOML.serialize(saved)
+        assertTrue(out.contains("gone.Size") && out.contains("height"), out)
+        assertFalse(out.contains("hunter2"), out)
+    }
+
+    @Test
     fun everyFormatKeepsAnObjectThatCannotBeBuilt() {
         val sources = mapOf(
             NightConfigSerializer.JSON to """{ "size": { "class": "gone.Size", "width": 5, "none": null } }""",

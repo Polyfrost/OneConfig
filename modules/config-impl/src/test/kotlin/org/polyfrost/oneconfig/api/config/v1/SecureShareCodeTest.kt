@@ -49,6 +49,21 @@ class SecureShareCodeTest {
     }
 
     @Test
+    fun leavesUndeclaredFieldsOfMapEntriesOutOfCodes() {
+        fun list(entries: List<Map<String, String>>): Tree {
+            var current = entries
+            return Tree.tree("map_share_code").put(TreeList.property("accounts", "Accounts", null, { current }, { current = it }, { HashMap() }, { _, _ ->
+                Tree.tree("account").put(Properties.simple("name", "Name", "", ""))
+            }))
+        }
+        val receiver = Tree.tree("map_share_code").put(Properties.simple("accounts", "Accounts", "", emptyList<Any>(), List::class.java))
+
+        receiver.applyShareCode(list(listOf(mapOf("name" to "work", "token" to "old-secret"))).toShareCode("t:"), "t:")
+
+        assertEquals(listOf(mapOf("name" to "work")), receiver.getProp("accounts").get())
+    }
+
+    @Test
     fun leavesTreeListsWithSecureOptionsOutOfCodes() {
         var entries = listOf(arrayOf("work", "secret"))
         val list = TreeList.property(

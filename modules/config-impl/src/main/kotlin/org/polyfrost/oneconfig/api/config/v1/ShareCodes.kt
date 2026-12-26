@@ -76,7 +76,7 @@ private fun encodeTree(tree: Tree, include: (Property<*>) -> Boolean): Config? {
     return if (out.isEmpty) null else out
 }
 
-private fun isButton(prop: Property<*>): Boolean = prop.type == Void.TYPE || prop.type == Void::class.java
+internal fun isButton(prop: Property<*>): Boolean = prop.type == Void.TYPE || prop.type == Void::class.java
 
 private fun exportValue(prop: Property<*>): Any? {
     val value = prop.get() ?: return if (prop.type.isPrimitive || prop.unappliedStoredValue != null) null else NullObject.NULL_OBJECT
@@ -86,7 +86,7 @@ private fun exportValue(prop: Property<*>): Any? {
 private fun encodeValue(prop: Property<*>, value: Any): Any? = runCatching {
     val list = TreeList.of(prop)
     when {
-        list != null -> toJsonValue(list.encode(value))
+        list != null -> toJsonValue(prop.withoutUndeclared(list.encode(value)))
         value is Float && !value.isFinite() -> null
         value is Double && !value.isFinite() -> null
         value is Enum<*> -> value.name

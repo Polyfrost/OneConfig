@@ -1250,7 +1250,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
             val data = when (name) {
                 CompatSnapshotStore.FILE_NAME -> CompatSnapshots.INSTANCE.export(export.profile, export.leftOut)
                 in CompatSnapshotStore.FILE_NAMES, in STATE_FILES -> Files.readAllBytes(file)
-                else -> withoutSecureValues(file, export.trees[name])
+                else -> withoutSecureValues(file, export.trees[name], name.startsWith("huds/"))
             }
             if (data == null) {
                 export.leftOut.add(name)
@@ -1272,7 +1272,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
 
         // null if nobody can tell which of its values are secure
         @Throws(IOException::class)
-        private fun withoutSecureValues(file: Path, registered: Tree?): ByteArray? {
+        private fun withoutSecureValues(file: Path, registered: Tree?, hud: Boolean): ByteArray? {
             val serializer = serializerFor(file) ?: return null
             val src = String(Files.readAllBytes(file), StandardCharsets.UTF_8)
             if (src.isBlank()) return ByteArray(0)
@@ -1283,9 +1283,9 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
             }
             val live = (registered ?: storedTreeResolver.apply(saved))?.takeIf(::declaresOptions) ?: return null
             // old versions stored where a HUD is in these, which are still read but not declared
-            val position = if (saved.getProp("hudClass") == null) emptyList() else {
-                listOf("x", "y").mapNotNull(saved::getProp).filter { it.get() is Number }
-            }
+            val position = if (hud) {
+                listOf("x", "y").filter { live.getProp(it)?.isStoredOnly != false }.mapNotNull(saved::getProp).filter { it.get() is Number }
+            } else emptyList()
             stripSecure(live, saved)
             position.forEach(saved::put)
             // never the file's own text, as that can have comments

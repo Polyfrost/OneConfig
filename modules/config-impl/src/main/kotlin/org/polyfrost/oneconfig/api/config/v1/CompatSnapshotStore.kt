@@ -95,6 +95,10 @@ public class CompatSnapshotStore {
         return snapshot
     }
 
+    /** Reads the snapshot without keeping it, as a kept one is written over the file later */
+    @Synchronized
+    internal fun peek(profile: String): Map<String, Map<String, Any>> = cache[profile] ?: readFromDisk(profile)
+
     private fun quarantine(profile: String, failure: IllegalStateException): MutableMap<String, MutableMap<String, Any>>? {
         if (failure !is MalformedSnapshotException) return null
         val file = ConfigManager.profileDir(profile).resolve(fileName)
