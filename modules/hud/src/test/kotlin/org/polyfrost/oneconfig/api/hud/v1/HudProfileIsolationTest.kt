@@ -247,6 +247,17 @@ class HudProfileIsolationTest {
     }
 
     @Test
+    fun hudFileNamingANonHudClassDoesNotInitializeIt() {
+        val file = ConfigManager.active().folder.resolve("huds").resolve("test-not-a-hud")
+        Files.createDirectories(file.parent)
+        Files.write(file, listOf("hudClass: \"${NotAHud::class.java.name}\""))
+
+        launch()
+
+        assertFalse(notAHudInitialized, "a HUD file must not be able to initialize or construct an arbitrary class")
+    }
+
+    @Test
     fun providerRegisteredAfterInitializationIsLoadedWithoutAProfileSwitch() {
         val provider = LateRegisteredHud()
         launch()
@@ -529,6 +540,12 @@ class HudProfileIsolationTest {
         }
     }
 
+    object NotAHud {
+        init {
+            notAHudInitialized = true
+        }
+    }
+
     open class TestWrapper : OneConfigHudWrapper {
         override var id: String = "test-wrapped-hud"
         override var name: String = "Test Wrapped HUD"
@@ -699,6 +716,8 @@ class HudProfileIsolationTest {
 
     private companion object {
         private const val PROFILE = "oc_test_hud_profile"
+
+        private var notAHudInitialized = false
 
         /**
          * Takes a provider and its HUDs out of the manager's collections the way Hotwire does when their mod goes off
