@@ -19,6 +19,12 @@ object OneConfigScreens {
 
     private val guards = CopyOnWriteArrayList<Guard>()
 
+    /**
+     * Shows [screen], or closes the open screen when it is null.
+     *
+     * On the client thread, the change happens right away, except that a screen shown while chat is
+     * open waits a frame, so it isn't replaced when chat closes after running a command.
+     */
     @JvmStatic
     fun display(screen: Screen?) {
         Platform.screen().display(screen, 0)

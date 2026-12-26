@@ -32,6 +32,9 @@ import org.polyfrost.oneconfig.api.commands.v1.factories.annotated.Handler
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationAction
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.platform.OneConfigScreens
+import org.polyfrost.oneconfig.utils.v1.dsl.createScreen
 import org.polyfrost.oneconfig.utils.v1.dsl.openUI
 import kotlin.math.min
 
@@ -41,6 +44,12 @@ open class TestCommand_Test {
     @Handler
     private fun configDefault() {
         TestConfig_Test.getInstance().openUI()
+    }
+
+    @Handler("configHelper") // a name keeps it from becoming the root command
+    @OptIn(ExperimentalOneConfigUiApi::class) // tries out the preview API
+    private fun configHelper() {
+        OneConfigScreens.display(TestConfig_Test.getInstance().createScreen())
     }
 
     @Handler
