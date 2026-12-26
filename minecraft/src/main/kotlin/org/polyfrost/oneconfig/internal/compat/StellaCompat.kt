@@ -229,11 +229,12 @@ object StellaCompat {
                     id = key, name = name, description = desc, type = OneConfigKeybind::class.java,
                 ).apply { visualizer = Visualizer.KeybindVisualizer::class.java }
             }
+
             else -> null
         }
     }
 
-    private fun hookShouldShow (property: Property<*>, element: ConfigElement) {
+    private fun hookShouldShow(property: Property<*>, element: ConfigElement) {
         val shouldShow = element.showIf ?: return
         property.addDisplayCondition {
             if (shouldShow(config)) Property.Display.SHOWN else Property.Display.HIDDEN
@@ -241,7 +242,7 @@ object StellaCompat {
     }
 
     private class StellaHudWrapper(private val element: HUDElement): OneConfigHudWrapper {
-        private val confElement: ConfigElement? get() =  config.elementMap[element.configKey]
+        private val confElement: ConfigElement? get() = config.elementMap[element.configKey]
 
         override var id: String = "stella/${element.id}"
         override var name: String = confElement?.name ?: element.id
