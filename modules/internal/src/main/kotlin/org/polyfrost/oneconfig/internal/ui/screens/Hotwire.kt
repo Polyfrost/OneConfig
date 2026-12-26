@@ -456,6 +456,8 @@ fun Hotwire() {
     val searching = search?.underWay == true
     LaunchedEffect(searching) { if (searching) selected.clear() }
     val cutOff = remember(revision) { if (search == null) bridge.cutOffSearch() else emptyList() }
+    // one that left nothing off is over, but until it's forgotten Hotwire won't put a server's profile back
+    LaunchedEffect(revision) { if (bridge.brokenModSearch() == null && bridge.cutOffSearch().isEmpty()) bridge.forgetCutOffSearch() }
     // read again as the dialog closes, as saving one there switches nothing
     val currentProfile = remember(revision, dialog) { bridge.currentProfile() }
 
