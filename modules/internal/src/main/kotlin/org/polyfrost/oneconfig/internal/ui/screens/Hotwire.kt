@@ -528,7 +528,8 @@ fun Hotwire() {
     val navigation = LocalShell.current.navigation
     val theme = LocalTheme.current
     warning?.let { (unread, go) ->
-        OpeningPromptCard(unread) {
+        // planning the match downloads its mods, which someone who went to Hotwire's own screen didn't ask for
+        OpeningPromptCard(unread, onOpenHotwire = { warning = null }) {
             warning = null
             go()
         }
@@ -814,7 +815,7 @@ internal fun spokenWith(label: String, details: List<String>): String = (listOf(
 
 /** Hotwire's warning, which it requires be shown before it takes requests, with its reading delay */
 @Composable
-internal fun OpeningPromptCard(prompt: HotwireBridge.OpeningPrompt, onDone: () -> Unit) {
+internal fun OpeningPromptCard(prompt: HotwireBridge.OpeningPrompt, onOpenHotwire: (() -> Unit)? = null, onDone: () -> Unit) {
     val theme = LocalTheme.current
     var wait by remember { mutableIntStateOf(prompt.waitSeconds) }
     LaunchedEffect(Unit) {
@@ -846,7 +847,7 @@ internal fun OpeningPromptCard(prompt: HotwireBridge.OpeningPrompt, onDone: () -
                         prompt.openHotwireText,
                         {
                             prompt.acceptAndOpenHotwire()
-                            onDone()
+                            (onOpenHotwire ?: onDone)()
                         },
                         enabled = wait == 0,
                         contentDescription = spokenWith(prompt.openHotwireText, listOf(prompt.title) + prompt.lines),
