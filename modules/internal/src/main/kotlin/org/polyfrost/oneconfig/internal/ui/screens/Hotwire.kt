@@ -644,7 +644,7 @@ fun Hotwire() {
             null -> {}
         }
         review?.let { PlanDialog(bridge, it) { review = null } }
-        if (touring) {
+        if (touring && !searching) {
             HotwireTour(bridge) {
                 OneConfigConfig.markHotwireTourSeen()
                 touring = false
