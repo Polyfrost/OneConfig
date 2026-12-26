@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
 
 ### Fixed
+- The open menu keybind no longer stops working after another screen replaces the menu while a keybind editor was focused, such as PolyCrosshair's crosshair editor
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
 - HUDs which belong over chat no longer end up behind it on 1.21.1
 
