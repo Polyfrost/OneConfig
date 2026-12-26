@@ -25,8 +25,8 @@ import org.polyfrost.oneconfig.internal.ui.components.translated
 /** What a pending task does when the game closes, in the words of Hotwire's Pending tasks */
 private val HotwireBridge.PendingTask.what: String
     get() = when (kind) {
-        Kind.Update -> newVersion?.let { translated("oneconfig.page.hotwire.pending.update_to", "Updates to %s when you close the game.", it) }
-            ?: translated("oneconfig.page.hotwire.pending.update", "Updates when you close the game.")
+        Kind.Update -> newVersion?.let { translated("oneconfig.page.hotwire.pending.update_to", "Installs version %s when you close the game.", it) }
+            ?: translated("oneconfig.page.hotwire.pending.update", "Installs when you close the game.")
         Kind.OffAtStart -> translated("oneconfig.page.hotwire.pending.off_at_start", "Turns off when you close the game, and stays off until you turn it back on.")
         Kind.Copied -> translated("oneconfig.page.hotwire.pending.copied", "Added live, and copied into your mods folder so it loads next time too. Undo to remove the copy.")
         Kind.Revertable -> oldVersion?.let { translated("oneconfig.page.hotwire.pending.revertable_version", "%s is set aside. Revert to put it back when you close the game.", it) }
