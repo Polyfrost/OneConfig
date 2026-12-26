@@ -423,7 +423,7 @@
   "oneconfig.page.hotwire.find.beat.half": "1. Half your mods go off.",
   "oneconfig.page.hotwire.find.check": "Close this screen to check the game, then come back to answer.",
   "oneconfig.page.hotwire.find.cut_off.leave": "Leave them off",
-  "oneconfig.page.hotwire.find.cut_off.line": "The game closed while Hotwire was looking for a broken mod. Still off from it: %s",
+  "oneconfig.page.hotwire.find.cut_off.line": "Hotwire was looking for a broken mod and left these off: %s",
   "oneconfig.page.hotwire.find.cut_off.title": "A search didn't finish",
   "oneconfig.page.hotwire.find.cut_off.turn_on": "Turn them back on",
   "oneconfig.page.hotwire.find.done": "Done",

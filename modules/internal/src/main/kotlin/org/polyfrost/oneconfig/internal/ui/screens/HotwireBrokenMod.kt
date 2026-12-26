@@ -196,7 +196,7 @@ internal fun CutOffBanner(bridge: HotwireBridge, off: List<String>, onTurnOn: ()
     val title = translated("oneconfig.page.hotwire.find.cut_off.title", "A search didn't finish")
     val text = translated(
         "oneconfig.page.hotwire.find.cut_off.line",
-        "The game closed while Hotwire was looking for a broken mod. Still off from it: %s",
+        "Hotwire was looking for a broken mod and left these off: %s",
         off.joinToString(", ") { names[it] ?: it },
     )
     Card(Modifier.fillMaxWidth().padding(horizontal = PageGutter), contentPadding = PaddingValues(16.dp)) {
