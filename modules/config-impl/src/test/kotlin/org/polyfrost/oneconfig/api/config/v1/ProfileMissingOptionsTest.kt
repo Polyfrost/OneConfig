@@ -168,6 +168,23 @@ class ProfileMissingOptionsTest {
     }
 
     @Test
+    fun callbacksSeeTheDefaultUsedForAnObjectOfAnotherType() {
+        val option = Properties.simple("option", null, null, false)
+        ConfigManager.active().register(Tree.tree(CONFIG).put(option))
+        option.set(true)
+        val calls = ArrayList<Boolean>()
+        option.addCallback { calls.add(it) && false }
+        val stored = storeInProfile("""{ "option": { "class": "${Mode::class.java.name}", "value": "A" } }""")
+
+        ConfigManager.openProfile(PROFILE)
+
+        assertEquals(false, option.get())
+        assertEquals(listOf(false), calls)
+        ConfigManager.openProfile("")
+        assertTrue(Files.readString(stored).contains("Mode"), "the stored object is kept")
+    }
+
+    @Test
     fun aCallbackThatSavesKeepsTheStoredValues() {
         val missing = Properties.simple("missing", null, null, 1)
         val kept = Properties.simple("kept", null, null, 1)

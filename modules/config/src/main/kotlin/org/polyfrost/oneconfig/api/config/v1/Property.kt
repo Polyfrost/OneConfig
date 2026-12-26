@@ -269,6 +269,8 @@ public abstract class Property<T> protected constructor(
         val unbuilt = with.getMetadata<Pair<Any, () -> Map<String, Any?>>>(UNBUILT)
         val stored: Any? = if (unbuilt == null) with.get() else build(unbuilt.second())
         if (unbuilt != null && stored == null) {
+            // still holds the previous profile's value on a profile switch, where other types already got a copy of their default
+            if (isImmutableScalar(type)) getMetadata<T>("default")?.let { set(it) }
             unapplied = unbuilt.first to snapshot()
         } else {
             if (unbuilt == null) this.addMetadata(with.metadata)

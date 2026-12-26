@@ -264,6 +264,8 @@ public abstract class Config {
                 boolean fits = type.isInstance(value) || (value instanceof Number && Number.class.isAssignableFrom(type));
                 if (fits) continue;
                 if (value == null && holdsDefault(property)) continue;
+                // simple options go back to their default themselves if they can't read an object, which their callbacks have to see
+                if (value != null && WrappingUtils.isSimpleClass(property.type) && saved instanceof Property<?> object && object.getUnappliedStoredValue() != null) continue;
                 // a value of another type may turn out to be unreadable, and otherwise its own callbacks follow
                 restoreDefault(property, value != null);
             }

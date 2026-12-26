@@ -201,7 +201,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
      * @param replaceLive whether the live values are those of another profile, so options without a stored value get
      *   their default. Otherwise they are the profile's own and may be newer than what is stored
      */
-    private fun applyProfile(tree: Tree, profile: String, replaceLive: Boolean = false) {
+    private fun applyProfile(tree: Tree, profile: String, replaceLive: Boolean) {
         liveValueScope.accept(idOf(tree)) { applyProfile0(tree, profile, replaceLive) }
     }
 
