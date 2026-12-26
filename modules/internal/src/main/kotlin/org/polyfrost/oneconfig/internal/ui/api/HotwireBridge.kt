@@ -359,13 +359,14 @@ abstract class HotwireBridge {
     /** The mods on now that need [modId], which go off along with it */
     abstract fun dependents(modId: String): List<String>
 
-    /** Hotwire's Switch Cache, which works out mods' switches ahead of time: [done] of [of] mods, in bytes where it says so */
+    /** Hotwire's Switch Cache, which works out mods' switches ahead of time: [done] of [of] mods, in bytes where it says so, and [folderBytes] with what ordinary switches saved */
     class SwitchCache(
         val done: Int,
         val of: Int,
         val running: Boolean,
         val savedBytes: Long,
         val estimatedBytes: Long,
+        val folderBytes: Long,
         val outdated: Boolean,
     )
 

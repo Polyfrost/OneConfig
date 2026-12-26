@@ -158,7 +158,7 @@ private fun SwitchCache(bridge: HotwireBridge) {
             shown.done > 0 -> TextButton(translated("oneconfig.page.hotwire.cache.resume", "Resume"), { fill(true) }, style = ControlStyle.Primary)
             else -> TextButton(translated("oneconfig.page.hotwire.cache.fill", "Fill"), { fill(true) }, style = ControlStyle.Primary)
         }
-        if (shown.done > 0) {
+        if (shown.done > 0 || shown.folderBytes > 0) {
             ArmedConfirmButton(translated("oneconfig.page.hotwire.cache.clear", "Clear"), {
                 bridge.clearSwitchCache()
                 cache = bridge.switchCache()
