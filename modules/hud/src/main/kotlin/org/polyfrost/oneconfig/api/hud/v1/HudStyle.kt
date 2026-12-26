@@ -141,7 +141,7 @@ public object HudStyles {
     }
 
     internal fun captureBuiltIn(hud: Hud) {
-        if (hud is LegacyHudMarker || builtInStyles.containsKey(hud.javaClass)) return
+        if (hud is OneConfigHudCompat || builtInStyles.containsKey(hud.javaClass)) return
         builtInStyles.putIfAbsent(hud.javaClass, styleOf(hud))
     }
 
