@@ -18,7 +18,7 @@ internal fun <T> askHotwireInternals(fallback: T, read: HotwireInternals.() -> T
     HotwireInternals.read()
 } catch (e: LinkageError) {
     fallback.also { tell(e) }
-} catch (e: RuntimeException) {
+} catch (e: Exception) {
     fallback.also { tell(e) }
 }
 
