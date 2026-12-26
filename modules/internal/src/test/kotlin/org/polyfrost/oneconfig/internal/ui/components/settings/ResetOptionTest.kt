@@ -77,6 +77,11 @@ class ResetOptionTest {
         rows.update(ids[1], 9)
         assertEquals(listOf(1, 2), rows.values)
         assertEquals(ids, rows.entries.map { it.id })
+        val required = option("required", listOf(1, 2), null).also { option -> option.addCallback { 1 !in it } }
+        val kept = listEntries({ required.get().orEmpty() }) { required.set(it) }
+        val before = kept.entries
+        kept.remove(before[0].id)
+        assertEquals(before, kept.entries)
         rows.remove(ids[0])
         rows.add(1)
         rows.add(3)

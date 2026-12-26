@@ -110,6 +110,8 @@ internal class ListEntriesState<T>(initial: List<T>, private val onCommit: (List
 
     private var pending = false
 
+    private var previous = entries
+
     fun add(value: T) {
         val at = insertAt
         if (at in 0..entries.size) {
@@ -194,9 +196,9 @@ internal class ListEntriesState<T>(initial: List<T>, private val onCommit: (List
         })
     }
 
-    /** Goes back to [values] in the same rows, as a new row would take the focus from the field that is typed in */
+    /** Goes back to [values] in the rows from before, as a new row would take the focus from the field that is typed in */
     fun revert(values: List<T>) {
-        entries = values.mapIndexed { index, value -> entries.getOrNull(index)?.copy(value = value) ?: ListRowEntry(nextId++, value) }
+        if (previous.map { it.value } == values) entries = previous else sync(values)
     }
 
     fun sync(values: List<T>) {
@@ -210,6 +212,7 @@ internal class ListEntriesState<T>(initial: List<T>, private val onCommit: (List
     }
 
     private fun apply(list: List<ListRowEntry<T>>) {
+        previous = entries
         entries = list
         onCommit(list.map { it.value })
     }
