@@ -63,6 +63,11 @@ class NetworkUtilsTest {
                 exchange.responseBody.use { it.write(body) }
             }
         }
+        server.createContext("/echo") { exchange ->
+            val body = "can't read https://files.example.com/page?latitude=52.5".toByteArray(StandardCharsets.UTF_8)
+            exchange.sendResponseHeaders(400, body.size.toLong())
+            exchange.responseBody.use { it.write(body) }
+        }
         server.start()
         val address = "127.0.0.1:" + server.address.port
         val query = "?latitude=52.5&longitude=13.4#13.4"
@@ -76,11 +81,15 @@ class NetworkUtilsTest {
                 }
                 assertNull(NetworkUtils.getString("nowhere/forecast$query"))
                 assertNull(NetworkUtils.getString("http://luna:hunter2@[::1/forecast$query"))
+                assertNull(NetworkUtils.getString("http://luna:hunter2@[::1?mail=a@example.com"))
+                assertNull(NetworkUtils.getString("http://$address/missing?city=Los Angeles&latitude=52.5 "))
+                assertNull(NetworkUtils.postJson("http://$address/echo", "{}"))
                 assertNull(NetworkUtils.getString("nothing://luna:hunter2@$address/forecast$query"))
             }
             for (path in listOf("/missing", "/broken", "/moved", "/elsewhere")) assertTrue(log.contains("http://$address$path"), log)
             assertTrue(log.contains("nowhere/forecast"), log)
-            for (secret in listOf("latitude", "52.5", "13.4", "luna", "hunter2")) assertFalse(log.contains(secret), log)
+            assertTrue(log.contains("can't read https://files.example.com/page"), log)
+            for (secret in listOf("latitude", "52.5", "13.4", "Angeles", "luna", "hunter2")) assertFalse(log.contains(secret), log)
 
             val thrown = assertThrows(FileNotFoundException::class.java) { NetworkUtils.setupConnection("http://$address/missing$query") }
             assertEquals("http://$address/missing", thrown.message)

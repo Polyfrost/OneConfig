@@ -52,7 +52,7 @@ import java.util.zip.GZIPInputStream
  */
 public object NetworkUtils {
     private val LOGGER = LogManager.getLogger("OneConfig/Network")
-    private val USER_INFO = Regex("//([^/]*)@")
+    private val USER_INFO = Regex("//([^/?#]*)@")
     private val ANY_URL = Regex("\\b[a-zA-Z][\\w+.-]{0,30}://\\S+")
     public const val DEF_AGENT: String = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36"
 
@@ -118,7 +118,7 @@ public object NetworkUtils {
                 // servers may repeat the query in there, escaped in any way
                 val error = if ('?' in url) null else connection.errorStream
                 val message = if (error == null) "" else readBody(connection, error)
-                LOGGER.error("POST to {} failed with HTTP {}: {}", withoutQuery(url), status, message)
+                LOGGER.error("POST to {} failed with HTTP {}: {}", withoutQuery(url), status, withoutQueries(message, url))
                 return null
             }
             return readBody(connection, connection.inputStream)
@@ -267,7 +267,7 @@ public object NetworkUtils {
 
     // a redirect can lead to other URLs than the one that was requested, and a malformed URL is only repeated in part
     private fun withoutQueries(text: String, url: String): String {
-        val clean = text.replace(url, withoutQuery(url)).replace(ANY_URL) { withoutQuery(it.value) }
+        val clean = text.replace(url.trim(), withoutQuery(url.trim())).replace(ANY_URL) { withoutQuery(it.value) }
         val login = USER_INFO.find(url)?.groupValues?.get(1)
         return if (login.isNullOrEmpty()) clean else clean.replace(login, "")
     }
