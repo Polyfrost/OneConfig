@@ -570,7 +570,7 @@ public abstract class Property<T> protected constructor(
                     field.set(owner, it.mergeOverwrite(value))
                     return
                 }
-                if (it != null && complex && !ObjectSerializer.isImmutable(it.javaClass)) {
+                if (it != null && value != null && complex && !ObjectSerializer.isImmutable(it.javaClass)) {
                     try {
                         ObjectSerializer.overwrite(it, value)
                     } catch (_: Throwable) {

@@ -3,10 +3,15 @@ package org.polyfrost.oneconfig.internal.ui.components.settings
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
+import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.applyShareCode
+import org.polyfrost.oneconfig.api.config.v1.toShareCode
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedProperty
@@ -65,5 +70,28 @@ class ResetOptionTest {
 
         assertArrayEquals(arrayOf("Notch", "Herobrine"), list.get())
         assertFalse(changed(list))
+    }
+
+    class NullKeyHolder {
+        @JvmField var key: OneConfigKeybind? = null
+    }
+
+    @Test
+    fun aKeybindFieldWithoutAKeyByDefaultGoesBackToNull() {
+        val holder = NullKeyHolder()
+        val prop = Properties.field<OneConfigKeybind>("key", null, NullKeyHolder::class.java.getDeclaredField("key"), holder)
+        val tree = Tree.tree("keys.json").put(prop)
+        Config.captureDefaults(tree)
+        val defaults = tree.toShareCode("test:")
+
+        writeKeybind(prop, intArrayOf(65), null, KeyModifiers.NONE)
+        assertTrue(changed(prop))
+        resetOption(prop)
+        assertNull(holder.key)
+        assertFalse(changed(prop))
+
+        writeKeybind(prop, intArrayOf(65), null, KeyModifiers.NONE)
+        tree.applyShareCode(defaults, "test:")
+        assertNull(holder.key)
     }
 }

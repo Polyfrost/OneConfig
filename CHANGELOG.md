@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
 - HUDs which belong over chat no longer end up behind it on 1.21.1
+- Resetting a keybind, list or other object option that is empty by default no longer keeps the old value. Pasting settings that leave such an option empty now clears it too
 
 ## [1.13.0] - 2026-12-25
 
