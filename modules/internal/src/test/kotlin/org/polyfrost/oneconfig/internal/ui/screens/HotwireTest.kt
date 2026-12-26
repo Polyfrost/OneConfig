@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.internal.ui.screens
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
@@ -50,5 +51,15 @@ class HotwireTest {
         assertTrue(profile(active = false).offersSwitch(current = "a"))
         assertTrue(profile(active = true).offersSwitch(current = null))
         assertFalse(profile(active = true).offersSwitch(current = "a"))
+    }
+
+    @Test
+    fun onlyACacheLimitHotwireTakesCanBeSet() {
+        assertEquals(16, cacheLimit("16"))
+        assertEquals(1024, cacheLimit(" 1024 "))
+        // Hotwire would move these to the nearest limit it takes, without saying so
+        assertNull(cacheLimit("15"))
+        assertNull(cacheLimit("1025"))
+        assertNull(cacheLimit(""))
     }
 }

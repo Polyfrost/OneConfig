@@ -374,7 +374,10 @@ abstract class HotwireBridge {
     /** The mods on now that need [modId], which go off along with it */
     abstract fun dependents(modId: String): List<String>
 
-    /** Hotwire's Switch Cache, which works out mods' switches ahead of time: [done] of [of] mods, in bytes where it says so, and [folderBytes] with what ordinary switches saved */
+    /**
+     * Hotwire's Switch Cache, which works out mods' switches ahead of time: [done] of [of] mods, in bytes where it says so,
+     * and [folderBytes] with what ordinary switches saved, all of which may take up [limitBytes] over every game version
+     */
     class SwitchCache(
         val done: Int,
         val of: Int,
@@ -382,6 +385,7 @@ abstract class HotwireBridge {
         val savedBytes: Long,
         val estimatedBytes: Long,
         val folderBytes: Long,
+        val limitBytes: Long,
         val outdated: Boolean,
     )
 
@@ -392,6 +396,9 @@ abstract class HotwireBridge {
     abstract fun fillSwitchCache(go: Boolean): Boolean
 
     abstract fun clearSwitchCache(): Boolean
+
+    /** Returns false when Hotwire couldn't set it, which takes from 16 MB to 1 GB */
+    abstract fun setSwitchCacheLimit(bytes: Long): Boolean
 
     /** Completes once nothing is switching, adding or updating */
     abstract fun awaitIdle(): CompletableFuture<*>

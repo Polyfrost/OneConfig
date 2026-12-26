@@ -161,6 +161,8 @@ class HotwireBridgeTest {
 
         override fun clearSwitchCache() = TODO()
 
+        override fun setSwitchCacheLimit(bytes: Long) = TODO()
+
         override fun awaitIdle() = CompletableFuture.completedFuture(null)
 
         override val onServer = false

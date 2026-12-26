@@ -320,12 +320,14 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override fun dependents(modId: String): List<String> = api.findDependents(modId)
 
     override fun switchCache(): SwitchCache? = api.switchCache.map {
-        SwitchCache(it.done(), it.of(), it.running(), it.savedBytes(), it.estimatedBytes(), it.folderBytes(), it.outdated())
+        SwitchCache(it.done(), it.of(), it.running(), it.savedBytes(), it.estimatedBytes(), it.folderBytes(), it.limitBytes(), it.outdated())
     }.orElse(null)
 
     override fun fillSwitchCache(go: Boolean) = api.fillSwitchCache(go)
 
     override fun clearSwitchCache() = api.clearSwitchCache()
+
+    override fun setSwitchCacheLimit(bytes: Long) = api.setSwitchCacheLimit(bytes)
 
     override fun awaitIdle(): CompletableFuture<*> = api.awaitIdle()
 
