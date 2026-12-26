@@ -45,14 +45,12 @@ class HotwireTest {
     }
 
     @Test
-    fun aProfileWithTheModsOnNowCanStillBringBackItsLooks() {
-        val plain = HotwireBridge.Profile("plain", emptyList(), emptyList(), packs = false, shader = false)
-        val packs = HotwireBridge.Profile("packs", emptyList(), emptyList(), packs = true, shader = false)
-        assertTrue(plain.offersSwitch(current = "packs", loaded = "packs"))
-        assertFalse(plain.offersSwitch(current = "plain", loaded = null))
-        assertTrue(packs.offersSwitch(current = "packs", loaded = "plain"))
-        // Hotwire keeps the looks of the profile it switched to last up to date, so there is nothing to bring back
-        assertFalse(packs.offersSwitch(current = "packs", loaded = "packs"))
+    fun aProfileThatOnlyMatchesTheModsOnNowCanStillBeSwitchedTo() {
+        val profile = HotwireBridge.Profile("a", emptyList(), emptyList(), packs = false, shader = false)
+        assertTrue(profile.offersSwitch(current = "b", loaded = "b"))
+        assertTrue(profile.offersSwitch(current = "a", loaded = "b"))
+        assertTrue(profile.offersSwitch(current = null, loaded = "a"))
+        assertFalse(profile.offersSwitch(current = "a", loaded = "a"))
     }
 
     @Test

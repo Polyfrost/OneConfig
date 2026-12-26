@@ -41,10 +41,10 @@ private fun serverName(server: String) = if (server == SINGLEPLAYER) translated(
 internal fun savedProfileName(name: String) = name.replace(Regex("\\R"), " ").replace('=', '-').trimStart { it == '#' || it == '@' || it.isWhitespace() }.trimEnd()
 
 /**
- * Whether switching to this profile changes anything: other mods, or its own packs or shader when the mods on now only
- * match it, and Hotwire last switched to another one
+ * Whether switching to this profile changes anything, which it also does when the mods on now only match it: until then
+ * its packs and shader stay away, and Hotwire goes on keeping those on now for the profile it [loaded] last
  */
-internal fun HotwireBridge.Profile.offersSwitch(current: String?, loaded: String?) = name != current || ((packs || shader) && name != loaded)
+internal fun HotwireBridge.Profile.offersSwitch(current: String?, loaded: String?) = name != current || name != loaded
 
 /**
  * Hotwire's profiles, which are its own and apart from OneConfig's, as its Profiles page offers them; switching to one
