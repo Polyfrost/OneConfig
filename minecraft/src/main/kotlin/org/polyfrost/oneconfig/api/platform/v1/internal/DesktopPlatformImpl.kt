@@ -36,6 +36,7 @@ import java.net.URI
 import org.lwjgl.sdl.SDLError
 import org.lwjgl.sdl.SDLMisc
 import org.polyfrost.oneconfig.utils.v1.Multithreading
+import org.polyfrost.oneconfig.utils.v1.NetworkUtils
 
 //?} elif >= 1.21.11
 //import net.minecraft.util.Util
@@ -52,7 +53,7 @@ open class DesktopPlatformImpl : DesktopPlatform {
         Multithreading.submit {
             val success = SDLMisc.SDL_OpenURL(uri.toString())
             if (!success) {
-                LOGGER.warn("Failed to open URI {}: {}", uri, SDLError.SDL_GetError())
+                LOGGER.warn("Failed to open URI {}: {}", NetworkUtils.withoutQuery(uri.toString()), SDLError.SDL_GetError())
             }
         }
         //?} else

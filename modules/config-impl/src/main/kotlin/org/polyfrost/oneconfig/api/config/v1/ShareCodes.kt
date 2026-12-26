@@ -210,7 +210,11 @@ private fun applyNull(prop: Property<Any?>, current: Any?): Boolean {
 private fun applyKeybind(prop: Property<Any?>, current: OneConfigKeybind, imported: OneConfigKeybind): Boolean {
     val next = current.copyWith(imported.keyCodes, imported.mouseBtns, imported.mods)
     next.durationNanos = imported.durationNanos
-    if (prop.set(next)) return false
+    if (prop.set(next)) {
+        // Minecraft's mapping already got the rejected keys
+        KeybindManager.refreshMinecraftBinding(current)
+        return false
+    }
     val applied = prop.get() as? OneConfigKeybind ?: next
     applied.mergeOverwrite(imported)
     KeybindManager.replace(current, applied)

@@ -17,11 +17,16 @@ import org.polyfrost.oneconfig.internal.ui.api.settings.KeybindOptionData
 
 // the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
-internal fun writeKeybind(prop: Property<*>, keys: IntArray?, mouse: IntArray?, mods: Byte): OneConfigKeybind {
+internal fun writeKeybind(prop: Property<*>, keys: IntArray?, mouse: IntArray?, mods: Byte): OneConfigKeybind? {
     val old = prop.get() as? OneConfigKeybind
     // copyWith keeps the runtime subtype so a rebound BindNotInScreen is not demoted to the base class
     val newKeybind = old?.copyWith(keys, mouse, mods) ?: OneConfigKeybind(keys, mouse, mods, 0L) { true }
-    (prop as Property<Any>).set(newKeybind)
+    if ((prop as Property<Any>).set(newKeybind)) {
+        if (old == null) return null
+        KeybindManager.refreshMinecraftBinding(old)
+        // a copy, as the field only updates for a different instance
+        return old.copyWith(old.keyCodes, old.mouseBtns, old.mods)
+    }
     val applied = prop.get() as? OneConfigKeybind ?: newKeybind
     applied.keyCodes = keys
     applied.mouseBtns = mouse
@@ -39,7 +44,7 @@ internal fun Property<*>.isKeybind(): Boolean =
 internal fun resetKeybind(prop: Property<*>, def: OneConfigKeybind?) {
     if (def == null) {
         val old = prop.get() as? OneConfigKeybind
-        (prop as Property<Any?>).setAsReferential(null)
+        if ((prop as Property<Any?>).setAsReferential(null)) return
         if (old != null) KeybindManager.unregister(old)
         KeybindConflicts.revision.intValue++
     } else if (prop.get() == null) {

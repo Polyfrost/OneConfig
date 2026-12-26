@@ -33,6 +33,7 @@ import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.utils.v1.JsonUtils
@@ -64,6 +65,11 @@ object ExternalSounds {
 
     private val checks = ConcurrentHashMap<String, CompletableFuture<Boolean>>()
 
+    private val RETRY_NANOS = TimeUnit.SECONDS.toNanos(30L)
+
+    @Volatile
+    private var lastRetry = System.nanoTime() - RETRY_NANOS - 1
+
     fun preparePack() {
         try {
             val meta = OneConfigSoundPackSource.PACK_ROOT.resolve("pack.mcmeta")
@@ -80,8 +86,18 @@ object ExternalSounds {
         }
     }
 
+    fun isReady(rel: String): Boolean = checks[rel]?.getNow(false) == true
+
     fun request(files: Collection<String>): CompletableFuture<Set<String>> {
-        val pending = files.associateWith { rel -> checks.computeIfAbsent(rel, ::check) }
+        val known = files.associateWith { rel -> checks.computeIfAbsent(rel, ::check) }
+        val failed = known.filterValues { it.isDone && !it.join() }.keys
+        // the volume slider requests them again with every step
+        val retry = failed.isNotEmpty() && System.nanoTime() - lastRetry > RETRY_NANOS
+        if (retry) lastRetry = System.nanoTime()
+        val pending = if (retry) known + failed.associateWith { rel -> check(rel).also { checks[rel] = it } } else known
+        // sounds that are there don't wait for the others
+        val ready = known.filterValues { it.getNow(false) }.keys
+        if (ready.isNotEmpty()) return CompletableFuture.completedFuture(ready)
         return CompletableFuture.allOf(*pending.values.toTypedArray())
             .thenApply { pending.filterValues { check -> check.join() }.keys }
     }
