@@ -30,6 +30,7 @@ import jdk.jfr.Recording;
 import jdk.jfr.consumer.RecordedEvent;
 import jdk.jfr.consumer.RecordingFile;
 import net.minecraft.client.Minecraft;
+//~ if = 1.8.9 'LevelLoadingScreen' -> 'ReceivingLevelScreen'
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 //? if > 1.8.9
 import net.minecraft.client.gui.screens.ConnectScreen;
@@ -37,6 +38,7 @@ import net.minecraft.client.gui.screens.ConnectScreen;
 //import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent;
 import org.polyfrost.oneconfig.api.event.v1.events.InitializationEvent;
@@ -90,13 +92,14 @@ public final class ClassPreloader {
         }).register());
     }
 
-    private static boolean isLoadingScreen(Object screen) {
+    private static boolean isLoadingScreen(@Nullable Object screen) {
         //? if > 1.8.9 && < 1.21.9 {
         /*if (screen instanceof ReceivingLevelScreen) return true;
         *///?}
         //? if > 1.8.9 {
         if (screen instanceof ConnectScreen) return true;
         //?}
+        //~ if = 1.8.9 'LevelLoadingScreen' -> 'ReceivingLevelScreen'
         return screen instanceof LevelLoadingScreen;
     }
 
