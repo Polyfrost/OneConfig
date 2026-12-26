@@ -276,6 +276,9 @@ abstract class HotwireBridge {
     /** Marks Hotwire's tour, first choices, and key card as seen, for once OneConfig has shown the player their like */
     abstract fun skipOnboarding()
 
+    /** Whether the player already made Hotwire's first choices, there or here, also when that can't be told */
+    abstract val firstChoicesMade: Boolean
+
     /** What a search for the broken mod would turn off and on, the mods it leaves out with why, and the rounds it takes at most */
     class BrokenModPlan(val tested: List<String>, val skipped: List<Pair<String, String>>, val rounds: Int)
 

@@ -129,6 +129,8 @@ class HotwireBridgeTest {
 
         override fun skipOnboarding() = TODO()
 
+        override val firstChoicesMade = true
+
         override fun planBrokenModSearch(keepOn: Collection<String>) = TODO()
 
         override fun startBrokenModSearch(keepOn: Collection<String>) = TODO()

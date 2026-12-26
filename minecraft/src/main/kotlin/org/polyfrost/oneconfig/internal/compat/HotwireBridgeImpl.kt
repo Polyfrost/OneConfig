@@ -10,6 +10,7 @@ import dev.moon.hotwire.api.StoreDownload
 import dev.moon.hotwire.api.StorePackState
 import dev.moon.hotwire.api.StoreQuery
 import dev.moon.hotwire.api.SwitchResult
+import dev.moon.hotwire.engine.EngineApi
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
@@ -208,6 +209,9 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override fun chooseSetting(id: String, choice: Int) = api.chooseSetting(id, choice)
 
     override fun skipOnboarding() = api.skipOnboarding()
+
+    // the API doesn't say, so if Hotwire no longer has this, the choices count as made and none is suggested
+    override val firstChoicesMade get() = runCatching { EngineApi.findEngine()?.settings?.isChoicesMade }.getOrNull() ?: true
 
     override fun planBrokenModSearch(keepOn: Collection<String>): CompletableFuture<BrokenModPlan> = api.planBrokenModSearch(keepOn).thenApply { plan ->
         BrokenModPlan(plan.tested(), plan.skipped().map { it.modId() to it.why() }, plan.rounds())

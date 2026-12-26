@@ -20,6 +20,7 @@ import org.polyfrost.oneconfig.internal.ui.components.translated
 // the settings Hotwire's own onboarding has the player pick before anything else
 private const val OFF_LASTS = "off-lasts"
 private const val ANTI_CRASH = "anti-crash"
+private const val ANTI_CRASH_ON = 1
 
 /**
  * A first look at the Hotwire page, as Hotwire's own tour gives its screen, ending in the two things Hotwire's onboarding
@@ -51,7 +52,12 @@ internal fun HotwireTour(bridge: HotwireBridge, onDone: () -> Unit) {
         val all = bridge.settings().flatMap { it.settings }.associateBy { it.id }
         listOf(OFF_LASTS, ANTI_CRASH).mapNotNull { all[it] }.takeIf { it.size == 2 }
     }
-    val picked = remember { mutableStateMapOf<String, Int>() }
+    val picked = remember {
+        mutableStateMapOf<String, Int>().apply {
+            // suggested to a new player, as Hotwire does, while a choice that was made stays as it is
+            if (!bridge.firstChoicesMade) put(ANTI_CRASH, ANTI_CRASH_ON)
+        }
+    }
     var step by remember { mutableIntStateOf(0) }
     // the step the buttons are drawn for, so a second click before they're drawn again goes nowhere further
     val at = step
