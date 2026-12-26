@@ -287,6 +287,27 @@ class ProfileMissingOptionsTest {
     }
 
     @Test
+    fun anUnreadableCompatValueChangedByACallbackStaysInTheProfile() {
+        val mode = Properties.simple("mode", null, null, Mode.A)
+        val missing = Properties.simple("missing", null, null, 1)
+        val preset = Properties.simple("preset", null, null, 1)
+        CompatSnapshots.register(Tree.tree(compat).put(mode, missing, preset))
+        preset.addCallback {
+            mode.set(Mode.B)
+            missing.set(2)
+        }
+        preset.set(5)
+        val snapshot = storeCompat(""""path:mode": { "class": "gone.Mode", "value": "X" }""")
+
+        ConfigManager.openProfile(PROFILE)
+        assertEquals(Mode.A, mode.get())
+        assertEquals(1, missing.get())
+
+        ConfigManager.openProfile("")
+        assertTrue(Files.readString(snapshot).contains("gone.Mode"))
+    }
+
+    @Test
     fun aCompatValueTheModPartlyTakesStaysInTheProfile() {
         var names = listOf("A")
         // a class literal can't have type arguments
@@ -329,6 +350,24 @@ class ProfileMissingOptionsTest {
 
         ConfigManager.openProfile("")
         assertEquals(77, option.get(), "the profile the game started with keeps them")
+    }
+
+    @Test
+    fun aCompatConfigFirstSeenAfterASwitchKeepsWhatTheOldProfileHasStored() {
+        val root = ConfigManager.profileDir("").resolve(CompatSnapshotStore.FILE_NAME)
+        val store = CompatSnapshots::class.java.getDeclaredField("store").also { it.isAccessible = true }.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
+        store.putValue("", compat, "path:stored", 7)
+        ConfigManager.createProfile(PROFILE)
+        val stored = Properties.simple("stored", null, null, 1)
+        val other = Properties.simple("other", null, null, 77).also { it.addMetadata("default", 8) }
+
+        CompatSnapshots.register(Tree.tree(compat).put(stored, other))
+        assertEquals(8, other.get())
+        assertTrue(Files.readString(root).contains("77"), "written before the live value was replaced")
+
+        ConfigManager.openProfile("")
+        assertEquals(7, stored.get())
+        assertEquals(77, other.get())
     }
 
     @Test

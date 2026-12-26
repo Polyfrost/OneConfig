@@ -77,7 +77,11 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         dispatcher.accept {
             try {
                 val replaceLive = late && (owner == null || !store.hasLoadFailure(owner))
-                if (replaceLive && owner != null) captureAll(reg, owner)
+                if (replaceLive && owner != null) {
+                    captureAll(reg, owner)
+                    // the live values are the only copy until then
+                    flushForLifecycle(store, owner)
+                }
                 applyProfile(reg, profile, replaceLive)
             } catch (t: Throwable) {
                 ConfigManager.LOGGER.error("Failed to apply compat snapshot for '{}'", reg.id, t)
@@ -211,6 +215,22 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         val snap = store.load(profile)[treeId]
         val changed: BooleanArray = booleanArrayOf(false)
         val pending = LinkedHashMap<String, Any>()
+
+        fun applyOption(p: Property<*>, key: String, liveSer: Any?) {
+            val stored = snap?.get(key)
+            if (stored != null && applyStored(p, treeId, key, stored, liveSer, changed)) return
+            // a value that could not be captured would be lost
+            val default = if (replaceLive && liveSer != null) defaults[treeId]?.get(key) else null
+            if (default != null && applyStored(p, treeId, key, default, liveSer, changed)) {
+                // a setter that only takes a part of the value may have ended up with what the option held before
+                if (stored != null) applyStored(p, treeId, key, stored, default, changed)
+                return
+            }
+            if (liveSer == null) return
+            // a stored value that can't be used is kept until the option changes
+            if (stored == null) pending[key] = liveSer else setBaseline(treeId, key, liveSer)
+        }
+
         forEachProp(tree) { p ->
             if (!isValueProp(p)) return@forEachProp
             val key = keyOf(p)
@@ -222,26 +242,14 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                 return@forEachProp
             }
 
-            val stored = snap?.get(key)
-            if (stored != null && applyStored(p, treeId, key, stored, liveSer, changed)) return@forEachProp
-            // a value that could not be captured would be lost
-            val default = if (replaceLive && liveSer != null) defaults[treeId]?.get(key) else null
-            if (default != null && applyStored(p, treeId, key, default, liveSer, changed)) {
-                // a setter that only takes a part of the value may have ended up with what the option held before
-                if (stored != null) applyStored(p, treeId, key, stored, default, changed)
-                return@forEachProp
-            }
-            if (liveSer == null) return@forEachProp
-            // a stored value that can't be used is kept until the option changes
-            if (stored == null) pending[key] = liveSer else setBaseline(treeId, key, liveSer)
+            applyOption(p, key, liveSer)
         }
         // callbacks may have changed options that were already applied
         forEachProp(tree) { p ->
             val key = keyOf(p)
-            val stored = snap?.get(key)
-            if (stored == null || !isValueProp(p) || key in pending) return@forEachProp
-            val now = trySerialize(p.get())
-            if (now != null && !valuesEqual(now, getBaseline(treeId, key))) applyStored(p, treeId, key, stored, now, changed)
+            if (!isValueProp(p) || key in pending) return@forEachProp
+            val liveSer = trySerialize(p.get())
+            if (liveSer != null && !valuesEqual(liveSer, getBaseline(treeId, key))) applyOption(p, key, liveSer)
         }
         val ownerStillThere = !gateClosed(tree)
         if (ownerStillThere) {
@@ -305,6 +313,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         captureDefaults(tree)
         ensureKeys(tree)
         val treeId = idOf(tree)
+        migrateLegacyKeys(tree, store, profile, treeId, true)
         val pending = LinkedHashMap<String, Any>()
         forEachProp(tree) { p ->
             if (!isValueProp(p)) return@forEachProp
@@ -314,8 +323,9 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         if (gateClosed(tree)) return
         val stored = store.load(profile)[treeId]
         pending.forEach { key, serialized ->
-            // unchanged since it was applied, so what is stored instead is a value that could not be used
-            if (stored?.containsKey(key) == true && valuesEqual(serialized, getBaseline(treeId, key))) return@forEach
+            // unless the option changed since it was applied, what is stored instead could not be used or was never applied
+            val baseline = getBaseline(treeId, key)
+            if (stored?.containsKey(key) == true && (baseline == null || valuesEqual(serialized, baseline))) return@forEach
             store.putValue(profile, treeId, key, serialized)
             setBaseline(treeId, key, serialized)
         }
