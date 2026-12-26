@@ -508,7 +508,7 @@ class ProfileManagerTest {
     fun leavesValuesNoOptionDeclaresOutOfExports() {
         ConfigManager.createProfile(PROFILE_A)
         Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve(SECURE_CONFIG),
-                """{ "name": "shared-name", "oldKey": "dropped-secret", "auth": { "host": "example.com", "oldToken": "nested-dropped" }, "gone": { "key": "gone-secret" } }""")
+                """{ "name": "shared-name", "oldKey": "dropped-secret", "auth": { "host": "example.com", "oldToken": "nested-dropped" }, "gone": { "key-secret": { "key": "gone-secret" } } }""")
         val tree = Tree.tree(SECURE_CONFIG).put(
                 Properties.simple("name", "Name", "", ""),
                 Tree.tree("auth").put(Properties.simple("host", "Host", "", "")))
@@ -518,7 +518,7 @@ class ProfileManagerTest {
                 val out = requireNotNull(exported(PROFILE_A, SECURE_CONFIG))
                 assertTrue(out.contains("shared-name"))
                 assertTrue(out.contains("example.com"))
-                for (secret in listOf("dropped-secret", "nested-dropped", "gone-secret")) assertFalse(out.contains(secret), out)
+                for (secret in listOf("dropped-secret", "nested-dropped", "gone-secret", "key-secret")) assertFalse(out.contains(secret), out)
                 if (active) ConfigManager.openProfile("")
             }
         } finally {

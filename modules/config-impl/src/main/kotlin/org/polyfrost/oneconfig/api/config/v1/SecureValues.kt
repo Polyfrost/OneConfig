@@ -46,11 +46,14 @@ internal fun stripSecure(live: Tree, saved: Tree) {
 private fun stripSecure(live: List<Tree>, saved: Tree, migrations: Map<*, *>?) {
     val activeMigrations = live.firstNotNullOfOrNull { it.getMetadata<Any?>("migrationMap") as? Map<*, *> } ?: migrations
     for (id in saved.map.keys.toList()) {
+        // only has the names of options
+        if (id == "reserved:overwritten") continue
         val stored = saved[id] ?: continue
         val nodes = live.flatMap { resolveAll(it, id, migrations) }
         val options = declaredOptions(nodes)
-        if (stored is Tree && options.isEmpty()) {
-            stripSecure(nodes.filterIsInstance<Tree>(), stored, activeMigrations)
+        val sections = nodes.filterIsInstance<Tree>().filter(::declaresOptions)
+        if (stored is Tree && options.isEmpty() && sections.isNotEmpty()) {
+            stripSecure(sections, stored, activeMigrations)
             continue
         }
         val lists = options.mapNotNull { TreeList.of(it) }
