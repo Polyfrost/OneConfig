@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
 - HUDs which belong over chat no longer end up behind it on 1.21.1
+- The first launch message now shows when you join a world, not when a mod creates a world while the game loads, so it no longer shows raw translation keys or comes back on every launch
 
 ## [1.13.0] - 2026-12-25
 
