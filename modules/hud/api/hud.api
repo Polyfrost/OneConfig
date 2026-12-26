@@ -160,6 +160,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public final fun getVisibilityKeybind ()Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;
 	public fun getX ()F
 	public fun getY ()F
+	public final fun getZOrder ()I
 	public fun hasBackground ()Z
 	public fun hasBorder ()Z
 	public fun hasVisibilityKeyMode ()Z
@@ -169,6 +170,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public static synthetic fun hudBackground$default (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;Lorg/polyfrost/compose/composables/PolyModifier;ILjava/lang/Object;)Lorg/polyfrost/compose/composables/PolyModifier;
 	public final fun isAnchored ()Z
 	public final fun isAtDefaultPosition ()Z
+	public fun isChatWindow ()Z
 	public final fun isCollapsed ()Z
 	public final fun isMergeAnchored ()Z
 	public final fun isReal ()Z
@@ -268,6 +270,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public final fun setVisibilityKeybind (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;)V
 	public fun setX (F)V
 	public fun setY (F)V
+	public final fun setZOrder (I)V
 	public fun setup ()V
 	public fun shouldShow ()Z
 	public fun showByDefault ()Z

@@ -150,6 +150,9 @@ private const val SNAP_HOLD = 0.01f
 /** Backstop for walking a chain of HUDs anchored to one another */
 private const val MAX_ANCHOR_DEPTH = 16
 
+// far enough from the Int limits that moving HUDs in front of each other cannot overflow
+internal const val MAX_Z_ORDER = 500_000_000
+
 private val REDRAW_GETTERS = arrayOf("getAlwaysRedraw", "getBorderEnabled", "getBorderChroma")
 
 private val BORDER_OPTIONS = arrayOf("border", "borderEnabled", "borderColor", "borderChroma", "borderChromaSpeed", "borderSize")
@@ -257,6 +260,10 @@ public abstract class Hud(
 
     @get:ApiStatus.Experimental
     public open val drawsUnderChat: Boolean get() = false
+
+    /** Whether this HUD stands for the vanilla chat, so its [zOrder] decides which HUDs are drawn behind chat */
+    @get:ApiStatus.Experimental
+    public open val isChatWindow: Boolean get() = false
 
     private var _staticWidth: MutableState<Boolean> = mutableStateOf(false)
     public var staticWidth: Boolean
@@ -1034,7 +1041,27 @@ public abstract class Hud(
     private var _locked: MutableState<Boolean> = mutableStateOf(false)
     public open var locked: Boolean get() = _locked.value; set(v) { _locked.value = v }
 
+    private var _zOrder: MutableState<Int> = mutableIntStateOf(0)
+
+    /**
+     * Where this HUD sits in the stack: a HUD with a higher value is drawn over one with a lower value
+     *
+     * HUDs with the same value keep the automatic order, where a HUD inside another one is drawn over it.
+     *
+     * Chat has the value of its [isChatWindow] HUD, or 0 without one. A HUD below that is drawn behind chat, one
+     * above it is drawn over chat, and one with the same value follows [drawsUnderChat].
+     *
+     * It has no effect on HUDs which another mod draws, and is limited to ±500,000,000.
+     */
+    @get:ApiStatus.Experimental
+    @set:ApiStatus.Experimental
+    public var zOrder: Int get() = _zOrder.value; set(v) { _zOrder.put(v.coerceIn(-MAX_Z_ORDER, MAX_Z_ORDER)) }
+
     internal open val persistOwnState: Boolean get() = true
+
+    /** Whether [zOrder] can be changed, which is not the case for a HUD that another mod draws */
+    @get:ApiStatus.Internal
+    public val canReorder: Boolean get() = persistOwnState
 
     public open val resizeAxes: HudResize get() = HudResize.Both
 
@@ -2123,6 +2150,7 @@ public abstract class Hud(
             if (out.persistOwnState) {
                 tree["hidden"] = ktProperty(out::hidden).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["locked"] = ktProperty(out::locked).apply { addDisplayCondition(hideFromConfigUi) }
+                tree["zOrder"] = ktProperty(out::zOrder).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["section"] = ktProperty(out::section).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["relativeX"] = ktProperty(out::relativeX).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["relativeY"] = ktProperty(out::relativeY).apply { addDisplayCondition(hideFromConfigUi) }
@@ -2516,6 +2544,7 @@ public abstract class Hud(
         _borderSize = mutableStateOf(this@Hud._borderSize.value)
         _hidden = mutableStateOf(this@Hud.hidden)
         _locked = mutableStateOf(this@Hud.locked)
+        _zOrder = mutableIntStateOf(this@Hud.zOrder)
         clonedKeybinds = ArrayList()
         deepCopyHudOptions(this, this@Hud)
         onCloned()
