@@ -123,11 +123,10 @@ class HudProfileIsolationTest {
             HudManager.removeHud(hud(), false)
             assertEquals("", child.anchorTargetId)
             assertEquals(0, playerMoves, "HUD subclasses must see a dropped anchor as a system position")
-            child.x = 50f
-            assertEquals(1, playerMoves, "a move by the player must still count")
-            child.tree.getProp("movedByPlayer")?.setAs(false)
             assertEquals(false, child.tree.getProp("movedByPlayer")?.get(),
                     "dropping the anchor along with its HUD must not count as a move by the player")
+            child.x = 50f
+            assertEquals(1, playerMoves, "a move by the player must still count")
         } finally {
             HudManager.isConfigUiOpen = false
         }
