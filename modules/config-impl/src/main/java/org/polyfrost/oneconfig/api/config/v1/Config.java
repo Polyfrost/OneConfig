@@ -32,6 +32,7 @@ import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jspecify.annotations.Nullable;
 import org.polyfrost.oneconfig.api.config.v1.backend.Backend;
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer;
+import org.polyfrost.oneconfig.utils.v1.OverwriteMergeable;
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils;
 
 import java.lang.reflect.Array;
@@ -262,8 +263,7 @@ public abstract class Config {
                 Class<?> type = WrappingUtils.getWrapped(property.type);
                 boolean fits = type.isInstance(value) || (value instanceof Number && Number.class.isAssignableFrom(type));
                 if (fits) continue;
-                Object def = property.getMetadata("default");
-                if (Objects.equals(property.get(), def) && property.getUnappliedStoredValue() == null) continue;
+                if (value == null && holdsDefault(property)) continue;
                 // a value of another type may turn out to be unreadable, and otherwise its own callbacks follow
                 restoreDefault(property, value != null);
             }
@@ -273,10 +273,22 @@ public abstract class Config {
     // null is a valid value for an option that is null by default
     @SuppressWarnings("NullAway")
     private static void restoreDefault(Property<?> property, boolean silent) {
+        // such as a constant, which can't be set
+        if (silent && holdsDefault(property)) return;
         Object value = property.getMetadata("default");
         Object restored = value == null ? null : copyDefault(property.type, value);
-        if (silent) property.setAsSilently(restored);
-        else property.setAsReferential(restored);
+        // a keybind keeps its action
+        if (restored != null && property.get() instanceof OverwriteMergeable current) restored = current.mergeOverwrite(restored);
+        try {
+            if (silent) property.setAsSilently(restored);
+            else property.setAsReferential(restored);
+        } catch (RuntimeException e) {
+            ConfigManager.LOGGER.error("failed to reset option {} to its default", property.getID(), e);
+        }
+    }
+
+    private static boolean holdsDefault(Property<?> p) {
+        return Objects.equals(p.get(), p.getMetadata("default")) && p.getUnappliedStoredValue() == null;
     }
 
     private static boolean hasNoDefault(Property<?> p) {

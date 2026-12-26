@@ -31,12 +31,14 @@ import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NightConfigSerializer
+import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import java.awt.Dimension
 import java.nio.file.Files
 import java.nio.file.Path
@@ -184,6 +186,33 @@ class ProfileMissingOptionsTest {
     }
 
     @Test
+    fun aKeybindKeepsItsAction() {
+        val bind = OneConfigKeybind(intArrayOf(4), null, 0, 0L) { true }
+        val option = Properties.simple("bind", null, null, bind)
+        ConfigManager.active().register(Tree.tree(CONFIG).put(option))
+        bind.keyCodes = intArrayOf(5)
+        storeInProfile("{}")
+
+        ConfigManager.openProfile(PROFILE)
+
+        assertSame(bind, option.get())
+        assertArrayEquals(intArrayOf(4), bind.keyCodes)
+    }
+
+    @Test
+    fun aConstantDoesNotStopTheOtherOptions() {
+        val config = ConstantConfig()
+        config.initialize(false)
+        config.speed = 5
+        config.save()
+        storeInProfile("""{ "speed": 7 }""")
+
+        ConfigManager.openProfile(PROFILE)
+
+        assertEquals(7, config.speed)
+    }
+
+    @Test
     fun anUnreadableValueUsesTheDefaultAndStaysInTheFile() {
         val config = changedConfig()
         val stored = storeInProfile("""{ "size": { "class": "gone.Size", "width": 5 }, "mode": "GONE" }""")
@@ -277,6 +306,14 @@ class ProfileMissingOptionsTest {
         @Include var name: String? = null
         @Include var size: Dimension = Dimension(1, 1)
         @Include var mode: Mode = Mode.A
+    }
+
+    private class ConstantConfig : Config(CONFIG, "Constant Test", Category.OTHER) {
+        @Include var speed: Int = 1
+
+        companion object {
+            @Include const val version: Int = 3
+        }
     }
 
     // like a config that only migrates what an older version saved
