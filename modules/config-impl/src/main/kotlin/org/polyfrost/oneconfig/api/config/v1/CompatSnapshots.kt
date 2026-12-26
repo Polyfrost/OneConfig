@@ -32,7 +32,6 @@ import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import java.io.IOException
-import java.nio.file.Files
 import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -51,7 +50,8 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
     private val defaults = ConcurrentHashMap<String, MutableMap<String, Any>>()
     // every tree seen since the game started, even if it is gone now
     private val seen = ConcurrentHashMap.newKeySet<String>()
-    // the profile that was active until the first switch, whose values a config still has when it is first seen later on
+    @Volatile private var switched = false
+    // the one active until the first switch, whose values a config still has when it is first seen later on. Null once deleted
     @Volatile private var firstProfile: String? = null
     @Volatile private var dispatcher: Consumer<Runnable> = Consumer<Runnable> { it.run() }
     @Volatile private var currentProfile: String? = null
@@ -70,13 +70,14 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         known[idOf(reg)] = reg
         val profile = ConfigManager.activeProfile()
         if (currentProfile == null) currentProfile = profile
-        val owner = firstProfile.takeIf { seen.add(idOf(reg)) && it != profile }
+        val owner = firstProfile
+        val late = seen.add(idOf(reg)) && switched && owner != profile
         captureDefaults(reg)
         wire(reg)
         dispatcher.accept {
             try {
-                val replaceLive = owner != null && !store.hasLoadFailure(owner)
-                if (replaceLive && Files.isDirectory(ConfigManager.profileDir(owner))) captureAll(reg, owner)
+                val replaceLive = late && (owner == null || !store.hasLoadFailure(owner))
+                if (replaceLive && owner != null) captureAll(reg, owner)
                 applyProfile(reg, profile, replaceLive)
             } catch (t: Throwable) {
                 ConfigManager.LOGGER.error("Failed to apply compat snapshot for '{}'", reg.id, t)
@@ -112,7 +113,9 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
     }
 
     override fun onProfileUnloading(profile: String) {
-        if (firstProfile == null) firstProfile = profile
+        if (switched) return
+        switched = true
+        firstProfile = profile
     }
 
     override fun onProfileSaving(profile: String) {
@@ -166,6 +169,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
 
     override fun onProfileDeleted(profile: String) {
         store.deleteProfile(profile)
+        if (profile == firstProfile) firstProfile = null
         if (profile == currentProfile) {
             currentProfile = ""
             dispatchAndWait {
@@ -222,11 +226,22 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             if (stored != null && applyStored(p, treeId, key, stored, liveSer, changed)) return@forEachProp
             // a value that could not be captured would be lost
             val default = if (replaceLive && liveSer != null) defaults[treeId]?.get(key) else null
-            val applied = default != null && applyStored(p, treeId, key, default, liveSer, changed)
-            val now = if (applied) default else liveSer
-            if (now == null) return@forEachProp
-            // a default is saved with the profile, and a stored value that can't be used is kept until the option changes
-            if (stored == null && !applied) pending[key] = now else setBaseline(treeId, key, now)
+            if (default != null && applyStored(p, treeId, key, default, liveSer, changed)) {
+                // a setter that only takes a part of the value may have ended up with what the option held before
+                if (stored != null) applyStored(p, treeId, key, stored, default, changed)
+                return@forEachProp
+            }
+            if (liveSer == null) return@forEachProp
+            // a stored value that can't be used is kept until the option changes
+            if (stored == null) pending[key] = liveSer else setBaseline(treeId, key, liveSer)
+        }
+        // callbacks may have changed options that were already applied
+        forEachProp(tree) { p ->
+            val key = keyOf(p)
+            val stored = snap?.get(key)
+            if (stored == null || !isValueProp(p) || key in pending) return@forEachProp
+            val now = trySerialize(p.get())
+            if (now != null && !valuesEqual(now, getBaseline(treeId, key))) applyStored(p, treeId, key, stored, now, changed)
         }
         val ownerStillThere = !gateClosed(tree)
         if (ownerStillThere) {
@@ -265,7 +280,8 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             // some setters ignore what they don't know, such as a choice that an update removed
             if (liveSer != null && valuesEqual(liveSer, trySerialize(p.get()))) return false
             changed[0] = true
-            setBaseline(treeId, key, stored)
+            // some setters only take a part of the value or limit it
+            setBaseline(treeId, key, trySerialize(p.get()) ?: stored)
             return true
         } catch (t: Throwable) {
             ConfigManager.LOGGER.warn("Failed to apply compat value for '{}'", key, t)
@@ -275,19 +291,9 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         }
     }
 
-    // for a tree that missed the switch to the active profile, which a new profile would have reset
+    // for a tree that missed the switch to the active profile
     internal fun applyOrReset(tree: Tree) {
-        val profile = ConfigManager.activeProfile()
-        if (store.load(profile).containsKey(idOf(tree))) {
-            applyProfile(tree, profile, true)
-            return
-        }
-        // in one go, as substitutes put back in between would have the reset undone before it is captured
-        liveValueScope.accept(idOf(tree)) {
-            restoreDefaults(tree)
-            captureAll0(tree, profile)
-        }
-        flushSnapshotThenBaseline(store, profile, baselineStore, BASELINE_BUCKET)
+        applyProfile(tree, ConfigManager.activeProfile(), true)
     }
 
     private fun captureAll(tree: Tree, profile: String) {

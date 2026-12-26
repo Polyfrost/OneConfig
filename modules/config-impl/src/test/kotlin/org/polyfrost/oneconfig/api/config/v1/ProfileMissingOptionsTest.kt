@@ -269,19 +269,38 @@ class ProfileMissingOptionsTest {
     @Test
     fun aCompatOptionChangedByAnotherOneKeepsItsStoredValue() {
         val preset = Properties.simple("preset", null, null, 1)
-        val amount = Properties.simple("amount", null, null, 1)
-        CompatSnapshots.register(Tree.tree(compat).put(preset, amount))
-        preset.addCallback { amount.set(2) }
+        val before = Properties.simple("before", null, null, 1)
+        val after = Properties.simple("after", null, null, 1)
+        CompatSnapshots.register(Tree.tree(compat).put(before, preset, after))
+        preset.addCallback {
+            before.set(2)
+            after.set(2)
+        }
         preset.set(5)
-        storeCompat(""""path:amount": 9""")
+        storeCompat(""""path:before": 9, "path:after": 9""")
+
+        repeat(2) {
+            ConfigManager.openProfile(PROFILE)
+            assertEquals(listOf(1, 9, 9), listOf(preset.get(), before.get(), after.get()))
+            ConfigManager.openProfile("")
+        }
+    }
+
+    @Test
+    fun aCompatValueTheModPartlyTakesStaysInTheProfile() {
+        var names = listOf("A")
+        // a class literal can't have type arguments
+        @Suppress("UNCHECKED_CAST") val type = List::class.java as Class<List<String>>
+        val option = Properties.functional({ names }, { value: List<String> -> names = value - "GONE" }, "names", null, null, type)
+        CompatSnapshots.register(Tree.tree(compat).put(option))
+        option.set(listOf("B"))
+        val snapshot = storeCompat(""""path:names": ["B", "GONE"]""")
 
         ConfigManager.openProfile(PROFILE)
-        assertEquals(1, preset.get())
-        assertEquals(9, amount.get())
+        assertEquals(listOf("B"), names)
 
         ConfigManager.openProfile("")
-        ConfigManager.openProfile(PROFILE)
-        assertEquals(9, amount.get())
+        assertTrue(Files.readString(snapshot).contains("GONE"))
     }
 
     @Test
@@ -310,6 +329,19 @@ class ProfileMissingOptionsTest {
 
         ConfigManager.openProfile("")
         assertEquals(77, option.get(), "the profile the game started with keeps them")
+    }
+
+    @Test
+    fun aCompatTreeThatMissedASwitchIsNotResetAsAWhole() {
+        val option = Properties.simple("option", null, null, 5).also { it.addMetadata("default", 1) }
+        val tree = Tree.tree(compat).put(option)
+        var resets = 0
+        tree.addMetadata(CompatSnapshots.CUSTOM_RESET_METADATA, Runnable { resets++ })
+        CompatSnapshots.register(tree)
+
+        CompatSnapshots.INSTANCE.applyOrReset(tree)
+
+        assertEquals(0, resets, "a reset could change settings that OneConfig doesn't know and can't restore")
     }
 
     @Test
