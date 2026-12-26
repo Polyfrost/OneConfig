@@ -4,11 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.DialogTitle
 import org.polyfrost.design.ui.components.ModalDialog
@@ -37,7 +42,14 @@ internal class ModDifferences(player: HotwireBridge.OtherPlayer, mine: Map<Strin
 @Composable
 internal fun PlayersDialog(bridge: HotwireBridge, onMatch: (player: HotwireBridge.OtherPlayer, adds: Boolean) -> Unit, onDismiss: () -> Unit) {
     val theme = LocalTheme.current
-    val players = remember(HotwireBridge.revision) { bridge.players() }
+    var players by remember { mutableStateOf(bridge.players()) }
+    // nothing tells of players who join, leave, or switch mods, and a match goes by what they have then
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(PLAYERS_POLL_MILLIS)
+            players = bridge.players()
+        }
+    }
     val mine = remember(HotwireBridge.revision) { bridge.mods().associateBy { it.id } }
     ModalDialog(
         onDismiss = onDismiss,
@@ -91,3 +103,5 @@ internal fun PlayersDialog(bridge: HotwireBridge, onMatch: (player: HotwireBridg
         }
     }
 }
+
+private const val PLAYERS_POLL_MILLIS = 1000L
