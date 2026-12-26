@@ -308,7 +308,7 @@ abstract class HotwireBridge {
         /** Once [Phase.Done]: the mods it found, which are off until they're turned on */
         val named: List<String>
 
-        /** The mods it tested that are off now, which once [Phase.Done] are the ones it left off, with those that went along */
+        /** Once [Phase.Done]: the mods it left off that still are, which are [named] and those that went along */
         val off: List<String>
 
         fun answer(stillBroken: Boolean)

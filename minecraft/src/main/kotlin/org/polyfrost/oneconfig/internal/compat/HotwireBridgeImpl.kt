@@ -24,11 +24,18 @@ import dev.moon.hotwire.api.SwitchEntry as HotwireEntry
 
 /** [HotwireBridge] through Hotwire's API, which names Hotwire's types, so it must only be loaded when Hotwire is installed */
 class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
+    // what the last search left off as it ended, so that mods the player turns off after that aren't turned back on with it
+    private var leftOff = emptyList<String>()
+
     init {
         // every listener call comes on the game thread, which is the one the pages are composed on
         api.addListener { invalidate() }
         // each step of a search for the broken mod, which the page shows while it runs
-        api.addBrokenModListener { invalidate() }
+        api.addBrokenModListener {
+            val ended = api.findBrokenModSearch().filter { it.phase == BrokenModSearchRun.Phase.DONE }.orElse(null)
+            leftOff = if (ended == null) emptyList() else stillOff(ended.tested)
+            invalidate()
+        }
         // Hotwire's card about its key being taken then says it opens from OneConfig too
         api.pointKeyCardsHere()
     }
@@ -227,7 +234,13 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun startBrokenModSearch(keepOn: Collection<String>): CompletableFuture<String> = api.startBrokenModSearch(keepOn)
 
-    override fun brokenModSearch(): BrokenModSearch? = api.findBrokenModSearch().map { run -> SearchImpl(run, run.tested.filter { id -> api.findMod(id).filter { !it.on() }.isPresent }) }.orElse(null)
+    override fun brokenModSearch(): BrokenModSearch? = api.findBrokenModSearch().map { SearchImpl(it, stillOff(leftOff)) }.orElse(null)
+
+    private fun stillOff(ids: List<String>): List<String> {
+        if (ids.isEmpty()) return ids
+        val off = api.mods.filterNot { it.on() }.mapTo(HashSet()) { it.id() }
+        return ids.filter { it in off }
+    }
 
     // read whole when made, so a page composed from it sees one step of the search throughout
     private class SearchImpl(private val run: BrokenModSearchRun, override val off: List<String>) : BrokenModSearch {
