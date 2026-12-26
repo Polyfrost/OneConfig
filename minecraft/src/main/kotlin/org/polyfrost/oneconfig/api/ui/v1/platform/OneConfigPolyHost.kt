@@ -122,8 +122,10 @@ object OneConfigPolyHost : PolyHost {
     override val isCapturingInput: Boolean get() = KeybindRecordingBus.isRecording
 
     override fun addInputCapture(capture: BooleanSupplier): AutoCloseable {
-        KeybindManager.addInputCapture(capture)
-        return AutoCloseable { KeybindManager.removeInputCapture(capture) }
+        val screen = screenKey()
+        val whileShown = BooleanSupplier { (screen == null || screenKey() === screen) && capture.asBoolean }
+        KeybindManager.addInputCapture(whileShown)
+        return AutoCloseable { KeybindManager.removeInputCapture(whileShown) }
     }
 
     override fun onTextInputFocus(owner: Any, focused: Boolean) {
