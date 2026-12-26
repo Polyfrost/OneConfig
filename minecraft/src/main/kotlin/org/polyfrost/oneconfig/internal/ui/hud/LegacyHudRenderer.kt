@@ -6,7 +6,6 @@ import java.util.WeakHashMap
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHud
-import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
 import org.polyfrost.compose.minecraft.render.gl.GuiDraw
 
 //? if > 1.8.9 {
@@ -82,21 +81,11 @@ object LegacyHudRenderer {
         if (CompatOverlayRenderer.oneConfigScreenOpen()) CompatOverlayRenderer.render(graphics)
     }
 
-    private fun topComposeZOrder(layer: Int): Int {
-        val instances = HudManager.activeInstances
-        var top = Int.MIN_VALUE
-        for (i in instances.indices) {
-            val hud = instances[i]
-            if (hud !is LegacyHudMarker && hud.isVisible.value && HudManager.inLayer(hud, layer)) top = maxOf(top, hud.zOrder)
-        }
-        return top
-    }
-
     //~ if = 1.8.9 '(graphics: GuiGraphicsExtractor, ' -> '('
     private fun renderLiveHuds(graphics: GuiGraphicsExtractor, layer: Int, above: Boolean?) {
         frame.clear()
         val instances = HudManager.activeInstances
-        val top = if (above == null) 0 else topComposeZOrder(layer)
+        val top = if (above == null) 0 else HudManager.topComposeZOrder(layer)
         for (i in instances.indices) {
             val hud = instances[i]
             if (hud !is LegacyHud) continue

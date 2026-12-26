@@ -828,7 +828,7 @@ public object HudManager {
             b[inner + 1] + b[inner + 3] <= b[outer + 1] + b[outer + 3]
 
     @ApiStatus.Internal
-    public fun zOrderedInstances(bounds: (Hud) -> FloatArray? = ::screenBounds): List<Hud> = zOrdered(activeInstances, bounds)
+    public fun zOrderedInstances(bounds: (Hud) -> FloatArray? = ::screenBounds): List<Hud> = zOrdered(activeInstances, bounds = bounds)
 
     private var pointerHuds = arrayOfNulls<Hud>(0)
     private var pointerStamps = IntArray(0)
@@ -839,6 +839,8 @@ public object HudManager {
     private var pointerOrderBounds = FloatArray(0)
     private var pointerCount = -1
     private var pointerLayerKey = 0L
+    private var pointerTopUnder = 0
+    private var pointerTopOver = 0
     private var pointerCache: List<Hud> = emptyList()
     private val pointerScratch = FloatArray(4)
 
@@ -888,8 +890,12 @@ public object HudManager {
         }
         val split = chatLayersSplit
         val layerKey = if (split) underChatKey else 0L
-        if (layerKey != pointerLayerKey) {
+        val topUnder = if (split) topComposeZOrder(LAYER_UNDER_CHAT) else 0
+        val topOver = topComposeZOrder(if (split) LAYER_OVER_CHAT else LAYER_ALL)
+        if (layerKey != pointerLayerKey || topUnder != pointerTopUnder || topOver != pointerTopOver) {
             pointerLayerKey = layerKey
+            pointerTopUnder = topUnder
+            pointerTopOver = topOver
             same = false
         }
         if (same) {
@@ -910,10 +916,16 @@ public object HudManager {
         val out = ArrayList<Hud>(n)
         val orderHas = pointerOrderHas
         val orderBounds = pointerOrderBounds
+        // the same passes the HUDs are drawn in: legacy ones go under or over all Compose HUDs of their layer
+        fun pass(hud: Hud): Int {
+            val under = split && hud.frameUnderChat
+            val within = if (hud !is LegacyHudMarker) 1 else if (hud.zOrder > (if (under) topUnder else topOver)) 2 else 0
+            return if (under) within else within + 3
+        }
         val order = stackOrder(list, depth, n)
-        for (pass in 0..(if (split) 1 else 0)) {
+        for (pass in 0..5) {
             for (i in order) {
-                if (split && list[i].frameUnderChat != (pass == 0)) continue
+                if (pass(list[i]) != pass) continue
                 val k = out.size
                 out.add(list[i])
                 orderHas[k] = has[i]
@@ -941,7 +953,7 @@ public object HudManager {
         return true
     }
 
-    private fun zOrdered(list: List<Hud>, bounds: (Hud) -> FloatArray?): List<Hud> {
+    private fun zOrdered(list: List<Hud>, byZOrder: Boolean = true, bounds: (Hud) -> FloatArray?): List<Hud> {
         val n = list.size
         if (n <= 1) return list
         val b = arrayOfNulls<FloatArray>(n)
@@ -955,10 +967,10 @@ public object HudManager {
                 if (encloses(bj, bi) && (!encloses(bi, bj) || j < i)) depth[i]++
             }
         }
-        return stackOrder(list, depth, n).map(list::get)
+        return stackOrder(list, depth, n, byZOrder).map(list::get)
     }
 
-    private fun zOrderedByBounds(list: List<Hud>, drawnOnly: Boolean): List<Hud> {
+    private fun zOrderedByBounds(list: List<Hud>, drawnOnly: Boolean, byZOrder: Boolean = true): List<Hud> {
         val n = list.size
         if (n <= 1) return list
         val b = FloatArray(n * 4)
@@ -978,11 +990,11 @@ public object HudManager {
                 if (encloses(b, oj, oi) && (!encloses(b, oi, oj) || j < i)) depth[i]++
             }
         }
-        return stackOrder(list, depth, n).map(list::get)
+        return stackOrder(list, depth, n, byZOrder).map(list::get)
     }
 
-    private fun stackOrder(list: List<Hud>, depth: IntArray, n: Int): List<Int> =
-        (0 until n).sortedWith(compareBy({ list[it].zOrder }, { depth[it] }))
+    private fun stackOrder(list: List<Hud>, depth: IntArray, n: Int, byZOrder: Boolean = true): List<Int> =
+        (0 until n).sortedWith(compareBy({ if (byZOrder) list[it].zOrder else 0 }, { depth[it] }))
 
     private fun updateAndAdvance() {
         var providerContent = false
@@ -1244,6 +1256,18 @@ public object HudManager {
 
     @ApiStatus.Internal
     public fun inLayer(hud: Hud, layer: Int): Boolean = layer == LAYER_ALL || hud.frameUnderChat == (layer == LAYER_UNDER_CHAT)
+
+    /** The highest [Hud.zOrder] of the visible Compose HUDs in [layer], which every legacy HUD above it is drawn over */
+    @ApiStatus.Internal
+    public fun topComposeZOrder(layer: Int): Int {
+        val instances = activeInstances
+        var top = Int.MIN_VALUE
+        for (i in instances.indices) {
+            val hud = instances[i]
+            if (hud !is LegacyHudMarker && hud.isVisible.value && inLayer(hud, layer)) top = maxOf(top, hud.zOrder)
+        }
+        return top
+    }
 
     private fun inLayer(group: HudBackgroundMerge.Group, layer: Int): Boolean =
         layer == LAYER_ALL || group.members.isNotEmpty() && inLayer(group.members[0], layer)
@@ -1507,7 +1531,7 @@ public object HudManager {
      */
     // the grouping rules are one decision chain
     @Suppress("CyclomaticComplexMethod")
-    private fun updateBackgroundGroups(huds: List<Hud>, screenWidth: Float, screenHeight: Float, scale: Float) {
+    private fun updateBackgroundGroups(ordered: List<Hud>, screenWidth: Float, screenHeight: Float, scale: Float) {
         val writes = hudStateWrites.get()
         val skip = geometrySkip && lastMergeKey != null && writes == mergeWrites
         mergeWrites = writes
@@ -1525,27 +1549,31 @@ public object HudManager {
             if (stamp == -1) collapsedStable = false
             collapsedKey = (collapsedKey * 31 + System.identityHashCode(hud)) * 31 + stamp
         }
-        var stable = collapsedStable && lastMergeKey != null && huds.size == mergeCheckHuds.size && collapsedKey == mergeCollapsedKey
+        var stable = collapsedStable && lastMergeKey != null && ordered.size == mergeCheckHuds.size && collapsedKey == mergeCollapsedKey
         mergeCollapsedKey = collapsedKey
-        if (mergeCheckHuds.size != huds.size) {
-            mergeCheckHuds = arrayOfNulls(huds.size)
-            mergeCheckStamps = IntArray(huds.size)
+        if (mergeCheckHuds.size != ordered.size) {
+            mergeCheckHuds = arrayOfNulls(ordered.size)
+            mergeCheckStamps = IntArray(ordered.size)
         }
-        for (i in huds.indices) {
-            val hud = huds[i]
+        for (i in ordered.indices) {
+            val hud = ordered[i]
             val stamp = hud.geometryStamp
             if (stamp == -1 || mergeCheckHuds[i] !== hud || mergeCheckStamps[i] != stamp) stable = false
             mergeCheckHuds[i] = hud
             mergeCheckStamps[i] = stamp
         }
         if (stable) return
-        val key = HudBackgroundMerge.layoutKey(huds) * 31 + collapsedKey
+        val key = HudBackgroundMerge.layoutKey(ordered) * 31 + collapsedKey
         if (key == lastMergeKey) return
         lastMergeKey = key
         // the fused outline can change without anything else asking for a redraw
         // for example when a hidden HUD which keeps its background resizes
         // so the cached frame is no longer good
         contentDirty = true
+
+        // the first HUD of a fused shape is the one the others follow, which must not change with the drawing order
+        val instances = activeInstances.toList()
+        val huds = zOrderedByBounds(ordered.sortedBy(instances::indexOf), drawnOnly = false, byZOrder = false)
 
         val wholeShapes = ArrayList<HudBackgroundMerge.Group>()
         val inWholeGroup = Collections.newSetFromMap(IdentityHashMap<Hud, Boolean>())
@@ -1571,7 +1599,7 @@ public object HudManager {
         }
         val linkGroups = withCollapseIgnored {
             val linkable = if (collapsed.isEmpty()) mergeable
-            else zOrdered(activeInstances.filter { it in mergeable || it in collapsed }) {
+            else zOrdered(activeInstances.filter { it in mergeable || it in collapsed }, byZOrder = false) {
                 floatArrayOf(it.x, it.y, it.scaledWidth, it.scaledHeight)
             }
             var groups = HudBackgroundMerge.computeGroups(linkable, refW, refH)
@@ -1944,7 +1972,7 @@ public object HudManager {
                 frameRedraw[i] = hud.frameAlwaysRedraw
             }
         }
-        val split = volatileCtx != null && cr != null && volatileCtx.renderer is CapturingRenderer && framePositions && splitLayers()
+        val split = volatileCtx != null && cr != null && volatileCtx.renderer is CapturingRenderer && framePositions && splitLayers(layer)
         if (split) {
             volatileCtx.save()
             if (vp != null) volatileCtx.translate(vp.x, vp.y)
@@ -2107,15 +2135,17 @@ public object HudManager {
         }
     }
 
-    private fun splitLayers(): Boolean {
+    private fun splitLayers(layer: Int): Boolean {
         var any = false
+        var topGroup = Int.MIN_VALUE
+        for (i in frameGroups.indices) if (inLayer(frameGroups[i], layer)) topGroup = maxOf(topGroup, frameGroups[i].zOrder)
         for (i in frameOrder.indices) {
             val hud = frameOrder[i]
             val v = frameRedraw[i] && !liveRedraw(hud) || lastDraw(hud)?.volatile == true
             frameVolatile[i] = v
-            if (!v) continue
+            if (!v || !inLayer(hud, layer)) continue
             // the volatile HUDs are drawn over everything else, including the fused backgrounds above them
-            if (groupLevels.isNotEmpty() && hud.zOrder < groupLevels.last()) return false
+            if (hud.zOrder < topGroup) return false
             any = true
         }
         if (!any) return false
@@ -2127,9 +2157,9 @@ public object HudManager {
             frameSize[i * 2 + 1] = if (external) hud.renderedH else hud.sizedH
         }
         for (i in frameOrder.indices) {
-            if (!frameVolatile[i]) continue
+            if (!frameVolatile[i] || !inLayer(frameOrder[i], layer)) continue
             for (j in i + 1 until frameOrder.size) {
-                if (frameVolatile[j]) continue
+                if (frameVolatile[j] || !inLayer(frameOrder[j], layer)) continue
                 if (framePos[i * 3] < framePos[j * 3] + frameSize[j * 2] && framePos[j * 3] < framePos[i * 3] + frameSize[i * 2] &&
                     framePos[i * 3 + 1] < framePos[j * 3 + 1] + frameSize[j * 2 + 1] && framePos[j * 3 + 1] < framePos[i * 3 + 1] + frameSize[i * 2 + 1]
                 ) return false

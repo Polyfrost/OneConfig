@@ -117,4 +117,50 @@ class HudZOrderTest {
         hud.zOrder = 3
         assertEquals(3, hud.clone().zOrder)
     }
+
+    @Test
+    fun hudWhichDrawsItselfIsClickedWhereItIsDrawn() {
+        val low = place(BoxHud(), 10f, 100f)
+        val high = place(BoxHud(), 10f, 100f)
+        val legacy = place(DrawsItselfHud(), 10f, 100f)
+        low.isVisible.value = true
+        high.isVisible.value = true
+        high.zOrder = 2
+        legacy.zOrder = 1
+        assertEquals(Arrays.asList<Hud>(legacy, low, high), HudManager.pointerOrder().filter { it in huds })
+        legacy.zOrder = 3
+        assertEquals(Arrays.asList<Hud>(low, high, legacy), HudManager.pointerOrder().filter { it in huds })
+        high.zOrder = 4
+        assertEquals(Arrays.asList<Hud>(legacy, low, high), HudManager.pointerOrder().filter { it in huds })
+    }
+
+    @Test
+    fun orderDoesNotChangeWhichHudAFusedShapeFollows() {
+        val first = place(BoxHud(), 100f, 40f)
+        val second = place(BoxHud(), 100f, 40f)
+        second.setAbsolutePosition(100f, 140f)
+        assertEquals(Arrays.asList<Hud>(first, second), fusedHuds())
+        first.zOrder = 1
+        assertEquals(Arrays.asList<Hud>(second, first), drawOrder())
+        assertEquals(Arrays.asList<Hud>(first, second), fusedHuds())
+    }
+
+    private fun fusedHuds(): List<Hud> {
+        val float = Float::class.javaPrimitiveType
+        val update = HudManager::class.java.getDeclaredMethod("updateBackgroundGroups", List::class.java, float, float, float)
+        update.isAccessible = true
+        update.invoke(HudManager, drawOrder(), 960f, 540f, 1f)
+        val groups = HudManager::class.java.getDeclaredField("frameGroups")
+        groups.isAccessible = true
+        return (groups.get(HudManager) as List<*>).filterIsInstance<HudBackgroundMerge.Group>().single().huds
+    }
+
+    @Test
+    fun extremeValuesLeaveRoomToMoveOtherHuds() {
+        val hud = place(BoxHud(), 10f, 20f)
+        hud.zOrder = Int.MAX_VALUE
+        assertEquals(MAX_Z_ORDER, hud.zOrder)
+        hud.zOrder = Int.MIN_VALUE
+        assertEquals(-MAX_Z_ORDER, hud.zOrder)
+    }
 }

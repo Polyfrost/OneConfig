@@ -152,6 +152,9 @@ private const val MAX_ANCHOR_DEPTH = 16
 
 private const val MIN_VISIBLE = 12f
 
+// far enough from the Int limits that moving HUDs in front of each other cannot overflow
+internal const val MAX_Z_ORDER = 500_000_000
+
 private val REDRAW_GETTERS = arrayOf("getAlwaysRedraw", "getBorderEnabled", "getBorderChroma")
 
 private val BORDER_OPTIONS = arrayOf("border", "borderEnabled", "borderColor", "borderChroma", "borderChromaSpeed", "borderSize")
@@ -992,11 +995,11 @@ public abstract class Hud(
      * Chat has the value of its [isChatWindow] HUD, or 0 without one. A HUD below that is drawn behind chat, one
      * above it is drawn over chat, and one with the same value follows [drawsUnderChat].
      *
-     * It has no effect on HUDs which another mod draws.
+     * It has no effect on HUDs which another mod draws, and is limited to ±500,000,000.
      */
     @get:ApiStatus.Experimental
     @set:ApiStatus.Experimental
-    public var zOrder: Int get() = _zOrder.value; set(v) { _zOrder.put(v) }
+    public var zOrder: Int get() = _zOrder.value; set(v) { _zOrder.put(v.coerceIn(-MAX_Z_ORDER, MAX_Z_ORDER)) }
 
     internal open val persistOwnState: Boolean get() = true
 
