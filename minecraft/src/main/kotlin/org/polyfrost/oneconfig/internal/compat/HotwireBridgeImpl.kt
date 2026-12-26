@@ -53,7 +53,8 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     }
 
     override fun plan(change: Change): CompletableFuture<Plan> {
-        var request = ChangeRequest().off(change.off).on(change.on).update(change.update).tag(change.tag)
+        // every plan of the page is one the player asked for, so it changes the profile they're on and shows as theirs in the history
+        var request = ChangeRequest().off(change.off).on(change.on).update(change.update).tag(change.tag).byPlayer()
         change.jars.forEach { request = request.jar(it) }
         change.add?.let { request = request.add(it) }
         return api.planChange(request).thenApply(::PlanImpl)
