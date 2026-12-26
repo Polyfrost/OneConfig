@@ -127,7 +127,7 @@ private fun SwitchCache(bridge: HotwireBridge) {
         fontSize = 12.sp,
     )
     val status = when {
-        full -> translated("oneconfig.page.hotwire.cache.full", "Filled, %s saved.", Formatters.size(shown.savedBytes))
+        full -> translated("oneconfig.page.hotwire.cache.full", "Filled, %s saved.", Formatters.size(shown.folderBytes))
         shown.done > 0 || shown.running -> translated(
             "oneconfig.page.hotwire.cache.progress",
             "%s%% done, %s saved.",
@@ -153,7 +153,7 @@ private fun SwitchCache(bridge: HotwireBridge) {
         }
         when {
             shown.running -> TextButton(translated("oneconfig.page.hotwire.cache.pause", "Pause"), { fill(false) })
-            full && shown.outdated -> TextButton(translated("oneconfig.page.hotwire.cache.refill", "Refill"), { fill(true) }, style = ControlStyle.Primary)
+            shown.outdated -> TextButton(translated("oneconfig.page.hotwire.cache.refill", "Refill"), { fill(true) }, style = ControlStyle.Primary)
             full -> {}
             shown.done > 0 -> TextButton(translated("oneconfig.page.hotwire.cache.resume", "Resume"), { fill(true) }, style = ControlStyle.Primary)
             else -> TextButton(translated("oneconfig.page.hotwire.cache.fill", "Fill"), { fill(true) }, style = ControlStyle.Primary)
