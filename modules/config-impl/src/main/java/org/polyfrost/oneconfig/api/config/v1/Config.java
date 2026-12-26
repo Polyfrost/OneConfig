@@ -32,6 +32,7 @@ import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jspecify.annotations.Nullable;
 import org.polyfrost.oneconfig.api.config.v1.backend.Backend;
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer;
+import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind;
 import org.polyfrost.oneconfig.utils.v1.OverwriteMergeable;
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils;
 
@@ -264,6 +265,8 @@ public abstract class Config {
                 boolean isObject = savedProperty != null && savedProperty.getUnappliedStoredValue() != null;
                 // simple options reset themselves if they can't read an object, which their callbacks have to see
                 if (isObject && WrappingUtils.isSimpleClass(property.type)) continue;
+                // a keybind takes over what is stored
+                if (isObject && property.get() instanceof OverwriteMergeable) continue;
                 Object value = savedProperty == null || isObject ? null : savedProperty.get();
                 Class<?> type = WrappingUtils.getWrapped(property.type);
                 boolean fits = type.isInstance(value) || (value instanceof Number && Number.class.isAssignableFrom(type));
@@ -282,6 +285,8 @@ public abstract class Config {
         if (silent && holdsDefault(property)) return;
         Object value = property.getMetadata("default");
         Object restored = value == null ? null : copyDefault(property.type, value);
+        // it stays registered, so without a default it only loses its keys
+        if (restored == null && property.get() instanceof OneConfigKeybind) restored = new OneConfigKeybind(null, null, (byte) 0, 0L, pressed -> false);
         // a keybind keeps its action
         if (restored != null && property.get() instanceof OverwriteMergeable current) restored = current.mergeOverwrite(restored);
         try {
@@ -293,7 +298,14 @@ public abstract class Config {
     }
 
     private static boolean holdsDefault(Property<?> p) {
-        return Objects.deepEquals(p.get(), p.getMetadata("default")) && p.getUnappliedStoredValue() == null;
+        Object def = p.getMetadata("default");
+        boolean isSame = p.get() instanceof OneConfigKeybind bind ? isSameKeybind(bind, def) : Objects.deepEquals(p.get(), def);
+        return isSame && p.getUnappliedStoredValue() == null;
+    }
+
+    private static boolean isSameKeybind(OneConfigKeybind bind, @Nullable Object def) {
+        if (!(def instanceof OneConfigKeybind other)) return !bind.isBound();
+        return bind.getDurationNanos() == other.getDurationNanos() && (bind.conflictsWith(other) || (!bind.isBound() && !other.isBound()));
     }
 
     private static boolean hasNoDefault(Property<?> p) {

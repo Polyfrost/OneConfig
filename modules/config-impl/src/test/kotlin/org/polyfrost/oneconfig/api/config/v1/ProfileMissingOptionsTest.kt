@@ -252,17 +252,41 @@ class ProfileMissingOptionsTest {
     }
 
     @Test
-    fun aKeybindKeepsItsAction() {
+    fun aKeybindStaysTheSameObject() {
         val bind = OneConfigKeybind(intArrayOf(4), null, 0, 0L) { true }
         val option = Properties.simple("bind", null, null, bind)
         ConfigManager.active().register(Tree.tree(CONFIG).put(option))
-        bind.keyCodes = intArrayOf(5)
-        storeInProfile("{}")
+        var calls = 0
+        option.addCallback { calls++ < 0 }
 
-        ConfigManager.openProfile(PROFILE)
+        for ((key, expected) in listOf(4 to 0, 5 to 1)) {
+            bind.keyCodes = intArrayOf(key)
+            storeInProfile("{}")
+            calls = 0
+            ConfigManager.openProfile(PROFILE)
+            assertSame(bind, option.get(), "it has the action")
+            assertArrayEquals(intArrayOf(4), bind.keyCodes)
+            assertEquals(expected, calls)
+            ConfigManager.openProfile("")
+        }
+    }
 
-        assertSame(bind, option.get())
-        assertArrayEquals(intArrayOf(4), bind.keyCodes)
+    @Test
+    fun aKeybindWithoutADefaultStaysTheSameObject() {
+        val option = Properties.simple("bind", null, null, null, OneConfigKeybind::class.java)
+        ConfigManager.active().register(Tree.tree(CONFIG).put(option))
+        val bind = OneConfigKeybind(intArrayOf(5), null, 0, 0L) { true }
+        option.set(bind)
+        ConfigManager.createProfile(PROFILE)
+        assertSame(bind, option.get(), "it is registered, so it would stay active without the option")
+        assertFalse(bind.isBound)
+
+        bind.keyCodes = intArrayOf(7)
+        for ((profile, key) in listOf("" to 5, PROFILE to 7, "" to 5)) {
+            ConfigManager.openProfile(profile)
+            assertSame(bind, option.get())
+            assertArrayEquals(intArrayOf(key), bind.keyCodes)
+        }
     }
 
     @Test
