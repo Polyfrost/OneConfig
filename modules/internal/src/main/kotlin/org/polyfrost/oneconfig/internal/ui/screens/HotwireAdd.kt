@@ -528,7 +528,8 @@ private fun PackButton(bridge: HotwireBridge, kind: HotwireBridge.StoreKind, hit
     }
 
     fun run(action: () -> CompletableFuture<HotwireBridge.Result>) {
-        workingPacks += hit.projectId
+        // a second click before the button is drawn again mustn't start it twice
+        if (!workingPacks.add(hit.projectId)) return
         action().whenComplete { result, error ->
             Platform.screen().runOnUiThread {
                 workingPacks -= hit.projectId
