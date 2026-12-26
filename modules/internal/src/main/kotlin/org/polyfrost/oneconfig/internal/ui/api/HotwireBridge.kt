@@ -284,6 +284,9 @@ abstract class HotwireBridge {
         enum class Phase { Switching, Asking, Restoring, Done }
 
         val phase: Phase
+
+        /** Whether its rounds still go on, where an answer only counts for the mods Hotwire turned off */
+        val underWay get() = phase != Phase.Done
         val round: Int
         val rounds: Int
 

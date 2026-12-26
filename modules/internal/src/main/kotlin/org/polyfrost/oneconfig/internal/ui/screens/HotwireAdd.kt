@@ -74,6 +74,9 @@ private enum class AddSource { File, Modrinth, Updates }
 @Composable
 fun HotwireAdd(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     val bridge = HotwireBridge.instance ?: return HotwireUnavailable()
+    // Forward still leads here from the Hotwire page, whose button for it is off while a search runs
+    val search = remember(HotwireBridge.revision) { bridge.brokenModSearch() }
+    if (search?.underWay == true) return HotwireUnavailable(searchRunning())
     // planning a change is refused until the prompt was shown, and this page can be reached without the Hotwire page
     // read again once Hotwire changed anything, as it may have been accepted in Hotwire's own screen
     var prompt by remember(HotwireBridge.revision) { mutableStateOf(bridge.openingPrompt()) }

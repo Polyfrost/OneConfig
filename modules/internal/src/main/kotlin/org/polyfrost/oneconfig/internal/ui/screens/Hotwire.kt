@@ -405,6 +405,9 @@ internal fun HotwireUnavailable(text: String = translated("oneconfig.page.hotwir
     }
 }
 
+/** Why mods can't be changed while Hotwire searches for the broken one */
+internal fun searchRunning() = translated("oneconfig.page.hotwire.find.running", "Finish or stop the search for the broken mod first.")
+
 /** Every mod Hotwire can switch, in a denser grid than the mods page, where picked mods are turned on or off live */
 @Composable
 fun Hotwire() {
@@ -447,8 +450,8 @@ fun Hotwire() {
     var review by remember { mutableStateOf<Pair<String, HotwireBridge.Plan>?>(null) }
     val pending = remember(revision) { bridge.pendingTasks() }
     val search = remember(revision) { bridge.brokenModSearch() }
-    // a round's answer only counts for the mods Hotwire turned off, so nothing else is switched until the search ends
-    val searching = search != null && search.phase != HotwireBridge.BrokenModSearch.Phase.Done
+    // nothing else is switched until the search ends, nor are settings changed that putting its mods back goes by
+    val searching = search?.underWay == true
     LaunchedEffect(searching) { if (searching) selected.clear() }
     val cutOff = remember(revision) { if (search == null) bridge.cutOffSearch() else emptyList() }
     // read again as the dialog closes, as saving one there switches nothing
@@ -502,7 +505,7 @@ fun Hotwire() {
             MenuAction(translated("oneconfig.page.hotwire.find.title", "Find the broken mod"), { dialog = HotwireDialog.BrokenMod }, icon = "search", enabled = search == null && cutOff.isEmpty()),
             MenuAction(translated("oneconfig.page.hotwire.history.title", "History"), { dialog = HotwireDialog.History }, icon = "undo"),
             MenuAction(translated("oneconfig.page.hotwire.players.title", "Players in this world"), { dialog = HotwireDialog.Players }, icon = "group", enabled = !searching),
-            MenuAction(translated("oneconfig.page.hotwire.settings.title", "Hotwire settings"), { dialog = HotwireDialog.Settings }, icon = "settings"),
+            MenuAction(translated("oneconfig.page.hotwire.settings.title", "Hotwire settings"), { dialog = HotwireDialog.Settings }, icon = "settings", enabled = !searching),
         )
     }
     // until it's queued, when Pending tasks has it instead
@@ -581,7 +584,7 @@ fun Hotwire() {
                                 items(mods, key = { it.id }) { mod ->
                                     HotwireTile(bridge, mod, mod.id in availableUpdates, listLayout, mod.id in selected) {
                                         val refusal = when {
-                                            searching -> translated("oneconfig.page.hotwire.find.running", "Finish or stop the search for the broken mod first.")
+                                            searching -> searchRunning()
                                             mod.id in selected -> null
                                             else -> bridge.pickRefusal(mod)
                                         }
