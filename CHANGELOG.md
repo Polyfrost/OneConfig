@@ -12,11 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Hotwire page lists what Hotwire does when the game closes, such as updates and mods turning off, and can undo each, or delete the earlier versions it set aside
 - The Hotwire page says when Hotwire needs an urgent update, with a button to update it
 - The Hotwire page shows a short tour the first time it's opened, ending in the two things Hotwire's own first-time screens ask, which then don't show
-- Adding mods through Hotwire can also find resource packs, shaders, and data packs on Modrinth, and download them or turn them on and off
-- The Hotwire page has Hotwire's profiles, which keep a set of mods on and can switch to one on joining a server. They're apart from OneConfig's own profiles
+- Adding mods through Hotwire can also find resource packs, shaders, and data packs on Modrinth, and download them or turn them on and off, or add a resource pack or shader from a file
+- The Hotwire page has Hotwire's profiles, which keep a set of mods on and can switch to one on joining a server. A profile's mods can be edited without switching to it. They're apart from OneConfig's own profiles
 - The Hotwire page's menu can find the broken mod, turning half the mods off each round until one is left
-- The Hotwire page's menu has Hotwire's settings and its Switch Cache
-- The Hotwire page's menu shows what Hotwire switched lately, and how other players' mods differ from yours with a button to match them
+- The Hotwire page's menu has Hotwire's settings and its Switch Cache, whose disk limit can be changed
+- The Hotwire page's menu shows what Hotwire switched lately, and how other players' mods differ from yours with a button to match them. Sharing your own mods can be turned off there
+- The Hotwire page can delete mods that are off, which moves their jar to the system's trash
 - Turning on a mod Anti-Crash turned off asks first, as it can crash again until a restart, and picking mods to turn off counts the mods that go off with them
 - API: `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class fits the given type
 
