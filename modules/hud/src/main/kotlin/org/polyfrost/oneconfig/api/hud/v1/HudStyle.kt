@@ -119,7 +119,7 @@ public object HudStyles {
 
     /**
      * Sets the style new and untouched HUDs of [modId] use. A field left equal to a stock [HudStyle] keeps each HUD
-     * class's own built-in value, and HUD values the player changed are never overwritten.
+     * class's own built-in value, and HUD values that differ from the previous default are never overwritten.
      */
     @JvmStatic
     public fun setDefault(modId: String, style: HudStyle) {
@@ -198,8 +198,10 @@ public object HudStyles {
         fun fontSource(style: HudStyle?): HudStyle =
             if (style == null || (style.font == stock.font && style.fontFamily == stock.fontFamily)) builtIn else style
         fun side(style: HudStyle?, pick: (HudStyle) -> Float?): Float {
-            if (style != null) pick(style)?.let { return it }
-            if (style != null && style.padding != stock.padding) return style.padding
+            if (style != null) {
+                val value = pick(style) ?: style.padding
+                if (value != stock.padding || style.padding != stock.padding) return value
+            }
             return pick(builtIn) ?: builtIn.padding
         }
         val fromFont = fontSource(previous)
