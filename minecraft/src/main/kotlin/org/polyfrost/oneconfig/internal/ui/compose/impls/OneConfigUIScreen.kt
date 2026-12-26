@@ -427,6 +427,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
     //?}
 
     private fun handleOneConfigKeybind(onRelease: Boolean = false): Boolean {
+        if (!onRelease && OneConfigComposeHooks.isKeybindBlockedByTyping) return false
         if (closeRequested) return cancelClose()
         if (OneConfigConfig.keybindClosesGui) {
             if (!onRelease) OneConfigConfig.notifyKeybindClosedGui()
