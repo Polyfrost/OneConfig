@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.api.hud.v1
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.CompatSnapshotStore
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -104,6 +105,27 @@ class HudCompatRestartTest {
     }
 
     @Test
+    fun draggingAHudWhoseSavedPlacementWasNeverAppliedSavesTheNewOne() {
+        val store = CompatSnapshots::class.java.getDeclaredField("store").also { it.isAccessible = true }.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
+        // snapshots stay on disk between test runs
+        val id = "unapplied_compat_bar_" + System.nanoTime()
+        store.putValue(ConfigManager.activeProfile(), "huds/$id", "oc_compat_x", 320f)
+        val wrapper = BarWrapper(ExternalBar(), id)
+        wrapper.ready = false
+        wrapper.register()
+        wrapper.ready = true
+        val hud = compatInstance()
+
+        hud.setAbsolutePosition(420f, 180f)
+        hud.onEditorDragEnd()
+
+        val saved = store.getValue(ConfigManager.activeProfile(), "huds/$id", "oc_compat_x") as Number
+        assertEquals(420f, saved.toFloat(), 0.5f)
+
+        removeCompatInstances()
+    }
+
+    @Test
     fun wrappedHudPositionSurvivesRestart() {
         val bar = ExternalBar()
 
@@ -174,7 +196,7 @@ class HudCompatRestartTest {
 
         private fun wipeCompatMemory() {
             val inst = CompatSnapshots.INSTANCE
-            for (name in arrayOf("known", "defaults", "applying")) {
+            for (name in arrayOf("known", "defaults", "seen")) {
                 val f = CompatSnapshots::class.java.getDeclaredField(name)
                 f.isAccessible = true
                 val v = f.get(inst)

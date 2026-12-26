@@ -113,7 +113,8 @@ public abstract class Node {
     }
 
     public final void addMetadata(String key, @Nullable Object value) {
-        if (value == null || value.equals("")) return;
+        // a text option can be empty by default
+        if (value == null || (value.equals("") && !key.equals("default"))) return;
         if (key.equals("title")) {
             this.title = strv(value.toString());
             return;

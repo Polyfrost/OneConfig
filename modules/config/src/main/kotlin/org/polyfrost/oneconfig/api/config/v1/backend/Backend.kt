@@ -46,6 +46,7 @@ import java.util.function.Function
 public abstract class Backend {
     private val tracked = ConcurrentHashMap<String, Tree>()
     private val saveGenerations = ConcurrentHashMap<String, Long>()
+    private val loading = ThreadLocal<Loading?>()
 
     /**
      * Register the given config with the system
@@ -65,6 +66,8 @@ public abstract class Backend {
         // warm storage lookup
         val current = tracked[id]
 
+        // merging it into itself would clear it
+        if (current === `in`) return RegistrationResult(current, RegistrationResult.MERGED)
         if (current != null) {
             // already tracked so merge the input data into the stored tree and return that one
 
@@ -135,10 +138,28 @@ public abstract class Backend {
             load0(id)
         } catch (e: Exception) {
             LOGGER.error("error loading tree with ID {}!", id, e)
-            return false
-        } ?: return false
-        apply(tree, t)
-        return true
+            null
+        }
+        val outer = loading.get()
+        val current = Loading(tree)
+        loading.set(current)
+        try {
+            beforeApply(tree, t)
+            if (t != null) apply(tree, t)
+        } finally {
+            if (outer == null) loading.remove() else loading.set(outer)
+        }
+        if (current.saveRequested) save(tree)
+        return t != null
+    }
+
+    /**
+     * Called when a tree is loaded, before the stored values are applied to it
+     *
+     * @param stored what is stored for the tree, or null if there is nothing
+     */
+    @ApiStatus.Internal
+    protected open fun beforeApply(tree: Tree, stored: Tree?) {
     }
 
     private fun apply(tree: Tree, loaded: Tree) {
@@ -212,6 +233,12 @@ public abstract class Backend {
      */
     public fun save(tree: Tree): Boolean {
         val id = tree.id ?: throw IllegalArgumentException("tree must be master (have a valid ID)")
+        // a callback saves the tree while only some of the stored values are applied, which would overwrite the others
+        val current = loading.get()
+        if (current?.tree === tree) {
+            current.saveRequested = true
+            return true
+        }
         putSafe(tree)
         LAST_SAVE_FAILURE.remove()
         saveGenerations.merge(id, 1L, java.lang.Long::sum)
@@ -334,6 +361,10 @@ public abstract class Backend {
         val id = `in`.id ?: throw NullPointerException("tree must have an ID")
         val out = tracked.put(id, `in`) ?: return
         check(out === `in`) { "Backend desync detected for tree " + `in`.id }
+    }
+
+    private class Loading(val tree: Tree) {
+        var saveRequested = false
     }
 
     public class RegistrationResult public constructor(@JvmField public val tree: Tree, @JvmField public val state: Byte) {

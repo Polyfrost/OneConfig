@@ -270,8 +270,9 @@ public abstract class Property<T> protected constructor(
         val stored: Any? = if (unbuilt == null) with.get() else build(unbuilt.second())
         if (unbuilt != null && stored == null) {
             // still holds the previous profile's value on a profile switch
-            // shortcut: other types keep it, as sharing their default would let changes reach it; copy it here if they need this
             if (isImmutableScalar(type)) getMetadata<T>("default")?.let { set(it) }
+            // other types already got a copy of their default then, but their callbacks don't know yet
+            else setReferential(get())
             unapplied = unbuilt.first to snapshot()
         } else {
             if (unbuilt == null) this.addMetadata(with.metadata)
