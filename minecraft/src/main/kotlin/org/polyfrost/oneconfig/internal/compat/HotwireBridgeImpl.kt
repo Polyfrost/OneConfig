@@ -10,6 +10,7 @@ import dev.moon.hotwire.api.StoreDownload
 import dev.moon.hotwire.api.StorePackState
 import dev.moon.hotwire.api.StoreQuery
 import dev.moon.hotwire.api.SwitchResult
+import dev.moon.hotwire.config.ProfileStore
 import dev.moon.hotwire.engine.EngineApi
 import java.nio.file.Files
 import java.nio.file.Path
@@ -185,6 +186,10 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override fun profiles() = api.profiles.map { Profile(it.name(), it.modsOn(), it.servers(), it.packs(), it.shader()) }
 
     override fun currentProfile(): String? = api.findCurrentProfile()
+
+    // the API only has the one above, which can also be another profile with the same mods, so without an answer there is none
+    override fun loadedProfile(): String? =
+        runCatching { ProfileStore(FabricLoader.getInstance().configDir.resolve("hotwire/profiles.txt")).current }.getOrNull()
 
     override fun planProfile(name: String): CompletableFuture<Plan> = api.planProfile(name).thenApply(::PlanImpl)
 

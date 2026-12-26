@@ -41,6 +41,12 @@ private fun serverName(server: String) = if (server == SINGLEPLAYER) translated(
 internal fun savedProfileName(name: String) = name.replace(Regex("\\R"), " ").replace('=', '-').trimStart { it == '#' || it == '@' || it.isWhitespace() }.trimEnd()
 
 /**
+ * Whether switching to this profile changes anything: other mods, or its own packs or shader when the mods on now only
+ * match it, and Hotwire last switched to another one
+ */
+internal fun HotwireBridge.Profile.offersSwitch(current: String?, loaded: String?) = name != current || ((packs || shader) && name != loaded)
+
+/**
  * Hotwire's profiles, which are its own and apart from OneConfig's, as its Profiles page offers them; switching to one
  * goes through [onSwitch], as it's a plan to confirm
  */
@@ -51,6 +57,7 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
     var reads by remember { mutableIntStateOf(0) }
     val profiles = remember(HotwireBridge.revision, reads) { bridge.profiles() }
     val current = remember(HotwireBridge.revision, reads) { bridge.currentProfile() }
+    val loaded = remember(HotwireBridge.revision, reads) { bridge.loadedProfile() }
     // the profile being renamed, blank for a new one, or null while no name is being typed
     var naming by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
@@ -183,6 +190,7 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
                     ProfileRow(
                         profile,
                         current = profile.name == current,
+                        switches = profile.offersSwitch(current, loaded),
                         onSwitch = { onSwitch(profile.name) },
                         onRename = { startNaming(profile.name) },
                         onServers = { serversOf = profile.name },
@@ -199,6 +207,7 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
 private fun ProfileRow(
     profile: HotwireBridge.Profile,
     current: Boolean,
+    switches: Boolean,
     onSwitch: () -> Unit,
     onRename: () -> Unit,
     onServers: () -> Unit,
@@ -214,7 +223,7 @@ private fun ProfileRow(
                 if (current) Badge(translated("oneconfig.page.hotwire.profiles.current", "Current"))
             }
             val switch = translated("oneconfig.page.hotwire.profiles.switch", "Switch")
-            if (!current) TextButton(switch, onSwitch, style = ControlStyle.Primary, contentDescription = "$switch: ${profile.name}")
+            if (switches) TextButton(switch, onSwitch, style = ControlStyle.Primary, contentDescription = "$switch: ${profile.name}")
             val rename = translated("oneconfig.page.hotwire.profiles.rename_button", "Rename")
             TextButton(rename, onRename, contentDescription = "$rename: ${profile.name}")
             val servers = translated("oneconfig.page.hotwire.profiles.servers_button", "Servers")

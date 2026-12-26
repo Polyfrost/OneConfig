@@ -240,6 +240,9 @@ abstract class HotwireBridge {
     /** The profile whose mods match the ones on now, or null when none does */
     abstract fun currentProfile(): String?
 
+    /** The profile Hotwire switched to last, whose packs and shader are the ones on now, or null when there is none */
+    abstract fun loadedProfile(): String?
+
     abstract fun planProfile(name: String): CompletableFuture<Plan>
 
     // these answer blank once done, or why not in Hotwire's words
