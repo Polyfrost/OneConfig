@@ -10,8 +10,6 @@ import dev.moon.hotwire.api.StoreDownload
 import dev.moon.hotwire.api.StorePackState
 import dev.moon.hotwire.api.StoreQuery
 import dev.moon.hotwire.api.SwitchResult
-import dev.moon.hotwire.config.ProfileStore
-import dev.moon.hotwire.engine.EngineApi
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
@@ -187,9 +185,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun currentProfile(): String? = api.findCurrentProfile()
 
-    // the API only has the one above, which can also be another profile with the same mods, so without an answer there is none
-    override fun loadedProfile(): String? =
-        runCatching { ProfileStore(FabricLoader.getInstance().configDir.resolve("hotwire/profiles.txt")).current }.getOrNull()
+    override fun loadedProfile(): String? = askHotwireInternals(null) { loadedProfile() }
 
     override fun planProfile(name: String): CompletableFuture<Plan> = api.planProfile(name).thenApply(::PlanImpl)
 
@@ -207,16 +203,23 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override val serverAddress: String? get() = Minecraft.getInstance().currentServer?.ip
 
-    override fun settings() = api.settings.map { group ->
-        SettingGroup(group.title(), group.note(), group.settings().map { Setting(it.id(), it.name(), it.choices().map { c -> c.name() to c.explains() }, it.chosen()) })
+    override fun settings(): List<SettingGroup> {
+        val greyedOut = askHotwireInternals(emptySet()) { greyedOutSettings() }
+        return api.settings.map { group ->
+            SettingGroup(
+                group.title(),
+                group.note(),
+                group.settings().filterNot { it.id() in greyedOut }.map { Setting(it.id(), it.name(), it.choices().map { c -> c.name() to c.explains() }, it.chosen()) },
+            )
+        }.filter { it.settings.isNotEmpty() }
     }
 
     override fun chooseSetting(id: String, choice: Int) = api.chooseSetting(id, choice)
 
     override fun skipOnboarding() = api.skipOnboarding()
 
-    // the API doesn't say, so if Hotwire no longer has this, the choices count as made and none is suggested
-    override val firstChoicesMade get() = runCatching { EngineApi.findEngine()?.settings?.isChoicesMade }.getOrNull() ?: true
+    // without an answer they count as made, so that none is suggested over one the player may have made
+    override val firstChoicesMade get() = askHotwireInternals(null) { choicesMade() } ?: true
 
     override fun planBrokenModSearch(keepOn: Collection<String>): CompletableFuture<BrokenModPlan> = api.planBrokenModSearch(keepOn).thenApply { plan ->
         BrokenModPlan(plan.tested(), plan.skipped().map { it.modId() to it.why() }, plan.rounds())
