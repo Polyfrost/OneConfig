@@ -272,6 +272,24 @@ class ProfileMissingOptionsTest {
     }
 
     @Test
+    fun anUnknownKeyStaysInItsProfile() {
+        val bind = OneConfigKeybind(null, null, 0, 0L) { true }
+        ConfigManager.active().register(Tree.tree(CONFIG).put(Properties.simple("bind", null, null, bind)))
+        ConfigManager.createProfile(PROFILE)
+        val root = ConfigManager.profileDir("").resolve(CONFIG)
+        Files.writeString(root, """{ "bind": { "class": "${OneConfigKeybind::class.java.name}", "keyCodes": ["key.keyboard.nonsense"] } }""")
+        ConfigManager.openProfile("")
+        assertTrue(bind.hasUnresolvedInputs)
+        val stored = storeInProfile("{}")
+
+        ConfigManager.openProfile(PROFILE)
+        ConfigManager.openProfile("")
+
+        assertFalse(Files.readString(stored).contains("nonsense"))
+        assertTrue(Files.readString(root).contains("nonsense"))
+    }
+
+    @Test
     fun aKeybindWithoutADefaultStaysTheSameObject() {
         val option = Properties.simple("bind", null, null, null, OneConfigKeybind::class.java)
         ConfigManager.active().register(Tree.tree(CONFIG).put(option))

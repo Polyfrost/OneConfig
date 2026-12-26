@@ -304,6 +304,8 @@ public abstract class Config {
     }
 
     private static boolean isSameKeybind(OneConfigKeybind bind, @Nullable Object def) {
+        // only looks unbound, as it has inputs that this Minecraft version doesn't know
+        if (bind.getHasUnresolvedInputs()) return false;
         if (!(def instanceof OneConfigKeybind other)) return !bind.isBound();
         return bind.getDurationNanos() == other.getDurationNanos() && (bind.conflictsWith(other) || (!bind.isBound() && !other.isBound()));
     }
