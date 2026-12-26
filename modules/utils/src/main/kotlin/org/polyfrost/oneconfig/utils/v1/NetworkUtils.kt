@@ -115,9 +115,10 @@ public object NetworkUtils {
             }
             val status = connection.responseCode
             if (status < 200 || status >= 300) {
-                val error = connection.errorStream
+                // servers may repeat the query in there, escaped in any way
+                val error = if ('?' in url) null else connection.errorStream
                 val message = if (error == null) "" else readBody(connection, error)
-                LOGGER.error("POST to {} failed with HTTP {}: {}", withoutQuery(url), status, withoutQueries(message, url))
+                LOGGER.error("POST to {} failed with HTTP {}: {}", withoutQuery(url), status, message)
                 return null
             }
             return readBody(connection, connection.inputStream)
@@ -264,14 +265,11 @@ public object NetworkUtils {
     @JvmStatic
     public fun withoutQuery(url: String): String = url.substringBefore('?').substringBefore('#').replace(USER_INFO, "//")
 
-    // a redirect can lead to other URLs than the one that was requested, and servers repeat its query in their errors
+    // a redirect can lead to other URLs than the one that was requested, and a malformed URL is only repeated in part
     private fun withoutQueries(text: String, url: String): String {
-        var clean = text.replace(url, withoutQuery(url)).replace(ANY_URL) { withoutQuery(it.value) }
-        // one by one, as HTML escapes what is between them
-        val query = url.substringBefore('#').substringAfter('?', "")
-        val login = USER_INFO.find(url)?.groupValues?.get(1).orEmpty()
-        for (part in query.split('&') + login) if (part.length > 2) clean = clean.replace(part, "")
-        return clean
+        val clean = text.replace(url, withoutQuery(url)).replace(ANY_URL) { withoutQuery(it.value) }
+        val login = USER_INFO.find(url)?.groupValues?.get(1)
+        return if (login.isNullOrEmpty()) clean else clean.replace(login, "")
     }
 
     // Java puts the URL into the messages of some exceptions
