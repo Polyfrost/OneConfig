@@ -183,11 +183,24 @@ class HudZOrderTest {
         assertEquals(Arrays.asList<Hud>(first, second), fusedHuds())
     }
 
+    @Test
+    fun fusedShapeFollowsAVisibleHudBeforeAHiddenOne() {
+        val hidden = place(BoxHud(), 100f, 40f)
+        val visible = place(BoxHud(), 100f, 40f)
+        visible.setAbsolutePosition(100f, 140f)
+        hidden.keepBgWhenHidden = true
+        hidden.hidden = true
+        assertEquals(Arrays.asList<Hud>(visible, hidden), fusedHuds())
+    }
+
     private fun fusedHuds(): List<Hud> {
         val float = Float::class.javaPrimitiveType
         val update = HudManager::class.java.getDeclaredMethod("updateBackgroundGroups", List::class.java, float, float, float)
         update.isAccessible = true
-        update.invoke(HudManager, drawOrder(), 960f, 540f, 1f)
+        collect()
+        val order = HudManager::class.java.getDeclaredField("layoutOrder")
+        order.isAccessible = true
+        update.invoke(HudManager, (order.get(HudManager) as List<*>).filter { it in huds }, 960f, 540f, 1f)
         val groups = HudManager::class.java.getDeclaredField("frameGroups")
         groups.isAccessible = true
         return (groups.get(HudManager) as List<*>).filterIsInstance<HudBackgroundMerge.Group>().single().huds

@@ -1574,9 +1574,11 @@ public object HudManager {
         // so the cached frame is no longer good
         contentDirty = true
 
-        // the first HUD of a fused shape is the one the others follow, which must not change with the drawing order
+        // the first HUD of a fused shape is the one the others follow
+        // so visible ones go first and the drawing order must not change it
         val instances = activeInstances.toList()
         val huds = zOrderedByBounds(ordered.sortedBy(instances::indexOf), drawnOnly = false, byZOrder = false)
+            .sortedBy { frameDrawn[it] == false }
 
         val wholeShapes = ArrayList<HudBackgroundMerge.Group>()
         val inWholeGroup = Collections.newSetFromMap(IdentityHashMap<Hud, Boolean>())
