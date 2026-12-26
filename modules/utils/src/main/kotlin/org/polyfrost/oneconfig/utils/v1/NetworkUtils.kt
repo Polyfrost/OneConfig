@@ -115,10 +115,8 @@ public object NetworkUtils {
             }
             val status = connection.responseCode
             if (status < 200 || status >= 300) {
-                // servers may repeat the query in there, escaped in any way
-                val error = if ('?' in url) null else connection.errorStream
-                val message = if (error == null) "" else readBody(connection, error)
-                LOGGER.error("POST to {} failed with HTTP {}: {}", withoutQuery(url), status, withoutQueries(message, url))
+                // without the response, as servers may repeat private data of the request in there
+                LOGGER.error("POST to {} failed with HTTP {}", withoutQuery(url), status)
                 return null
             }
             return readBody(connection, connection.inputStream)
@@ -267,7 +265,7 @@ public object NetworkUtils {
 
     // a redirect can lead to other URLs than the one that was requested, and a malformed URL is only repeated in part
     private fun withoutQueries(text: String, url: String): String {
-        val clean = text.replace(url.trim(), withoutQuery(url.trim())).replace(ANY_URL) { withoutQuery(it.value) }
+        val clean = text.replace(url.trim(), withoutQuery(url.trim()), ignoreCase = true).replace(ANY_URL) { withoutQuery(it.value) }
         val login = USER_INFO.find(url)?.groupValues?.get(1)
         return if (login.isNullOrEmpty()) clean else clean.replace(login, "")
     }
