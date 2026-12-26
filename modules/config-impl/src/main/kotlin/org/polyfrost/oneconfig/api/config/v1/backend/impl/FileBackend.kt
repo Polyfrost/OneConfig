@@ -67,7 +67,8 @@ public open class FileBackend public constructor(
     public open fun addWatcher(): FileBackend {
         if (watcherService != null) return this
         val service = folder.fileSystem.newWatchService()
-        folder.register(service, StandardWatchEventKinds.ENTRY_MODIFY, StandardWatchEventKinds.ENTRY_DELETE)
+        // saves replace files by rename, which is reported as ENTRY_CREATE rather than ENTRY_MODIFY
+        folder.register(service, StandardWatchEventKinds.ENTRY_CREATE, StandardWatchEventKinds.ENTRY_MODIFY, StandardWatchEventKinds.ENTRY_DELETE)
         knownContent.clear()
         watcherService = service
 
@@ -83,20 +84,21 @@ public open class FileBackend public constructor(
                         }
                         val p = event.context() as Path
                         val id = p.toString()
+                        val deleted = event.kind() === StandardWatchEventKinds.ENTRY_DELETE
+                        // Windows may report the target of a replacing rename as deleted; keep the mark for its create event
+                        if (deleted && Files.exists(folder.resolve(id))) continue
                         if (selfEvents.remove(id)) {
                             LOGGER.debug("Dodged self-created event for {}!", id)
                             continue
                         }
                         if (!exists(id)) continue
 
-                        if (event.kind() === StandardWatchEventKinds.ENTRY_DELETE) {
-                            if (Files.exists(folder.resolve(id))) continue
+                        if (deleted) {
                             LOGGER.info("config {} deleted? saving", id)
                             Platform.screen().runOnUiThread {
                                 if (watcherService === service && exists(id) && !Files.exists(folder.resolve(id))) save(id)
                             }
-                        }
-                        if (event.kind() === StandardWatchEventKinds.ENTRY_MODIFY && isExternalChange(id)) {
+                        } else if (isExternalChange(id)) {
                             LOGGER.info("config {} modified externally, reloading", id)
                             requestUpdate(id) { watcherService === service }
                         }
@@ -213,9 +215,16 @@ public open class FileBackend public constructor(
         // from sharing the .tmp file and makes the last save the one that lands on disk
         synchronized(this) {
             val data = serializer.serialize(tree).toByteArray(CHARSET)
-            write(p, data)
+            val name = p.fileName.toString()
+            // marked first so the watcher can't see the rename before the mark exists
+            dodge(name)
+            try {
+                write(p, data)
+            } catch (e: RuntimeException) {
+                selfEvents.remove(name)
+                throw e
+            }
             knownContent[id] = digest(data)
-            dodge(p.fileName.toString())
         }
         return true
     }
