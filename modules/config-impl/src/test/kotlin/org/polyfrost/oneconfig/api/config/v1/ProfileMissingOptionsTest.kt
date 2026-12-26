@@ -394,6 +394,19 @@ class ProfileMissingOptionsTest {
     }
 
     @Test
+    fun aCompatTextGetsItsEmptyDefault() {
+        val text = Properties.simple("text", null, null, "old").also { it.addMetadata("default", "") }
+        CompatSnapshots.register(Tree.tree(compat).put(text))
+        storeCompat("")
+
+        ConfigManager.openProfile(PROFILE)
+        assertEquals("", text.get())
+
+        ConfigManager.openProfile("")
+        assertEquals("old", text.get())
+    }
+
+    @Test
     fun aCompatOptionChangedByAnotherOneKeepsItsStoredValue() {
         val preset = Properties.simple("preset", null, null, 1)
         val before = Properties.simple("before", null, null, 1)

@@ -47,7 +47,7 @@ class KtConfigProfileRebindTest {
     }
 
     private class SavingConfig : KtConfig("kt_profile_saving.json", "Kt Saving", Category.OTHER) {
-        var enabled: Boolean by switch(false, "Enabled").onChange { save() }
+        var enabled: Boolean by switch(false, "Enabled")
         var bind: OneConfigKeybind by keybind("Bind")
     }
 
@@ -99,12 +99,20 @@ class KtConfigProfileRebindTest {
     fun `a config that saves on every change keeps its options in a new profile`() {
         val config = SavingConfig()
         config.initialize(false)
+        var saves = 0
+        config.getTree().getProp("enabled").addCallback { _ ->
+            config.save()
+            saves++
+            false
+        }
         config.enabled = true
+        saves = 0
         config.bind = OneConfigKeybind(intArrayOf(5), null, 0, 0L) { true }
 
         ConfigManager.createProfile(PROFILE)
         assertFalse(config.enabled)
         assertFalse(config.bind.isBound)
+        assertTrue(saves > 0, "it saved while the profile was created")
         config.enabled = true
         ConfigManager.openProfile("")
         assertArrayEquals(intArrayOf(5), config.bind.keyCodes)
