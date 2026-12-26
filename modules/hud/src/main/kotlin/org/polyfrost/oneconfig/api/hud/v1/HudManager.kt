@@ -182,7 +182,7 @@ public object HudManager {
     @ExperimentalOneConfigUiApi
     @get:JvmName("isSystemPosition")
     @JvmStatic
-    public val isSystemPosition: Boolean get() = systemReposition
+    public val isSystemPosition: Boolean get() = systemReposition || isNotPlayerMove
 
     internal fun noteLayoutArranged() {
         if (loadingLayout || systemReposition) return

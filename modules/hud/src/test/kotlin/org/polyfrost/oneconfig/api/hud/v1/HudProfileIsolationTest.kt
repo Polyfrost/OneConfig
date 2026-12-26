@@ -92,6 +92,7 @@ class HudProfileIsolationTest {
         launch()
         HudManager.isConfigUiOpen = true
         try {
+            playerMoves = 0
             ConfigManager.createProfile(PROFILE)
             assertEquals(false, hud().tree.getProp("movedByPlayer")?.get(),
                     "placing a HUD at its default must not count as a move by the player")
@@ -103,6 +104,7 @@ class HudProfileIsolationTest {
             ConfigManager.openProfile(PROFILE)
             assertEquals(false, hud().tree.getProp("movedByPlayer")?.get(),
                     "placing a HUD without a saved position must not count as a move by the player")
+            assertEquals(0, playerMoves, "HUD subclasses must see loading a profile as a system position")
         } finally {
             HudManager.isConfigUiOpen = false
         }
@@ -117,8 +119,13 @@ class HudProfileIsolationTest {
         child.anchorTo(hud(), HudAnchor.BottomLeft)
         HudManager.isConfigUiOpen = true
         try {
+            playerMoves = 0
             HudManager.removeHud(hud(), false)
             assertEquals("", child.anchorTargetId)
+            assertEquals(0, playerMoves, "HUD subclasses must see a dropped anchor as a system position")
+            child.x = 50f
+            assertEquals(1, playerMoves, "a move by the player must still count")
+            child.tree.getProp("movedByPlayer")?.setAs(false)
             assertEquals(false, child.tree.getProp("movedByPlayer")?.get(),
                     "dropping the anchor along with its HUD must not count as a move by the player")
         } finally {
@@ -633,6 +640,16 @@ class HudProfileIsolationTest {
         override fun multipleInstancesAllowed(): Boolean = false
 
         public override fun getText(): String = "test"
+
+        override fun updateRelativeX(absX: Float) {
+            super.updateRelativeX(absX)
+            notePlayerMove(this)
+        }
+
+        override fun updateRelativeY(absY: Float) {
+            super.updateRelativeY(absY)
+            notePlayerMove(this)
+        }
     }
 
     /**
@@ -664,6 +681,16 @@ class HudProfileIsolationTest {
         override fun multipleInstancesAllowed(): Boolean = false
 
         public override fun getText(): String = "late"
+
+        override fun updateRelativeX(absX: Float) {
+            super.updateRelativeX(absX)
+            notePlayerMove(this)
+        }
+
+        override fun updateRelativeY(absY: Float) {
+            super.updateRelativeY(absY)
+            notePlayerMove(this)
+        }
     }
 
     class SwitchedHud : TextHud("test-switched", "Test Switched HUD", Hud.Category.INFO, "", "") {
@@ -760,6 +787,12 @@ class HudProfileIsolationTest {
         }
 
         private fun switched(): Hud = HudManager.getHudsOfType(SwitchedHud::class.java)[0]
+
+        private var playerMoves = 0
+
+        private fun notePlayerMove(hud: Hud) {
+            if (hud.tree != null && !HudManager.isSystemPosition && HudManager.isEditing) playerMoves++
+        }
 
         private fun hud(): Hud = HudManager.getHudsOfType(ProfileTestHud::class.java)[0]
 

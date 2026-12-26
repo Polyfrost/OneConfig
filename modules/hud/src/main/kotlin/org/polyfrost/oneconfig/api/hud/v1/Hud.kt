@@ -467,7 +467,7 @@ public abstract class Hud(
     }
 
     private fun notePositionWrite() {
-        if (positionKeep > 0 || HudManager.systemReposition || HudManager.isNotPlayerMove || !HudManager.isEditing || tree == null) return
+        if (positionKeep > 0 || HudManager.isSystemPosition || !HudManager.isEditing || tree == null) return
         if (positionBatch > 0) positionMovePending = true else markMovedByPlayer()
     }
 
