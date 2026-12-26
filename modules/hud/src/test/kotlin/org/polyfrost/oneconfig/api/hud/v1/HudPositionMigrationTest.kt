@@ -150,6 +150,31 @@ class HudPositionMigrationTest {
     }
 
     @Test
+    fun anchoringKeepsAClampedHudWhereItShows() {
+        HudManager.initialize()
+
+        val hud = HudManager.getHudsOfType(MigHud::class.java)[0]
+        val target = HudManager.getHudsOfType(AnchorHud::class.java)[0]
+        target.setAbsolutePosition(300f, 200f)
+        hud.clearAnchor()
+        hud.section = Section.TopLeft
+        HudManager.systemReposition = true
+        try {
+            hud.x = -20f
+            hud.y = -20f
+        } finally {
+            HudManager.systemReposition = false
+        }
+        val x = hud.x
+        val y = hud.y
+        assertTrue(x > -20f && y > -20f, "the stored position must be clamped on screen")
+
+        hud.anchorTo(target, HudAnchor.Right, HudAnchor.Left)
+        assertEquals(x, hud.x, 0.001f, "anchoring must not move the HUD")
+        assertEquals(y, hud.y, 0.001f, "anchoring must not move the HUD")
+    }
+
+    @Test
     fun cachedPositionFollowsAnchorTarget() {
         HudManager.initialize()
         HudManager.isGuiScreenOpen = false

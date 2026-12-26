@@ -610,7 +610,7 @@ open class OneConfig : ClientModInitializer {
             EventManager.register(WorldEvent.Load::class.java) { _ ->
                 showFirstLaunchNotification()
             }
-            EventManager.register(WorldEvent.Unload::class.java) { _ -> HudManager.resetVisibilityKeys() }
+            EventManager.register(WorldEvent.Unload::class.java) { _ -> HudManager.releaseVisibilityKeys() }
             // vanilla skips the HUD while F1 hides it, so prepareHud never gets to set this
             //? if = 1.8.9
             //EventManager.register(TickEvent.End::class.java) { _ -> HudManager.isGuiHidden = Minecraft.getInstance().options.hideGui }
