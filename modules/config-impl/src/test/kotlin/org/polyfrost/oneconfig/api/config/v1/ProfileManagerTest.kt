@@ -422,6 +422,12 @@ class ProfileManagerTest {
         Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve("disabled-mods"), "some-mod")
 
         assertEquals("some-mod", exported(PROFILE_A, "disabled-mods"))
+
+        // importing the profile would reset the HUDs without it
+        val state = ConfigManager.profileDir(PROFILE_A).resolve("huds/vanillahud-state/vanillahud-migration")
+        Files.createDirectories(state.parent)
+        Files.writeString(state, "19")
+        assertEquals("19", exported(PROFILE_A, "huds/vanillahud-state/vanillahud-migration"))
     }
 
     @Test

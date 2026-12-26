@@ -1634,8 +1634,13 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
         private val CORRUPTED_BACKUP = Regex("\\.corrupt(ed)?(\\.\\d+)?$")
         // HUD files start with a random number
         private val HUD_NUMBER = Regex("^\\d+-")
-        // written by OneConfig itself without a tree, and only hold mod ids and versions
-        private val STATE_FILES = setOf(ConfigMigrations.STORE_FILE, "disabled-mods")
+        // written without a tree, and only hold versions and the ids of mods and HUDs
+        private val STATE_FILES = setOf(
+                ConfigMigrations.STORE_FILE, "disabled-mods",
+                // VanillaHUD resets its HUDs without these, and older versions have them outside the folder
+                "huds/vanillahud-state/vanillahud-migration", "huds/vanillahud-state/vanillahud-customized",
+                "vanillahud-migration", "vanillahud-customized"
+        )
 
         private fun rebindInitializedConfigs(restoreDefaults: Boolean) {
             if (initializedConfigs.isEmpty()) return
