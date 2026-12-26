@@ -1,0 +1,120 @@
+package org.polyfrost.oneconfig.api.hud.v1
+
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import java.util.Arrays
+
+class HudZOrderTest {
+    open class BoxHud : TextHud("z-order-hud", "Z Order Hud", Hud.Category.INFO, "", "") {
+        public override fun getText(): String = "box"
+        override fun shouldShow(): Boolean = true
+        public override fun clone(): Hud = super.clone()
+    }
+
+    class UnderChatHud : BoxHud() {
+        override val drawsUnderChat: Boolean get() = true
+    }
+
+    class DrawsItselfHud : BoxHud(), LegacyHudMarker
+
+    class ChatHud : BoxHud() {
+        override val isChatWindow: Boolean get() = true
+    }
+
+    private val huds = ArrayList<Hud>()
+
+    private fun <T : Hud> place(hud: T, x: Float, size: Float): T {
+        ConfigManager.active()
+        HudManager.guiScreenWidth = 960f
+        HudManager.guiScreenHeight = 540f
+        hud.staticWidth = true
+        hud.staticW = size
+        hud.staticH = size
+        hud.renderedW = size
+        hud.renderedH = size
+        hud.setAbsolutePosition(x, x)
+        huds.add(hud)
+        HudManager.activeInstances.add(hud)
+        return hud
+    }
+
+    private fun collect() {
+        HudManager.inWorld = true
+        val collect = HudManager::class.java.getDeclaredMethod("collectFrameOrder")
+        collect.isAccessible = true
+        collect.invoke(HudManager)
+    }
+
+    private fun drawOrder(): List<Hud> {
+        collect()
+        val order = HudManager::class.java.getDeclaredField("frameOrder")
+        order.isAccessible = true
+        return (order.get(HudManager) as List<*>).filterIsInstance<Hud>().filter { it in huds }
+    }
+
+    @AfterEach
+    fun removeHuds() {
+        HudManager.activeInstances.removeAll(huds)
+        HudManager.inWorld = false
+    }
+
+    @Test
+    fun higherValueIsDrawnOverTheAutomaticOrder() {
+        val inner = place(BoxHud(), 20f, 20f)
+        val outer = place(BoxHud(), 10f, 100f)
+        assertEquals(Arrays.asList<Hud>(outer, inner), drawOrder(), "setup: a HUD inside another is drawn over it")
+
+        outer.zOrder = 1
+        assertEquals(Arrays.asList<Hud>(inner, outer), drawOrder())
+        assertEquals(Arrays.asList<Hud>(inner, outer), HudManager.pointerOrder().filter { it in huds })
+        assertEquals(Arrays.asList<Hud>(inner, outer), HudManager.zOrderedInstances().filter { it in huds })
+
+        inner.zOrder = 1
+        assertEquals(Arrays.asList<Hud>(outer, inner), drawOrder())
+        assertEquals(Arrays.asList<Hud>(outer, inner), HudManager.pointerOrder().filter { it in huds })
+    }
+
+    @Test
+    fun chatWindowDecidesWhichHudsAreBehindChat() {
+        val plain = place(BoxHud(), 10f, 20f)
+        val under = place(UnderChatHud(), 50f, 20f)
+        collect()
+        assertFalse(plain.frameUnderChat)
+        assertTrue(under.frameUnderChat, "a HUD level with chat keeps its own choice")
+
+        plain.zOrder = -1
+        under.zOrder = 1
+        collect()
+        assertTrue(plain.frameUnderChat)
+        assertFalse(under.frameUnderChat)
+
+        val chat = place(ChatHud(), 100f, 20f)
+        chat.zOrder = 2
+        collect()
+        assertTrue(under.frameUnderChat)
+        chat.zOrder = -2
+        collect()
+        assertFalse(plain.frameUnderChat)
+    }
+
+    @Test
+    fun hudWhichDrawsItselfGoesBehindChat() {
+        val hud = place(DrawsItselfHud(), 10f, 20f)
+        collect()
+        assertFalse(hud.frameUnderChat)
+        hud.zOrder = -1
+        collect()
+        assertTrue(hud.frameUnderChat)
+    }
+
+    @Test
+    fun copyKeepsItsPlace() {
+        val hud = place(BoxHud(), 10f, 20f)
+        hud.zOrder = 3
+        assertEquals(3, hud.clone().zOrder)
+    }
+}

@@ -491,13 +491,19 @@ open class OneConfig : ClientModInitializer {
             layer: Int,
         ) {
             val under = layer == HudManager.LAYER_UNDER_CHAT
-            if (!under && (!HudManager.isConfigUiOpen || !GlHost.drawsGuiOverScreen)) {
+            val composeDrawn = GlHost.unavailableReason() == null && !HudManager.isConfigUiOpen
+            if (composeDrawn) {
+                //~ if = 1.8.9 '(graphics, ' -> '('
+                LegacyHudRenderer.renderLive(graphics, layer, false)
+            } else if (!under && (!HudManager.isConfigUiOpen || !GlHost.drawsGuiOverScreen)) {
                 //~ if = 1.8.9 '(graphics)' -> '()'
                 LegacyHudRenderer.renderLive(graphics)
             }
-            if (GlHost.unavailableReason() != null || HudManager.isConfigUiOpen) return
+            if (!composeDrawn) return
             // a HudViewport is in framebuffer pixels, so drop the pose the caller drew the vanilla HUD with
             //? if >= 1.21.8 {
+            // PolyCompose only places the first element of a layer over what is already drawn, the rest could end up behind it
+            graphics.nextStratum()
             val absolute = HudManager.viewport != null
             if (absolute) graphics.pose().pushMatrix().identity()
             try {
@@ -507,7 +513,8 @@ open class OneConfig : ClientModInitializer {
                 if (absolute) graphics.pose().popMatrix()
             }
             //?} elif > 1.8.9 {
-            /*val absolute = HudManager.viewport != null
+            /*LegacyHudRenderer.clearDepth(graphics)
+            val absolute = HudManager.viewport != null
             if (absolute) {
                 graphics.pose().pushPose()
                 graphics.pose().setIdentity()
@@ -519,8 +526,15 @@ open class OneConfig : ClientModInitializer {
                 if (absolute) graphics.pose().popPose()
             }
             *///?} else {
-            /*if (under) underChatHud().blit()
+            /*LegacyHudRenderer.clearDepth()
+            if (under) underChatHud().blit()
             else GlHost.blitHud()
+            *///?}
+            //~ if = 1.8.9 '(graphics, ' -> '('
+            LegacyHudRenderer.renderLive(graphics, layer, true)
+            //? if < 1.21.8 {
+            /*//~ if = 1.8.9 '(graphics)' -> '()'
+            if (under) LegacyHudRenderer.clearDepth(graphics)
             *///?}
         }
 

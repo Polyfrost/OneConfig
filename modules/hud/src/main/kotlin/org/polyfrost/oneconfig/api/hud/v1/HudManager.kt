@@ -342,7 +342,19 @@ public object HudManager {
     private var frameRedraw = BooleanArray(0)
     private var frameVolatile = BooleanArray(0)
     private var frameSize = FloatArray(0)
-    private val mergedDraw = arrayOfNulls<Triple<List<HudBackgroundMerge.Group>, Any, Any>>(3)
+
+    private class MergedDraw {
+        var groups: List<HudBackgroundMerge.Group>? = null
+        var key: Any? = null
+        var captured: Any? = null
+    }
+
+    /** The different z orders of [frameGroups] from low to high */
+    private var groupLevels = IntArray(0)
+    private var groupLevelsOf: List<HudBackgroundMerge.Group> = emptyList()
+
+    /** One entry for each layer of each entry in [groupLevels], also used as the scope its state reads belong to */
+    private var mergedDraw = emptyArray<MergedDraw>()
 
     internal var frameId = 0L
         private set
@@ -374,6 +386,7 @@ public object HudManager {
     private var zOrderBounds = FloatArray(0)
     private var zOrderDrawn = BooleanArray(0)
     private var zOrderStamps = IntArray(0)
+    private var zOrderValues = IntArray(0)
     private val boundsScratch = FloatArray(4)
 
     private const val REGISTRY_ID = "hud-registry.json"
@@ -820,6 +833,7 @@ public object HudManager {
     private var pointerHuds = arrayOfNulls<Hud>(0)
     private var pointerStamps = IntArray(0)
     private var pointerHas = BooleanArray(0)
+    private var pointerZ = IntArray(0)
     private var pointerBounds = FloatArray(0)
     private var pointerOrderHas = BooleanArray(0)
     private var pointerOrderBounds = FloatArray(0)
@@ -837,6 +851,7 @@ public object HudManager {
             pointerHuds = arrayOfNulls(n)
             pointerStamps = IntArray(n)
             pointerHas = BooleanArray(n)
+            pointerZ = IntArray(n)
             pointerBounds = FloatArray(n * 4)
             pointerOrderHas = BooleanArray(n)
             pointerOrderBounds = FloatArray(n * 4)
@@ -848,6 +863,9 @@ public object HudManager {
         val bounds = pointerBounds
         for (i in 0 until n) {
             val hud = list[i]
+            val z = hud.zOrder
+            if (pointerZ[i] != z) same = false
+            pointerZ[i] = z
             val stamp = if (hud is LegacyHudMarker) -1 else hud.geometryStamp
             if (same && pointerHuds[i] === hud && stamp != -1 && pointerStamps[i] == stamp) continue
             val has = fillBounds(hud, b, 0)
@@ -889,14 +907,12 @@ public object HudManager {
                 if (encloses(bounds, oj, oi) && (!encloses(bounds, oi, oj) || j < i)) depth[i]++
             }
         }
-        var max = 0
-        for (i in 0 until n) if (depth[i] > max) max = depth[i]
         val out = ArrayList<Hud>(n)
         val orderHas = pointerOrderHas
         val orderBounds = pointerOrderBounds
-        for (pass in 0..(if (split) 1 else 0)) for (d in 0..max) {
-            for (i in 0 until n) {
-                if (depth[i] != d) continue
+        val order = stackOrder(list, depth, n)
+        for (pass in 0..(if (split) 1 else 0)) {
+            for (i in order) {
                 if (split && list[i].frameUnderChat != (pass == 0)) continue
                 val k = out.size
                 out.add(list[i])
@@ -939,7 +955,7 @@ public object HudManager {
                 if (encloses(bj, bi) && (!encloses(bi, bj) || j < i)) depth[i]++
             }
         }
-        return byDepth(list, depth, n)
+        return stackOrder(list, depth, n).map(list::get)
     }
 
     private fun zOrderedByBounds(list: List<Hud>, drawnOnly: Boolean): List<Hud> {
@@ -962,18 +978,11 @@ public object HudManager {
                 if (encloses(b, oj, oi) && (!encloses(b, oi, oj) || j < i)) depth[i]++
             }
         }
-        return byDepth(list, depth, n)
+        return stackOrder(list, depth, n).map(list::get)
     }
 
-    private fun byDepth(list: List<Hud>, depth: IntArray, n: Int): List<Hud> {
-        var max = 0
-        for (i in 0 until n) if (depth[i] > max) max = depth[i]
-        val out = ArrayList<Hud>(n)
-        for (d in 0..max) {
-            for (i in 0 until n) if (depth[i] == d) out.add(list[i])
-        }
-        return out
-    }
+    private fun stackOrder(list: List<Hud>, depth: IntArray, n: Int): List<Int> =
+        (0 until n).sortedWith(compareBy({ list[it].zOrder }, { depth[it] }))
 
     private fun updateAndAdvance() {
         var providerContent = false
@@ -1227,7 +1236,14 @@ public object HudManager {
         false
     }
 
-    private fun inLayer(hud: Hud, layer: Int): Boolean = layer == LAYER_ALL || hud.frameUnderChat == (layer == LAYER_UNDER_CHAT)
+    private fun chatZOrder(): Int {
+        val instances = activeInstances
+        for (i in instances.indices) if (instances[i].isChatWindow) return instances[i].zOrder
+        return 0
+    }
+
+    @ApiStatus.Internal
+    public fun inLayer(hud: Hud, layer: Int): Boolean = layer == LAYER_ALL || hud.frameUnderChat == (layer == LAYER_UNDER_CHAT)
 
     private fun inLayer(group: HudBackgroundMerge.Group, layer: Int): Boolean =
         layer == LAYER_ALL || group.members.isNotEmpty() && inLayer(group.members[0], layer)
@@ -1243,7 +1259,7 @@ public object HudManager {
         }
         var key = 0L
         var under = false
-        for (hud in layoutOrder) {
+        for (hud in activeInstances) {
             if (!hud.frameUnderChat) continue
             under = true
             key = key * 31L + System.identityHashCode(hud)
@@ -1251,10 +1267,39 @@ public object HudManager {
         if (key != underChatKey) {
             underChatKey = key
             contentDirty = true
-            mergedDraw.fill(null)
+            for (draw in mergedDraw) draw.groups = null
         }
         hasUnderChatHuds = under
     }
+
+    private fun updateGroupLevels() {
+        val groups = frameGroups
+        var changed = groups !== groupLevelsOf
+        for (i in groups.indices) {
+            val group = groups[i]
+            val z = lowestZOrder(group)
+            if (group.zOrder != z) {
+                group.zOrder = z
+                changed = true
+            }
+        }
+        if (!changed) return
+        groupLevelsOf = groups
+        groupLevels = levelsOf(groups)
+        for (draw in mergedDraw) drawReadObserver.clear(draw)
+        mergedDraw = Array(groupLevels.size * 3) { MergedDraw() }
+        contentDirty = true
+    }
+
+    private fun lowestZOrder(group: HudBackgroundMerge.Group): Int {
+        val members = group.members
+        var z = Int.MAX_VALUE
+        for (i in members.indices) z = minOf(z, members[i].zOrder)
+        return z
+    }
+
+    private fun levelsOf(groups: List<HudBackgroundMerge.Group>): IntArray =
+        groups.map(::lowestZOrder).distinct().sorted().toIntArray()
 
     @ApiStatus.Internal
     public const val LAYER_ALL: Int = 0
@@ -1296,11 +1341,15 @@ public object HudManager {
         frameDrawn.clear()
         var volatileContent = false
         val instances = activeInstances
+        val chatZ = chatZOrder()
         var drawnKey = instances.size.toLong()
         for (i in instances.indices) {
             val hud = instances[i]
             hud.frameUnderChat = false
-            if (hud is LegacyHudMarker) continue
+            if (hud is LegacyHudMarker) {
+                hud.frameUnderChat = hud.canReorder && !hud.isChatWindow && hud.zOrder < chatZ && !hud.hidden
+                continue
+            }
             val visible = passesVisibilityRules(hud)
             val backgroundOnly = !visible && keepsBackgroundOnly(hud)
             if (visible || backgroundOnly) {
@@ -1311,7 +1360,7 @@ public object HudManager {
                     continue
                 }
                 frameDrawn[hud] = visible
-                hud.frameUnderChat = readDrawsUnderChat(hud)
+                hud.frameUnderChat = if (hud.zOrder == chatZ) readDrawsUnderChat(hud) else hud.zOrder < chatZ
                 drawnKey = drawnKey * 31L + System.identityHashCode(hud) * 2L + (if (visible) 1L else 0L)
             }
             hud.setVisible(visible)
@@ -1391,6 +1440,7 @@ public object HudManager {
         }
         updateBackgroundGroups(huds, screenWidth, screenHeight, scale)
         assignChatLayers()
+        updateGroupLevels()
 
         // Atlas rendering can invalidate HUD content after composition has reconciled icon handles.
         // Run it before consuming contentDirty so those changes are drawn in this frame.
@@ -1699,12 +1749,27 @@ public object HudManager {
     @ApiStatus.Internal
     @InternalOneConfigUiApi
     public fun drawMergedBackgrounds(ctx: RenderContext) {
-        drawMergedBackgrounds(ctx, LAYER_ALL)
+        drawMergedBackgrounds(ctx, LAYER_ALL, null)
     }
 
-    private fun drawMergedBackgrounds(ctx: RenderContext, layer: Int) {
+    /**
+     * Calls [drawHud] for each of [huds], which must be in the order of [zOrderedInstances], and paints every fused
+     * background in gui units right before the first HUD at its [Hud.zOrder]
+     */
+    @ApiStatus.Internal
+    @InternalOneConfigUiApi
+    public fun drawWithMergedBackgrounds(ctx: RenderContext, huds: List<Hud>, drawHud: (Hud) -> Unit) {
+        var next = 0
+        for (level in levelsOf(frameGroups)) {
+            while (next < huds.size && huds[next].zOrder < level) drawHud(huds[next++])
+            drawMergedBackgrounds(ctx, LAYER_ALL, level)
+        }
+        while (next < huds.size) drawHud(huds[next++])
+    }
+
+    private fun drawMergedBackgrounds(ctx: RenderContext, layer: Int, level: Int?) {
         for (group in frameGroups) {
-            if (!inLayer(group, layer)) continue
+            if (!inLayer(group, layer) || level != null && lowestZOrder(group) != level) continue
             try {
                 group.draw(ctx)
             } catch (e: Throwable) {
@@ -1747,12 +1812,16 @@ public object HudManager {
             zOrderBounds = FloatArray(n * 4)
             zOrderDrawn = BooleanArray(n)
             zOrderStamps = IntArray(n)
+            zOrderValues = IntArray(n)
         }
         var same = zOrderCache.size == n
         val b = boundsScratch
         for (i in 0 until n) {
             val hud = list[i]
             val drawn = hud in frameDrawn
+            val z = hud.zOrder
+            if (zOrderValues[i] != z) same = false
+            zOrderValues[i] = z
             val stamp = if (drawn) hud.geometryStamp else 0
             if (same && zOrderHuds[i] === hud && zOrderDrawn[i] == drawn && stamp != -1 && zOrderStamps[i] == stamp) continue
             zOrderDrawn[i] = drawn
@@ -1885,20 +1954,10 @@ public object HudManager {
         volatileCtx?.cacheNodes = split
         val splitCtx = if (split) volatileCtx else null
         if (framePositions) {
-            mergedCtx = ctx
-            mergedCr = cr
-            mergedLayer = layer
-            try {
-                drawReadObserver.observeReads(layerReadScopes[layer], onDrawStateChanged, mergedBackgroundsBlock)
-            } finally {
-                mergedCtx = null
-                mergedCr = null
-            }
-            drawFrameHuds(ctx, cr, splitCtx, true, screenWidth, screenHeight, scale, layer)
+            drawFrame(ctx, cr, splitCtx, true, screenWidth, screenHeight, scale, layer)
         } else {
             drawReadObserver.observeReads(layerReadScopes[layer], onDrawStateChanged) {
-                drawMergedBackgroundsCached(ctx, cr, layer)
-                drawFrameHuds(ctx, cr, splitCtx, false, screenWidth, screenHeight, scale, layer)
+                drawFrame(ctx, cr, splitCtx, false, screenWidth, screenHeight, scale, layer)
             }
         }
         for (i in previous.indices) {
@@ -1919,27 +1978,64 @@ public object HudManager {
     private var mergedCtx: RenderContext? = null
     private var mergedCr: CapturingRenderer? = null
     private var mergedLayer = LAYER_ALL
+    private var mergedLevel = 0
     private var renderLayer = LAYER_ALL
 
     private val mergedBackgroundsBlock: () -> Unit = {
         val ctx = mergedCtx
-        if (ctx != null) drawMergedBackgroundsCached(ctx, mergedCr, mergedLayer)
+        if (ctx != null) drawMergedBackgroundsCached(ctx, mergedCr, mergedLayer, mergedLevel)
     }
 
-    private fun drawMergedBackgroundsCached(ctx: RenderContext, cr: CapturingRenderer?, layer: Int) {
+    private fun drawMergedBackgroundsCached(ctx: RenderContext, cr: CapturingRenderer?, layer: Int, level: Int) {
         if (cr == null || anyChromaGroup()) {
-            drawMergedBackgrounds(ctx, layer)
+            drawMergedBackgrounds(ctx, layer, groupLevels[level])
         } else {
-            val cached = mergedDraw[layer]
-            if (cached != null && cached.first === frameGroups && cr.sameState(cached.second) && cr.valid(cached.third)) {
-                cr.append(cached.third)
+            val cached = mergedDraw[level * 3 + layer]
+            val key = cached.key
+            val captured = cached.captured
+            if (cached.groups === frameGroups && key != null && captured != null && cr.sameState(key) && cr.valid(captured)) {
+                cr.append(captured)
             } else {
-                val key = cr.stateKey()
+                val state = cr.stateKey()
                 val mark = cr.mark()
-                drawMergedBackgrounds(ctx, layer)
-                mergedDraw[layer] = Triple(frameGroups, key, cr.since(mark))
+                drawMergedBackgrounds(ctx, layer, groupLevels[level])
+                cached.groups = frameGroups
+                cached.key = state
+                cached.captured = cr.since(mark)
             }
         }
+    }
+
+    // the renderer, its caches and the frame's size all have to reach the HUDs
+    @Suppress("LongParameterList")
+    private fun drawFrame(
+        ctx: RenderContext,
+        cr: CapturingRenderer?,
+        splitCtx: RenderContext?,
+        framePositions: Boolean,
+        screenWidth: Float,
+        screenHeight: Float,
+        scale: Float,
+        layer: Int,
+    ) {
+        var from = 0
+        for (level in groupLevels.indices) {
+            var to = from
+            while (to < frameOrder.size && frameOrder[to].zOrder < groupLevels[level]) to++
+            if (to > from) drawFrameHuds(ctx, cr, splitCtx, framePositions, screenWidth, screenHeight, scale, layer, from, to)
+            from = to
+            mergedCtx = ctx
+            mergedCr = cr
+            mergedLayer = layer
+            mergedLevel = level
+            try {
+                drawReadObserver.observeReads(mergedDraw[level * 3 + layer], onDrawStateChanged, mergedBackgroundsBlock)
+            } finally {
+                mergedCtx = null
+                mergedCr = null
+            }
+        }
+        drawFrameHuds(ctx, cr, splitCtx, framePositions, screenWidth, screenHeight, scale, layer, from, frameOrder.size)
     }
 
     private fun drawFrameHuds(
@@ -1951,10 +2047,12 @@ public object HudManager {
         screenHeight: Float,
         scale: Float,
         layer: Int,
+        from: Int,
+        to: Int,
     ) {
         val splitCr = splitCtx?.renderer as? CapturingRenderer
         try {
-            for (i in frameOrder.indices) {
+            for (i in from until to) {
                 val hud = frameOrder[i]
                 if (!inLayer(hud, layer)) continue
                 val hudCtx: RenderContext
@@ -2015,7 +2113,10 @@ public object HudManager {
             val hud = frameOrder[i]
             val v = frameRedraw[i] && !liveRedraw(hud) || lastDraw(hud)?.volatile == true
             frameVolatile[i] = v
-            if (v) any = true
+            if (!v) continue
+            // the volatile HUDs are drawn over everything else, including the fused backgrounds above them
+            if (groupLevels.isNotEmpty() && hud.zOrder < groupLevels.last()) return false
+            any = true
         }
         if (!any) return false
         if (frameSize.size < frameOrder.size * 2) frameSize = FloatArray(frameOrder.size * 2)
