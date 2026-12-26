@@ -49,6 +49,29 @@ class SecureShareCodeTest {
     }
 
     @Test
+    fun codesKeepEnumsAndSectionsOfListEntries() {
+        fun list(rows: List<Row>): Pair<Tree, () -> List<Row>> {
+            var current = rows
+            val prop = TreeList.property("rows", "Rows", null, { current }, { current = it }, { Row() }, { row, _ ->
+                Tree.tree("row").put(
+                    Properties.functional({ row.side }, { row.side = it }, "side", null, null, Side::class.java),
+                    Tree.tree("size").put(Properties.functional({ row.width }, { row.width = it }, "width", null, null, Int::class.javaObjectType)),
+                )
+            })
+            return Tree.tree("enum_share_code").put(prop) to { current }
+        }
+        val receiver = list(emptyList())
+
+        receiver.first.applyShareCode(list(listOf(Row(Side.RIGHT, 5), Row(Side.LEFT, 6))).first.toShareCode("t:"), "t:")
+
+        assertEquals(listOf(Side.RIGHT to 5, Side.LEFT to 6), receiver.second().map { it.side to it.width })
+    }
+
+    enum class Side { LEFT, RIGHT }
+
+    class Row(var side: Side = Side.LEFT, var width: Int = 1)
+
+    @Test
     fun leavesUndeclaredFieldsOfMapEntriesOutOfCodes() {
         fun list(entries: List<Map<String, String>>): Tree {
             var current = entries

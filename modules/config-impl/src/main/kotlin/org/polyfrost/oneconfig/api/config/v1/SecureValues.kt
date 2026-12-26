@@ -62,7 +62,7 @@ private fun stripSecure(live: List<Tree>, saved: Tree, migrations: Map<*, *>?) {
         if (stored !is Property<*> || lists.isEmpty() || options.any { it.isSecure }) continue
         // nobody can tell which part of unreadable data is secure
         val entries = (if (stored.unappliedStoredValue == null) stored.get() as? List<*> else null) ?: continue
-        saved.put(Properties.simple(id, null, null, withoutSecure(lists.flatMap { it.schemas() }, entries)))
+        saved.put(Properties.simple(id, null, null, Declarations(lists.flatMap { it.schemas() }).filter(entries)))
     }
 }
 
@@ -80,7 +80,7 @@ private fun clearComments(value: Any?) {
 /** [value], which is stored for this option, without the fields that the entries of a list don't declare */
 internal fun Property<*>.withoutUndeclared(value: Any?): Any? {
     val list = TreeList.of(this) ?: return value
-    return withoutSecure(list.schemas(), value as? List<*> ?: return null)
+    return Declarations(list.schemas()).filter(value as? List<*> ?: return null)
 }
 
 private fun declaredOptions(nodes: List<Node>): List<Property<*>> = nodes.filterIsInstance<Property<*>>().filterNot { it.isStoredOnly || isButton(it) }
@@ -94,24 +94,38 @@ private fun resolveAll(tree: Tree, key: String, migrations: Map<*, *>?): List<No
     return out
 }
 
-// entries are always maps, and any other ones are dropped when they are loaded
-private fun withoutSecure(schemas: List<Tree>, entries: List<*>): List<Any?> =
-    entries.filterIsInstance<Map<*, *>>().map { withoutSecure(schemas, it) }
+/** What the entries of a list declare, looked up once per field as there can be many entries */
+private class Declarations(private val schemas: List<Tree>) {
+    private val fields = HashMap<String, Field>()
 
-private fun withoutSecure(schemas: List<Tree>, values: Map<*, *>): Map<*, *> {
-    val out = LinkedHashMap<Any?, Any?>(values.size)
-    for ((key, value) in values) {
-        val name = key as? String ?: continue
-        val nodes = schemas.flatMap { resolveAll(it, name, null) }
-        val options = declaredOptions(nodes)
-        val lists = options.mapNotNull { TreeList.of(it) }
-        out[name] = when {
-            options.any { it.isSecure } -> continue
-            lists.isNotEmpty() -> withoutSecure(lists.flatMap { it.schemas() }, value as? List<*> ?: continue)
-            options.isNotEmpty() -> if (value is Map<*, *> && options.all { WrappingUtils.isSimpleClass(it.type) }) continue else value
-            value is Map<*, *> -> withoutSecure(nodes.filterIsInstance<Tree>(), value)
-            else -> continue
+    // entries are always maps, and any other ones are dropped when they are loaded
+    fun filter(entries: List<*>): List<Any?> = entries.filterIsInstance<Map<*, *>>().map(::filter)
+
+    private fun filter(values: Map<*, *>): Map<*, *> {
+        val out = LinkedHashMap<Any?, Any?>(values.size)
+        for ((key, value) in values) {
+            val name = key as? String ?: continue
+            val field = fields.getOrPut(name) { Field(schemas.flatMap { resolveAll(it, name, null) }) }
+            out[name] = when {
+                field.isSecure -> continue
+                field.isList -> field.entries.filter(value as? List<*> ?: continue)
+                // objects, which name their class, are values, but what is left of a section isn't
+                field.isOption -> if (field.isSimple && value is Map<*, *> && value["class"] == null) continue else value
+                value is Map<*, *> -> field.section.filter(value)
+                else -> continue
+            }
         }
+        return out
     }
-    return out
+
+    private class Field(nodes: List<Node>) {
+        private val options = declaredOptions(nodes)
+        private val lists = options.mapNotNull { TreeList.of(it) }
+        val isOption = options.isNotEmpty()
+        val isSecure = options.any { it.isSecure }
+        val isList = lists.isNotEmpty()
+        val isSimple = options.all { WrappingUtils.isSimpleClass(it.type) }
+        val entries by lazy { Declarations(lists.flatMap { it.schemas() }) }
+        val section by lazy { Declarations(nodes.filterIsInstance<Tree>()) }
+    }
 }
