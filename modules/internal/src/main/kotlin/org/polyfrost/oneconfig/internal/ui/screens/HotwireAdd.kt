@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -176,7 +177,7 @@ fun HotwireAdd(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
             PlanCard(bridge, reading, plan, planIcon, tag, started, onStart = start, onBack = ::leavePreview)
         } else {
             when (source) {
-                AddSource.File -> FileSource { jar -> review("", { null }) { jar()?.let(bridge::planFor) } }
+                AddSource.File -> FileSource(bridge) { jar -> review("", { null }) { jar()?.let(bridge::planFor) } }
                 AddSource.Modrinth -> ModrinthSource(
                     bridge,
                     browse,
@@ -212,37 +213,73 @@ private fun AddCard(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** Picks a jar with the system file dialog, handing back a way to read its path */
+/** Picks a mod jar with the system file dialog, handing back a way to read its path, or a pack, which is copied in right away */
 @Composable
-private fun FileSource(onPick: (() -> Path?) -> Unit) {
+private fun FileSource(bridge: HotwireBridge, ioDispatcher: CoroutineDispatcher = Dispatchers.IO, onPick: (() -> Path?) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var picking by remember { mutableStateOf(false) }
+
+    fun addPack(kind: HotwireBridge.StoreKind, title: String) {
+        if (picking) return
+        picking = true
+        scope.launch {
+            // the file dialog holds its thread until it's closed
+            val file = try {
+                withContext(ioDispatcher) { pickFile(title, "*.zip", translated("oneconfig.page.hotwire.add.pack_filter", "Packs")) }
+            } finally {
+                picking = false
+            }
+            if (file == null) return@launch
+            val result = HotwireBridge.catching { bridge.addPack(kind, file).await() }
+                .getOrElse { HotwireBridge.Result(false, (it.cause ?: it).message.orEmpty()) }
+            // Hotwire's own words send the player to a switch that only its own screen has for a file
+            notifyHotwireResult(bridge, if (result.ok) HotwireBridge.Result(true, packAdded(kind, file.fileName.toString())) else result)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
+        FileCard(
+            translated("oneconfig.page.hotwire.add.title", "Add or update a mod"),
+            translated(
+                "oneconfig.page.hotwire.add.hint",
+                "Pick a mod jar. Hotwire shows what it would change before anything happens, and updates the mod if it's already installed.",
+            ),
+        ) {
+            val title = translated("oneconfig.page.hotwire.add.pick", "Choose a mod jar")
+            TextButton(title, "folder", { onPick { pickFile(title, "*.jar", translated("oneconfig.page.hotwire.add.pick_filter", "Mod jars")) } }, style = ControlStyle.Primary)
+        }
+        FileCard(
+            translated("oneconfig.page.hotwire.add.pack_title", "Add a resource pack or shader"),
+            translated("oneconfig.page.hotwire.add.pack_hint", "Pick its zip file. Hotwire copies it to where the game looks for it, and it stays off until you turn it on."),
+        ) {
+            val resourcePack = translated("oneconfig.page.hotwire.add.pick_resource_pack", "Choose a resource pack")
+            TextButton(resourcePack, "folder", { addPack(HotwireBridge.StoreKind.ResourcePack, resourcePack) }, enabled = !picking)
+            val shader = translated("oneconfig.page.hotwire.add.pick_shader", "Choose a shader")
+            TextButton(shader, "folder", { addPack(HotwireBridge.StoreKind.Shader, shader) }, enabled = !picking)
+        }
+    }
+}
+
+private fun packAdded(kind: HotwireBridge.StoreKind, name: String) = if (kind == HotwireBridge.StoreKind.Shader) {
+    translated("oneconfig.page.hotwire.add.shader_added", "%s is in your shaders folder. Turn it on in your shader mod's settings.", name)
+} else {
+    translated("oneconfig.page.hotwire.add.pack_added", "%s is in your resource packs folder. Turn it on in the game's options, under Resource Packs.", name)
+}
+
+private fun pickFile(title: String, pattern: String, filter: String): Path? = TinyFdApi.getInstance().openFileSelector(title, null, arrayOf(pattern), filter)
+
+@Composable
+private fun FileCard(title: String, hint: String, buttons: @Composable RowScope.() -> Unit) {
     val theme = LocalTheme.current
     AddCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Icon("plus", color = theme.textColor, modifier = Modifier.size(32.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(translated("oneconfig.page.hotwire.add.title", "Add or update a mod"), color = theme.textColor, fontSize = 18.sp)
-                Text(
-                    translated(
-                        "oneconfig.page.hotwire.add.hint",
-                        "Pick a mod jar. Hotwire shows what it would change before anything happens, and updates the mod if it's already installed.",
-                    ),
-                    color = theme.textColorSecondary,
-                    fontSize = 13.sp,
-                )
+                Text(title, color = theme.textColor, fontSize = 18.sp)
+                Text(hint, color = theme.textColorSecondary, fontSize = 13.sp)
             }
         }
-        Row {
-            TextButton(translated("oneconfig.page.hotwire.add.pick", "Choose a mod jar"), "folder", {
-                onPick {
-                    TinyFdApi.getInstance().openFileSelector(
-                        translated("oneconfig.page.hotwire.add.pick", "Choose a mod jar"),
-                        null,
-                        arrayOf("*.jar"),
-                        translated("oneconfig.page.hotwire.add.pick_filter", "Mod jars"),
-                    )
-                }
-            }, style = ControlStyle.Primary)
-        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = buttons)
     }
 }
 
@@ -481,7 +518,7 @@ private val HotwireBridge.StoreKind.label
 private fun PackButton(bridge: HotwireBridge, kind: HotwireBridge.StoreKind, hit: HotwireBridge.StoreHit) {
     val theme = LocalTheme.current
     var state by remember(kind, hit.projectId) { mutableStateOf<HotwireBridge.PackState?>(null) }
-    var busy by remember { mutableStateOf(false) }
+    val busy = hit.projectId in workingPacks
     // nothing tells the page when a download ends, another shader takes over, or Hotwire has read the folder
     LaunchedEffect(kind, hit.projectId) {
         while (true) {
@@ -491,16 +528,11 @@ private fun PackButton(bridge: HotwireBridge, kind: HotwireBridge.StoreKind, hit
     }
 
     fun run(action: () -> CompletableFuture<HotwireBridge.Result>) {
-        busy = true
+        workingPacks += hit.projectId
         action().whenComplete { result, error ->
             Platform.screen().runOnUiThread {
-                busy = false
-                notifyHotwireResult(
-                    bridge,
-                    // Hotwire names the pack by the id it was asked for
-                    result?.let { HotwireBridge.Result(it.ok, it.message.replace(hit.projectId, hit.title), refused = it.refused) }
-                        ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()),
-                )
+                workingPacks -= hit.projectId
+                notifyHotwireResult(bridge, result ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()))
             }
         }
     }
@@ -510,9 +542,10 @@ private fun PackButton(bridge: HotwireBridge, kind: HotwireBridge.StoreKind, hit
         HotwireBridge.PackState.Downloading -> Text(translated("oneconfig.page.hotwire.pack.downloading", "Downloading…"), color = theme.textColorSecondary, fontSize = 12.sp)
         HotwireBridge.PackState.NeedsWorld -> Text(translated("oneconfig.page.hotwire.pack.needs_world", "Open a world"), color = theme.textColorSecondary, fontSize = 12.sp)
         else -> {
-            val label = when (now) {
-                HotwireBridge.PackState.Missing -> translated("oneconfig.page.hotwire.pack.download", "Download")
-                HotwireBridge.PackState.Off -> translated("oneconfig.page.hotwire.pack.turn_on", "Turn on")
+            val label = when {
+                busy -> translated("oneconfig.page.hotwire.pack.working", "Working on it…")
+                now == HotwireBridge.PackState.Missing -> translated("oneconfig.page.hotwire.pack.download", "Download")
+                now == HotwireBridge.PackState.Off -> translated("oneconfig.page.hotwire.pack.turn_on", "Turn on")
                 else -> translated("oneconfig.page.hotwire.pack.turn_off", "Turn off")
             }
             TextButton(
@@ -529,6 +562,9 @@ private fun PackButton(bridge: HotwireBridge, kind: HotwireBridge.StoreKind, hit
         }
     }
 }
+
+// the packs being downloaded or turned over, which outlive their rows, as those go while scrolled away
+private val workingPacks = mutableStateSetOf<String>()
 
 private const val PACK_POLL_MILLIS = 500L
 

@@ -91,6 +91,8 @@ class HotwireBridgeTest {
 
         override fun togglePack(kind: StoreKind, projectId: String) = TODO()
 
+        override fun addPack(kind: StoreKind, file: Path) = TODO()
+
         override fun searchStore(kind: StoreKind, words: String, category: String, offset: Int) = TODO()
 
         override fun checkUpdates() = updates.also { calls += "check" }

@@ -150,6 +150,8 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun togglePack(kind: StoreKind, projectId: String): CompletableFuture<HotwireBridge.Result> = api.togglePack(kind.hotwire, projectId).thenApply(::result)
 
+    override fun addPack(kind: StoreKind, file: Path): CompletableFuture<HotwireBridge.Result> = api.addPack(kind.hotwire, file).thenApply(::result)
+
     override fun saveToDownloads(idOrSlug: String): CompletableFuture<HotwireBridge.Result> = api.saveToDownloads(StoreQuery.of(""), idOrSlug).thenApply(::result)
 
     override fun checkUpdates(): CompletableFuture<List<StoreUpdate>> = api.checkUpdates().thenApply { found ->

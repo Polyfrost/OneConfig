@@ -200,7 +200,11 @@ abstract class HotwireBridge {
     /** Downloads the newest version of a pack that fits this game, which leaves it off */
     abstract fun fetchPack(kind: StoreKind, projectId: String): CompletableFuture<Result>
 
+    /** Turns a pack over, which ends once it's really on or off: a world's data packs take a few seconds to load */
     abstract fun togglePack(kind: StoreKind, projectId: String): CompletableFuture<Result>
+
+    /** Copies a resource pack or shader from the player's disk into the game's folder for them, which leaves it off */
+    abstract fun addPack(kind: StoreKind, file: Path): CompletableFuture<Result>
 
     /** Saves the newest version that fits this game to Downloads */
     abstract fun saveToDownloads(idOrSlug: String): CompletableFuture<Result>
