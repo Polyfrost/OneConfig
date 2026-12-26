@@ -143,6 +143,7 @@ internal class ListEntriesState<T>(initial: List<T>, private val onCommit: (List
         insertAt = -1
         val list = entries.toMutableList()
         list.add(to, list.removeAt(from))
+        if (!pending) previous = entries
         entries = list
         pending = true
     }
@@ -150,7 +151,7 @@ internal class ListEntriesState<T>(initial: List<T>, private val onCommit: (List
     fun commitReorder() {
         if (!pending) return
         pending = false
-        apply(entries)
+        onCommit(values)
     }
 
     fun indexOf(id: Int): Int = entries.indexOfFirst { it.id == id }

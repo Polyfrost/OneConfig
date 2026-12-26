@@ -82,6 +82,14 @@ class ResetOptionTest {
         val before = kept.entries
         kept.remove(before[0].id)
         assertEquals(before, kept.entries)
+        val sorted = option("sorted", listOf(1, 2, 3), null).also { option -> option.addCallback { it != it.sorted() } }
+        val dragged = listEntries({ sorted.get().orEmpty() }) { sorted.set(it) }
+        val unmoved = dragged.entries
+        dragged.reorder(0, 1)
+        dragged.reorder(1, 2)
+        assertEquals(listOf(2, 3, 1), dragged.values)
+        dragged.commitReorder()
+        assertEquals(unmoved, dragged.entries)
         // a row can show a value in another way than it is stored
         var stored = listOf(2)
         val ranges = listEntries({ stored }) { values -> (values.single() > 5).also { if (!it) stored = values.map(Math::abs) } }
