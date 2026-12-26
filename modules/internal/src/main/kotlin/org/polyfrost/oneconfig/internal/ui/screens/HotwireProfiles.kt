@@ -42,9 +42,9 @@ internal fun savedProfileName(name: String) = name.replace(Regex("\\R"), " ").re
 
 /**
  * Whether switching to this profile changes anything, which it also does when the mods on now only match it: until then
- * its packs and shader stay away, and Hotwire goes on keeping those on now for the profile it [loaded] last
+ * its packs and shader stay away, and Hotwire goes on keeping those on now for the one that is active
  */
-internal fun HotwireBridge.Profile.offersSwitch(current: String?, loaded: String?) = name != current || name != loaded
+internal fun HotwireBridge.Profile.offersSwitch(current: String?) = name != current || !active
 
 /**
  * Hotwire's profiles, which are its own and apart from OneConfig's, as its Profiles page offers them; switching to one
@@ -57,7 +57,6 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
     var reads by remember { mutableIntStateOf(0) }
     val profiles = remember(HotwireBridge.revision, reads) { bridge.profiles() }
     val current = remember(HotwireBridge.revision, reads) { bridge.currentProfile() }
-    val loaded = remember(HotwireBridge.revision, reads) { bridge.loadedProfile() }
     // the profile being renamed, blank for a new one, or null while no name is being typed
     var naming by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
@@ -190,7 +189,7 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
                     ProfileRow(
                         profile,
                         current = profile.name == current,
-                        switches = profile.offersSwitch(current, loaded),
+                        switches = profile.offersSwitch(current),
                         onSwitch = { onSwitch(profile.name) },
                         onRename = { startNaming(profile.name) },
                         onServers = { serversOf = profile.name },

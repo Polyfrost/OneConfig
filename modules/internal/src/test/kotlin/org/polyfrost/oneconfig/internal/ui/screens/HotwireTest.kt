@@ -46,11 +46,11 @@ class HotwireTest {
 
     @Test
     fun aProfileThatOnlyMatchesTheModsOnNowCanStillBeSwitchedTo() {
-        val profile = HotwireBridge.Profile("a", emptyList(), emptyList(), packs = false, shader = false)
-        assertTrue(profile.offersSwitch(current = "b", loaded = "b"))
-        assertTrue(profile.offersSwitch(current = "a", loaded = "b"))
-        assertTrue(profile.offersSwitch(current = null, loaded = "a"))
-        assertFalse(profile.offersSwitch(current = "a", loaded = "a"))
+        fun profile(active: Boolean) = HotwireBridge.Profile("a", emptyList(), emptyList(), packs = false, shader = false, active)
+        assertTrue(profile(active = false).offersSwitch(current = "b"))
+        assertTrue(profile(active = false).offersSwitch(current = "a"))
+        assertTrue(profile(active = true).offersSwitch(current = null))
+        assertFalse(profile(active = true).offersSwitch(current = "a"))
     }
 
     @Test

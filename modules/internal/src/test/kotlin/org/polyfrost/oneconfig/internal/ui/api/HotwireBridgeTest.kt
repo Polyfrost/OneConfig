@@ -107,8 +107,6 @@ class HotwireBridgeTest {
 
         override fun currentProfile() = TODO()
 
-        override fun loadedProfile() = TODO()
-
         override fun planProfile(name: String) = TODO()
 
         override fun saveProfile(name: String) = TODO()

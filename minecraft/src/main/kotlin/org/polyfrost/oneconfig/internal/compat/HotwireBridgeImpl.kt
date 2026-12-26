@@ -14,7 +14,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
-import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
 import dev.moon.hotwire.api.OpeningPrompt as HotwirePrompt
@@ -41,8 +40,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     }
 
     override fun mods() = api.mods.map {
-        val nested = FabricLoader.getInstance().getModContainer(it.id()).flatMap { mod -> mod.containingMod }.isPresent
-        ModState(it.id(), it.name(), it.version(), it.authors().joinToString(", "), it.on(), it.switchable(), it.library(), it.copyOf(), it.blocked(), nested, it.crashedOff())
+        ModState(it.id(), it.name(), it.version(), it.authors().joinToString(", "), it.on(), it.switchable(), it.library(), it.copyOf(), it.blocked(), it.nestedIn() != null, it.crashedOff())
     }
 
     override fun icon(modId: String): String? {
@@ -188,11 +186,9 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun cleanUpEarlierVersions(modId: String) = api.cleanUpEarlierVersions(modId)
 
-    override fun profiles() = api.profiles.map { Profile(it.name(), it.modsOn(), it.servers(), it.packs(), it.shader()) }
+    override fun profiles() = api.profiles.map { Profile(it.name(), it.modsOn(), it.servers(), it.packs(), it.shader(), it.active()) }
 
     override fun currentProfile(): String? = api.findCurrentProfile()
-
-    override fun loadedProfile(): String? = askHotwireInternals(null) { loadedProfile() }
 
     override fun planProfile(name: String): CompletableFuture<Plan> = api.planProfile(name).thenApply(::PlanImpl)
 
@@ -225,8 +221,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun skipOnboarding() = api.skipOnboarding()
 
-    // without an answer they count as made, so that none is suggested over one the player may have made
-    override val firstChoicesMade get() = askHotwireInternals(null) { choicesMade() } ?: true
+    override val firstChoicesMade get() = api.isOnboardingSeen
 
     override fun planBrokenModSearch(keepOn: Collection<String>): CompletableFuture<BrokenModPlan> = api.planBrokenModSearch(keepOn).thenApply { plan ->
         BrokenModPlan(plan.tested(), plan.skipped().map { it.modId() to it.why() }, plan.rounds())
@@ -259,7 +254,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
         override val question: List<String> = run.question
         override val endLines: List<String> = run.endLines
         override val named: List<String> = run.named
-        override val needsReopen = asksToReopen && run.needsWorldReopen()
+        override val needsReopen = run.needsWorldReopen()
 
         override fun answer(stillBroken: Boolean) {
             run.answer(stillBroken)
@@ -319,9 +314,6 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override val onServer get() = !Minecraft.getInstance().isLocalServer
 
     private companion object {
-        /** Whether this Hotwire asks before a search reopens the world, which its revision doesn't tell */
-        val asksToReopen = BrokenModSearchRun::class.java.methods.any { it.name == "needsWorldReopen" }
-
         val StoreKind.hotwire
             get() = when (this) {
                 StoreKind.Mod -> HotwireKind.MOD

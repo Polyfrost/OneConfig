@@ -231,17 +231,15 @@ abstract class HotwireBridge {
 
     /**
      * One of Hotwire's profiles, which are its own and apart from OneConfig's: the mods it keeps on, the servers whose
-     * join switches to it, and whether resource [packs] and the [shader] come back with it
+     * join switches to it, whether resource [packs] and the [shader] come back with it, and whether it's the one Hotwire
+     * switched to last, whose packs and shader are the ones on now
      */
-    class Profile(val name: String, val modsOn: List<String>, val servers: List<String>, val packs: Boolean, val shader: Boolean)
+    class Profile(val name: String, val modsOn: List<String>, val servers: List<String>, val packs: Boolean, val shader: Boolean, val active: Boolean)
 
     abstract fun profiles(): List<Profile>
 
     /** The profile whose mods match the ones on now, or null when none does */
     abstract fun currentProfile(): String?
-
-    /** The profile Hotwire switched to last, whose packs and shader are the ones on now, or null when there is none */
-    abstract fun loadedProfile(): String?
 
     abstract fun planProfile(name: String): CompletableFuture<Plan>
 
@@ -279,7 +277,7 @@ abstract class HotwireBridge {
     /** Marks Hotwire's tour, first choices, and key card as seen, for once OneConfig has shown the player their like */
     abstract fun skipOnboarding()
 
-    /** Whether the player already made Hotwire's first choices, there or here, also when that can't be told */
+    /** Whether the player already made Hotwire's first choices, there or here */
     abstract val firstChoicesMade: Boolean
 
     /** What a search for the broken mod would turn off and on, the mods it leaves out with why, and the rounds it takes at most */
