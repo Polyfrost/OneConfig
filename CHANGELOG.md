@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class fits the given type
 
 ### Changed
+- Shorter stutter on the title screen and on the first OneConfig menu open
 - API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
 
 ### Removed
@@ -56,7 +57,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Removed the empty `TableHelper()` and `WrappingUtils()` constructors and the protected field `HypixelUtils.InfoBase.packet`. Use `getPacket()` instead of the field
 
 ### Fixed
-- Shorter stutter on the title screen and on the first OneConfig menu open
 - The OneConfig keybind no longer triggers in the menu or HUD editor when only part of it is pressed, like G for Ctrl + G
 - A saved option that needs a removed mod no longer resets the whole config. Only that option uses its default, and its saved value comes back with the mod
 - Clearing or changing a OneConfig keybind no longer leaves its old key active
