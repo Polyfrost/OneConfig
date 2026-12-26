@@ -65,6 +65,7 @@ import org.polyfrost.design.ui.components.DialogTitle
 import org.polyfrost.design.ui.components.EmptyState
 import org.polyfrost.design.ui.components.LoadState
 import org.polyfrost.design.ui.components.MenuAction
+import org.polyfrost.design.ui.components.MenuSeparator
 import org.polyfrost.design.ui.components.ModalDialog
 import org.polyfrost.design.ui.components.ProgressBar
 import org.polyfrost.design.ui.components.ScrollContainer
@@ -84,6 +85,7 @@ import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
 import org.polyfrost.oneconfig.internal.ui.components.HeaderMenu
 import org.polyfrost.oneconfig.internal.ui.components.Text
+import org.polyfrost.oneconfig.internal.ui.components.originalMenuEntry
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.HotwireAddRoute
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
@@ -506,6 +508,9 @@ fun Hotwire() {
             MenuAction(translated("oneconfig.page.hotwire.history.title", "History"), { dialog = HotwireDialog.History }, icon = "undo"),
             MenuAction(translated("oneconfig.page.hotwire.players.title", "Players in this world"), { dialog = HotwireDialog.Players }, icon = "group", enabled = !searching),
             MenuAction(translated("oneconfig.page.hotwire.settings.title", "Hotwire settings"), { dialog = HotwireDialog.Settings }, icon = "settings", enabled = !searching),
+            MenuSeparator,
+            // a page's own entries replace the one the header adds
+            originalMenuEntry(openHotwireScreen),
         )
     }
     // until it's queued, when Pending tasks has it instead
