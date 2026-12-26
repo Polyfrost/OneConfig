@@ -43,6 +43,7 @@ class HotwireBridgeTest {
         val answer: ((HotwireBridge.Change) -> CompletableFuture<HotwireBridge.Plan>)? = null,
         override val updateCheckOn: Boolean = true,
         val states: List<ModState> = listOf(ModState("a", "Alpha", "1", null, on = true, switchable = true)),
+        val updates: CompletableFuture<List<StoreUpdate>> = CompletableFuture.completedFuture(listOf(update("a"), update("b"))),
         val plans: (HotwireBridge.Change) -> HotwireBridge.Plan = { FakePlan() },
     ) : HotwireBridge() {
         override fun plan(change: Change): CompletableFuture<Plan> {
@@ -90,7 +91,7 @@ class HotwireBridgeTest {
 
         override fun searchStore(kind: StoreKind, words: String, category: String, offset: Int) = TODO()
 
-        override fun checkUpdates() = CompletableFuture.completedFuture(listOf(update("a"), update("b"))).also { calls += "check" }
+        override fun checkUpdates() = updates.also { calls += "check" }
 
         override fun writeReport(reason: String): CompletableFuture<Path> = TODO()
 
@@ -230,6 +231,17 @@ class HotwireBridgeTest {
         HotwireUpdates.refreshWhenDone(listOf("a"))
         assertEquals(setOf("b"), HotwireUpdates.modIds)
         assertEquals(listOf("check"), calls)
+    }
+
+    @Test
+    fun aCheckThatAnswersAfterItsUpdatesWereForgottenIsDropped() {
+        val updates = CompletableFuture<List<HotwireBridge.StoreUpdate>>()
+        HotwireBridge.instance = FakeHotwire(updateCheckOn = false, updates = updates)
+        HotwireUpdates.check()
+        HotwireUpdates.forgetUnlessChecked()
+        updates.complete(listOf(update("a")))
+        assertNull(HotwireUpdates.found)
+        assertFalse(HotwireUpdates.checking)
     }
 
     @Test

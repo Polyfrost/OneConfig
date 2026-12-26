@@ -165,9 +165,13 @@ object HotwireUpdates {
         }
     }
 
-    /** Forgets what was found while Hotwire's checks are off, so an update whose install was cancelled can be asked for again */
+    /** Forgets what was found while Hotwire's checks are off, so the player can ask again once it may no longer hold */
     fun forgetUnlessChecked() {
-        if (HotwireBridge.instance?.updateCheckOn == false) found = null
+        if (HotwireBridge.instance?.updateCheckOn != false) return
+        // a check still running saw things as they were too
+        checks++
+        checking = false
+        found = null
     }
 
     /** Update plans waiting to be confirmed, each with the name of what it updates, and what to do with the mods they changed */

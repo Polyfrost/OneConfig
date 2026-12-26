@@ -71,7 +71,15 @@ internal fun HotwireSettingsDialog(bridge: HotwireBridge, onDismiss: () -> Unit)
     }
     var changed by remember { mutableStateOf(false) }
     // a setting can change which mods a switch takes along, so what was planned before is planned again
-    DisposableEffect(Unit) { onDispose { if (changed) HotwireBridge.invalidate() } }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (changed) {
+                // which updates there are goes by the settings too
+                HotwireUpdates.forgetUnlessChecked()
+                HotwireBridge.invalidate()
+            }
+        }
+    }
     ModalDialog(
         onDismiss = onDismiss,
         title = { DialogTitle(translated("oneconfig.page.hotwire.settings.title", "Hotwire settings")) },
