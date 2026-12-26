@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
 - HUDs which belong over chat no longer end up behind it on 1.21.1
+- Solid colors keep their chroma speed after a restart, so turning chroma back on no longer resets it
 
 ## [1.13.0] - 2026-12-25
 

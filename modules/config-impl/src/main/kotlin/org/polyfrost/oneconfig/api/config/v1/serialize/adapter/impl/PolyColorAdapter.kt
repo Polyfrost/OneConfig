@@ -31,16 +31,16 @@ import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter
 
 public open class PolyColorAdapter : Adapter<PolyColor, Any>() {
     override fun serialize(`in`: PolyColor): Any {
-        if (!`in`.chroma && !`in`.gradientEnabled) {
+        // chroma may be off, but the player gets their speed back when they turn it on again
+        val keepsSpeed = `in`.chroma || `in`.chromaSpeed != DEFAULT_CHROMA_SPEED
+        if (!keepsSpeed && !`in`.gradientEnabled) {
             return rgba(`in`.rawArgb)
         }
 
         val out = HashMap<String, Any>()
         out["rgba"] = rgba(`in`.rawArgb)
-        if (`in`.chroma) {
-            out["chroma"] = true
-            out["chromaSpeed"] = `in`.chromaSpeed
-        }
+        if (`in`.chroma) out["chroma"] = true
+        if (keepsSpeed) out["chromaSpeed"] = `in`.chromaSpeed
         if (`in`.gradientEnabled) {
             out["gradient"] = rgba(`in`.gradientArgb)
         }
@@ -87,6 +87,7 @@ public open class PolyColorAdapter : Adapter<PolyColor, Any>() {
     override fun getOutputClass(): Class<Any> = Any::class.java
 
     private companion object {
+        private const val DEFAULT_CHROMA_SPEED = 1f
 
         private fun rgba(argb: Int): IntArray = intArrayOf(
                 (argb shr 16) and 0xFF,
