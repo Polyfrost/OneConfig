@@ -259,15 +259,18 @@ public abstract class Config {
             if (entry.getValue() instanceof Tree subtree) {
                 restoreMissingDefaults(subtree, saved instanceof Tree savedTree ? savedTree : null);
             } else if (entry.getValue() instanceof Property<?> property && !hasNoDefault(property)) {
-                Object value = saved instanceof Property<?> savedProperty ? savedProperty.get() : null;
+                Property<?> savedProperty = saved instanceof Property<?> p ? p : null;
+                // get() would build it, but only the option's type may decide what becomes of it
+                boolean isObject = savedProperty != null && savedProperty.getUnappliedStoredValue() != null;
+                // simple options reset themselves if they can't read an object, which their callbacks have to see
+                if (isObject && WrappingUtils.isSimpleClass(property.type)) continue;
+                Object value = savedProperty == null || isObject ? null : savedProperty.get();
                 Class<?> type = WrappingUtils.getWrapped(property.type);
                 boolean fits = type.isInstance(value) || (value instanceof Number && Number.class.isAssignableFrom(type));
-                if (fits) continue;
-                if (value == null && holdsDefault(property)) continue;
-                // simple options go back to their default themselves if they can't read an object, which their callbacks have to see
-                if (value != null && WrappingUtils.isSimpleClass(property.type) && saved instanceof Property<?> object && object.getUnappliedStoredValue() != null) continue;
+                boolean isMissing = value == null && !isObject;
+                if (fits || (isMissing && holdsDefault(property))) continue;
                 // a value of another type may turn out to be unreadable, and otherwise its own callbacks follow
-                restoreDefault(property, value != null);
+                restoreDefault(property, !isMissing);
             }
         }
     }
