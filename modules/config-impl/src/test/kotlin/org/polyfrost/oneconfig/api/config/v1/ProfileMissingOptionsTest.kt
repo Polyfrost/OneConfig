@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include
 import java.awt.Dimension
 import java.nio.file.Files
@@ -214,6 +215,35 @@ class ProfileMissingOptionsTest {
         ConfigManager.openProfile("")
         assertEquals(Mode.B, mode.get())
         assertTrue(Files.readString(snapshot).contains("gone.Mode"))
+    }
+
+    @Test
+    fun aCompatColorComesFromTheProfile() {
+        val color = Properties.simple("color", null, null, PolyColor.rgba(1, 2, 3, 4))
+        CompatSnapshots.register(Tree.tree(compat).put(color))
+        ConfigManager.createProfile(PROFILE)
+        color.set(PolyColor.rgba(5, 6, 7, 8))
+        ConfigManager.openProfile("")
+        color.set(PolyColor.rgba(9, 9, 9, 9))
+
+        ConfigManager.openProfile(PROFILE)
+        assertEquals(PolyColor.rgba(5, 6, 7, 8), color.get())
+    }
+
+    @Test
+    fun anUnreadableCompatColorStaysInTheProfile() {
+        val color = Properties.simple("color", null, null, PolyColor.rgba(1, 2, 3, 4))
+        CompatSnapshots.register(Tree.tree(compat).put(color))
+        color.set(PolyColor.rgba(5, 6, 7, 8))
+        val snapshot = Files.createDirectories(ConfigManager.profileDir(PROFILE)).resolve(CompatSnapshotStore.FILE_NAME)
+        Files.writeString(snapshot, """{ "$compat": { "path:color": { "class": "gone.Color", "value": 1 } } }""")
+
+        ConfigManager.openProfile(PROFILE)
+        assertEquals(PolyColor.rgba(1, 2, 3, 4), color.get())
+
+        ConfigManager.openProfile("")
+        assertEquals(PolyColor.rgba(5, 6, 7, 8), color.get())
+        assertTrue(Files.readString(snapshot).contains("gone.Color"))
     }
 
     enum class Mode { A, B }

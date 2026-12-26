@@ -513,9 +513,10 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                 }
                 return true
             }
-            if (a is List<*> && b is List<*>) {
-                val la = a
-                val lb = b
+            // colors serialize to an array, which is a list once it was read back
+            val la = asList(a)
+            val lb = asList(b)
+            if (la != null && lb != null) {
                 if (la.size != lb.size) return false
                 for (i in la.indices) {
                     if (!valuesEqual(la[i], lb[i])) return false
@@ -523,6 +524,12 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                 return true
             }
             return a == b
+        }
+
+        private fun asList(value: Any): List<*>? = when {
+            value is List<*> -> value
+            value.javaClass.isArray -> List(ReflectArray.getLength(value)) { ReflectArray.get(value, it) }
+            else -> null
         }
 
         private fun trySerialize(value: Any?): Any? {
