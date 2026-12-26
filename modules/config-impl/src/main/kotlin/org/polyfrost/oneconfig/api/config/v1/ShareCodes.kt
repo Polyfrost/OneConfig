@@ -76,7 +76,8 @@ private fun encodeTree(tree: Tree, include: (Property<*>) -> Boolean): Config? {
     return if (out.isEmpty) null else out
 }
 
-internal fun isButton(prop: Property<*>): Boolean = prop.type == Void.TYPE || prop.type == Void::class.java
+internal fun isButton(prop: Property<*>): Boolean =
+    prop.type == Void.TYPE || prop.type == Void::class.java || Runnable::class.java.isAssignableFrom(prop.type)
 
 private fun exportValue(prop: Property<*>): Any? {
     val value = prop.get() ?: return if (prop.type.isPrimitive || prop.unappliedStoredValue != null) null else NullObject.NULL_OBJECT

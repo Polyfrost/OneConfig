@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.compose.runtime.PolyComposeRuntime
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import java.nio.file.Files
@@ -187,7 +188,12 @@ class HudProfileIsolationTest {
             assertTrue(exported.contains("124") && exported.contains("72"), exported)
             assertFalse(exported.contains("old-secret"), exported)
             assertTrue(HudManager.getHudsOfType(SecretHud::class.java).isEmpty(), "exporting must not add the HUD here")
+
+            SecretHud.broken = true
+            ConfigManager.exportProfile(PROFILE, archive)
+            ZipFile(archive.toFile()).use { zip -> assertNull(zip.getEntry(name), "a HUD that can't be made must only be left out itself") }
         } finally {
+            SecretHud.broken = false
             HudManager.unregister(provider, true, true)
         }
     }
@@ -626,11 +632,17 @@ class HudProfileIsolationTest {
 
         @Text(title = "Note") var note: String = ""
 
+        override fun addToSerialized(tree: Tree) = check(!broken) { "broken HUD" }
+
         override fun showByDefault(): Boolean = true
 
         override fun multipleInstancesAllowed(): Boolean = false
 
         public override fun getText(): String = "test"
+
+        companion object {
+            var broken: Boolean = false
+        }
     }
 
     class ProfileTestHud : TextHud("test-profile-isolation", "Test Profile Isolation HUD", Hud.Category.INFO, "", "") {

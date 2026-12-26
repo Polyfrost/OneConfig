@@ -2262,16 +2262,21 @@ public object HudManager {
     private fun optionsOf(stored: Tree): Tree? {
         val name = stored.getProp("hudClass")?.get() as? String ?: return null
         var options: Tree? = null
-        ConfigManager.dispatchAndWait(
-            profileReloadDispatcher,
-            {
-                val hud = activeInstances.firstOrNull { savedName(it::class.java) == name }
-                    ?: hudProviders.entries.firstOrNull { savedName(it.key) == name }?.value
-                options = hud?.optionTree()
-            },
-            TimeUnit.SECONDS.toNanos(UI_THREAD_TIMEOUT_SECONDS),
-            "the options of a HUD",
-        )
+        try {
+            ConfigManager.dispatchAndWait(
+                profileReloadDispatcher,
+                {
+                    val hud = activeInstances.firstOrNull { savedName(it::class.java) == name }
+                        ?: hudProviders.entries.firstOrNull { savedName(it.key) == name }?.value
+                    options = hud?.optionTree()
+                },
+                TimeUnit.SECONDS.toNanos(UI_THREAD_TIMEOUT_SECONDS),
+                "the options of a HUD",
+            )
+        } catch (e: Throwable) {
+            if (e.isFatalHudFailure()) throw e
+            LOGGER.error("Failed to read the options of HUD {}", name, e)
+        }
         return options
     }
 
