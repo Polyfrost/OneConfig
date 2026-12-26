@@ -86,6 +86,8 @@ object ExternalSounds {
         }
     }
 
+    fun isReady(rel: String): Boolean = checks[rel]?.getNow(false) == true
+
     fun request(files: Collection<String>): CompletableFuture<Set<String>> {
         val known = files.associateWith { rel -> checks.computeIfAbsent(rel, ::check) }
         val failed = known.filterValues { it.isDone && !it.join() }.keys

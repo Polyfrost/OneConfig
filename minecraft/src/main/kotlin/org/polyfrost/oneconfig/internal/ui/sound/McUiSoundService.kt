@@ -1,6 +1,5 @@
 package org.polyfrost.oneconfig.internal.ui.sound
 
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import java.util.concurrent.atomic.AtomicLong
@@ -31,7 +30,6 @@ class McUiSoundService : UiSoundService {
 
     private val ambienceShuffle = mutableMapOf<UiSoundTheme, MutableList<String>>()
     private val lastAmbienceSoundId = mutableMapOf<UiSoundTheme, String>()
-    private val readyAmbience = ConcurrentHashMap<UiSoundTheme, List<String>>()
 
     @Volatile
     private var wantedAmbience: Pair<UiSoundTheme, Float>? = null
@@ -113,21 +111,20 @@ class McUiSoundService : UiSoundService {
         wantedAmbience = theme to volume
         val request = ExternalSounds.request(ambienceFiles(theme).values)
         if (request.isDone) {
-            startReadyAmbience(theme, volume, request.join())
+            startReadyAmbience(theme, volume)
             return
         }
-        request.thenAccept { ready ->
+        request.thenAccept {
             mc.execute {
                 val (wantedTheme, wantedVolume) = wantedAmbience ?: return@execute
-                if (wantedTheme == theme) startReadyAmbience(theme, wantedVolume, ready)
+                if (wantedTheme == theme) startReadyAmbience(theme, wantedVolume)
             }
         }
     }
 
-    private fun startReadyAmbience(theme: UiSoundTheme, volume: Float, readyFiles: Set<String>) {
+    private fun startReadyAmbience(theme: UiSoundTheme, volume: Float) {
         try {
-            readyAmbience[theme] = ambienceFiles(theme).filterValues { it in readyFiles }.keys.toList()
-            if (readyAmbience[theme].isNullOrEmpty()) {
+            if (readySounds(theme).isEmpty()) {
                 UiSoundDucking.setActive(false)
                 driveMusicDuckFade()
                 return
@@ -168,6 +165,8 @@ class McUiSoundService : UiSoundService {
         UiSoundTheme.MINECRAFT -> 0.08f * volume
     }.coerceIn(0f, 1f)
 
+    private fun readySounds(theme: UiSoundTheme): List<String> = ambienceFiles(theme).filterValues(ExternalSounds::isReady).keys.toList()
+
     private fun ambienceFiles(theme: UiSoundTheme): Map<String, String> = when (theme) {
         UiSoundTheme.MODERN -> mapOf("ui.pad_loop" to "ui/pad_loop.ogg")
 
@@ -184,7 +183,7 @@ class McUiSoundService : UiSoundService {
         targetVolume: Float,
         fadeIn: Boolean,
     ) {
-        val soundIds = readyAmbience[theme].orEmpty()
+        val soundIds = readySounds(theme)
         if (soundIds.isEmpty()) return
         val soundId = nextAmbienceSoundId(theme, soundIds)
         //? if > 1.8.9 {
