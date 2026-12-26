@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,7 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
+import org.polyfrost.design.ui.components.Checkbox
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.DialogTitle
 import org.polyfrost.design.ui.components.ModalDialog
@@ -42,20 +41,20 @@ internal class ModDifferences(player: HotwireBridge.OtherPlayer, mine: Map<Strin
 @Composable
 internal fun PlayersDialog(bridge: HotwireBridge, onMatch: (player: HotwireBridge.OtherPlayer, adds: Boolean) -> Unit, onDismiss: () -> Unit) {
     val theme = LocalTheme.current
-    var players by remember { mutableStateOf(bridge.players()) }
-    // nothing tells of players who join, leave, or switch mods, and a match goes by what they have then
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(PLAYERS_POLL_MILLIS)
-            players = bridge.players()
-        }
-    }
+    val players = remember(HotwireBridge.playersRevision) { bridge.players() }
+    var sharing by remember { mutableStateOf(bridge.sharingMods) }
     val mine = remember(HotwireBridge.revision) { bridge.mods().associateBy { it.id } }
     ModalDialog(
         onDismiss = onDismiss,
         title = { DialogTitle(translated("oneconfig.page.hotwire.players.title", "Players in this world")) },
         buttons = { TextButton(translated("oneconfig.page.hotwire.add.back", "Back"), onDismiss) },
     ) {
+        // the checkbox's label is only read out, so the text shows beside it
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val share = translated("oneconfig.page.hotwire.players.share", "Share my mods, so others in a world see which ones you have")
+            Checkbox(sharing, { if (bridge.shareMods(it)) sharing = it }, label = share)
+            Text(share, color = theme.textColor, fontSize = 13.sp)
+        }
         if (players.isEmpty()) {
             Text(
                 translated(
@@ -103,5 +102,3 @@ internal fun PlayersDialog(bridge: HotwireBridge, onMatch: (player: HotwireBridg
         }
     }
 }
-
-private const val PLAYERS_POLL_MILLIS = 1000L

@@ -35,6 +35,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
             leftOff = if (ended == null) emptyList() else stillOff(ended.tested)
             invalidate()
         }
+        api.addPlayersListener { invalidatePlayers() }
         // Hotwire's card about its key being taken then says it opens from OneConfig too
         api.pointKeyCardsHere()
     }
@@ -305,6 +306,10 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
     override fun players() = api.players.map { player ->
         OtherPlayer(player.id(), player.name(), player.sharing(), player.mods().map { OtherPlayer.Mod(it.id(), it.on(), it.version(), it.project()) })
     }
+
+    override val sharingMods get() = api.isSharingMods
+
+    override fun shareMods(share: Boolean) = api.setSharingMods(share)
 
     override fun planMatchPlayer(id: UUID): CompletableFuture<Plan> = api.planMatchPlayer(id).thenApply(::PlanImpl)
 

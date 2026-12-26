@@ -349,7 +349,14 @@ abstract class HotwireBridge {
         class Mod(val id: String, val on: Boolean, val version: String, val project: String)
     }
 
+    /** Those in this world now, which [playersRevision] tells of changes to */
     abstract fun players(): List<OtherPlayer>
+
+    /** Whether others in a world see which mods this player has */
+    abstract val sharingMods: Boolean
+
+    /** Returns false when Hotwire couldn't change [sharingMods] */
+    abstract fun shareMods(share: Boolean): Boolean
 
     /** Plans matching the mods of the player [id], adding, switching, and updating what differs */
     abstract fun planMatchPlayer(id: UUID): CompletableFuture<Plan>
@@ -492,6 +499,14 @@ abstract class HotwireBridge {
 
         fun invalidate() {
             revision++
+        }
+
+        /** Bumped whenever a player joins, leaves, or changes the mods they share, which changes none of this game's own */
+        var playersRevision by mutableIntStateOf(0)
+            private set
+
+        fun invalidatePlayers() {
+            playersRevision++
         }
 
         /** [invalidate] once Hotwire is idle, so a change it is still recording shows whole */

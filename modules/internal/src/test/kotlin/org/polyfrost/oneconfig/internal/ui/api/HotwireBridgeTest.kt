@@ -145,6 +145,10 @@ class HotwireBridgeTest {
 
         override fun players() = TODO()
 
+        override val sharingMods = false
+
+        override fun shareMods(share: Boolean) = TODO()
+
         override fun planMatchPlayer(id: UUID) = TODO()
 
         override fun dependents(modId: String) = TODO()
