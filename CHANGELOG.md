@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Option rows now update when their option is changed from somewhere else while the config page is open
 - Select All inside a HUD group no longer selects HUDs outside the group
 - Keybind Closes Menu now also applies to Quick Search
+- HUDs are no longer too big or off screen when a mod such as Precise GUI Scale sets a GUI scale that isn't a whole number
 - Controlify 4.0.0 and newer has a working on/off switch on its mod card again, and older versions get their controller back when switched on again
 - Picking a folder for an empty file option no longer fails on Minecraft 26.2 and older
 - API: `I18nPlatform.getUnformattedText` returns an empty string for null instead of crashing

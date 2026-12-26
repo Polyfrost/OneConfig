@@ -6,10 +6,9 @@ import net.minecraft.client.render.Window as ScaledWindow
 import org.lwjgl.sdl.SDLVideo
 import org.lwjgl.sdl.SDL_DisplayMode
 import pl.tomgirl.pylon.window.DisplaySdl
-import kotlin.math.abs
 
 // We need this shim because Window#getWidth/getHeight return GUI-scaled dimensions in legacy but framebuffer dimensions in modern.
-class Window(private val minecraft: Minecraft) {
+class Window(minecraft: Minecraft) {
     private val scaled = ScaledWindow(minecraft)
     private val display = DisplaySdl.instance()
 
@@ -51,14 +50,5 @@ class Window(private val minecraft: Minecraft) {
 
     val guiScale: Int
         get() = this.scaled.scale
-
-    val exactGuiScale: Double
-        get() {
-            val scale = this.scaled.scale
-            val scaledWidth = this.scaled.scaledWidth
-            if (scaledWidth <= 0) return scale.toDouble()
-            val exact = this.minecraft.width / scaledWidth
-            return if (abs(exact - scale) < 1.0E-4) scale.toDouble() else exact
-        }
 }
 *///?}
