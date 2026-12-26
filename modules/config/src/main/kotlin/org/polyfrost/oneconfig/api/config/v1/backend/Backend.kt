@@ -135,10 +135,21 @@ public abstract class Backend {
             load0(id)
         } catch (e: Exception) {
             LOGGER.error("error loading tree with ID {}!", id, e)
-            return false
-        } ?: return false
+            null
+        }
+        beforeApply(tree, t)
+        if (t == null) return false
         apply(tree, t)
         return true
+    }
+
+    /**
+     * Called when a tree is loaded, before the stored values are applied to it
+     *
+     * @param stored what is stored for the tree, or null if there is nothing
+     */
+    @ApiStatus.Internal
+    protected open fun beforeApply(tree: Tree, stored: Tree?) {
     }
 
     private fun apply(tree: Tree, loaded: Tree) {

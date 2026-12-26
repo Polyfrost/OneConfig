@@ -93,10 +93,12 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         val old = currentProfile ?: ConfigManager.activeProfile()
         currentProfile = newProfile
         if (newProfile == old) return
+        // without a readable snapshot the live values are the only copy of the old profile's
+        val replaceLive = !store.hasLoadFailure(old)
         dispatcher.accept {
             for (tree in known.values) {
                 try {
-                    applyProfile(tree, newProfile)
+                    applyProfile(tree, newProfile, replaceLive)
                 } catch (t: Throwable) {
                     ConfigManager.LOGGER.error("Failed to apply compat snapshot for '{}'", tree.id, t)
                 }
@@ -159,7 +161,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             dispatchAndWait {
                 for (tree in known.values) {
                     try {
-                        applyProfile(tree, "")
+                        applyProfile(tree, "", true)
                     } catch (t: Throwable) {
                         ConfigManager.LOGGER.error("Failed to clear compat snapshot for '{}'", tree.id, t)
                     }
@@ -177,11 +179,15 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         )
     }
 
-    private fun applyProfile(tree: Tree, profile: String) {
-        liveValueScope.accept(idOf(tree)) { applyProfile0(tree, profile) }
+    /**
+     * @param replaceLive whether the live values are those of another profile, so options without a stored value get
+     *   their default. Otherwise they are the profile's own and may be newer than what is stored
+     */
+    private fun applyProfile(tree: Tree, profile: String, replaceLive: Boolean = false) {
+        liveValueScope.accept(idOf(tree)) { applyProfile0(tree, profile, replaceLive) }
     }
 
-    private fun applyProfile0(tree: Tree, profile: String) {
+    private fun applyProfile0(tree: Tree, profile: String, replaceLive: Boolean) {
         if (gateClosed(tree)) return
         captureDefaults(tree)
         ensureKeys(tree)
@@ -197,47 +203,21 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             val liveSer = trySerialize(p.get())
             val baseline = getBaseline(treeId, key)
 
-            if (baseline != null && liveSer != null && !valuesEqual(liveSer, baseline)) {
+            if (!replaceLive && baseline != null && liveSer != null && !valuesEqual(liveSer, baseline)) {
                 pending[key] = liveSer
                 return@forEachProp
             }
 
             val stored = snap?.get(key)
-            if (stored == null) {
-                if (liveSer != null) pending[key] = liveSer
-                return@forEachProp
-            }
-
-            val loaded = try {
-                deserialize(stored, p.type)
-            } catch (t: Throwable) {
-                ConfigManager.LOGGER.warn("Failed to deserialize compat value for '{}', keeping it until the option changes", key, t)
-                if (liveSer != null) setBaseline(treeId, key, liveSer)
-                return@forEachProp
-            }
-            if (loaded is OneConfigKeybind && loaded.hasUnresolvedInputs) {
-                // some inputs do not exist on this Minecraft version
-                // applying the partial bind would overwrite the mod's config
-                return@forEachProp
-            }
-            val value = coerceStored(p.get(), loaded) ?: return@forEachProp
-            if (liveSer != null && valuesEqual(liveSer, trySerialize(value))) {
-                // already set, so the mod's config doesn't need saving
-                setBaseline(treeId, key, stored)
-                return@forEachProp
-            }
-            applying.add(p)
-            APPLYING_HERE.set(true)
-            try {
-                p.setAsReferential(value)
-                setBaseline(treeId, key, stored)
-                changed[0] = true
-            } catch (t: Throwable) {
-                ConfigManager.LOGGER.warn("Failed to apply compat value for '{}'", key, t)
-            } finally {
-                APPLYING_HERE.remove()
-                applying.remove(p)
-            }
+            if (stored != null && applyStored(p, treeId, key, stored, liveSer, changed)) return@forEachProp
+            // a value that could not be captured would be lost
+            val default = if (replaceLive && liveSer != null) defaults[treeId]?.get(key) else null
+            val applied = default != null && applyStored(p, treeId, key, default, liveSer, changed)
+            val now = if (applied) default else liveSer
+            if (now == null) return@forEachProp
+            if (stored == null) pending[key] = now
+            // a stored value that can't be used is kept until the option changes
+            else setBaseline(treeId, key, now)
         }
         val ownerStillThere = !gateClosed(tree)
         if (ownerStillThere) {
@@ -254,11 +234,43 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         if (changed[0] && ownerStillThere) runSave(tree)
     }
 
+    private fun applyStored(p: Property<*>, treeId: String, key: String, stored: Any, liveSer: Any?, changed: BooleanArray): Boolean {
+        val loaded = try {
+            deserialize(stored, p.type)
+        } catch (t: Throwable) {
+            ConfigManager.LOGGER.warn("Failed to deserialize compat value for '{}', keeping it until the option changes", key, t)
+            return false
+        }
+        // some inputs do not exist on this Minecraft version
+        // applying the partial bind would overwrite the mod's config
+        if (loaded is OneConfigKeybind && loaded.hasUnresolvedInputs) return false
+        val value = coerceStored(p.get(), loaded) ?: return false
+        if (liveSer != null && valuesEqual(liveSer, trySerialize(value))) {
+            // already set, so the mod's config doesn't need saving
+            setBaseline(treeId, key, stored)
+            return true
+        }
+        applying.add(p)
+        APPLYING_HERE.set(true)
+        try {
+            p.setAsReferential(value)
+            setBaseline(treeId, key, stored)
+            changed[0] = true
+            return true
+        } catch (t: Throwable) {
+            ConfigManager.LOGGER.warn("Failed to apply compat value for '{}'", key, t)
+            return false
+        } finally {
+            APPLYING_HERE.remove()
+            applying.remove(p)
+        }
+    }
+
     // for a tree that missed the switch to the active profile, which a new profile would have reset
     internal fun applyOrReset(tree: Tree) {
         val profile = ConfigManager.activeProfile()
         if (store.load(profile).containsKey(idOf(tree))) {
-            applyProfile(tree, profile)
+            applyProfile(tree, profile, true)
             return
         }
         // in one go, as substitutes put back in between would have the reset undone before it is captured
@@ -285,7 +297,10 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             if (serialized != null) pending[keyOf(p)] = serialized
         }
         if (gateClosed(tree)) return
+        val stored = store.load(profile)[treeId]
         pending.forEach { key, serialized ->
+            // unchanged since it was applied, so what is stored instead is a value that could not be used
+            if (stored?.containsKey(key) == true && valuesEqual(serialized, getBaseline(treeId, key))) return@forEach
             store.putValue(profile, treeId, key, serialized)
             setBaseline(treeId, key, serialized)
         }

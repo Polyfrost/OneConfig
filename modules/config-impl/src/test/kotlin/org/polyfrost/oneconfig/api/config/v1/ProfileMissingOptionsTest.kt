@@ -1,0 +1,281 @@
+/*
+ * This file is part of OneConfig.
+ * OneConfig - Next Generation Config Library for Minecraft: Java Edition
+ * Copyright (C) 2021~2026 Polyfrost.
+ *   <https://polyfrost.org> <https://github.com/Polyfrost/>
+ *
+ * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS FILE HEADER.
+ *
+ *   OneConfig is licensed under the terms of version 3 of the GNU Lesser
+ * General Public License as published by the Free Software Foundation, AND
+ * under the Additional Terms Applicable to OneConfig, as published by Polyfrost,
+ * either version 1.0 of the Additional Terms, or (at your option) any later
+ * version.
+ *
+ *   This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public
+ * License.  If not, see <https://www.gnu.org/licenses/>. You should
+ * have also received a copy of the Additional Terms Applicable
+ * to OneConfig, as published by Polyfrost. If not, see
+ * <https://polyfrost.org/legal/oneconfig/additional-terms>
+ */
+
+package org.polyfrost.oneconfig.api.config.v1
+
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.annotations.Include
+import java.awt.Dimension
+import java.nio.file.Files
+import java.nio.file.Path
+
+/**
+ * An option that the opened profile has nothing stored for gets its default instead of keeping the value of the
+ * profile that was active before
+ */
+class ProfileMissingOptionsTest {
+    // snapshots stay on disk between test runs
+    private val compat = "missing_options_compat_" + System.nanoTime()
+
+    @BeforeEach
+    fun setUp() {
+        ConfigManager.active()
+        ConfigManager.openProfile("")
+        cleanup()
+    }
+
+    @AfterEach
+    fun tearDown() {
+        ConfigManager.openProfile("")
+        cleanup()
+        ConfigManager.active().unregister(compat)
+        CompatSnapshots.untrack(compat)
+    }
+
+    @Test
+    fun missingOptionsGetTheirDefaults() {
+        val config = changedConfig()
+        val stored = storeInProfile("""{ "speed": 7 }""")
+
+        ConfigManager.openProfile(PROFILE)
+
+        assertEquals(7, config.speed)
+        assertFalse(config.enabled)
+        assertArrayEquals(intArrayOf(1, 2), config.numbers)
+        assertNull(config.name)
+        assertEquals("""{ "speed": 7 }""", Files.readString(stored), "nothing is written until something saves the config")
+
+        ConfigManager.openProfile("")
+        assertTrue(config.enabled, "the other profile keeps its own values")
+        assertArrayEquals(intArrayOf(3), config.numbers)
+        assertEquals("changed", config.name)
+    }
+
+    @Test
+    fun aProfileWithoutTheFileGetsTheDefaults() {
+        val config = changedConfig()
+        Files.createDirectories(ConfigManager.profileDir(PROFILE))
+
+        ConfigManager.openProfile(PROFILE)
+
+        assertEquals(1, config.speed)
+        assertFalse(config.enabled)
+        assertNull(config.name)
+    }
+
+    @Test
+    fun aMissingMigrationMarkerRunsTheMigrationAgain() {
+        val config = MigratingConfig()
+        config.initialize(false)
+        assertEquals(2, config.version)
+        storeInProfile("""{ "legacySwitch": true }""")
+
+        ConfigManager.openProfile(PROFILE)
+
+        assertEquals(1, config.mode, "the old switch of this profile was migrated")
+        assertEquals(2, config.version)
+        ConfigManager.openProfile("")
+        assertEquals(0, config.mode)
+    }
+
+    @Test
+    fun aValueTheConfigSetsForThisLoadIsKept() {
+        val config = MarkingConfig()
+        config.initialize(false)
+        assertTrue(config.isNew)
+        storeInProfile("{}")
+
+        ConfigManager.openProfile(PROFILE)
+
+        assertFalse(config.isNew)
+    }
+
+    @Test
+    fun aConfigItsModSavesItselfKeepsItsValues() {
+        val config = changedConfig()
+        config.getTree().addMetadata("custom_save", Runnable { })
+        Files.createDirectories(ConfigManager.profileDir(PROFILE))
+
+        ConfigManager.openProfile(PROFILE)
+
+        assertEquals(5, config.speed)
+    }
+
+    @Test
+    fun aRegisteredTreeGetsDefaultsAndItsCallbacks() {
+        val speed = Properties.simple("speed", null, null, 1)
+        val same = Properties.simple("same", null, null, 1)
+        val name = Properties.simple("name", null, null, null, String::class.java)
+        val nested = Properties.simple("nested", null, null, 1)
+        ConfigManager.active().register(Tree.tree(CONFIG).put(speed, same, name, Tree.tree("sub").put(nested)))
+        val speedCalls = ArrayList<Int>()
+        val sameCalls = ArrayList<Int>()
+        speed.addCallback { speedCalls.add(it) && false }
+        same.addCallback { sameCalls.add(it) && false }
+        speed.set(5)
+        name.set("changed")
+        nested.set(5)
+        speedCalls.clear()
+        storeInProfile("{}")
+
+        repeat(2) {
+            ConfigManager.openProfile(PROFILE)
+            assertEquals(1, speed.get())
+            assertNull(name.get())
+            assertEquals(1, nested.get())
+            ConfigManager.openProfile("")
+            assertEquals(5, speed.get())
+            assertEquals(5, nested.get())
+            assertEquals("changed", name.get())
+        }
+
+        assertEquals(listOf(1, 5, 1, 5), speedCalls)
+        assertEquals(listOf(1, 1, 1), sameCalls, "only when it is stored, which it is after the first time")
+    }
+
+    @Test
+    fun anUnreadableValueUsesTheDefaultAndStaysInTheFile() {
+        val config = changedConfig()
+        val stored = storeInProfile("""{ "size": { "class": "gone.Size", "width": 5 }, "mode": "GONE" }""")
+
+        ConfigManager.openProfile(PROFILE)
+        assertEquals(Dimension(1, 1), config.size)
+        assertEquals(Mode.A, config.mode)
+
+        config.save()
+        assertTrue(Files.readString(stored).contains("gone.Size"))
+        assertTrue(Files.readString(stored).contains("GONE"))
+        ConfigManager.openProfile("")
+        assertEquals(Dimension(9, 9), config.size)
+        assertEquals(Mode.B, config.mode)
+    }
+
+    @Test
+    fun aCompatOptionTheProfileDoesNotHaveGetsItsDefault() {
+        CompatSnapshots.register(Tree.tree(compat).put(Properties.simple("old", null, null, 1)))
+        ConfigManager.createProfile(PROFILE)
+        ConfigManager.openProfile("")
+        // the mod got a new option, and the player already changed both
+        val old = Properties.simple("old", null, null, 6).also { it.addMetadata("default", 1) }
+        val new = Properties.simple("new", null, null, 5).also { it.addMetadata("default", 2) }
+        CompatSnapshots.register(Tree.tree(compat).put(old, new))
+        assertEquals(5, new.get(), "the value the mod has is kept at first")
+
+        ConfigManager.openProfile(PROFILE)
+        assertEquals(1, old.get())
+        assertEquals(2, new.get())
+
+        ConfigManager.openProfile("")
+        assertEquals(6, old.get())
+        assertEquals(5, new.get())
+    }
+
+    @Test
+    fun anUnreadableCompatValueUsesTheDefaultAndStaysInTheProfile() {
+        val mode = Properties.simple("mode", null, null, Mode.A)
+        CompatSnapshots.register(Tree.tree(compat).put(mode))
+        mode.set(Mode.B)
+        val snapshot = Files.createDirectories(ConfigManager.profileDir(PROFILE)).resolve(CompatSnapshotStore.FILE_NAME)
+        Files.writeString(snapshot, """{ "$compat": { "path:mode": { "class": "gone.Mode", "value": "X" } } }""")
+
+        ConfigManager.openProfile(PROFILE)
+        assertEquals(Mode.A, mode.get())
+
+        ConfigManager.openProfile("")
+        assertEquals(Mode.B, mode.get())
+        assertTrue(Files.readString(snapshot).contains("gone.Mode"))
+    }
+
+    enum class Mode { A, B }
+
+    private class MissingConfig : Config(CONFIG, "Missing Options Test", Category.OTHER) {
+        @Include var enabled: Boolean = false
+        @Include var speed: Int = 1
+        @Include var numbers: IntArray = intArrayOf(1, 2)
+        @Include var name: String? = null
+        @Include var size: Dimension = Dimension(1, 1)
+        @Include var mode: Mode = Mode.A
+    }
+
+    // like a config that only migrates what an older version saved
+    private class MarkingConfig : Config(CONFIG, "Marking Test", Category.OTHER) {
+        @Include var isNew: Boolean = false
+
+        public override fun initialize(byConfigManager: Boolean) {
+            isNew = !Files.exists(ConfigManager.active().folder.resolve(id))
+            super.initialize(byConfigManager)
+        }
+    }
+
+    private class MigratingConfig : Config(CONFIG, "Missing Marker Test", Category.OTHER) {
+        @Include var legacySwitch: Boolean = false
+        @Include var mode: Int = 0
+        @Include var version: Int = 0
+
+        override fun onInitialized(tree: Tree) {
+            if (version >= 2) return
+            if (legacySwitch) mode = 1
+            version = 2
+            save()
+        }
+    }
+
+    private companion object {
+        private const val PROFILE = "oc_missing_options_profile"
+        private const val CONFIG = "missing_options_test.json"
+
+        private fun changedConfig(): MissingConfig = MissingConfig().apply {
+            initialize(false)
+            enabled = true
+            speed = 5
+            numbers = intArrayOf(3)
+            name = "changed"
+            size = Dimension(9, 9)
+            mode = Mode.B
+            save()
+        }
+
+        private fun storeInProfile(json: String): Path =
+            Files.writeString(Files.createDirectories(ConfigManager.profileDir(PROFILE)).resolve(CONFIG), json)
+
+        // reflection only hands out Object
+        @Suppress("UNCHECKED_CAST")
+        private fun cleanup() {
+            val configs = ConfigManager::class.java.getDeclaredField("initializedConfigs").also { it.isAccessible = true }
+            (configs.get(null) as MutableMap<String, Config>).remove(CONFIG)
+            ConfigManager.active().unregister(CONFIG)
+            Files.deleteIfExists(ConfigManager.profileDir("").resolve(CONFIG))
+            if (PROFILE in ConfigManager.profiles()) ConfigManager.deleteProfile(PROFILE)
+        }
+    }
+}

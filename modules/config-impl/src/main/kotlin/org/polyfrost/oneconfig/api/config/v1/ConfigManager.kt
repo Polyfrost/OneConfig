@@ -124,7 +124,15 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
         public fun contribute(profile: String, profileDir: Path): ByteArray?
     }
 
-    @JvmField internal val backend: FileBackend = FileBackend(onto, *serializers as Array<FileSerializer<String>>)
+    @JvmField internal val backend: FileBackend = object : FileBackend(onto, *serializers as Array<FileSerializer<String>>) {
+        override fun beforeApply(tree: Tree, stored: Tree?) {
+            // the other managers' trees are shared by all profiles
+            if (this@ConfigManager !== active || !isRebindingProfiles()) return
+            // these were reset before they were built
+            if (initializedConfigs[tree.id]?.rebuildsTree() == true) return
+            Config.restoreMissingDefaults(tree, stored)
+        }
+    }
     @Volatile private var shutdown = false
 
     // trees are compared by identity to spot a replaced one
@@ -136,12 +144,8 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
         if (initializedConfigs.containsKey(id) || true == tree.getMetadata<Any>(PROFILE_LOCAL_METADATA)) return
         // left alone if something registered it anew in the meantime, as registering over that would clear the tree
         if (backend.exists(id) && true != backend.get(id)?.getMetadata<Any>(Backend.UI_PLACEHOLDER_METADATA)) return
-        val snapshot = true == tree.getMetadata<Any>(CompatSnapshots.SNAPSHOT_METADATA)
-        // one that its mod saves itself has no file on any profile, so a missing one says nothing about it
-        val stored = !snapshot && true != tree.getMetadata<Any>(Backend.UI_ONLY_METADATA) && tree.getMetadata<Any>("custom_save") == null
-        if (stored && !Files.exists(folder.resolve(id))) Config.restoreCapturedDefaults(tree)
         register(tree)
-        if (snapshot) CompatSnapshots.INSTANCE.applyOrReset(tree)
+        if (true == tree.getMetadata<Any>(CompatSnapshots.SNAPSHOT_METADATA)) CompatSnapshots.INSTANCE.applyOrReset(tree)
     }
 
     public fun trees(): @UnmodifiableView Collection<Tree> = backend.trees

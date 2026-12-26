@@ -30,6 +30,7 @@ import kotlin.OverloadResolutionByLambdaReturnType;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jspecify.annotations.Nullable;
+import org.polyfrost.oneconfig.api.config.v1.backend.Backend;
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer;
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils;
 
@@ -43,6 +44,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
@@ -240,15 +242,45 @@ public abstract class Config {
     public static void restoreCapturedDefaults(Tree tree, boolean silent) {
         for (Node node : tree.map.values()) {
             if (node instanceof Property<?> property) {
-                Object value = property.getMetadata("default");
-                if (value == null) continue;
-                Object restored = copyDefault(property.type, value);
-                if (silent) property.setAsSilently(restored);
-                else property.setAsReferential(restored);
+                if (!hasNoDefault(property)) restoreDefault(property, silent);
             } else if (node instanceof Tree subtree) {
                 restoreCapturedDefaults(subtree, silent);
             }
         }
+    }
+
+    /**
+     * Set every option that {@code stored} has no value for to its default, as the tree still holds the values of the previous profile
+     */
+    static void restoreMissingDefaults(Tree tree, @Nullable Tree stored) {
+        for (Map.Entry<String, Node> entry : tree.map.entrySet()) {
+            Node saved = stored == null ? null : stored.get(entry.getKey());
+            if (entry.getValue() instanceof Tree subtree) {
+                restoreMissingDefaults(subtree, saved instanceof Tree savedTree ? savedTree : null);
+            } else if (entry.getValue() instanceof Property<?> property && !hasNoDefault(property)) {
+                Object value = saved instanceof Property<?> savedProperty ? savedProperty.get() : null;
+                Class<?> type = WrappingUtils.getWrapped(property.type);
+                boolean fits = type.isInstance(value) || (value instanceof Number && Number.class.isAssignableFrom(type));
+                if (fits) continue;
+                Object def = property.getMetadata("default");
+                if (Objects.equals(property.get(), def) && property.getUnappliedStoredValue() == null) continue;
+                // a value of another type may turn out to be unreadable, and otherwise its own callbacks follow
+                restoreDefault(property, value != null);
+            }
+        }
+    }
+
+    // null is a valid value for an option that is null by default
+    @SuppressWarnings("NullAway")
+    private static void restoreDefault(Property<?> property, boolean silent) {
+        Object value = property.getMetadata("default");
+        Object restored = value == null ? null : copyDefault(property.type, value);
+        if (silent) property.setAsSilently(restored);
+        else property.setAsReferential(restored);
+    }
+
+    private static boolean hasNoDefault(Property<?> p) {
+        return p.getMetadata("default") == null && p.getMetadata("defaultNull") == null;
     }
 
     private static void captureDefaults(Tree tree, String prefix, @Nullable Map<String, @Nullable Object> out) {
@@ -256,7 +288,8 @@ public abstract class Config {
             Node node = entry.getValue();
             if (node instanceof Property<?> p) {
                 if (hasNoValue(p)) continue;
-                Object value = p.get();
+                // one that is null by default may hold a value by the time its tree is registered on another profile
+                Object value = p.getMetadata("defaultNull") == null ? p.get() : null;
                 if (value == null) {
                     if (p.getMetadata("default") == null) p.addMetadata("defaultNull", true);
                     if (out != null) out.put(prefix + entry.getKey(), null);
@@ -388,8 +421,20 @@ public abstract class Config {
     @ApiStatus.Internal
     void rebindToActiveProfile(boolean restoreDefaults) {
         if (restoreDefaults) restoreDefaults();
+        // before initialize(), as that may set options depending on what the profile has stored
+        if (tree != null && rebuildsTree() && savesToProfile(tree)) restoreCapturedDefaults(tree, true);
         tree = null;
         runInitialize(true);
+    }
+
+    // one that its mod saves itself holds the same values on every profile
+    private static boolean savesToProfile(Tree tree) {
+        return !Boolean.TRUE.equals(tree.getMetadata(Backend.UI_ONLY_METADATA)) && tree.getMetadata("custom_save") == null;
+    }
+
+    // whether every profile switch builds a new tree, which has no callbacks yet when it is loaded
+    final boolean rebuildsTree() {
+        return !(this instanceof KtConfig);
     }
 
     protected void addDependency(String option, @Nullable String name, Supplier<Property.Display> condition) {

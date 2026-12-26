@@ -29,21 +29,21 @@ class ThemeMigrationTest {
 
     @Test
     @Order(2)
-    fun profileSwitchRenamesOnlySavedThemes() {
+    fun profileSwitchRenamesSavedThemes() {
         CONFIG.preload()
         val oldSave = ConfigManager.PROFILES_DIR.resolve("theme-old-save")
         Files.createDirectories(ConfigManager.PROFILES_DIR.resolve("theme-no-save"))
         Files.createDirectories(oldSave)
-        Files.writeString(oldSave.resolve("themes.json"), "{\"activeTheme\":\"PolyGlass Dark\"}")
+        Files.writeString(oldSave.resolve("themes.json"), "{\"activeTheme\":\"PolyGlass Light\"}")
         ThemeConfig.activeTheme = "PolyGlass Dark"
         try {
             ConfigManager.openProfile("theme-no-save")
             ThemeRegistry.loadFromConfig()
-            assertEquals("PolyGlass Dark", ThemeConfig.activeTheme)
+            assertEquals("Polyfrosted Dark", ThemeConfig.activeTheme, "a profile without a saved theme uses the default one")
 
             ConfigManager.openProfile("theme-old-save")
             ThemeRegistry.loadFromConfig()
-            assertEquals("Polyfrosted Dark", ThemeConfig.activeTheme)
+            assertEquals("Polyfrosted Light", ThemeConfig.activeTheme)
         } finally {
             ConfigManager.openProfile("")
         }
