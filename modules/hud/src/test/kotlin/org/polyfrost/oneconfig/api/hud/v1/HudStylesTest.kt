@@ -14,7 +14,14 @@ class HudStylesTest {
     private class PlainHud : TextHud("style-plain", "Style Plain HUD", Hud.Category.INFO, "", "") {
         init {
             showBackground = false
-            setPadding(0f)
+            pad(0f)
+        }
+
+        fun pad(value: Float) {
+            padTop = value
+            padBottom = value
+            padLeft = value
+            padRight = value
         }
 
         override fun getText(): String = "hi"
@@ -54,7 +61,7 @@ class HudStylesTest {
     @Test
     fun changedValuesAreKept() {
         hud.showBackground = true
-        hud.setPadding(6f)
+        hud.pad(6f)
         HudStyles.setDefault(MOD, sides(8f))
         assertTrue(hud.showBackground)
         assertEquals(listOf(6f), paddings())
