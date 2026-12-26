@@ -63,6 +63,14 @@ classTweaker v1 official
 #accessible field com/mojang/blaze3d/platform/GlStateManager TEXTURES [Lcom/mojang/blaze3d/platform/GlStateManager$TextureState;
 #?}
 
+#? if >= 26.1 {
+accessible field net/minecraft/client/gui/render/GuiRenderer guiProjectionMatrixBuffer Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;
+mutable field net/minecraft/client/gui/render/GuiRenderer guiProjectionMatrixBuffer Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;
+#?} elif >= 1.21.8 {
+#accessible field net/minecraft/client/gui/render/GuiRenderer guiProjectionMatrixBuffer Lnet/minecraft/client/renderer/CachedOrthoProjectionMatrixBuffer;
+#mutable field net/minecraft/client/gui/render/GuiRenderer guiProjectionMatrixBuffer Lnet/minecraft/client/renderer/CachedOrthoProjectionMatrixBuffer;
+#?}
+
 #? if >= 26.4 {
 accessible field net/minecraft/client/MouseHandler xpos D
 accessible field net/minecraft/client/MouseHandler ypos D

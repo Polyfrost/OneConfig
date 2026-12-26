@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
+- Live previews on config pages show at any frame rate instead of staying blank below about 4 FPS
+- Live previews are no longer far too small with VulkanMod on 1.21.11 and 26.1
 
 ## [1.13.0] - 2026-12-25
 
