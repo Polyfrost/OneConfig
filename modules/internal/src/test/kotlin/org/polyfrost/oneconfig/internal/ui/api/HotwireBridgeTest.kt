@@ -119,6 +119,8 @@ class HotwireBridgeTest {
 
         override fun removeProfileServer(name: String, address: String) = TODO()
 
+        override fun setProfileMod(name: String, modId: String, on: Boolean) = TODO()
+
         override fun setProfileLooks(name: String, packs: Boolean, shader: Boolean) = TODO()
 
         override val serverAddress = null

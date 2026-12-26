@@ -257,6 +257,9 @@ abstract class HotwireBridge {
 
     abstract fun removeProfileServer(name: String, address: String): CompletableFuture<String>
 
+    /** Has the profile [name] keep [modId] [on] or not, which switches nothing until the player switches to it */
+    abstract fun setProfileMod(name: String, modId: String, on: Boolean): CompletableFuture<String>
+
     abstract fun setProfileLooks(name: String, packs: Boolean, shader: Boolean): CompletableFuture<String>
 
     /** The address of the server the game is on, or null when it isn't on one */

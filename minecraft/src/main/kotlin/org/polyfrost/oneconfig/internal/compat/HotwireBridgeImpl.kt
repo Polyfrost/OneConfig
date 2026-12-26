@@ -212,6 +212,8 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun removeProfileServer(name: String, address: String): CompletableFuture<String> = api.removeProfileServer(name, address)
 
+    override fun setProfileMod(name: String, modId: String, on: Boolean): CompletableFuture<String> = api.setProfileMod(name, modId, on)
+
     override fun setProfileLooks(name: String, packs: Boolean, shader: Boolean): CompletableFuture<String> = api.setProfileLooks(name, packs, shader)
 
     override val serverAddress: String? get() = Minecraft.getInstance().currentServer?.ip

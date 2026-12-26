@@ -679,7 +679,7 @@ private fun PlanDialog(bridge: HotwireBridge, review: PlanReview, onDismiss: () 
         plan.cancel()
         onDismiss()
     }
-    // a profile can have the same mods and still bring other packs, which Hotwire's plan doesn't mention
+    // a profile that only matches the mods on now can have nothing to change besides being the one that's on
     val lines = plan.lines.ifEmpty { listOf(translated("oneconfig.page.hotwire.plan.no_mods", "Your mods stay as they are.")) }
     // a second click before the dialog goes mustn't apply it again
     var accepted by remember(plan) { mutableStateOf(false) }
