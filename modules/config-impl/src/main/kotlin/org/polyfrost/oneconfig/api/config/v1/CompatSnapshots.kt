@@ -146,10 +146,18 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                 continue
             }
             ensureKeys(tree)
-            migrateLegacyKeys(tree, store, profile, treeId, true)
-            val keys = HashSet<String>()
-            forEachProp(tree) { p -> if (isValueProp(p) && !p.holdsSecure) keys.add(keyOf(p)) }
-            out[treeId] = values.filterKeys(keys::contains)
+            val plain = HashSet<String>()
+            val secure = HashSet<String>()
+            forEachProp(tree) { p ->
+                val names = if (isValueProp(p) && !p.isStoredOnly && !p.holdsSecure) plain else secure
+                names.add(keyOf(p))
+                // what legacy keys have after their number
+                names.add(titleOf(p))
+            }
+            out[treeId] = values.filterKeys { key ->
+                val name = LEGACY_KEY.matcher(key).replaceFirst("")
+                name in plain && name !in secure
+            }
         }
         return store.encode(out)
     }

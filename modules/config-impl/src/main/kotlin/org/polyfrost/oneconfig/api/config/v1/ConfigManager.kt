@@ -1274,16 +1274,22 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
         @Throws(IOException::class)
         private fun withoutSecureValues(file: Path, registered: Tree?): ByteArray? {
             val serializer = serializerFor(file) ?: return null
-            val data = Files.readAllBytes(file)
-            val src = String(data, StandardCharsets.UTF_8)
-            if (src.isBlank()) return data
+            val src = String(Files.readAllBytes(file), StandardCharsets.UTF_8)
+            if (src.isBlank()) return ByteArray(0)
             val saved = try {
                 serializer.deserialize(src)
             } catch (_: Exception) {
                 return null
             }
             val live = (registered ?: storedTreeResolver.apply(saved))?.takeIf(::declaresOptions) ?: return null
-            return if (stripSecure(live, saved)) serializer.serialize(saved).toByteArray(StandardCharsets.UTF_8) else data
+            // old versions stored where a HUD is in these, which are still read but not declared
+            val position = if (saved.getProp("hudClass") == null) emptyList() else {
+                listOf("x", "y").mapNotNull(saved::getProp).filter { it.get() is Number }
+            }
+            stripSecure(live, saved)
+            position.forEach(saved::put)
+            // never the file's own text, as that can have comments
+            return serializer.serialize(saved).toByteArray(StandardCharsets.UTF_8)
         }
 
         private fun notifyLeftOut(files: Collection<String>) {

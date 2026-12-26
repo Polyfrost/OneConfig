@@ -492,14 +492,13 @@ class ProfileManagerTest {
     @Test
     fun exportsConfigsRegisteredLate() {
         ConfigManager.createProfile(PROFILE_A)
-        val text = """{"enabled":true}"""
-        Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve(MISSING_MOD_CONFIG), text)
+        Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve(MISSING_MOD_CONFIG), """{"enabled":true}""")
         ConfigManager.openProfile("")
         assertNull(exported(PROFILE_A, MISSING_MOD_CONFIG))
 
         ConfigManager.active().register(Tree.tree(MISSING_MOD_CONFIG).put(Properties.simple("enabled", "Enabled", "", false)))
         try {
-            assertEquals(text, exported(PROFILE_A, MISSING_MOD_CONFIG))
+            assertEquals(true, requireNotNull(exported(PROFILE_A, MISSING_MOD_CONFIG)).contains("\"enabled\""))
         } finally {
             ConfigManager.active().delete(MISSING_MOD_CONFIG)
         }
@@ -524,6 +523,66 @@ class ProfileManagerTest {
             }
         } finally {
             ConfigManager.active().delete(SECURE_CONFIG)
+        }
+    }
+
+    @Test
+    fun leavesUndeclaredFieldsOfListEntriesOutOfExports() {
+        ConfigManager.createProfile(PROFILE_A)
+        Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve(SECURE_CONFIG),
+                """{ "accounts": [ { "label": "work", "password": "hunter2" } ], "proxy": { "password": "hunter2" } }""")
+        ConfigManager.openProfile("")
+        var entries = listOf(arrayOf(""))
+        val list = TreeList.property("accounts", "Accounts", null, { entries }, { entries = it }, { arrayOf("") }, { entry, _ ->
+            Tree.tree("account").put(Properties.functional({ entry[0] }, { entry[0] = it }, "label", null, null, String::class.java))
+        })
+        try {
+            ConfigManager.active().register(Tree.tree(SECURE_CONFIG).put(list, Properties.simple("proxy", "Proxy", "", "")))
+            val out = requireNotNull(exported(PROFILE_A, SECURE_CONFIG))
+            assertTrue(out.contains("work"), out)
+            assertFalse(out.contains("hunter2"), out)
+        } finally {
+            ConfigManager.active().delete(SECURE_CONFIG)
+        }
+    }
+
+    @Test
+    fun leavesCommentsOutOfExports() {
+        ConfigManager.createProfile(PROFILE_A)
+        Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve(YAML_CONFIG), "enabled: true\n# password: hunter2\n")
+        ConfigManager.openProfile("")
+        try {
+            ConfigManager.active().register(Tree.tree(YAML_CONFIG).put(Properties.simple("enabled", "Enabled", "", false)))
+            val out = requireNotNull(exported(PROFILE_A, YAML_CONFIG))
+            assertTrue(out.contains("enabled: true"), out)
+            assertFalse(out.contains("hunter2"), out)
+        } finally {
+            ConfigManager.active().delete(YAML_CONFIG)
+        }
+    }
+
+    @Test
+    fun exportsOldCompatKeysWithoutMigratingThem() {
+        ConfigManager.createProfile(PROFILE_A)
+        ConfigManager.openProfile("")
+        val file = ConfigManager.profileDir(PROFILE_A).resolve(CompatSnapshotStore.FILE_NAME)
+        val saved = """{ "$COMPAT_CONFIG": { "0|Name": "shared-name", "1|Key": "snapshot-secret", "2|Gone": "gone-secret", "path:old": "old-secret" } }"""
+        Files.writeString(file, saved)
+        CompatSnapshots.INSTANCE.onProfileDeleted(PROFILE_A)
+        val key = Properties.simple("key", "Key", "", "")
+        key.addMetadata("secure", true)
+        val old = Properties.simple("old", null, null, "").also { it.isStoredOnly = true }
+        CompatSnapshots.register(Tree.tree(COMPAT_CONFIG).put(key, Properties.simple("name", "Name", "", ""), old))
+        try {
+            val out = requireNotNull(exported(PROFILE_A, CompatSnapshotStore.FILE_NAME))
+            assertTrue(out.contains("shared-name"), out)
+            for (secret in listOf("snapshot-secret", "gone-secret", "old-secret")) assertFalse(out.contains(secret), out)
+            // nothing must be left scheduled either
+            CompatSnapshots.INSTANCE.onProfileSaving(PROFILE_A)
+            assertTrue(Files.readString(file).contains("0|Name"))
+        } finally {
+            CompatSnapshots.untrack(COMPAT_CONFIG)
+            ConfigManager.active().unregister(COMPAT_CONFIG)
         }
     }
 
@@ -1024,6 +1083,7 @@ class ProfileManagerTest {
         private const val SEEDED_CONFIG = "profile_seeded_test.json"
         private const val SECURE_CONFIG = "profile_secure_test.json"
         private const val MISSING_MOD_CONFIG = "profile_missing_mod_test.json"
+        private const val YAML_CONFIG = "profile_comment_test.yml"
         private const val COMPAT_CONFIG = "profile_compat_test.json"
 
         private fun cleanupProfiles() {

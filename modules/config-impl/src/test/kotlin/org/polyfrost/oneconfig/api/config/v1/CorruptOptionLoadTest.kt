@@ -316,12 +316,13 @@ class CorruptOptionLoadTest {
     @Test
     fun anExportedProfileLeavesOutUnreadableDataThatMayHoldASecureValue() {
         val login = Tree.tree("login").put(Properties.simple("password", null, null, "").also { it.addMetadata("secure", true) })
-        val live = Tree.tree("objects.json").put(login, Tree.tree("other").put(Properties.simple("name", null, null, "")))
-        val saved = NightConfigSerializer.JSON.deserialize("""{ "login": { "class": "gone.Login", "password": "hunter2" }, "other": { "class": "gone.Other" } }""")
+        val live = Tree.tree("objects.json").put(login, Tree.tree("old").put(Properties.simple("name", null, null, "")), Properties.simple("other", null, null, null, Any::class.java))
+        val saved = NightConfigSerializer.JSON.deserialize("""{ "login": { "class": "gone.Login", "password": "hunter2" }, "old": { "class": "gone.Old", "password": "hunter2" }, "other": { "class": "gone.Other" } }""")
 
         stripSecure(live, saved)
 
         assertNull(saved["login"])
+        assertNull(saved["old"])
         assertTrue(NightConfigSerializer.JSON.serialize(saved).contains("gone.Other"))
     }
 

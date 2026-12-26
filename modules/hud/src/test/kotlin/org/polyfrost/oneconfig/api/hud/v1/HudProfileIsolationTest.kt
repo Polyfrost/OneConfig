@@ -173,7 +173,10 @@ class HudProfileIsolationTest {
             ConfigManager.openProfile("")
             HudManager.removeHud(HudManager.getHudsOfType(SecretHud::class.java)[0], true)
             val files = Files.list(ConfigManager.profileDir(PROFILE).resolve("huds")).use { it.toList() }
-            val name = "huds/" + files.single { Files.readString(it).contains("hud-secret") }.fileName
+            val file = files.single { Files.readString(it).contains("hud-secret") }
+            val name = "huds/" + file.fileName
+            // where old versions stored the position
+            Files.writeString(file, "x: 124\ny: 72\nz: old-secret\n" + Files.readString(file))
 
             val archive = dir.resolve("huds.zip")
             ConfigManager.exportProfile(PROFILE, archive)
@@ -181,6 +184,8 @@ class HudProfileIsolationTest {
             val exported = ZipFile(archive.toFile()).use { zip -> String(zip.getInputStream(zip.getEntry(name)).readAllBytes()) }
             assertTrue(exported.contains("shared-note"), exported)
             assertFalse(exported.contains("hud-secret"), exported)
+            assertTrue(exported.contains("124") && exported.contains("72"), exported)
+            assertFalse(exported.contains("old-secret"), exported)
             assertTrue(HudManager.getHudsOfType(SecretHud::class.java).isEmpty(), "exporting must not add the HUD here")
         } finally {
             HudManager.unregister(provider, true, true)
