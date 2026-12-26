@@ -33,12 +33,6 @@ private val HotwireBridge.PendingTask.what: String
             ?: translated("oneconfig.page.hotwire.pending.revertable", "Its earlier version is set aside. Revert to put it back when you close the game.")
     }
 
-/**
- * The tasks that can be undone now: Hotwire undoes the first one of a mod, whichever was meant, so a later one has to
- * wait for it, while a revert has a call of its own
- */
-internal fun List<HotwireBridge.PendingTask>.undoable() = filter { it.kind == Kind.Revertable } + filter { it.kind != Kind.Revertable }.distinctBy { it.modId }
-
 /** Says Hotwire couldn't do [what], as a toast and read out, as notifications aren't */
 private fun notifyFailed(what: String) {
     A11y.announce(what)
@@ -54,12 +48,12 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
     val cleanUp = translated("oneconfig.page.hotwire.pending.clean_up", "Clean up")
     val confirmCleanUp = translated("oneconfig.page.hotwire.pending.clean_up_confirm", "Delete all earlier versions?")
 
-    fun cleanUp(cleaned: List<HotwireBridge.PendingTask>) {
-        val failed = cleaned.filterNot { bridge.cleanUpEarlierVersions(it.modId) }
-        if (failed.isEmpty()) {
+    // of every mod when [modId] is blank, which [names] are the mods of
+    fun cleanUp(modId: String, names: List<String>) {
+        if (bridge.cleanUpEarlierVersions(modId)) {
             Notifications.success("Hotwire", translated("oneconfig.page.hotwire.pending.cleaned", "Earlier versions deleted."))
         } else {
-            notifyFailed(translated("oneconfig.page.hotwire.pending.clean_up_failed", "Hotwire couldn't delete the earlier versions of %s.", failed.joinToString(", ") { it.name }))
+            notifyFailed(translated("oneconfig.page.hotwire.pending.clean_up_failed", "Hotwire couldn't delete the earlier versions of %s.", names.joinToString(", ")))
         }
         HotwireBridge.invalidate()
     }
@@ -71,12 +65,11 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
         title = { DialogTitle(translated("oneconfig.page.hotwire.pending.title", "Pending tasks")) },
         buttons = {
             TextButton(translated("oneconfig.page.hotwire.add.back", "Back"), onDismiss)
-            // one by one, as cleaning up every mod at once also deletes the versions that queued reverts put back
             val earlier = tasks.filter { it.kind == Kind.Revertable }
             if (earlier.size > 1) {
                 // armed for these mods only
                 key(earlier.map { it.modId }) {
-                    ArmedConfirmButton(translated("oneconfig.page.hotwire.pending.clean_up_all", "Clean up all"), { cleanUp(earlier) }, armedText = confirmCleanUp)
+                    ArmedConfirmButton(translated("oneconfig.page.hotwire.pending.clean_up_all", "Clean up all"), { cleanUp("", earlier.map { it.name }) }, armedText = confirmCleanUp)
                 }
             }
         },
@@ -84,7 +77,6 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
         if (tasks.isEmpty()) {
             Text(translated("oneconfig.page.hotwire.pending.none", "Nothing is waiting for the next launch."), color = theme.textColorSecondary, fontSize = 13.sp)
         }
-        val undoable = tasks.undoable()
         // in the order of Hotwire's own page
         tasks.sortedBy { it.kind.ordinal }.forEach { task ->
             val revertable = task.kind == Kind.Revertable
@@ -109,12 +101,12 @@ internal fun PendingDialog(bridge: HotwireBridge, tasks: List<HotwireBridge.Pend
                             )
                         }
                     }
-                    if (revertable) ArmedConfirmButton(cleanUp, { cleanUp(listOf(task)) }, armedText = confirmCleanUp)
-                    if (task in undoable) TextButton(undo, {
-                        // a second click before this is drawn again mustn't undo the mod's next task
-                        val stillNext = bridge.pendingTasks().undoable().any { it.modId == task.modId && it.kind == task.kind }
+                    if (revertable) ArmedConfirmButton(cleanUp, { cleanUp(task.modId, listOf(task.name)) }, armedText = confirmCleanUp)
+                    TextButton(undo, {
+                        // a second click before this is drawn again has nothing left to undo, which is no failure
+                        val waiting = bridge.pendingTasks().any { it.modId == task.modId && it.kind == task.kind }
                         // a set-aside version goes back by a revert, which Hotwire's undo leaves alone
-                        if (!stillNext || if (revertable) bridge.revertPendingTask(task.modId) else bridge.cancelPendingTask(task.modId)) {
+                        if (!waiting || if (revertable) bridge.revertPendingTask(task.modId) else bridge.cancelPendingTask(task.modId, task.kind)) {
                             if (task.kind == Kind.Update) HotwireUpdates.forgetUnlessChecked()
                             HotwireBridge.invalidate()
                         } else {

@@ -97,7 +97,7 @@ class HotwireBridgeTest {
 
         override fun pendingTasks() = TODO()
 
-        override fun cancelPendingTask(modId: String) = TODO()
+        override fun cancelPendingTask(modId: String, kind: HotwireBridge.PendingTask.Kind) = TODO()
 
         override fun revertPendingTask(modId: String) = TODO()
 

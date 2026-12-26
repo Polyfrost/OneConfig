@@ -180,7 +180,15 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
         PendingTask(it.modId(), it.name(), kind, it.oldVersion(), it.newVersion(), it.closeFailure())
     }
 
-    override fun cancelPendingTask(modId: String) = api.cancelPendingTask(modId)
+    override fun cancelPendingTask(modId: String, kind: PendingTask.Kind) = api.cancelPendingTask(
+        modId,
+        when (kind) {
+            PendingTask.Kind.Update -> HotwireTask.Kind.UPDATE
+            PendingTask.Kind.OffAtStart -> HotwireTask.Kind.OFF_AT_START
+            PendingTask.Kind.Copied -> HotwireTask.Kind.COPIED
+            PendingTask.Kind.Revertable -> HotwireTask.Kind.REVERTABLE
+        },
+    )
 
     override fun revertPendingTask(modId: String) = api.revertPendingTask(modId)
 

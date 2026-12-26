@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
-import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge.PendingTask.Kind
 import java.util.UUID
 
 class HotwireTest {
@@ -51,14 +50,5 @@ class HotwireTest {
         assertTrue(profile(active = false).offersSwitch(current = "a"))
         assertTrue(profile(active = true).offersSwitch(current = null))
         assertFalse(profile(active = true).offersSwitch(current = "a"))
-    }
-
-    @Test
-    fun onlyTheTaskHotwireWouldUndoCanBeUndone() {
-        val older = HotwireBridge.PendingTask("a", "Alpha", Kind.Revertable)
-        val update = HotwireBridge.PendingTask("a", "Alpha", Kind.Update)
-        val copied = HotwireBridge.PendingTask("a", "Alpha", Kind.Copied)
-        val other = HotwireBridge.PendingTask("b", "Beta", Kind.Copied)
-        assertEquals(listOf(older, update, other), listOf(older, update, copied, other).undoable())
     }
 }

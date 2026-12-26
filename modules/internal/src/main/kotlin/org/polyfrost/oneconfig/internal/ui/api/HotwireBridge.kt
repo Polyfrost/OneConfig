@@ -220,8 +220,8 @@ abstract class HotwireBridge {
 
     abstract fun pendingTasks(): List<PendingTask>
 
-    /** Undoes the pending task of [modId], other than a [PendingTask.Kind.Revertable] one, or returns false when Hotwire couldn't */
-    abstract fun cancelPendingTask(modId: String): Boolean
+    /** Undoes the pending task of [kind] of [modId], other than a [PendingTask.Kind.Revertable] one, or returns false when Hotwire couldn't */
+    abstract fun cancelPendingTask(modId: String, kind: PendingTask.Kind): Boolean
 
     /** Puts back the version a [PendingTask.Kind.Revertable] task set aside when the game closes, or returns false when Hotwire couldn't */
     abstract fun revertPendingTask(modId: String): Boolean
