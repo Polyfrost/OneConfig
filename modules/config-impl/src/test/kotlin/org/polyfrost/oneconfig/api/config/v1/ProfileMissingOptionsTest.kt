@@ -36,6 +36,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include
+import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NightConfigSerializer
 import java.awt.Dimension
 import java.nio.file.Files
 import java.nio.file.Path
@@ -165,6 +166,24 @@ class ProfileMissingOptionsTest {
     }
 
     @Test
+    fun aCallbackThatSavesKeepsTheStoredValues() {
+        val missing = Properties.simple("missing", null, null, 1)
+        val kept = Properties.simple("kept", null, null, 1)
+        val tree = Tree.tree(CONFIG).put(missing, kept)
+        ConfigManager.active().register(tree)
+        missing.addCallback { ConfigManager.active().save(tree) && false }
+        missing.set(55)
+        kept.set(55)
+        val stored = storeInProfile("""{ "kept": 99 }""")
+
+        ConfigManager.openProfile(PROFILE)
+
+        val saved = NightConfigSerializer.JSON.deserialize(Files.readString(stored))
+        assertEquals(99, saved.getProp("kept").get())
+        assertEquals(1, saved.getProp("missing").get(), "the save still happens")
+    }
+
+    @Test
     fun anUnreadableValueUsesTheDefaultAndStaysInTheFile() {
         val config = changedConfig()
         val stored = storeInProfile("""{ "size": { "class": "gone.Size", "width": 5 }, "mode": "GONE" }""")
@@ -206,8 +225,7 @@ class ProfileMissingOptionsTest {
         val mode = Properties.simple("mode", null, null, Mode.A)
         CompatSnapshots.register(Tree.tree(compat).put(mode))
         mode.set(Mode.B)
-        val snapshot = Files.createDirectories(ConfigManager.profileDir(PROFILE)).resolve(CompatSnapshotStore.FILE_NAME)
-        Files.writeString(snapshot, """{ "$compat": { "path:mode": { "class": "gone.Mode", "value": "X" } } }""")
+        val snapshot = storeCompat(""""path:mode": { "class": "gone.Mode", "value": "X" }""")
 
         ConfigManager.openProfile(PROFILE)
         assertEquals(Mode.A, mode.get())
@@ -235,8 +253,7 @@ class ProfileMissingOptionsTest {
         val color = Properties.simple("color", null, null, PolyColor.rgba(1, 2, 3, 4))
         CompatSnapshots.register(Tree.tree(compat).put(color))
         color.set(PolyColor.rgba(5, 6, 7, 8))
-        val snapshot = Files.createDirectories(ConfigManager.profileDir(PROFILE)).resolve(CompatSnapshotStore.FILE_NAME)
-        Files.writeString(snapshot, """{ "$compat": { "path:color": { "class": "gone.Color", "value": 1 } } }""")
+        val snapshot = storeCompat(""""path:color": { "class": "gone.Color", "value": 1 }""")
 
         ConfigManager.openProfile(PROFILE)
         assertEquals(PolyColor.rgba(1, 2, 3, 4), color.get())
@@ -245,6 +262,11 @@ class ProfileMissingOptionsTest {
         assertEquals(PolyColor.rgba(5, 6, 7, 8), color.get())
         assertTrue(Files.readString(snapshot).contains("gone.Color"))
     }
+
+    private fun storeCompat(values: String): Path = Files.writeString(
+        Files.createDirectories(ConfigManager.profileDir(PROFILE)).resolve(CompatSnapshotStore.FILE_NAME),
+        """{ "$compat": { $values } }""",
+    )
 
     enum class Mode { A, B }
 
