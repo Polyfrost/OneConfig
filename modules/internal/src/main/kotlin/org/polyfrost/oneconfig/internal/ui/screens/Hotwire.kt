@@ -141,8 +141,8 @@ object HotwireUpdates {
     }
 
     /**
-     * Has the grid read the mods once the change Hotwire was just given has finished, and checks again, or drops the
-     * updates of the [changed] mods while Hotwire's checks are off
+     * Has the grid read the mods once the change Hotwire was just given has finished, drops the updates of the [changed]
+     * mods, and checks again unless Hotwire's checks are off
      */
     fun refreshWhenDone(changed: Collection<String>) {
         val bridge = HotwireBridge.instance ?: return
@@ -150,7 +150,9 @@ object HotwireUpdates {
             HotwireBridge.invalidate()
             // an update can run as a copy, which Hotwire names apart from the mod its offer was for
             val updated = changed + bridge.mods().filter { it.id in changed }.mapNotNull { it.copyOf }
-            if (bridge.updateCheckOn) check() else found = found?.map { all -> all.filterNot { it.modId in updated } }
+            found = found?.map { all -> all.filterNot { it.modId in updated } }
+            // one the player asked for that still runs saw the mods as they were
+            if (bridge.updateCheckOn || checking) check()
         }
     }
 

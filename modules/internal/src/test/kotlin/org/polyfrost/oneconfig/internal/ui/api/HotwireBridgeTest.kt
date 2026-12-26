@@ -248,6 +248,23 @@ class HotwireBridgeTest {
     }
 
     @Test
+    fun aModThatIsGoneLeavesTheListEvenWhenTheNextCheckFails() {
+        HotwireBridge.instance = FakeHotwire()
+        HotwireUpdates.check()
+        HotwireBridge.instance = FakeHotwire(updates = CompletableFuture.failedFuture(IllegalStateException("Offline.")))
+        HotwireUpdates.refreshWhenDone(listOf("a"))
+        assertEquals(setOf("b"), HotwireUpdates.modIds)
+    }
+
+    @Test
+    fun aCheckRunningAsAModGoesIsMadeAgain() {
+        HotwireBridge.instance = FakeHotwire(updateCheckOn = false, updates = CompletableFuture())
+        HotwireUpdates.check()
+        HotwireUpdates.refreshWhenDone(listOf("a"))
+        assertEquals(listOf("check", "check"), calls)
+    }
+
+    @Test
     fun aCheckThatAnswersAfterItsUpdatesWereForgottenIsDropped() {
         val updates = CompletableFuture<List<HotwireBridge.StoreUpdate>>()
         HotwireBridge.instance = FakeHotwire(updateCheckOn = false, updates = updates)
