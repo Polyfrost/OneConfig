@@ -293,7 +293,7 @@ internal fun notifyHotwireResult(bridge: HotwireBridge, result: HotwireBridge.Re
                 // it stays up so there's time to press the button, which dismisses it
                 if (!result.refused) {
                     persistent()
-                    action(NotificationAction(translated("oneconfig.page.hotwire.report.copy", "Copy bug report"), true) { copyHotwireReport(message) })
+                    action(NotificationAction(translated("oneconfig.page.hotwire.report.copy", "Copy bug report"), true) { copyHotwireReport(bridge.writeReport(message)) })
                 }
             }.send()
         }
@@ -312,9 +312,8 @@ private class FileSelection(private val file: Path) : Transferable {
     }
 }
 
-/** Has Hotwire write a bug report about [reason] and copies it */
-internal fun copyHotwireReport(reason: String) {
-    val report = HotwireBridge.instance?.writeReport(reason) ?: return
+/** Copies a bug report once Hotwire has written it */
+internal fun copyHotwireReport(report: CompletableFuture<Path>) {
     report.whenComplete { file, error ->
         Platform.screen().runOnUiThread {
             if (file != null) {

@@ -120,7 +120,6 @@ internal fun BrokenModDialog(bridge: HotwireBridge, onDismiss: () -> Unit) {
 @Composable
 internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.BrokenModSearch, onTurnOn: () -> Unit) {
     val theme = LocalTheme.current
-    val names = remember(HotwireBridge.revision) { bridge.mods().associate { it.id to it.name } }
     val lines = when {
         search.needsReopen -> listOf(
             translated("oneconfig.page.hotwire.find.reopen.line", "Some of these mods only change with your world saved and opened again. Hotwire can do that whenever this search needs it."),
@@ -135,7 +134,7 @@ internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.Broken
         search.phase == Phase.Done -> search.endLines.firstOrNull() ?: translated("oneconfig.page.hotwire.find.title", "Find the broken mod")
         else -> translated("oneconfig.page.hotwire.find.round", "Find the broken mod: round %s of %s", search.round, search.rounds)
     }
-    // a search stopped or answered while Hotwire still switches ends before the switch does, which leaves its mods off
+    // Hotwire neither stops a search while it still switches for it, nor would an answer count for the right mods
     var busy by remember { mutableStateOf(bridge.progress() != null) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -146,6 +145,8 @@ internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.Broken
     fun whenIdle(act: () -> Unit) {
         if (bridge.progress() == null) act() else busy = true
     }
+    // off again until the switch that got in the way has ended
+    val stopSearch = { if (!search.stop()) busy = true }
     // read out with each step, as the narrator reads only controls
     Announce((listOf(title) + lines).joinToString(" "))
     Card(Modifier.fillMaxWidth().padding(horizontal = PageGutter), contentPadding = PaddingValues(16.dp)) {
@@ -160,19 +161,20 @@ internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.Broken
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 val stop = translated("oneconfig.page.hotwire.find.stop", "Stop")
                 when (search.phase) {
-                    Phase.Switching -> TextButton(stop, { whenIdle(search::stop) }, enabled = !busy)
+                    Phase.Switching -> TextButton(stop, stopSearch, enabled = !busy)
                     Phase.Asking -> {
-                        TextButton(stop, { whenIdle(search::stop) }, enabled = !busy)
+                        TextButton(stop, stopSearch, enabled = !busy)
                         TextButton(translated("oneconfig.page.hotwire.find.fixed", "Fixed"), { whenIdle { search.answer(false) } }, enabled = !busy)
                         TextButton(translated("oneconfig.page.hotwire.find.still", "Still broken"), { whenIdle { search.answer(true) } }, style = ControlStyle.Primary, enabled = !busy)
                     }
-                    // only Hotwire's own screen can leave its mods off instead of reopening the world to put them back
-                    Phase.Restoring -> if (search.needsReopen) TextButton(translated("oneconfig.page.hotwire.find.reopen.elsewhere", "Open Hotwire"), bridge::openScreen)
+                    Phase.Restoring -> if (search.needsReopen) {
+                        TextButton(translated("oneconfig.page.hotwire.find.cut_off.leave", "Leave them off"), { whenIdle(search::leaveClosed) }, enabled = !busy)
+                    }
                     Phase.Done -> if (search.named.isEmpty()) {
                         TextButton(translated("oneconfig.page.hotwire.find.done", "Done"), search::end, style = ControlStyle.Primary)
                     } else {
                         TextButton(translated("oneconfig.page.hotwire.find.report", "Report it"), {
-                            copyHotwireReport("Hotwire's search for the broken mod found ${search.named.joinToString(", ") { names[it] ?: it }}")
+                            copyHotwireReport(search.writeReport("the player asked for one on OneConfig's Hotwire page"))
                         })
                         TextButton(translated("oneconfig.page.hotwire.find.turn_on", "Turn it back on"), onTurnOn)
                         TextButton(translated("oneconfig.page.hotwire.find.leave_off", "Keep it off"), search::end, style = ControlStyle.Primary)

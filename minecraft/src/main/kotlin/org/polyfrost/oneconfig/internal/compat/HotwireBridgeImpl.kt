@@ -274,9 +274,11 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
             run.allowWorldReopen()
         }
 
-        override fun stop() {
-            run.stop()
-        }
+        override fun leaveClosed() = run.leaveWorldClosed()
+
+        override fun stop() = run.stop()
+
+        override fun writeReport(reason: String): CompletableFuture<Path> = run.writeReport(reason)
 
         override fun end() = run.leaveOff()
     }

@@ -314,7 +314,14 @@ abstract class HotwireBridge {
         /** Lets it reopen the world now and whenever it has to until it ends */
         fun allowReopen()
 
-        fun stop()
+        /** While [Phase.Restoring]: ends it without reopening the world, which leaves the rest off as a [cutOffSearch] */
+        fun leaveClosed()
+
+        /** Returns false while Hotwire is still switching for it, when it can't stop */
+        fun stop(): Boolean
+
+        /** Has Hotwire write a bug report zip with how it ended, for the author of what it found */
+        fun writeReport(reason: String): CompletableFuture<Path>
 
         /** Ends a finished search, leaving [named] as they are */
         fun end()
