@@ -78,7 +78,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             try {
                 val replaceLive = late && (owner == null || !store.hasLoadFailure(owner))
                 if (replaceLive && owner != null) {
-                    captureAll(reg, owner)
+                    captureAll(reg, owner, neverApplied = true)
                     // the live values are the only copy until then
                     flushForLifecycle(store, owner)
                 }
@@ -304,11 +304,15 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         applyProfile(tree, ConfigManager.activeProfile(), true)
     }
 
-    private fun captureAll(tree: Tree, profile: String) {
-        liveValueScope.accept(idOf(tree)) { captureAll0(tree, profile) }
+    /**
+     * @param neverApplied whether what the profile has stored was not applied yet, so it only changes if the live
+     *   values are known to be newer
+     */
+    private fun captureAll(tree: Tree, profile: String, neverApplied: Boolean = false) {
+        liveValueScope.accept(idOf(tree)) { captureAll0(tree, profile, neverApplied) }
     }
 
-    private fun captureAll0(tree: Tree, profile: String) {
+    private fun captureAll0(tree: Tree, profile: String, neverApplied: Boolean) {
         if (gateClosed(tree)) return
         captureDefaults(tree)
         ensureKeys(tree)
@@ -323,9 +327,9 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         if (gateClosed(tree)) return
         val stored = store.load(profile)[treeId]
         pending.forEach { key, serialized ->
-            // unless the option changed since it was applied, what is stored instead could not be used or was never applied
-            val baseline = getBaseline(treeId, key)
-            if (stored?.containsKey(key) == true && (baseline == null || valuesEqual(serialized, baseline))) return@forEach
+            // unchanged since it was applied, so what is stored instead is a value that could not be used
+            val unchanged = getBaseline(treeId, key)?.let { valuesEqual(serialized, it) } ?: neverApplied
+            if (unchanged && stored?.containsKey(key) == true) return@forEach
             store.putValue(profile, treeId, key, serialized)
             setBaseline(treeId, key, serialized)
         }

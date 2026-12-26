@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.api.hud.v1
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.CompatSnapshotStore
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -99,6 +100,26 @@ class HudCompatRestartTest {
                 "dropping a compat hud must write its live position into the placement store")
         assertEquals(180f, (values["oc_compat_y"] as Number).toFloat(), 0.5f,
                 "dropping a compat hud must write its live position into the placement store")
+
+        removeCompatInstances()
+    }
+
+    @Test
+    fun draggingAHudWhoseSavedPlacementWasNeverAppliedSavesTheNewOne() {
+        val store = CompatSnapshots::class.java.getDeclaredField("store").also { it.isAccessible = true }.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
+        val treeId = "huds/unapplied_compat_bar"
+        store.putValue(ConfigManager.activeProfile(), treeId, "oc_compat_x", 320f)
+        val wrapper = BarWrapper(ExternalBar(), "unapplied_compat_bar")
+        wrapper.ready = false
+        wrapper.register()
+        wrapper.ready = true
+        val hud = compatInstance()
+
+        hud.setAbsolutePosition(420f, 180f)
+        hud.onEditorDragEnd()
+
+        val saved = store.getValue(ConfigManager.activeProfile(), treeId, "oc_compat_x") as Number
+        assertEquals(420f, saved.toFloat(), 0.5f)
 
         removeCompatInstances()
     }
