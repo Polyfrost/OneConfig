@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test
 import org.polyfrost.compose.runtime.PolyComposeRuntime
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Comparator
@@ -789,6 +790,7 @@ class HudProfileIsolationTest {
 
         private var playerMoves = 0
 
+        @OptIn(ExperimentalOneConfigUiApi::class)
         private fun notePlayerMove(hud: Hud) {
             if (hud.tree != null && !HudManager.isSystemPosition && HudManager.isEditing) playerMoves++
         }
