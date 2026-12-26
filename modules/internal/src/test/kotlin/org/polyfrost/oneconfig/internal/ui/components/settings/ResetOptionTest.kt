@@ -73,9 +73,15 @@ class ResetOptionTest {
 
         rows.add(9)
         assertEquals(listOf(1, 2), rows.values)
+        val ids = rows.entries.map { it.id }
+        rows.update(ids[1], 9)
+        assertEquals(listOf(1, 2), rows.values)
+        assertEquals(ids, rows.entries.map { it.id })
+        rows.remove(ids[0])
+        rows.add(1)
         rows.add(3)
-        assertEquals(listOf(1, 2, 3), rows.values)
-        assertEquals(listOf(1, 2, 3), list.get())
+        assertEquals(listOf(2, 1, 3), rows.values)
+        assertEquals(listOf(2, 1, 3), list.get())
     }
 
     @Test

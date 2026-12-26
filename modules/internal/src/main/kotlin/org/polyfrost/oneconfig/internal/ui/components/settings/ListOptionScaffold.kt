@@ -194,6 +194,11 @@ internal class ListEntriesState<T>(initial: List<T>, private val onCommit: (List
         })
     }
 
+    /** Goes back to [values] in the same rows, as a new row would take the focus from the field that is typed in */
+    fun revert(values: List<T>) {
+        entries = values.mapIndexed { index, value -> entries.getOrNull(index)?.copy(value = value) ?: ListRowEntry(nextId++, value) }
+    }
+
     fun sync(values: List<T>) {
         insertAt = -1
         pending = false
@@ -227,7 +232,7 @@ internal fun <T> rememberListEntries(key: Any?, stored: () -> List<T>, write: (L
 /** The rows of the list that [stored] reads and [write] stores, which returns whether the option rejected it */
 internal fun <T> listEntries(stored: () -> List<T>, write: (List<T>) -> Boolean): ListEntriesState<T> {
     var rows: ListEntriesState<T>? = null
-    return ListEntriesState(stored()) { values -> if (write(values)) rows?.sync(stored()) }.also { rows = it }
+    return ListEntriesState(stored()) { values -> if (write(values)) rows?.revert(stored()) }.also { rows = it }
 }
 
 @Composable
