@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -38,7 +39,7 @@ fun FileOption(data: FileOptionData) {
 }
 
 @Composable
-fun FileOption(data: FileOptionData, enabled: Boolean) {
+fun FileOption(data: FileOptionData, enabled: Boolean, ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     val theme = LocalTheme.current
     val scope = rememberCoroutineScope()
 
@@ -60,7 +61,7 @@ fun FileOption(data: FileOptionData, enabled: Boolean) {
         scope.launch {
             try {
                 val current = field.value.takeIf { it.isNotBlank() }
-                val selected = withContext(Dispatchers.IO) {
+                val selected = withContext(ioDispatcher) {
                     val tinyFd = TinyFdApi.getInstance()
                     if (data.directory) {
                         tinyFd.openFolderSelector(data.dialogTitle, current)
@@ -113,6 +114,7 @@ fun FileOption(data: FileOptionData, enabled: Boolean) {
     )
 }
 
+// the text field in use still takes a VisualTransformation
 @Suppress("DEPRECATION")
 @Composable
 internal fun rememberPathTransformation(): VisualTransformation {

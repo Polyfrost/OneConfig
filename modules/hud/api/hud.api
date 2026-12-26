@@ -158,6 +158,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public final fun getVisibilityKeybind ()Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;
 	public fun getX ()F
 	public fun getY ()F
+	public final fun getZOrder ()I
 	public fun hasBackground ()Z
 	public fun hasBorder ()Z
 	public fun hasVisibilityKeyMode ()Z
@@ -167,6 +168,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public static synthetic fun hudBackground$default (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;Lorg/polyfrost/compose/composables/PolyModifier;ILjava/lang/Object;)Lorg/polyfrost/compose/composables/PolyModifier;
 	public final fun isAnchored ()Z
 	public final fun isAtDefaultPosition ()Z
+	public fun isChatWindow ()Z
 	public final fun isCollapsed ()Z
 	public final fun isMergeAnchored ()Z
 	public final fun isReal ()Z
@@ -264,6 +266,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public final fun setVisibilityKeybind (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;)V
 	public fun setX (F)V
 	public fun setY (F)V
+	public final fun setZOrder (I)V
 	public fun setup ()V
 	public fun shouldShow ()Z
 	public fun showByDefault ()Z
@@ -441,6 +444,7 @@ public final class org/polyfrost/oneconfig/api/hud/v1/HudManager {
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/hud/v1/HudManager;
 	public static field guiScreenHeight F
 	public static field guiScreenWidth F
+	public static field isChatPeeking Z
 	public static field isChatScreenOpen Z
 	public static field isConfigUiOpen Z
 	public static field isDebugScreenVisible Z
@@ -790,10 +794,15 @@ public final class org/polyfrost/oneconfig/api/hud/v1/Weight : java/lang/Enum {
 }
 
 public class org/polyfrost/oneconfig/api/hud/v1/events/HudEditorToggleEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
+	public static final field $stable I
 	public static final field CLOSE Lorg/polyfrost/oneconfig/api/hud/v1/events/HudEditorToggleEvent;
+	public static final field Companion Lorg/polyfrost/oneconfig/api/hud/v1/events/HudEditorToggleEvent$Companion;
 	public static final field OPEN Lorg/polyfrost/oneconfig/api/hud/v1/events/HudEditorToggleEvent;
 	public static final field SCREEN_REMOVED Lorg/polyfrost/oneconfig/api/hud/v1/events/HudEditorToggleEvent;
 	public final field open Z
 	public final field screenAlreadyGone Z
+}
+
+public final class org/polyfrost/oneconfig/api/hud/v1/events/HudEditorToggleEvent$Companion {
 }
 

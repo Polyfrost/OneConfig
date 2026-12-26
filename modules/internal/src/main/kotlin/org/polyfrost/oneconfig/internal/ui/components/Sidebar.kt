@@ -123,7 +123,7 @@ fun Sidebar(background: Boolean = true) {
 }
 
 @Composable
-private fun Navigation(modifier: Modifier) {
+private fun Navigation(modifier: Modifier = Modifier) {
     val scroll = rememberScrollState()
     val overflow = remember { NavOverflow() }
     val scope = rememberCoroutineScope()
@@ -189,6 +189,8 @@ private class NavOverflow {
 private val LocalNavOverflow = staticCompositionLocalOf<NavOverflow?> { null }
 
 @Composable
+// only one of the branches shows the content
+@Suppress("ContentSlotReused")
 private fun TrackOverflow(key: Any, enabled: Boolean = true, content: @Composable () -> Unit) {
     val overflow = LocalNavOverflow.current
     if (overflow == null) {
@@ -361,8 +363,8 @@ private fun NotificationBell() {
         if (NotificationsManager.unreadCount > 0) {
             Box(Modifier.align(Alignment.Center).size(BellGlyph)) {
                 UnreadDot(
-                    Modifier.align(Alignment.TopEnd).offset(2.dp, (-2).dp),
                     translated("oneconfig.sidebar.notifications.unread", "Unread notifications"),
+                    modifier = Modifier.align(Alignment.TopEnd).offset(2.dp, (-2).dp),
                 )
             }
         }
@@ -370,7 +372,7 @@ private fun NotificationBell() {
 }
 
 @Composable
-private fun UnreadDot(modifier: Modifier, description: String) {
+private fun UnreadDot(description: String, modifier: Modifier = Modifier) {
     val circle = LocalTheme.current.shapes.circle
     Box(modifier.semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
         Box(Modifier.size(8.dp).background(Accent, circle).blur(7.dp))

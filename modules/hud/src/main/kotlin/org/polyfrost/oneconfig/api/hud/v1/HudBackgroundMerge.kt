@@ -103,6 +103,9 @@ internal object HudBackgroundMerge {
         private val shading: Shading? = null,
         val members: List<Hud> = huds,
     ) {
+        /** The lowest [Hud.zOrder] of [members], so the shape stays behind all of them */
+        var zOrder = 0
+
         private val path by lazy(LazyThreadSafetyMode.NONE) {
             PolyPath().also { pb -> for (loop in loops) emitLoop(pb, loop) }
         }

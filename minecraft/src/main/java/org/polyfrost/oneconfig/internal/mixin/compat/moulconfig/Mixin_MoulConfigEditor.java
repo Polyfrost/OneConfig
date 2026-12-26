@@ -7,7 +7,6 @@ import io.github.notenoughupdates.moulconfig.processor.ProcessedCategory;
 import java.util.LinkedHashMap;
 import org.polyfrost.oneconfig.internal.compat.MoulConfigCompat;
 import org.polyfrost.oneconfig.relocator.annotations.MoulConfig;
-import org.polyfrost.oneconfig.relocator.annotations.RelocatedMixin;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -18,7 +17,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
 @MoulConfig
-@RelocatedMixin
 @Mixin(value = MoulConfigEditor.class, remap = false)
 public class Mixin_MoulConfigEditor<T extends Config> {
     @Shadow

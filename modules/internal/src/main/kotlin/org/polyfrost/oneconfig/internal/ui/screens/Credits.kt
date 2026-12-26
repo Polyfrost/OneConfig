@@ -218,7 +218,7 @@ private fun PeopleGrid(people: List<Person>) {
 }
 
 @Composable
-private fun PersonCard(person: Person, modifier: Modifier) {
+private fun PersonCard(person: Person, modifier: Modifier = Modifier) {
     val theme = LocalTheme.current
     Row(
         modifier

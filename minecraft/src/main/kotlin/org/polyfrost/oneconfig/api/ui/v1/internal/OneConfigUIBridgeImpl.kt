@@ -78,6 +78,7 @@ class OneConfigUIBridgeImpl : OneConfigUIBridge {
     private val startupChecked = AtomicBoolean(false)
 
     @OptIn(ExperimentalOneConfigUiApi::class)
+    // getInstance() is null until the game is set up, whatever its signature says
     @Suppress("SENSELESS_COMPARISON")
     override fun ensureInitialized() {
         if (Minecraft.getInstance() == null || !startupChecked.compareAndSet(false, true)) return

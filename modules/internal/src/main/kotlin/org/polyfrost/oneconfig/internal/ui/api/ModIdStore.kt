@@ -13,7 +13,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicLong
 
-abstract class ModIdStore(private val fileName: String) {
+open class ModIdStore(private val fileName: String) {
     private val logger = LoggerFactory.getLogger("OneConfig/${javaClass.simpleName}")
 
     private val ids = mutableStateSetOf<String>()
