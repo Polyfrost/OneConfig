@@ -232,7 +232,7 @@ class MinecraftKeybindBridgeImpl : MinecraftKeybindBridge {
         var mods = KeyModifiers.NONE
         val keys = ArrayList<Int>()
         for (k in rawKeys) {
-            val bit = KeyModifiers.of(k)
+            val bit = KeyModifiers.forRecording(k)
             if (bit != KeyModifiers.NONE) mods = mods or bit
             else keys.add(k)
         }
@@ -400,7 +400,7 @@ class MinecraftKeybindBridgeImpl : MinecraftKeybindBridge {
         @JvmStatic
         fun fullComboText(keys: IntArray?, mouse: IntArray?, mods: Byte): String {
             val parts = ArrayList<String>()
-            if (KeyModifiers.has(mods, KeyModifiers.CTRL)) parts.add("Ctrl")
+            if (KeyModifiers.has(mods, KeyModifiers.CTRL)) parts.add(KeyModifiers.controlName(mods))
             if (KeyModifiers.has(mods, KeyModifiers.SHIFT)) parts.add("Shift")
             if (KeyModifiers.has(mods, KeyModifiers.ALT)) parts.add("Alt")
             if (KeyModifiers.has(mods, KeyModifiers.META)) parts.add("Meta")
@@ -423,7 +423,7 @@ class MinecraftKeybindBridgeImpl : MinecraftKeybindBridge {
         fun comboLabel(bind: OneConfigKeybind, base: Component): Component? {
             val prefix = StringBuilder()
             val mods = bind.mods
-            if (KeyModifiers.has(mods, KeyModifiers.CTRL)) prefix.append("Ctrl + ")
+            if (KeyModifiers.has(mods, KeyModifiers.CTRL)) prefix.append(KeyModifiers.controlName(mods)).append(" + ")
             if (KeyModifiers.has(mods, KeyModifiers.SHIFT)) prefix.append("Shift + ")
             if (KeyModifiers.has(mods, KeyModifiers.ALT)) prefix.append("Alt + ")
             if (KeyModifiers.has(mods, KeyModifiers.META)) prefix.append("Meta + ")
