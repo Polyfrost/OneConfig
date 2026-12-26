@@ -198,7 +198,7 @@ internal class ListEntriesState<T>(initial: List<T>, private val onCommit: (List
 
     /** Goes back to [values] in the rows from before, as a new row would take the focus from the field that is typed in */
     fun revert(values: List<T>) {
-        if (previous.map { it.value } == values) entries = previous else sync(values)
+        if (previous.size == values.size) entries = previous.mapIndexed { index, row -> row.copy(value = values[index]) } else sync(values)
     }
 
     fun sync(values: List<T>) {

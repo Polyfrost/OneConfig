@@ -87,7 +87,7 @@ fun DraggableListOption(data: DraggableListOptionData) {
     val idGen = remember(data.prop) { intArrayOf(0) }
 
     // when checkable this includes disabled items appended after the enabled ones
-    fun storedItems(): List<ListEntry> {
+    var items by remember(data.prop) {
         val ordered = propValueList(data.prop)
         val result = if (data.checkable) {
             val enabledSet = ordered.toSet()
@@ -95,28 +95,28 @@ fun DraggableListOption(data: DraggableListOptionData) {
         } else {
             ordered.ifEmpty { allOptions }
         }
-        return result.map { ListEntry(idGen[0]++, it) }
+        mutableStateOf(result.map { ListEntry(idGen[0]++, it) })
     }
-    var items by remember(data.prop) { mutableStateOf(storedItems()) }
 
-    fun storedEnabledIds(): Set<Int> {
-        if (!data.checkable) return emptySet()
+    var enabledIds by remember(data.prop) {
+        if (!data.checkable) return@remember mutableStateOf(emptySet<Int>())
         val enabled = propValueList(data.prop).toSet()
-        return items.filter { it.value in enabled }.map { it.id }.toSet()
+        mutableStateOf(items.filter { it.value in enabled }.map { it.id }.toSet())
     }
-    var enabledIds by remember(data.prop) { mutableStateOf(storedEnabledIds()) }
 
     val itemHeight = if (data.checkable) CheckableListItemHeight else PlainListItemHeight
     val stridePx = with(density) { (itemHeight + ListItemSpacing).toPx() }
     val contentHeight = itemHeight * items.size + ListItemSpacing * (items.size - 1).coerceAtLeast(0)
 
+    val accepted = remember(data.prop) { arrayOf(items to enabledIds) }
+
     fun save(list: List<ListEntry> = items) {
         val toSave = if (data.checkable) list.filter { it.id in enabledIds } else list
         val rejected = (data.prop as Property<Any>).set(toSave.map { it.value }.toTypedArray())
         if (rejected) {
-            items = storedItems()
-            enabledIds = storedEnabledIds()
-        }
+            items = accepted[0].first
+            enabledIds = accepted[0].second
+        } else accepted[0] = items to enabledIds
     }
 
     fun moveBy(id: Int, delta: Int): Boolean {

@@ -82,6 +82,14 @@ class ResetOptionTest {
         val before = kept.entries
         kept.remove(before[0].id)
         assertEquals(before, kept.entries)
+        // a row can show a value in another way than it is stored
+        var stored = listOf(2)
+        val ranges = listEntries({ stored }) { values -> (values.single() > 5).also { if (!it) stored = values.map(Math::abs) } }
+        val id = ranges.entries.single().id
+        ranges.update(id, -3)
+        ranges.update(id, 9)
+        assertEquals(listOf(3), ranges.values)
+        assertEquals(id, ranges.entries.single().id)
         rows.remove(ids[0])
         rows.add(1)
         rows.add(3)
