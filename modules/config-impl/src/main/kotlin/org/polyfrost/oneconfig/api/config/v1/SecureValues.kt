@@ -4,6 +4,7 @@ package org.polyfrost.oneconfig.api.config.v1
 
 import com.electronwill.nightconfig.core.CommentedConfig
 import com.electronwill.nightconfig.core.Config
+import org.polyfrost.oneconfig.utils.v1.WrappingUtils
 
 internal val Property<*>.isSecure: Boolean get() = getMetadata<Any?>("secure") == true
 
@@ -107,7 +108,7 @@ private fun withoutSecure(schemas: List<Tree>, values: Map<*, *>): Map<*, *> {
         out[name] = when {
             options.any { it.isSecure } -> continue
             lists.isNotEmpty() -> withoutSecure(lists.flatMap { it.schemas() }, value as? List<*> ?: continue)
-            options.isNotEmpty() -> value
+            options.isNotEmpty() -> if (value is Map<*, *> && options.all { WrappingUtils.isSimpleClass(it.type) }) continue else value
             value is Map<*, *> -> withoutSecure(nodes.filterIsInstance<Tree>(), value)
             else -> continue
         }
