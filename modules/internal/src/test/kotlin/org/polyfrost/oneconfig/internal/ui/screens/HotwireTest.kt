@@ -61,14 +61,4 @@ class HotwireTest {
         val other = HotwireBridge.PendingTask("b", "Beta", Kind.Copied)
         assertEquals(listOf(older, update, other), listOf(older, update, copied, other).undoable())
     }
-
-    @Test
-    fun aProfileNameThatOnlyDiffersInWhatHotwireDropsIsTheSameProfile() {
-        assertEquals("PvP", savedProfileName(" #PvP "))
-        assertEquals("PvP", savedProfileName("@ PvP"))
-        assertEquals("A-B", savedProfileName("A=B"))
-        assertEquals("", savedProfileName("#"))
-        // Hotwire keeps a profile per line, so the rest of a pasted one would be read as a profile of its own
-        assertEquals("Other PvP", savedProfileName("Other\nPvP\r\n"))
-    }
 }

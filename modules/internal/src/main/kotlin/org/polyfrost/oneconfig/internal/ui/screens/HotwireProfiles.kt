@@ -37,9 +37,6 @@ private const val SINGLEPLAYER = "singleplayer"
 
 private fun serverName(server: String) = if (server == SINGLEPLAYER) translated("oneconfig.page.hotwire.profiles.singleplayer", "Singleplayer") else server
 
-/** [name] on one line and as Hotwire saves it, which would replace a profile of that name without asking */
-internal fun savedProfileName(name: String) = name.replace(Regex("\\R"), " ").replace('=', '-').trimStart { it == '#' || it == '@' || it.isWhitespace() }.trimEnd()
-
 /**
  * Whether switching to this profile changes anything, which it also does when the mods on now only match it: until then
  * its packs and shader stay away, and Hotwire goes on keeping those on now for the one that is active
@@ -94,10 +91,11 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
     val serving = profiles.firstOrNull { it.name == serversOf }
     when {
         named != null -> {
-            val saved = savedProfileName(name)
-            val taken = profiles.any { it.name.equals(saved, true) } && !saved.equals(named, true)
+            val typed = name.trim()
+            // Hotwire refuses a name it would have to change into one that's taken, but replaces a profile of the very same name
+            val taken = profiles.any { it.name.equals(typed, true) } && !typed.equals(named, true)
             val save = {
-                if (named.isEmpty()) change(bridge.saveProfile(saved)) { naming = null } else change(bridge.renameProfile(named, saved)) { naming = null }
+                if (named.isEmpty()) change(bridge.saveProfile(typed)) { naming = null } else change(bridge.renameProfile(named, typed)) { naming = null }
             }
             ModalDialog(
                 onDismiss = { naming = null },
@@ -112,7 +110,7 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
                 },
                 buttons = {
                     TextButton(back, { naming = null })
-                    TextButton(translated("oneconfig.page.hotwire.profiles.save", "Save"), save, style = ControlStyle.Primary, enabled = saved.isNotEmpty() && !taken)
+                    TextButton(translated("oneconfig.page.hotwire.profiles.save", "Save"), save, style = ControlStyle.Primary, enabled = typed.isNotEmpty() && !taken)
                 },
             ) {
                 TextField(
@@ -126,7 +124,7 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
                     invalid = taken || refusal != null,
                     label = translated("oneconfig.page.hotwire.profiles.name", "Profile name"),
                 )
-                val problem = if (taken) translated("oneconfig.page.hotwire.profiles.taken", "There's already a profile called '%s'.", saved) else refusal
+                val problem = if (taken) translated("oneconfig.page.hotwire.profiles.taken", "There's already a profile called '%s'.", typed) else refusal
                 problem?.let { Text(it, color = theme.textColor, fontSize = 12.sp) }
             }
         }
