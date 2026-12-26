@@ -154,6 +154,12 @@ abstract class HotwireBridge {
 
     abstract fun plan(change: Change): CompletableFuture<Plan>
 
+    /**
+     * Moves the jar of a mod that's off to the system's trash, or once the game closes while it's still in use; Hotwire
+     * refuses one that others need or that has no jar of its own in the mods folder
+     */
+    abstract fun deleteMod(modId: String): CompletableFuture<Result>
+
     /** Why Hotwire wouldn't turn [id] [on] or off on its own right now, in its words, or null when it would */
     abstract fun refusal(id: String, on: Boolean): String?
 

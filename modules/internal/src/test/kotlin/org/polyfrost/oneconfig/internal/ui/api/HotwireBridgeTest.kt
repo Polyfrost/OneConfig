@@ -77,6 +77,8 @@ class HotwireBridgeTest {
 
         override fun downloadsWarning() = TODO()
 
+        override fun deleteMod(modId: String) = TODO()
+
         override fun openScreen() = TODO()
 
         override fun openDownloads() = TODO()

@@ -60,9 +60,11 @@ import org.polyfrost.design.ui.a11y.Announce
 import org.polyfrost.design.ui.components.Card
 import org.polyfrost.design.ui.components.Checkbox
 import org.polyfrost.design.ui.components.Chip
+import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.DialogTitle
 import org.polyfrost.design.ui.components.EmptyState
+import org.polyfrost.design.ui.components.IconButton
 import org.polyfrost.design.ui.components.LoadState
 import org.polyfrost.design.ui.components.MenuAction
 import org.polyfrost.design.ui.components.MenuSeparator
@@ -446,6 +448,8 @@ fun Hotwire() {
     // a mod Hotwire no longer lists or can no longer switch, like one an update replaced with a copy, has no tile to unpick it by
     LaunchedEffect(states) { selected.retainAll(states.filter { it.switchable }.mapTo(HashSet()) { it.id }) }
     var dialog by remember { mutableStateOf<HotwireDialog?>(null) }
+    // the mod to delete once that's confirmed
+    var deleting by remember { mutableStateOf<HotwireBridge.ModState?>(null) }
     var touring by remember { mutableStateOf(!OneConfigConfig.hotwireTourSeen) }
     // a profile switch or a match with another player, which goes ahead once confirmed
     var review by remember { mutableStateOf<PlanReview?>(null) }
@@ -470,7 +474,7 @@ fun Hotwire() {
     // a plan only holds for the mods there were when it was made
     LaunchedEffect(revision) { if (revision != plannedAt) dropPlan() }
     // one still on its way mustn't come up over a dialog opened or updates planned since
-    LaunchedEffect(dialog, HotwireUpdates.planning) { if (dialog != null || HotwireUpdates.planning) dropPlan() }
+    LaunchedEffect(dialog, deleting, HotwireUpdates.planning) { if (dialog != null || deleting != null || HotwireUpdates.planning) dropPlan() }
     DisposableEffect(Unit) { onDispose { dropPlan() } }
 
     // runs [onDone] once the plan went through, and without [always] only asks when Hotwire refuses or has to reopen the world
@@ -593,7 +597,9 @@ fun Hotwire() {
                                 modifier = Modifier.fillMaxSize(),
                             ) {
                                 items(mods, key = { it.id }) { mod ->
-                                    HotwireTile(bridge, mod, mod.id in availableUpdates, listLayout, mod.id in selected) {
+                                    // a copy runs in the place of the mod whose jar it is
+                                    val delete = { deleting = mod }.takeIf { !mod.on && mod.copyOf == null && !searching }
+                                    HotwireTile(bridge, mod, mod.id in availableUpdates, listLayout, mod.id in selected, delete) {
                                         val refusal = when {
                                             searching -> searchRunning()
                                             mod.id in selected -> null
@@ -628,7 +634,7 @@ fun Hotwire() {
             }
         }
         // one that was planned while another dialog is open waits for it, as a setting changed there can drop it
-        if (dialog == null) HotwireUpdates.review?.let { UpdateReviewDialog(it) }
+        if (dialog == null && deleting == null) HotwireUpdates.review?.let { UpdateReviewDialog(it) }
         val close = { dialog = null }
         when (dialog) {
             HotwireDialog.Report -> ReportDialog(bridge, close)
@@ -641,6 +647,7 @@ fun Hotwire() {
             null -> {}
         }
         review?.let { PlanDialog(bridge, it) { review = null } }
+        deleting?.let { DeleteDialog(bridge, it) { deleting = null } }
         if (touring && !searching) {
             HotwireTour(bridge) {
                 OneConfigConfig.markHotwireTourSeen()
@@ -712,6 +719,40 @@ private fun PlanDialog(bridge: HotwireBridge, review: PlanReview, onDismiss: () 
         // read out when it opens, as the narrator reads only controls
         Announce(lines.joinToString(" "))
         lines.forEach { Text(it, color = theme.textColor, fontSize = 13.sp) }
+    }
+}
+
+/** Confirms deleting [mod], in the words of Hotwire's own screen */
+@Composable
+private fun DeleteDialog(bridge: HotwireBridge, mod: HotwireBridge.ModState, onDismiss: () -> Unit) {
+    val theme = LocalTheme.current
+    val text = translated("oneconfig.page.hotwire.delete.text", "Its jar goes to your Recycle Bin or Trash, so you can get it back if you change your mind.")
+    // a second click before the dialog goes mustn't ask again
+    var accepted by remember(mod) { mutableStateOf(false) }
+    ModalDialog(
+        onDismiss = onDismiss,
+        title = { DialogTitle(translated("oneconfig.page.hotwire.delete.title", "Delete %s?", mod.name)) },
+        buttons = {
+            TextButton(translated("oneconfig.page.hotwire.add.cancel", "Cancel"), onDismiss)
+            val delete = translated("oneconfig.page.hotwire.delete.confirm", "Delete")
+            TextButton(delete, {
+                if (!accepted) {
+                    accepted = true
+                    onDismiss()
+                    bridge.deleteMod(mod.id).whenComplete { result, error ->
+                        Platform.screen().runOnUiThread {
+                            notifyHotwireResult(bridge, result ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()))
+                            // a delete is no switch, so nothing else tells of it, and updates found for the mod are gone with it
+                            if (result?.ok == true) HotwireUpdates.refreshWhenDone(listOf(mod.id))
+                        }
+                    }
+                }
+            }, style = ControlStyle.Danger, contentDescription = spokenWith(delete, listOf(mod.name, text)))
+        },
+    ) {
+        // read out when it opens, as the narrator reads only controls
+        Announce(text)
+        Text(text, color = theme.textColor, fontSize = 13.sp)
     }
 }
 
@@ -1128,6 +1169,8 @@ private fun HotwireTile(
     hasUpdate: Boolean,
     list: Boolean,
     selected: Boolean,
+    // null for a mod that can't be deleted now
+    onDelete: (() -> Unit)?,
     onSelect: () -> Unit,
 ) {
     val theme = LocalTheme.current
@@ -1149,6 +1192,11 @@ private fun HotwireTile(
             Checkbox(selected, { onSelect() }, label = mod.name)
         } else {
             TooltipBox(mod.blocked) { Icon("lock", color = theme.textColorSecondary, modifier = Modifier.size(16.dp)) }
+        }
+    }
+    val delete: @Composable () -> Unit = {
+        onDelete?.let {
+            IconButton("trash", translated("oneconfig.page.hotwire.tile.delete", "Delete %s", mod.name), it, size = ControlSize.Compact, danger = true)
         }
     }
     // the whole tile, as focus on its checkbox alone would only bring the checkbox clear of the switch bar
@@ -1178,6 +1226,7 @@ private fun HotwireTile(
                 }
                 if (hasUpdate) Text(translated("oneconfig.page.hotwire.update_available", "Update available"), color = Accent, fontSize = 12.sp, maxLines = 1)
                 if (mod.version.isNotBlank()) Text(mod.version, color = theme.textColorSecondary, fontSize = 12.sp, maxLines = 1)
+                delete()
             }
         } else {
             Column(
@@ -1189,6 +1238,7 @@ private fun HotwireTile(
                 Text(mod.name, Modifier.fillMaxWidth(), nameColor, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { mark() }
+            Box(Modifier.align(Alignment.BottomEnd).padding(4.dp)) { delete() }
             if (hasUpdate) {
                 Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) {
                     TooltipBox(translated("oneconfig.page.hotwire.update_available", "Update available")) {

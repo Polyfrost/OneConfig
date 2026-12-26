@@ -61,6 +61,8 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
         return api.planChange(request).thenApply(::PlanImpl)
     }
 
+    override fun deleteMod(modId: String): CompletableFuture<HotwireBridge.Result> = api.deleteMod(modId).thenApply(::result)
+
     override fun refusal(id: String, on: Boolean) =
         (if (on) api.previewOn(listOf(id)) else api.previewOff(listOf(id))).takeUnless { it.possible() }?.message()
 
