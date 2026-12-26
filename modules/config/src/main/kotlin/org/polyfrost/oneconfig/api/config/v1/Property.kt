@@ -325,7 +325,9 @@ public abstract class Property<T> protected constructor(
             // the class is there, but one it needs is not
             e
         }
-        LOGGER.warn("could not load the stored value of option '{}' as {}, skipping it but keeping it in the file: {}", id, saved["class"], problem.toString())
+        // messages can have the value in them
+        val reason = if (getMetadata<Any?>("secure") == true) problem.javaClass.name else problem.toString()
+        LOGGER.warn("could not load the stored value of option '{}' as {}, skipping it but keeping it in the file: {}", id, saved["class"], reason)
         return null
     }
 
@@ -354,7 +356,7 @@ public abstract class Property<T> protected constructor(
                     val out = (adapter as Adapter<*, Any?>).deserialize(WrappingUtils.richCast(`in`, adapter.getOutputClass()))
                     if (out != null) return out
                 } catch (e: RuntimeException) {
-                    LOGGER.debug("failed to coerce legacy value {} for property {}", `in`, this.id, e)
+                    LOGGER.debug("failed to coerce the legacy value of property {}: {}", this.id, e.javaClass.name)
                 }
             }
         }

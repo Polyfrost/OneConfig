@@ -320,7 +320,7 @@ public open class ObjectSerializer private constructor() {
         if (ad != null) {
             val value = `in`["value"] ?: `in`
             val out: Any? = ad.deserialize(richCast(value, ad.getOutputClass()))
-            if (out == null) throw SerializationException("Failed to deserialize " + value + ": adapter for it (" + cls + ") returned null")
+            if (out == null) throw SerializationException("Failed to deserialize object: adapter for " + cls + " returned null")
             return out
         }
         return deserializeFields(`in`, cls)
