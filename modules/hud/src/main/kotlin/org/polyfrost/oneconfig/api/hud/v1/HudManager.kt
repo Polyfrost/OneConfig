@@ -1374,7 +1374,7 @@ public object HudManager {
             val hud = instances[i]
             hud.frameUnderChat = false
             if (hud is LegacyHudMarker) {
-                hud.frameUnderChat = hud.canReorder && !hud.isChatWindow && hud.zOrder < chatZ && !hud.hidden
+                hud.frameUnderChat = hud.canReorder && !hud.isChatWindow && hud.zOrder < chatZ && passesVisibilityRules(hud)
                 continue
             }
             val visible = passesVisibilityRules(hud)

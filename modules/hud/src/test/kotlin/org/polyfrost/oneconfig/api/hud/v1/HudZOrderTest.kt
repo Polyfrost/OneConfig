@@ -19,7 +19,10 @@ class HudZOrderTest {
         override val drawsUnderChat: Boolean get() = true
     }
 
-    class DrawsItselfHud : BoxHud(), LegacyHudMarker
+    class DrawsItselfHud : BoxHud(), LegacyHudMarker {
+        var heldVisible = false
+        override fun drawsWhileHidden(): Boolean = heldVisible
+    }
 
     class ChatHud : BoxHud() {
         override val isChatWindow: Boolean get() = true
@@ -115,6 +118,12 @@ class HudZOrderTest {
         hud.zOrder = -1
         collect()
         assertTrue(hud.frameUnderChat)
+        hud.hidden = true
+        collect()
+        assertFalse(hud.frameUnderChat)
+        hud.heldVisible = true
+        collect()
+        assertTrue(hud.frameUnderChat, "a hidden HUD which is shown for now keeps its place")
     }
 
     @Test
