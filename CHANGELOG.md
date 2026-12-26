@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exported profiles no longer include passwords and API keys of mods that aren't installed anymore, or that a mod saved in an older version. Settings of mods that aren't loaded are left out, and a notification lists them
 - Settings codes no longer include values that a mod saved in an older version but has no option for anymore, which could be secrets
 - The log no longer shows the values of secure options that could not be read
+- Exporting or cloning the Default profile now keeps the list of disabled mods and which config migrations already ran, so migrations no longer run twice
 
 ## [1.13.0] - 2026-12-25
 
