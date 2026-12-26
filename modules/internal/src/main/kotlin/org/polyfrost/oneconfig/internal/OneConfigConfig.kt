@@ -306,6 +306,8 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
 
         @Include @JvmField var hudEditorTourSeen: Boolean = false
 
+        @Include @JvmField var hotwireTourSeen: Boolean = false
+
         @Include @JvmField var percentMigrated: Boolean = false
 
         @Switch(title = "oneconfig.preferences.restore_hud_editor.title", subcategory = "oneconfig.preferences.category.gui", description = "oneconfig.preferences.restore_hud_editor.description") @JvmField var restoreHudEditor: Boolean = false
@@ -743,6 +745,14 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
             }
             hudEditorTourSeen = true
             INSTANCE?.persist("hudEditorTourSeen", true)
+        }
+
+        fun markHotwireTourSeen() {
+            if (hotwireTourSeen) {
+                return
+            }
+            hotwireTourSeen = true
+            INSTANCE?.persist("hotwireTourSeen", true)
         }
     }
 }

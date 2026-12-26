@@ -49,8 +49,8 @@ import java.util.function.Function
  * know about profiles, about when new configs are initialized, and what is worked out from the mods that are there.
  * Every call comes on the game thread, and none while OneConfig itself is off.
  *
- * This and [HotwireBridgeImpl] are the only classes that name Hotwire's types, so they must only be loaded when
- * Hotwire is installed.
+ * This, [HotwireBridgeImpl], and [HotwireInternals] are the only classes that name Hotwire's types, so they must only
+ * be loaded when Hotwire is installed.
  */
 class HotwireLifecycle private constructor() : ModLifecycleListener {
 
