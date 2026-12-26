@@ -38,9 +38,12 @@ import sun.misc.Unsafe
 import java.util.function.Consumer
 
 //? if > 1.8.9 {
+import net.minecraft.SharedConstants
 import net.minecraft.network.chat.LastSeenMessagesTracker
 import net.minecraft.network.chat.SignedMessageChain
 import net.minecraft.network.protocol.game.ServerboundChatPacket
+import net.minecraft.server.Bootstrap
+import org.junit.jupiter.api.BeforeAll
 //?} else {
 /*import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket
@@ -177,7 +180,17 @@ class ChatSendEventTest {
         //?}
     }
 
-    private companion object {
+    companion object {
+        //? if > 1.8.9 {
+        // the connection's class loads registries
+        @JvmStatic
+        @BeforeAll
+        fun bootstrap() {
+            SharedConstants.tryDetectVersion()
+            Bootstrap.bootStrap()
+        }
+        //?}
+
         private val unsafe = Unsafe::class.java.getDeclaredField("theUnsafe").run {
             isAccessible = true
             get(null) as Unsafe
