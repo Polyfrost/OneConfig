@@ -566,17 +566,17 @@ class ProfileManagerTest {
         ConfigManager.createProfile(PROFILE_A)
         ConfigManager.openProfile("")
         val file = ConfigManager.profileDir(PROFILE_A).resolve(CompatSnapshotStore.FILE_NAME)
-        val saved = """{ "$COMPAT_CONFIG": { "0|Name": "shared-name", "1|Key": "snapshot-secret", "2|Gone": "gone-secret", "3|Shortcut": "removed-secret", "4|Shortcut": "f", "path:old": "old-secret" } }"""
+        val saved = """{ "$COMPAT_CONFIG": { "0|Name": "shared-name", "1|Key": "snapshot-secret", "2|Gone": "gone-secret", "3|Shortcut": "removed-secret", "4|Shortcut": "f", "path:old": "old-secret", "path:label": "label-secret" } }"""
         Files.writeString(file, saved)
         CompatSnapshots.INSTANCE.onProfileDeleted(PROFILE_A)
         val key = Properties.simple("key", "Key", "", "")
         key.addMetadata("secure", true)
         val old = Properties.simple("old", null, null, "").also { it.isStoredOnly = true }
-        CompatSnapshots.register(Tree.tree(COMPAT_CONFIG).put(key, Properties.simple("name", "Name", "", ""), Properties.simple("shortcut", "Shortcut", "", ""), old))
+        CompatSnapshots.register(Tree.tree(COMPAT_CONFIG).put(key, Properties.simple("name", "Name", "", ""), Properties.simple("shortcut", "Shortcut", "", ""), old, Properties.dummy("label", "Label", "")))
         try {
             val out = requireNotNull(exported(PROFILE_A, CompatSnapshotStore.FILE_NAME))
             assertTrue(out.contains("shared-name"), out)
-            for (secret in listOf("snapshot-secret", "gone-secret", "old-secret", "removed-secret")) assertFalse(out.contains(secret), out)
+            for (secret in listOf("snapshot-secret", "gone-secret", "old-secret", "removed-secret", "label-secret")) assertFalse(out.contains(secret), out)
             // nor keep the old contents to write them back later
             Files.writeString(file, saved.replace("shared-name", "edited"))
             assertTrue(requireNotNull(exported(PROFILE_A, CompatSnapshotStore.FILE_NAME)).contains("edited"))

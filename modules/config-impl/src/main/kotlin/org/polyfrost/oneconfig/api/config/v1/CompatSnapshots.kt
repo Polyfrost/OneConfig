@@ -147,7 +147,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             }
             ensureKeys(tree)
             val options = HashMap<String, Property<*>>()
-            forEachProp(tree) { p -> if (isValueProp(p) && !p.isStoredOnly && !p.holdsSecure) options[keyOf(p)] = p }
+            forEachProp(tree) { p -> if (isValueProp(p) && !isButton(p) && !p.isStoredOnly && !p.holdsSecure) options[keyOf(p)] = p }
             val renamed = renamedLegacyKeys(tree, values)
             val kept = LinkedHashMap<String, Any?>()
             for ((key, value) in values) {
