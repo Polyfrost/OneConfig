@@ -1242,7 +1242,8 @@ private fun HotwireTile(
                 Text(mod.name, Modifier.fillMaxWidth(), nameColor, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { mark() }
-            Box(Modifier.align(Alignment.BottomEnd).padding(4.dp)) { delete() }
+            // beside the icon, as a long name takes up the whole width under it
+            Box(Modifier.align(Alignment.CenterEnd).padding(4.dp)) { delete() }
             if (hasUpdate) {
                 Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) {
                     TooltipBox(translated("oneconfig.page.hotwire.update_available", "Update available")) {
