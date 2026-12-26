@@ -532,7 +532,12 @@ private fun PackButton(bridge: HotwireBridge, kind: HotwireBridge.StoreKind, hit
         action().whenComplete { result, error ->
             Platform.screen().runOnUiThread {
                 workingPacks -= hit.projectId
-                notifyHotwireResult(bridge, result ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()))
+                notifyHotwireResult(
+                    bridge,
+                    // Hotwire names a pack it couldn't get by the id it was asked for
+                    result?.let { HotwireBridge.Result(it.ok, it.message.replace(hit.projectId, hit.title), refused = it.refused) }
+                        ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()),
+                )
             }
         }
     }
