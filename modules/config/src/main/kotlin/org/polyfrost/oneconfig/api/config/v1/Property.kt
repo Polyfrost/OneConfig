@@ -381,11 +381,13 @@ public abstract class Property<T> protected constructor(
         val callbacks = callbacks
         if (callbacks != null) {
             val prev = get()
+            val restore = contentRestorer()
             set0(value)
             for (p in callbacks) {
                 try {
                     if (p.test(value as T)) {
                         LOGGER.info("property {} set cancelled by {}", this.id, p)
+                        restore?.run()
                         set0(prev)
                         cancelled = true
                         break
@@ -404,6 +406,9 @@ public abstract class Property<T> protected constructor(
     }
 
     protected abstract fun set0(value: T?)
+
+    // puts the content of the current value back, for options that write new values into the same object
+    internal open fun contentRestorer(): Runnable? = null
 
     @get:ApiStatus.Internal
     public val unappliedStoredValue: Any?
@@ -580,6 +585,11 @@ public abstract class Property<T> protected constructor(
             } catch (e: IllegalAccessException) {
                 throw IllegalStateException(e)
             }
+        }
+
+        override fun contentRestorer(): Runnable? {
+            val current = get() ?: return null
+            return if (complex && !ObjectSerializer.isImmutable(current.javaClass)) ObjectSerializer.contentRestorer(current) else null
         }
 
         override fun get(): T? {

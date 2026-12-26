@@ -21,8 +21,12 @@ internal fun writeKeybind(prop: Property<*>, keys: IntArray?, mouse: IntArray?, 
     val old = prop.get() as? OneConfigKeybind
     // copyWith keeps the runtime subtype so a rebound BindNotInScreen is not demoted to the base class
     val newKeybind = old?.copyWith(keys, mouse, mods) ?: OneConfigKeybind(keys, mouse, mods, 0L) { true }
-    // a copy, as the field only updates for a different instance
-    if ((prop as Property<Any>).set(newKeybind)) return old?.copyWith(old.keyCodes, old.mouseBtns, old.mods)
+    if ((prop as Property<Any>).set(newKeybind)) {
+        if (old == null) return null
+        KeybindManager.refreshMinecraftBinding(old)
+        // a copy, as the field only updates for a different instance
+        return old.copyWith(old.keyCodes, old.mouseBtns, old.mods)
+    }
     val applied = prop.get() as? OneConfigKeybind ?: newKeybind
     applied.keyCodes = keys
     applied.mouseBtns = mouse

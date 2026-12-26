@@ -43,6 +43,20 @@ class ResetOptionTest {
     }
 
     @Test
+    fun aKeybindAnAnnotatedOptionRejectsIsNotUsed() {
+        val holder = BindHolder()
+        val key = Properties.field<OneConfigKeybind>("key", null, BindHolder::class.java.getDeclaredField("bind"), holder)
+        key.addCallback { true }
+
+        assertArrayEquals(intArrayOf(65), writeKeybind(key, intArrayOf(66), null, KeyModifiers.NONE)?.keyCodes)
+        assertArrayEquals(intArrayOf(65), holder.bind.keyCodes)
+    }
+
+    class BindHolder {
+        @JvmField var bind = OneConfigKeybind(intArrayOf(65), null, KeyModifiers.NONE, 0L) { true }
+    }
+
+    @Test
     fun aListTheOptionRejectsIsNotShown() {
         val list = option("list", listOf(1, 2), null)
         list.addCallback { 9 in it }
