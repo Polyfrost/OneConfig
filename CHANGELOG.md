@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
+- API: Event handlers with the same priority now run in registration order, as documented
 
 ## [1.13.0] - 2026-12-25
 
