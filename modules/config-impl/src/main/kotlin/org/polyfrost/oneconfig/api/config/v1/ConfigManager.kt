@@ -130,7 +130,8 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
             if (this@ConfigManager !== active || !isRebindingProfiles()) return
             // these were reset before they were built
             if (initializedConfigs[tree.id]?.rebuildsTree() == true) return
-            Config.restoreMissingDefaults(tree, stored)
+            // callbacks may change options that already had their default, such as those of a preset
+            repeat(2) { Config.restoreMissingDefaults(tree, stored) }
         }
     }
     @Volatile private var shutdown = false

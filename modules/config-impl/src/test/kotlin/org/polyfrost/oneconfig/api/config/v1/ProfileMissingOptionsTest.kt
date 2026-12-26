@@ -185,6 +185,37 @@ class ProfileMissingOptionsTest {
     }
 
     @Test
+    fun callbacksSeeTheDefaultUsedForAnUnreadableObject() {
+        val option = Properties.simple("option", null, null, Dimension(1, 1))
+        ConfigManager.active().register(Tree.tree(CONFIG).put(option))
+        option.set(Dimension(9, 9))
+        val calls = ArrayList<Dimension>()
+        option.addCallback { calls.add(it) && false }
+        storeInProfile("""{ "option": { "class": "gone.Size", "width": 5 } }""")
+
+        ConfigManager.openProfile(PROFILE)
+
+        assertEquals(listOf(Dimension(1, 1)), calls)
+    }
+
+    @Test
+    fun aPresetsCallbackDoesNotMakeTheResultDependOnTheOldProfile() {
+        val size = Properties.simple("size", null, null, 1)
+        val preset = Properties.simple("preset", null, null, 1)
+        ConfigManager.active().register(Tree.tree(CONFIG).put(size, preset))
+        preset.addCallback { size.set(2) && false }
+
+        for (old in listOf(1, 5)) {
+            preset.set(old)
+            size.set(1)
+            storeInProfile("{}")
+            ConfigManager.openProfile(PROFILE)
+            assertEquals(listOf(1, 1), listOf(size.get(), preset.get()), "coming from preset $old")
+            ConfigManager.openProfile("")
+        }
+    }
+
+    @Test
     fun aCallbackThatSavesKeepsTheStoredValues() {
         val missing = Properties.simple("missing", null, null, 1)
         val kept = Properties.simple("kept", null, null, 1)
