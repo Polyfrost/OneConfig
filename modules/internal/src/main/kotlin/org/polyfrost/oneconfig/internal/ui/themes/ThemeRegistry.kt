@@ -74,6 +74,11 @@ object ThemeRegistry {
         }
     }
 
+    val usesDefaultTheme: Boolean
+        get() = selectedTheme === PolyfrostedDark
+
+    // calling it loads the object, which registers the themes
+    @Suppress("EmptyFunctionBlock")
     fun init() {}
 
     fun register(theme: UITheme) {

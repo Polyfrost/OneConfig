@@ -104,6 +104,7 @@ object SkyblockerCompat {
         return emptyMap()
     }
 
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     private fun statusBars(): Map<StatusBarType, StatusBar> =
         runCatching { statusBarsField?.get(self()) as? Map<StatusBarType, StatusBar> }

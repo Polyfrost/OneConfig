@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -24,7 +25,7 @@ import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi
 import org.polyfrost.oneconfig.internal.ui.api.settings.FileListOptionData
 
 @Composable
-fun FileListOption(data: FileListOptionData) {
+fun FileListOption(data: FileListOptionData, ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     val scope = rememberCoroutineScope()
 
     val state = rememberListEntries(data.prop, { data.strings() }) { values ->
@@ -39,7 +40,7 @@ fun FileListOption(data: FileListOptionData) {
         dialogOpen = true
         scope.launch {
             try {
-                val selected = withContext(Dispatchers.IO) {
+                val selected = withContext(ioDispatcher) {
                     val tinyFd = TinyFdApi.getInstance()
                     val start = current.takeIf { it.isNotBlank() }
                     if (data.directory) {

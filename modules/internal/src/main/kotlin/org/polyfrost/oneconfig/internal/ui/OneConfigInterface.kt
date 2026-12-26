@@ -40,7 +40,9 @@ import org.polyfrost.design.ui.internal.components.RetainedVisibility
 import org.polyfrost.design.ui.internal.themes.DESIGN_HEIGHT_DP
 import org.polyfrost.design.ui.internal.themes.DESIGN_WIDTH_DP
 import org.polyfrost.design.ui.internal.themes.EDGE_MARGIN_FRACTION
-import org.polyfrost.design.ui.internal.themes.Theme
+import org.polyfrost.design.ui.internal.themes.MinecraftDark
+import org.polyfrost.design.ui.internal.themes.ThemeWith
+import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ThemeConfig
@@ -51,6 +53,7 @@ import org.polyfrost.oneconfig.internal.ui.shell.LocalShellNavController
 import org.polyfrost.oneconfig.internal.ui.shell.Shell
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
 import org.polyfrost.oneconfig.internal.ui.themes.ThemeRegistry
+import org.polyfrost.oneconfig.internal.ui.themes.UiFonts
 import kotlin.math.pow
 
 private val LOGGER = LogManager.getLogger("OneConfig/UI")
@@ -131,6 +134,7 @@ fun OneConfigInterface(
 
     var visible by remember { mutableStateOf(false) }
     var opened by remember { mutableStateOf(false) }
+    val currentOnCloseRequest by rememberUpdatedState(onCloseRequest)
     LaunchedEffect(Unit) {
         withFrameNanos { }
         visible = true
@@ -138,7 +142,7 @@ fun OneConfigInterface(
 
     LaunchedEffect(visible) {
         if (visible) opened = true
-        else if (opened) onCloseRequest()
+        else if (opened) currentOnCloseRequest()
     }
 
     val searchFocused = remember { mutableStateOf(false) }
@@ -165,7 +169,7 @@ fun OneConfigInterface(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            if (!shell.warming) HudDragLayer()
+            if (!shell.warming && !HudManager.hideInMenu) HudDragLayer()
 
             val currentDensity = LocalDensity.current
             val scaleFactor = run {
@@ -185,7 +189,8 @@ fun OneConfigInterface(
                     LocalLifecycleOwner provides shell.session,
                     LocalViewModelStoreOwner provides shell.session,
                 ) {
-                    Theme(pixelGrid = true) {
+                    val themeOverride = if (shell.layout.options.minecraftTheme && ThemeRegistry.usesDefaultTheme) UiFonts.apply(MinecraftDark) else null
+                    ThemeWith(themeOverride, pixelGrid = true) {
                         val animMs = (ThemeConfig.animationTime * 1000f).toInt().coerceAtLeast(1)
                         val enterMs = if (ThemeConfig.guiOpenAnimation) animMs else 1
                         val exitMs = guiCloseAnimationMillis().toInt().coerceAtLeast(1)
@@ -205,7 +210,7 @@ fun OneConfigInterface(
                                     shell.layout.updateShellBounds(it.boundsInRoot())
                                 },
                             ) { _ ->
-                                Shell(windowWidth, windowHeight, shellBackdrop)
+                                Shell(shellBackdrop)
                             }
                         }
                         val latestShellContent by rememberUpdatedState(shellContent)

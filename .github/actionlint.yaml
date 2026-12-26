@@ -1,0 +1,4 @@
+paths:
+  .github/workflows/**/*.yml:
+    ignore:
+      - '^input "mvn-mirrors" is not defined in action "actions/setup-java@v6"'

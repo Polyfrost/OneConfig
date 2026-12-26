@@ -65,21 +65,19 @@ internal fun buildCategories(tree: Tree, path: String? = null, include: (Node) -
     tree.map.values.forEach { node ->
         if (!include(node)) return@forEach
 
+        val row = when (node) {
+            is Property<*> -> if (isRenderableProperty(node)) SettingNode.Leaf(node) else null
+            is Tree -> when {
+                node.getMetadata<Any?>(MetaKeys.HIDDEN.name).let { it != null && it != false } -> null
+                node.isSubmenu() -> buildSubmenuNode(node, path)
+                else -> buildAccordionNode(node)
+            }
+            else -> null
+        } ?: return@forEach
+
         val category = nodeGroup(node, MetaKeys.CATEGORY.name, ConfigVisualizer.DEFAULT_CATEGORY)
         val subcategory = nodeGroup(node, MetaKeys.SUBCATEGORY.name, ConfigVisualizer.DEFAULT_SUBCATEGORY)
-        val bucket = grouped.getOrPut(category) { LinkedHashMap() }.getOrPut(subcategory) { ArrayList() }
-
-        when (node) {
-            is Property<*> -> {
-                if (isRenderableProperty(node)) {
-                    bucket += SettingNode.Leaf(node)
-                }
-            }
-            is Tree -> {
-                val row = if (node.isSubmenu()) buildSubmenuNode(node, path) else buildAccordionNode(node)
-                row?.let(bucket::add)
-            }
-        }
+        grouped.getOrPut(category) { LinkedHashMap() }.getOrPut(subcategory) { ArrayList() } += row
     }
 
     return grouped.mapNotNull { (category, subcategories) ->
@@ -105,7 +103,7 @@ internal fun buildAccordionNode(tree: Tree): SettingNode.Accordion? {
 }
 
 private fun buildSubmenuNode(tree: Tree, parentPath: String?): SettingNode.Submenu? {
-    val path = if (parentPath == null) tree.id else "$parentPath/${tree.id}"
+    val path = if (parentPath == null) tree.id.orEmpty() else "$parentPath/${tree.id}"
     val content = submenuContent(tree, path)
     val head = groupHead(tree)
     if (content.isEmpty() && head == null) {
@@ -333,7 +331,7 @@ internal fun buildSearchIndex(
                         owners[node.tree] = row
                         node.head?.let { owners[it] = row }
                         node.body.forEach { owners[it] = row }
-                        val scope = childPath(submenu, node.tree.id)
+                        val scope = childPath(submenu, node.tree.id.orEmpty())
                         node.head?.let { indexEntries(it, scope) }
                         node.body.forEach { indexEntries(it, scope) }
                     }

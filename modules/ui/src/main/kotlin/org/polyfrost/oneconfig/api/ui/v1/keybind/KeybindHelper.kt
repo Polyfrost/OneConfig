@@ -38,8 +38,18 @@ public class KeybindHelper {
     public fun firesWhileTyping(): KeybindHelper = apply { firesWhileTyping = true }
     public fun duration(nanos: Long): KeybindHelper = apply { durationNanos = nanos }
     public fun action(fn: (Boolean) -> Boolean): KeybindHelper = apply { action = fn }
-    public fun action(fn: () -> Unit): KeybindHelper = apply { action = { b -> if (b) fn(); true } }
-    public fun action(fn: Runnable): KeybindHelper = apply { action = { b -> if (b) fn.run(); true } }
+    public fun action(fn: () -> Unit): KeybindHelper = apply {
+        action = { b ->
+            if (b) fn()
+            true
+        }
+    }
+    public fun action(fn: Runnable): KeybindHelper = apply {
+        action = { b ->
+            if (b) fn.run()
+            true
+        }
+    }
     public fun action(fn: Consumer<Boolean>): KeybindHelper = apply { action = { b -> fn.accept(b); true } }
 
     /**

@@ -13,27 +13,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Minecraft.class)
 public class Mixin_PlayerInteractEvent_RightAction {
-    @Shadow public HitResult hitResult;
-    @Shadow public LocalPlayer player;
+    @Shadow
+    public HitResult hitResult;
+    @Shadow
+    public LocalPlayer player;
 
     @Inject(
             method = "startUseItem",
             at = @At("HEAD"),
             cancellable = true
     )
-    private void onPlayerInteractCallback(CallbackInfo ci) {
+    private void oneconfig$onPlayerInteractCallback(CallbackInfo ci) {
         HitResult rayCastedObject = this.hitResult;
         PlayerInteractEvent.Type type = PlayerInteractEvent.Type.AIR;
         if (rayCastedObject != null) {
             switch (rayCastedObject.getType()) {
-                case BLOCK:
-                    type = PlayerInteractEvent.Type.BLOCK;
-                    break;
-                case ENTITY:
-                    type = PlayerInteractEvent.Type.ENTITY;
-                    break;
-                default:
-                    break;
+                case BLOCK -> type = PlayerInteractEvent.Type.BLOCK;
+                case ENTITY -> type = PlayerInteractEvent.Type.ENTITY;
+                default -> {
+                }
             }
         }
 

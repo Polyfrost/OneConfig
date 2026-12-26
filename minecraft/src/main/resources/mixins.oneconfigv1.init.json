@@ -1,8 +1,11 @@
 {
   "compatibilityLevel": "JAVA_21",
   "minVersion": "0.8",
+  "required": true,
   "package": "org.polyfrost.oneconfig.internal.mixin.init",
   "plugin": "org.polyfrost.oneconfig.internal.OneConfigEarlyMixinInit",
-  "verbose": true,
+  "injectors": {
+    "defaultRequire": 1
+  },
   "target": "@env(INIT)"
 }

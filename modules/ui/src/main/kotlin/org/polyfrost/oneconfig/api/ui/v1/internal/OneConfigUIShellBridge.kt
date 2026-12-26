@@ -16,6 +16,9 @@ public interface OneConfigUIShellBridge {
     public fun optionWidthOrNull(): Dp?
 
     @Composable
+    public fun ProvideOptionWidth(width: Dp, content: @Composable () -> Unit)
+
+    @Composable
     public fun pageSearchQueryOrNull(): String?
 }
 

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
@@ -27,10 +28,11 @@ fun TextOption(data: TextOptionData) {
     TextOption(data, true)
 }
 
-@Suppress("DEPRECATION")
 @Composable
 fun TextOption(data: TextOptionData, enabled: Boolean) {
-    var text by remember(data.prop) { mutableStateOf(data.strProp.shown() ?: "") }
+    val field = remember(data.prop) { FieldValue(data.strProp.shown() ?: "") }
+    val watch = rememberPropertyWatch(data.strProp) { field.changedElsewhere(it ?: "") }
+    val text = field.value
     val regex = remember(data.regex) { data.regex?.takeIf { it.isNotBlank() }?.let { runCatching { Regex(it) }.getOrNull() } }
     val valid = regex == null || text.isEmpty() || regex.matches(text)
 
@@ -42,8 +44,13 @@ fun TextOption(data: TextOptionData, enabled: Boolean) {
 
     TextField(
         text,
-        { text = it; if (regex == null || it.isEmpty() || regex.matches(it)) data.strProp.set(it) },
-        Modifier.width(LocalOptionWidth.current).heightIn(min = if (data.multiline) 96.dp else OptionControlHeight),
+        {
+            val storable = regex == null || it.isEmpty() || regex.matches(it)
+            field.edit(it, storable)
+            if (storable) watch.set(it)
+        },
+        Modifier.width(LocalOptionWidth.current).heightIn(min = if (data.multiline) 96.dp else OptionControlHeight)
+            .onFocusChanged { field.focus(it.hasFocus) },
         placeholder = data.placeholder,
         enabled = enabled,
         invalid = !valid,
@@ -84,6 +91,7 @@ private fun hasVisibleCharacters(text: String, showLast: Int, showChars: String)
     return visibleFrom(codePoints, showLast, shown) < codePoints.size || codePoints.any { it in shown }
 }
 
+// the text field in use still takes a VisualTransformation
 @Suppress("DEPRECATION")
 internal data class SecureTransformation(val showLast: Int, val showChars: String) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {

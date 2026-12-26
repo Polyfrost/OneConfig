@@ -57,9 +57,9 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
         override val needsReopen = plan.needsReopen()
         override val canWaitForNextStart = plan.canWaitForNextStart()
 
-        override fun accept() = plan.accept().thenApply(::result)
+        override fun accept(): CompletableFuture<HotwireBridge.Result> = plan.accept().thenApply(::result)
 
-        override fun acceptAtNextStart() = plan.acceptAtNextStart().thenApply(::result)
+        override fun acceptAtNextStart(): CompletableFuture<HotwireBridge.Result> = plan.acceptAtNextStart().thenApply(::result)
 
         override fun cancel() = plan.cancel()
     }
@@ -107,7 +107,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun storeCategories() = api.getStoreCategories(StoreKind.MOD).map { StoreCategory(it.name(), it.parts()) }
 
-    override fun searchStore(words: String, category: String, offset: Int) =
+    override fun searchStore(words: String, category: String, offset: Int): CompletableFuture<StorePage> =
         api.searchStore(StoreQuery.of(words).withCategory(category).withOffset(offset)).thenApply { page ->
             StorePage(
                 page.mods().map {
@@ -117,9 +117,9 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
             )
         }
 
-    override fun saveToDownloads(idOrSlug: String) = api.saveToDownloads(StoreQuery.of(""), idOrSlug).thenApply(::result)
+    override fun saveToDownloads(idOrSlug: String): CompletableFuture<HotwireBridge.Result> = api.saveToDownloads(StoreQuery.of(""), idOrSlug).thenApply(::result)
 
-    override fun checkUpdates() = api.checkUpdates().thenApply { found ->
+    override fun checkUpdates(): CompletableFuture<List<StoreUpdate>> = api.checkUpdates().thenApply { found ->
         // without an answer from Modrinth there may still be updates, so this mustn't read as none
         check(found.failure().isBlank()) { found.failure() }
         found.updates().map { StoreUpdate(it.id(), it.projectId(), it.name(), it.installedVersion(), it.newVersion()) }
@@ -127,7 +127,7 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override val updateCheckOn get() = api.isUpdateCheckOn
 
-    override fun updateHotwire() = api.updateHotwire().thenApply(::result)
+    override fun updateHotwire(): CompletableFuture<HotwireBridge.Result> = api.updateHotwire().thenApply(::result)
 
     override fun writeReport(reason: String): CompletableFuture<Path> = api.writeReport(reason)
 

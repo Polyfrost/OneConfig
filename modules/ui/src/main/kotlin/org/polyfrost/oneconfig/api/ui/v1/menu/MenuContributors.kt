@@ -151,11 +151,12 @@ private fun codecFor(type: Class<*>?): ValueCodec? {
 
 private fun colorHex(color: PolyColor): String {
     val argb = color.rawArgb
-    return if (argb ushr 24 == 0xFF) "#%06X".format(argb and 0xFFFFFF) else "#%08X".format(argb.toLong() and 0xFFFFFFFFL)
+    return if (argb ushr 24 == 0xFF) "#%06X".format(Locale.ROOT, argb and 0xFFFFFF) else "#%08X".format(Locale.ROOT, argb.toLong() and 0xFFFFFFFFL)
 }
 
 private fun parseColor(text: String): PolyColor? = runCatching { PolyColor.hex(text.trim()) }.getOrNull()
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 private fun writeValue(property: Property<*>, value: Any) {
     (property as Property<Any?>).set(value)
@@ -170,6 +171,7 @@ private fun resetToDefault(property: Property<*>, seen: MutableSet<Property<*>> 
     if (!seen.add(property)) return
     val default = property.getMetadata<Any?>("default")
     if (default != null) {
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         (property as Property<Any?>).setReferential(copyOf(default))
     }
@@ -178,6 +180,7 @@ private fun resetToDefault(property: Property<*>, seen: MutableSet<Property<*>> 
     if (default != null || linked != null) OptionWidgets.refresh(property)
 }
 
+// serialized config data is untyped
 @Suppress("UNCHECKED_CAST")
 private fun copyOf(value: Any): Any = when {
     WrappingUtils.isSimpleClass(value.javaClass) -> value
@@ -192,6 +195,6 @@ private fun copyOf(value: Any): Any = when {
     value is Set<*> -> LinkedHashSet(value)
     value is Map<*, *> -> LinkedHashMap(value)
     else -> runCatching {
-        (ObjectSerializer.INSTANCE.serialize(value, false, false) as? Map<String, Any>)?.let(ObjectSerializer.INSTANCE::deserialize)
+        (ObjectSerializer.INSTANCE.serialize(value, false, false) as? Map<String, Any>)?.let { ObjectSerializer.INSTANCE.deserializeAs(it, value.javaClass) }
     }.getOrNull() ?: value
 }

@@ -38,10 +38,14 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
+// Kotlin can't leave open whether getID returns null, which existing Kotlin mods rely on
+// subclasses define equals, and equal nodes share the id that hashCode uses
+@SuppressWarnings({"PreferKotlin", "EqualsHashCode"})
 public abstract class Node {
     protected static final Logger LOGGER = LogManager.getLogger("OneConfig/Config");
     @Nullable
     public transient Object description;
+    @Nullable
     private transient String id;
     @Nullable
     private transient Object title;
@@ -58,7 +62,7 @@ public abstract class Node {
      * validate and trim the given string returning null if it is empty
      */
     @Contract("null -> null")
-    public static Object strv(Object s) {
+    public static @Nullable Object strv(@Nullable Object s) {
         if (s == null) return null;
         if (!(s instanceof String string)) return s;
         String s1 = string.trim();
@@ -66,6 +70,8 @@ public abstract class Node {
         return s1;
     }
 
+    // null when there is none, but Kotlin mods read it as non-null, which @Nullable would break
+    @SuppressWarnings("NullAway")
     public String getID() {
         return id;
     }
@@ -76,8 +82,7 @@ public abstract class Node {
      * The ID is used solely by the backend to identify it and may only contain alphanumeric characters and underscores
      * <br>note that <b>this operation is permanent</b> and cannot be undone or changed
      */
-    public void setID(@NotNull String id) {
-        //noinspection ConstantValue
+    public void setID(@Nullable String id) {
         if (id == null) {
             this.id = null;
             return;
@@ -107,7 +112,7 @@ public abstract class Node {
         this.title = strv(title);
     }
 
-    public final void addMetadata(String key, Object value) {
+    public final void addMetadata(String key, @Nullable Object value) {
         if (value == null || value.equals("")) return;
         if (key.equals("title")) {
             this.title = strv(value.toString());
@@ -121,7 +126,7 @@ public abstract class Node {
         metadata.put(key, value);
     }
 
-    public final void addMetadata(Map<String, Object> metadata) {
+    public final void addMetadata(@Nullable Map<String, Object> metadata) {
         if (metadata == null) return;
         if (this.metadata == null) this.metadata = new HashMap<>(metadata.size());
         for (Map.Entry<String, Object> entry : metadata.entrySet()) {
@@ -144,7 +149,8 @@ public abstract class Node {
      * @return the metadata or null if it does not exist
      * @throws ClassCastException if the metadata is not of the expected type M
      */
-    @SuppressWarnings("unchecked")
+    // metadata is stored untyped, and the caller names the type it stored
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public final @Nullable <M> M getMetadata(String key) {
         if (metadata == null) return null;
         return (M) metadata.get(key);
@@ -158,6 +164,7 @@ public abstract class Node {
      * @param <M> the type of the metadata
      * @return the metadata or null if it does not exist
      */
+    // metadata is stored untyped, and the caller names the type it stored
     @SuppressWarnings("unchecked")
     public final @NotNull <M> M getOrPutMetadata(String key, Supplier<M> def) {
         if (metadata == null) metadata = new HashMap<>(4);
@@ -171,7 +178,8 @@ public abstract class Node {
      * @param <M> the type of the metadata
      * @return the metadata or null if it does not exist
      */
-    @SuppressWarnings("unchecked")
+    // metadata is stored untyped, and the caller names the type it stored
+    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"})
     public final @Nullable <M> M consumeMetadata(String key) {
         if (metadata == null) return null;
         return (M) metadata.remove(key);
@@ -211,10 +219,11 @@ public abstract class Node {
      */
     public abstract void overwrite(Node with, boolean preserveMissingOptions, boolean skipOverwritten, @Nullable Tree root);
 
+    // public API that mods already use, so it keeps its shape
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     @VisibleForTesting
     @Contract(pure = true)
-    public abstract boolean deepEquals(Object other);
+    public abstract boolean deepEquals(@Nullable Object other);
 
     @Override
     public final int hashCode() {
