@@ -472,6 +472,37 @@ class HudGroupsTest {
     }
 
     @Test
+    fun arrangingADefaultGroupWithTheMenuOpenIsNotAPlayerMove() {
+        HudGroups.registerPreset(DEFAULT_ID, "Defaults", Arrays.asList(DefaultOne::class.java, DefaultTwo::class.java), null, null, null,
+                Collections.singletonList(HudPresetAction("place", "Place", { huds -> requireNotNull(huds[1]).setAbsolutePosition(200f, 200f) })), "place")
+        for (hud in listOf(only(DefaultOne::class.java), only(DefaultTwo::class.java))) {
+            hud.clearAnchor()
+            hud.tree.getProp("movedByPlayer")?.setAs(false)
+        }
+        relaunchBeforeDefaultsApplied()
+        (get("knownGroups") as MutableSet<*>).remove(DEFAULT_ID)
+        for (hud in listOf(only(DefaultOne::class.java), only(DefaultTwo::class.java))) {
+            hud.groupPath = ""
+            hud.clearAnchor()
+            hud.setAbsolutePosition(10f, 10f)
+            hud.tree.getProp("movedByPlayer")?.setAs(false)
+        }
+        HudManager.isConfigUiOpen = true
+        try {
+            HudGroups.applyDefaults()
+            val two = only(DefaultTwo::class.java)
+            assertEquals(DEFAULT_ID, two.groupPath)
+            assertEquals(200f, two.x, 0.001f, "the default action arranges the group")
+            assertEquals(false, two.tree.getProp("movedByPlayer")?.get(),
+                    "arranging a default group must not count as a move by the player")
+        } finally {
+            HudManager.isConfigUiOpen = false
+            HudGroups.registerPreset(DEFAULT_ID, "Defaults", Arrays.asList(DefaultOne::class.java, DefaultTwo::class.java), null, null, null,
+                    Collections.singletonList(STACK), "stack")
+        }
+    }
+
+    @Test
     fun aCollapsedHudMeasuresNothingAndItsChildSitsAtItsEdge() {
         val parent = only(CollapsingHud::class.java)
         parent.renderedW = 40f

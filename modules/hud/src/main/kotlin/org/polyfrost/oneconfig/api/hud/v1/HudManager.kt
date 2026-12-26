@@ -164,13 +164,25 @@ public object HudManager {
     public val layoutReferenceHeight: Float get() = layoutRefHeight
 
     @Volatile private var loadingLayout = false
+    private val notPlayerMoveDepth = ThreadLocal.withInitial { 0 }
+
+    internal val isNotPlayerMove: Boolean get() = loadingLayout || notPlayerMoveDepth.get() > 0
+
+    internal fun <T> notAPlayerMove(block: () -> T): T {
+        notPlayerMoveDepth.set(notPlayerMoveDepth.get() + 1)
+        try {
+            return block()
+        } finally {
+            notPlayerMoveDepth.set(notPlayerMoveDepth.get() - 1)
+        }
+    }
 
     @Volatile @JvmField internal var systemReposition = false
 
     @ExperimentalOneConfigUiApi
     @get:JvmName("isSystemPosition")
     @JvmStatic
-    public val isSystemPosition: Boolean get() = systemReposition
+    public val isSystemPosition: Boolean get() = systemReposition || isNotPlayerMove
 
     internal fun noteLayoutArranged() {
         if (loadingLayout || systemReposition) return
@@ -748,7 +760,7 @@ public object HudManager {
         // because the relative position kept alongside the anchor is already up to date
         treeId?.let { gone ->
             for (it in activeInstances) {
-                if (it.anchorTargetId == gone) cleanup { it.clearAnchor() }
+                if (it.anchorTargetId == gone) cleanup { notAPlayerMove { it.clearAnchor() } }
             }
         }
         for (it in activeInstances) {

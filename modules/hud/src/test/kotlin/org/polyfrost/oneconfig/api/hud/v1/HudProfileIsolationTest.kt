@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test
 import org.polyfrost.compose.runtime.PolyComposeRuntime
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Comparator
@@ -84,6 +85,52 @@ class HudProfileIsolationTest {
 
         ConfigManager.openProfile(PROFILE)
         assertFalse(hud().hidden, "the blank profile must keep its own HUD settings")
+    }
+
+    @Test
+    fun loadingAProfileWithTheMenuOpenIsNotAPlayerMove() {
+        HudManager.register(ProfileTestHud())
+        launch()
+        HudManager.isConfigUiOpen = true
+        try {
+            playerMoves = 0
+            ConfigManager.createProfile(PROFILE)
+            assertEquals(false, hud().tree.getProp("movedByPlayer")?.get(),
+                    "placing a HUD at its default must not count as a move by the player")
+
+            val tree = hud().tree
+            for (key in listOf("section", "relativeX", "relativeY")) tree.remove(key)
+            ConfigManager.active().save(tree)
+            ConfigManager.openProfile("")
+            ConfigManager.openProfile(PROFILE)
+            assertEquals(false, hud().tree.getProp("movedByPlayer")?.get(),
+                    "placing a HUD without a saved position must not count as a move by the player")
+            assertEquals(0, playerMoves, "HUD subclasses must see loading a profile as a system position")
+        } finally {
+            HudManager.isConfigUiOpen = false
+        }
+    }
+
+    @Test
+    fun losingTheAnchorOfARemovedHudIsNotAPlayerMove() {
+        HudManager.register(ProfileTestHud())
+        HudManager.register(LateRegisteredHud())
+        launch()
+        val child = HudManager.getHudsOfType(LateRegisteredHud::class.java)[0]
+        child.anchorTo(hud(), HudAnchor.BottomLeft)
+        HudManager.isConfigUiOpen = true
+        try {
+            playerMoves = 0
+            HudManager.removeHud(hud(), false)
+            assertEquals("", child.anchorTargetId)
+            assertEquals(0, playerMoves, "HUD subclasses must see a dropped anchor as a system position")
+            assertEquals(false, child.tree.getProp("movedByPlayer")?.get(),
+                    "dropping the anchor along with its HUD must not count as a move by the player")
+            child.x = 50f
+            assertEquals(1, playerMoves, "a move by the player must still count")
+        } finally {
+            HudManager.isConfigUiOpen = false
+        }
     }
 
     @Test
@@ -593,6 +640,16 @@ class HudProfileIsolationTest {
         override fun multipleInstancesAllowed(): Boolean = false
 
         public override fun getText(): String = "test"
+
+        override fun updateRelativeX(absX: Float) {
+            super.updateRelativeX(absX)
+            notePlayerMove(this)
+        }
+
+        override fun updateRelativeY(absY: Float) {
+            super.updateRelativeY(absY)
+            notePlayerMove(this)
+        }
     }
 
     /**
@@ -624,6 +681,16 @@ class HudProfileIsolationTest {
         override fun multipleInstancesAllowed(): Boolean = false
 
         public override fun getText(): String = "late"
+
+        override fun updateRelativeX(absX: Float) {
+            super.updateRelativeX(absX)
+            notePlayerMove(this)
+        }
+
+        override fun updateRelativeY(absY: Float) {
+            super.updateRelativeY(absY)
+            notePlayerMove(this)
+        }
     }
 
     class SwitchedHud : TextHud("test-switched", "Test Switched HUD", Hud.Category.INFO, "", "") {
@@ -720,6 +787,13 @@ class HudProfileIsolationTest {
         }
 
         private fun switched(): Hud = HudManager.getHudsOfType(SwitchedHud::class.java)[0]
+
+        private var playerMoves = 0
+
+        @OptIn(ExperimentalOneConfigUiApi::class)
+        private fun notePlayerMove(hud: Hud) {
+            if (hud.tree != null && !HudManager.isSystemPosition && HudManager.isEditing) playerMoves++
+        }
 
         private fun hud(): Hud = HudManager.getHudsOfType(ProfileTestHud::class.java)[0]
 
