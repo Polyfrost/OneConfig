@@ -1001,7 +1001,9 @@ private fun drawHudContents(ctx: RenderContext, mcToScreen: Float) {
     val sk = ctx.renderer
     sk.save()
     if (mcToScreen != 1f) sk.scale(mcToScreen, mcToScreen)
-    HudManager.drawWithMergedBackgrounds(ctx, orderedInstances()) { hud ->
+    // legacy HUDs are not drawn here and do not lift the HUDs inside them in the game either
+    val order = HudManager.zOrderedInstances { if (it is LegacyHud) null else boundsArray(it) }
+    HudManager.drawWithMergedBackgrounds(ctx, order) { hud ->
         if (hud is LegacyHud) return@drawWithMergedBackgrounds
         val root = hud.runtimeOrNull?.root ?: return@drawWithMergedBackgrounds
         val bounds = hudBounds(hud) ?: return@drawWithMergedBackgrounds
@@ -1017,9 +1019,10 @@ private fun drawHudContents(ctx: RenderContext, mcToScreen: Float) {
     sk.restore()
 }
 
-private fun orderedInstances(): List<Hud> = HudManager.zOrderedInstances { hud ->
+private fun orderedInstances(): List<Hud> = HudManager.zOrderedInstances(::boundsArray)
+
+private fun boundsArray(hud: Hud): FloatArray? =
     hudBounds(hud)?.let { floatArrayOf(it.x, it.y, it.width, it.height) }
-}
 
 private fun hitTestHud(hud: Hud, screenX: Float, screenY: Float): Boolean {
     val s = Platform.screen().screenToMcScale()
