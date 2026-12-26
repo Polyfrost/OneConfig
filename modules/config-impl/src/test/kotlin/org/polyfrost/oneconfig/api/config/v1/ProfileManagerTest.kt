@@ -530,7 +530,7 @@ class ProfileManagerTest {
     fun leavesUndeclaredFieldsOfListEntriesOutOfExports() {
         ConfigManager.createProfile(PROFILE_A)
         Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve(SECURE_CONFIG),
-                """{ "accounts": [ { "label": "work", "password": "hunter2", "proxy": { "password": "hunter2" } } ], "proxy": { "password": "hunter2" }, "login": "hunter2", "link": "hunter2" }""")
+                """{ "accounts": [ { "label": "work", "password": "hunter2", "proxy": { "password": "hunter2" }, "old": { "hunter2": {} } } ], "proxy": { "password": "hunter2" }, "login": "hunter2", "link": "hunter2" }""")
         ConfigManager.openProfile("")
         var entries = listOf(arrayOf(""))
         val list = TreeList.property("accounts", "Accounts", null, { entries }, { entries = it }, { arrayOf("") }, { entry, _ ->

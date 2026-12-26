@@ -114,7 +114,7 @@ private class Declarations(private val schemas: List<Tree>) {
                 field.isList -> field.entries.filter(value as? List<*> ?: continue)
                 // objects, which name their class, are values, but what is left of a section isn't
                 field.isOption -> if (field.isSimple && value is Map<*, *> && value["class"] == null) continue else value
-                value is Map<*, *> -> field.section.filter(value)
+                field.isSection && value is Map<*, *> -> field.section.filter(value)
                 else -> continue
             }
         }
@@ -127,8 +127,10 @@ private class Declarations(private val schemas: List<Tree>) {
         val isOption = options.isNotEmpty()
         val isSecure = options.any { it.isSecure }
         val isList = lists.isNotEmpty()
+        private val sections = nodes.filterIsInstance<Tree>().filter(::declaresOptions)
+        val isSection = sections.isNotEmpty()
         val isSimple = options.all { WrappingUtils.isSimpleClass(it.type) }
         val entries by lazy { Declarations(lists.flatMap { it.schemas() }) }
-        val section by lazy { Declarations(nodes.filterIsInstance<Tree>()) }
+        val section by lazy { Declarations(sections) }
     }
 }
