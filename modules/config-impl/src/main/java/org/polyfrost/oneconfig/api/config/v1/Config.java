@@ -451,9 +451,11 @@ public abstract class Config {
     @SuppressWarnings("NullAway")
     @ApiStatus.Internal
     void rebindToActiveProfile(boolean restoreDefaults) {
-        if (restoreDefaults) restoreDefaults();
+        boolean isStored = tree != null && savesToProfile(tree);
+        // one that keeps its tree is reset when it is loaded
+        if (restoreDefaults && (rebuildsTree() || !isStored)) restoreDefaults();
         // before initialize(), as that may set options depending on what the profile has stored
-        if (tree != null && rebuildsTree() && savesToProfile(tree)) restoreCapturedDefaults(tree, true);
+        if (isStored && rebuildsTree()) restoreCapturedDefaults(tree, true);
         tree = null;
         runInitialize(true);
     }
