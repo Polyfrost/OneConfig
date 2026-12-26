@@ -56,6 +56,19 @@ class HudFrameCacheTest {
             }
     }
 
+    open class CountingHud : TextHud("counting-hud", "Counting Hud", Hud.Category.INFO, "", "") {
+        var updates: Int = 0
+        public override fun getText(): String = "count"
+        override fun update(): Boolean {
+            updates++
+            return super.update()
+        }
+    }
+
+    class LegacyCountingHud : CountingHud(), LegacyHudMarker {
+        override val supportsScale: Boolean get() = true
+    }
+
     private var savedWidth: Float = 0f
     private var savedHeight: Float = 0f
     private var savedGuiOpen: Boolean = false
@@ -190,6 +203,51 @@ class HudFrameCacheTest {
         nextFrame()
         assertNotEquals(stamp, hud.geometryStamp, "a new static size invalidates the cache without any state write")
         assertEquals(hud.x, hud.frameX, "the cached x follows the new width")
+    }
+
+    @Test
+    fun providersOnlyUpdateWhilePreviewed() {
+        val provider = CountingHud()
+        val onFrame: (Int) -> Unit = {}
+        whileEditing(provider) { advance ->
+            advance()
+            assertEquals(0, provider.updates, "nothing shows this provider")
+
+            HudManager.showPreview(provider, false, onFrame)
+            advance()
+            assertEquals(1, provider.updates)
+
+            HudManager.hidePreview(provider, false) {}
+            advance()
+            assertEquals(2, provider.updates, "a replaced preview does not hide the one that took its place")
+
+            HudManager.hidePreview(provider, false, onFrame)
+            advance()
+            assertEquals(2, provider.updates)
+        }
+    }
+
+    @Test
+    fun legacyProvidersUpdateWithoutAPreview() {
+        val provider = LegacyCountingHud()
+        whileEditing(provider) { advance ->
+            advance()
+            assertEquals(1, provider.updates, "nothing else updates a placed single-instance legacy HUD outside a world")
+        }
+    }
+
+    private fun whileEditing(provider: CountingHud, block: (advance: () -> Unit) -> Unit) {
+        ConfigManager.active()
+        val advance = HudManager::class.java.getDeclaredMethod("updateAndAdvance")
+        advance.isAccessible = true
+        HudManager.register(provider)
+        try {
+            HudManager.isConfigUiOpen = true
+            provider.updates = 0
+            block { advance.invoke(HudManager) }
+        } finally {
+            HudManager.unregister(provider, true, true)
+        }
     }
 
     @Test
