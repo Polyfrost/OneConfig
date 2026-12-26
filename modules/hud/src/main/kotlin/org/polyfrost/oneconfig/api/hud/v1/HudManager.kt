@@ -1577,7 +1577,8 @@ public object HudManager {
         // the first HUD of a fused shape is the one the others follow
         // so visible ones go first and the drawing order must not change it
         val instances = activeInstances.toList()
-        val huds = zOrderedByBounds(ordered.sortedBy(instances::indexOf), drawnOnly = false, byZOrder = false)
+        val huds = if (ordered.all { it.zOrder == 0 }) ordered
+        else zOrderedByBounds(ordered.sortedBy(instances::indexOf), drawnOnly = false, byZOrder = false)
             .sortedBy { frameDrawn[it] == false }
 
         val wholeShapes = ArrayList<HudBackgroundMerge.Group>()

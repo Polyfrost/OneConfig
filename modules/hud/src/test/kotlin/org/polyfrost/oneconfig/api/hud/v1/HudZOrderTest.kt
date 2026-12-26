@@ -191,6 +191,8 @@ class HudZOrderTest {
         hidden.keepBgWhenHidden = true
         hidden.hidden = true
         assertEquals(Arrays.asList<Hud>(visible, hidden), fusedHuds())
+        visible.zOrder = 1
+        assertEquals(Arrays.asList<Hud>(visible, hidden), fusedHuds())
     }
 
     private fun fusedHuds(): List<Hud> {
