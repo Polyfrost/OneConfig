@@ -510,17 +510,6 @@ fun Hotwire() {
         warning = unread to go
     }
 
-    HeaderMenu {
-        listOf(
-            MenuAction(translated("oneconfig.page.hotwire.find.title", "Find the broken mod"), { dialog = HotwireDialog.BrokenMod }, icon = "search", enabled = search == null && cutOff.isEmpty()),
-            MenuAction(translated("oneconfig.page.hotwire.history.title", "History"), { dialog = HotwireDialog.History }, icon = "undo"),
-            MenuAction(translated("oneconfig.page.hotwire.players.title", "Players in this world"), { dialog = HotwireDialog.Players }, icon = "group", enabled = !searching),
-            MenuAction(translated("oneconfig.page.hotwire.settings.title", "Hotwire settings"), { dialog = HotwireDialog.Settings }, icon = "settings", enabled = !searching),
-            MenuSeparator,
-            // a page's own entries replace the one the header adds
-            originalMenuEntry(openHotwireScreen),
-        )
-    }
     // until it's queued, when Pending tasks has it instead
     val urgent = remember(revision) { bridge.urgentUpdate() }
         ?.takeUnless { pending.any { task -> task.modId == "hotwire" && task.kind == HotwireBridge.PendingTask.Kind.Update } }
@@ -534,6 +523,17 @@ fun Hotwire() {
             go()
         }
         return
+    }
+    HeaderMenu {
+        listOf(
+            MenuAction(translated("oneconfig.page.hotwire.find.title", "Find the broken mod"), { dialog = HotwireDialog.BrokenMod }, icon = "search", enabled = search == null && cutOff.isEmpty()),
+            MenuAction(translated("oneconfig.page.hotwire.history.title", "History"), { dialog = HotwireDialog.History }, icon = "undo"),
+            MenuAction(translated("oneconfig.page.hotwire.players.title", "Players in this world"), { dialog = HotwireDialog.Players }, icon = "group", enabled = !searching),
+            MenuAction(translated("oneconfig.page.hotwire.settings.title", "Hotwire settings"), { dialog = HotwireDialog.Settings }, icon = "settings", enabled = !searching),
+            MenuSeparator,
+            // a page's own entries replace the one the header adds
+            originalMenuEntry(openHotwireScreen),
+        )
     }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
