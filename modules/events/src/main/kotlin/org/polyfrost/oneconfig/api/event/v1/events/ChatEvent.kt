@@ -30,7 +30,19 @@ import net.kyori.adventure.text.Component
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 
 public abstract class ChatEvent : Event.Cancellable() {
-    public class Send public constructor(@JvmField public val message: String) : ChatEvent() {
+    /**
+     * Posted before a chat message is sent and signed, whether the player typed it or a mod sent it.
+     * On 1.8.9 this includes commands, with their slash. Newer versions don't post it for commands.
+     *
+     * Handlers can change [message], and later handlers see the change. The chat history keeps what
+     * the player typed.
+     * - A message changed to start with a slash is run as a command on every version.
+     * - A message changed to be blank isn't sent.
+     * - A message changed to be longer than the game allows is cut off.
+     *
+     * Chat sent by a handler posts this event again and goes out before the message it handles.
+     */
+    public class Send public constructor(@JvmField public var message: String) : ChatEvent() {
 
         public operator fun component1(): String = message
     }
