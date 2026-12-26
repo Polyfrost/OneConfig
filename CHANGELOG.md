@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- API: `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class fits the given type
+
+### Changed
+- API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
+
+### Fixed
+- Config files, including those in shared profiles, can no longer create objects of any class they name for an option
+- The first launch message now shows when you join a world, not when a mod creates a world while the game loads, so it no longer shows raw translation keys or comes back on every launch
+
+## [1.13.0] - 2026-12-25
+
+### Added
 - Hovering a keybind field shows an × that unbinds it
 - A mod's settings show its Discord, bug report, source code and website links beside the title, read from its Fabric or Mod Menu metadata. Other links are in the ⋮ menu
 - Preferences has a switch to hide the OneConfig button in the pause menu
@@ -20,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `KeybindManager.isTriggeredByKey`, the keyboard counterpart of `isTriggeredByMouse`
 - API: `PlayerHead` takes `layered`, `ring` and `ringWidth`
 - API: `HudManager.shouldDraw` says whether a HUD should be drawn right now
+- API: `HudManager.isChatPeeking` lets chat mods mark chat peek, so HUDs with Show in Chat off hide while the chat is peeked
 - API: `OneConfigScreenOptions`, which mods can pass to `createScreen` to hide the sidebar, branding or ambience when their settings open, or to use the Minecraft theme for players still on the default one. It is experimental
 
 ### Changed
@@ -31,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Player heads are drawn in 3D. Skins without a hat layer stay flat
 - The welcome message only shows when PolyPlus is installed
 - Menu ambience is downloaded the first time it plays instead of at startup, and no longer reloads your resource packs
+- Mod Menu lists OneConfig as a library, with links to its issue tracker and Discord
 - Moved the code checks and release tasks to the shared Polyfrost Gradle plugin and fixed the problems those checks found
 - API: `PlayerHeadStack` leaves room around its heads for the hat layer and ring
 - API: Most of OneConfig is now written in Kotlin. Compiled mods keep working, but Kotlin code can see stricter null types
@@ -57,7 +71,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `ChatEvent.Receive` now fires for messages with click events that Adventure can't convert, like opening a file. Edits to these messages are ignored
 - API: a `LegacyHud` now hides when another HUD replaces it
 - API: Canceling a chat message that a `ChatEvent.Send` listener sends no longer cancels the message it is handling too
-- The first launch message now shows when you join a world, not when a mod creates a world while the game loads, so it no longer shows raw translation keys or comes back on every launch
 
 ## [1.12.1] - 2026-12-17
 
