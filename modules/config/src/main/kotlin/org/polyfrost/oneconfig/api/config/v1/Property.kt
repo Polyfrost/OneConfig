@@ -588,8 +588,14 @@ public abstract class Property<T> protected constructor(
         }
 
         override fun contentRestorer(): Runnable? {
-            val current = get() ?: return null
-            return if (complex && !ObjectSerializer.isImmutable(current.javaClass)) ObjectSerializer.contentRestorer(current) else null
+            if (!complex) return null
+            val current = get()
+            val content = if (current == null || ObjectSerializer.isImmutable(current.javaClass)) null else ObjectSerializer.contentRestorer(current)
+            return Runnable {
+                content?.run()
+                // set0 would keep a new object instead of going back to null
+                field.set(owner, current)
+            }
         }
 
         override fun get(): T? {

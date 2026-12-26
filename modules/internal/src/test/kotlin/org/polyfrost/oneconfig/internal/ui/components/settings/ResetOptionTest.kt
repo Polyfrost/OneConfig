@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyModifiers
+import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedProperty
 
@@ -50,6 +51,14 @@ class ResetOptionTest {
 
         assertArrayEquals(intArrayOf(65), writeKeybind(key, intArrayOf(66), null, KeyModifiers.NONE)?.keyCodes)
         assertArrayEquals(intArrayOf(65), holder.bind.keyCodes)
+
+        KeybindManager.register(holder.bind)
+        try {
+            resetKeybind(key, null)
+            assertTrue(KeybindManager.isRegistered(holder.bind))
+        } finally {
+            KeybindManager.unregister(holder.bind)
+        }
     }
 
     class BindHolder {

@@ -44,7 +44,7 @@ internal fun Property<*>.isKeybind(): Boolean =
 internal fun resetKeybind(prop: Property<*>, def: OneConfigKeybind?) {
     if (def == null) {
         val old = prop.get() as? OneConfigKeybind
-        (prop as Property<Any?>).setAsReferential(null)
+        if ((prop as Property<Any?>).setAsReferential(null)) return
         if (old != null) KeybindManager.unregister(old)
         KeybindConflicts.revision.intValue++
     } else if (prop.get() == null) {
