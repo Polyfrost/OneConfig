@@ -669,7 +669,9 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                 rebindInitializedConfigs(restoreDefaults)
                 for (t in externalTrees) {
                     try {
+                        // the others are reset when they are loaded
                         if (restoreDefaults &&
+                                t.getMetadata<Any>("custom_save") != null &&
                                 true != t.getMetadata<Any>(CompatSnapshots.SNAPSHOT_METADATA) &&
                                 true != t.getMetadata<Any>(Backend.UI_ONLY_METADATA)) {
                             Config.restoreCapturedDefaults(t)

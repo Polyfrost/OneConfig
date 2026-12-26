@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - HUDs which belong over chat no longer end up behind it on 1.21.1
 - Switching to a profile without a value for an option, such as one that was added later, now uses the option's default instead of the value of the previous profile
 - Mods that save their config while it is still loading no longer overwrite its stored values
+- Creating a profile no longer makes the options of mods that save on every change disappear until a restart
 - Switching profiles no longer overwrites saved colors of mods that use other config libraries, such as YACL
 
 ## [1.13.0] - 2026-12-25

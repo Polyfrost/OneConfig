@@ -66,6 +66,8 @@ public abstract class Backend {
         // warm storage lookup
         val current = tracked[id]
 
+        // merging it into itself would clear it
+        if (current === `in`) return RegistrationResult(current, RegistrationResult.MERGED)
         if (current != null) {
             // already tracked so merge the input data into the stored tree and return that one
 

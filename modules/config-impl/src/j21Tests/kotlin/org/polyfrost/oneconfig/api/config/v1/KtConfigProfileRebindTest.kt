@@ -44,6 +44,10 @@ class KtConfigProfileRebindTest {
         val treeTitle: Any? get() = tree?.title
     }
 
+    private class SavingConfig : KtConfig("kt_profile_saving.json", "Kt Saving", Category.OTHER) {
+        var enabled: Boolean by switch(false, "Enabled").onChange { save() }
+    }
+
     @BeforeEach
     fun setUp() {
         ConfigManager.active()
@@ -88,6 +92,22 @@ class KtConfigProfileRebindTest {
         }
     }
 
+    @Test
+    fun `a config that saves on every change keeps its options in a new profile`() {
+        val config = SavingConfig()
+        config.initialize(false)
+        config.enabled = true
+
+        ConfigManager.createProfile(PROFILE)
+        assertFalse(config.enabled)
+        config.enabled = true
+        ConfigManager.openProfile("")
+        config.enabled = false
+
+        ConfigManager.openProfile(PROFILE)
+        assertTrue(config.enabled)
+    }
+
     private fun cleanup() {
         val path = ConfigManager.PROFILES_DIR.resolve(PROFILE)
         if (Files.exists(path)) {
@@ -96,6 +116,7 @@ class KtConfigProfileRebindTest {
             }
         }
         Files.deleteIfExists(Paths.get("config").resolve("kt_profile_rebind.json"))
+        Files.deleteIfExists(Paths.get("config").resolve("kt_profile_saving.json"))
     }
 
     private companion object {

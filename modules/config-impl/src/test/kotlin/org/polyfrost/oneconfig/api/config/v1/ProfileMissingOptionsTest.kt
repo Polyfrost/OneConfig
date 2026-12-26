@@ -185,6 +185,25 @@ class ProfileMissingOptionsTest {
     }
 
     @Test
+    fun aCallbackThatSavesDoesNotClearATreeInANewProfile() {
+        val name = Properties.simple("name", null, null, null, String::class.java)
+        val tree = Tree.tree(CONFIG).put(name)
+        ConfigManager.active().register(tree)
+        name.addCallback { ConfigManager.active().save(tree) && false }
+        name.set("old")
+
+        ConfigManager.createProfile(PROFILE)
+        assertSame(name, tree.getProp("name"))
+        assertNull(name.get())
+
+        name.set("new")
+        ConfigManager.openProfile("")
+        assertEquals("old", name.get())
+        ConfigManager.openProfile(PROFILE)
+        assertEquals("new", name.get())
+    }
+
+    @Test
     fun callbacksSeeTheDefaultUsedForAnUnreadableObject() {
         val option = Properties.simple("option", null, null, Dimension(1, 1))
         ConfigManager.active().register(Tree.tree(CONFIG).put(option))
