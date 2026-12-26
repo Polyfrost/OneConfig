@@ -52,8 +52,8 @@ import java.util.zip.GZIPInputStream
  */
 public object NetworkUtils {
     private val LOGGER = LogManager.getLogger("OneConfig/Network")
-    private val USER_INFO = Regex("//[^/]*@")
-    private val ANY_URL = Regex("[a-zA-Z][\\w+.-]*://\\S+")
+    private val USER_INFO = Regex("//([^/]*)@")
+    private val ANY_URL = Regex("\\b[a-zA-Z][\\w+.-]{0,30}://\\S+")
     public const val DEF_AGENT: String = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36"
 
     /**
@@ -266,9 +266,12 @@ public object NetworkUtils {
 
     // a redirect can lead to other URLs than the one that was requested, and servers repeat its query in their errors
     private fun withoutQueries(text: String, url: String): String {
-        val clean = text.replace(url, withoutQuery(url)).replace(ANY_URL) { withoutQuery(it.value) }
+        var clean = text.replace(url, withoutQuery(url)).replace(ANY_URL) { withoutQuery(it.value) }
+        // one by one, as HTML escapes what is between them
         val query = url.substringBefore('#').substringAfter('?', "")
-        return if (query.isEmpty()) clean else clean.replace(query, "")
+        val login = USER_INFO.find(url)?.groupValues?.get(1).orEmpty()
+        for (part in query.split('&') + login) if (part.length > 2) clean = clean.replace(part, "")
+        return clean
     }
 
     // Java puts the URL into the messages of some exceptions
