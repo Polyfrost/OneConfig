@@ -63,6 +63,13 @@ class NetworkUtilsTest {
                 exchange.responseBody.use { it.write(body) }
             }
         }
+        server.createContext("/token") { exchange ->
+            val more = "&token=hunter2"
+            val moved = !exchange.requestURI.query.endsWith(more)
+            if (moved) exchange.responseHeaders.add("Location", exchange.requestURI.toString() + more)
+            exchange.sendResponseHeaders(if (moved) 302 else 404, -1)
+            exchange.close()
+        }
         server.createContext("/echo") { exchange ->
             val body = "can't read https://files.example.com/page?latitude=52.5".toByteArray(StandardCharsets.UTF_8)
             exchange.sendResponseHeaders(400, body.size.toLong())
@@ -84,6 +91,7 @@ class NetworkUtilsTest {
                 assertNull(NetworkUtils.getString("http://luna:hunter2@[::1?mail=a@example.com"))
                 assertNull(NetworkUtils.getString("HTTP://$address/missing?city=Los Angeles&latitude=52.5 "))
                 assertNull(NetworkUtils.postJson("http://$address/echo", "{}"))
+                assertNull(NetworkUtils.getString("http://$address/token?units=metric"))
                 assertNull(NetworkUtils.getString("nothing://luna:hunter2@$address/forecast$query"))
             }
             for (path in listOf("/missing", "/broken", "/moved", "/elsewhere")) assertTrue(log.contains("http://$address$path"), log)

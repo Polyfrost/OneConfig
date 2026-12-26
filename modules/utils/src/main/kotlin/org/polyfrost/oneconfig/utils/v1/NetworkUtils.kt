@@ -265,7 +265,10 @@ public object NetworkUtils {
 
     // a redirect can lead to other URLs than the one that was requested, and a malformed URL is only repeated in part
     private fun withoutQueries(text: String, url: String): String {
-        val clean = text.replace(url.trim(), withoutQuery(url.trim()), ignoreCase = true).replace(ANY_URL) { withoutQuery(it.value) }
+        if (url.isBlank()) return text
+        // the URL itself can have spaces, and a redirect can add to its query
+        val requested = Regex(Regex.escape(url.trim()) + "\\S*", RegexOption.IGNORE_CASE)
+        val clean = text.replace(requested) { withoutQuery(it.value) }.replace(ANY_URL) { withoutQuery(it.value) }
         val login = USER_INFO.find(url)?.groupValues?.get(1)
         return if (login.isNullOrEmpty()) clean else clean.replace(login, "")
     }
