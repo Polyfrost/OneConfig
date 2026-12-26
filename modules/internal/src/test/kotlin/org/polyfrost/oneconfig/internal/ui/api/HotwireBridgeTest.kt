@@ -141,7 +141,7 @@ class HotwireBridgeTest {
 
         override fun cutOffSearch() = TODO()
 
-        override fun endCutOffSearch(turnBackOn: Boolean) = TODO()
+        override fun forgetCutOffSearch() = TODO()
 
         override fun history() = TODO()
 

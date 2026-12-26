@@ -305,8 +305,11 @@ abstract class HotwireBridge {
         /** Once [Phase.Done]: Hotwire's end, title first */
         val endLines: List<String>
 
-        /** Once [Phase.Done]: the mods it found, which are off until [turnBackOn] */
+        /** Once [Phase.Done]: the mods it found, which are off until they're turned on */
         val named: List<String>
+
+        /** The mods it tested that are off now, which once [Phase.Done] are the ones it left off, with those that went along */
+        val off: List<String>
 
         fun answer(stillBroken: Boolean)
 
@@ -315,11 +318,8 @@ abstract class HotwireBridge {
 
         fun stop()
 
-        /** Ends a finished search, turning [named] back on */
-        fun turnBackOn()
-
-        /** Ends a finished search, leaving [named] off */
-        fun leaveOff()
+        /** Ends a finished search, leaving [named] as they are */
+        fun end()
     }
 
     /** What a search would test while [keepOn] stays on, along with this mod and what it needs */
@@ -334,8 +334,8 @@ abstract class HotwireBridge {
     /** The mods a search left off when the game closed in the middle of it */
     abstract fun cutOffSearch(): List<String>
 
-    /** Ends what [cutOffSearch] left, turning its mods back on or leaving them off */
-    abstract fun endCutOffSearch(turnBackOn: Boolean)
+    /** Forgets what [cutOffSearch] left, leaving its mods as they are */
+    abstract fun forgetCutOffSearch()
 
     /** A mod Hotwire switched, when, and who had it switched; [by] names the mod or profile that did */
     class SwitchEntry(val modId: String, val off: Boolean, val atMillis: Long, val cause: Cause, val by: String) {

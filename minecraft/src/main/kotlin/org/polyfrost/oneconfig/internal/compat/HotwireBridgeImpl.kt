@@ -227,10 +227,10 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
 
     override fun startBrokenModSearch(keepOn: Collection<String>): CompletableFuture<String> = api.startBrokenModSearch(keepOn)
 
-    override fun brokenModSearch(): BrokenModSearch? = api.findBrokenModSearch().map(::SearchImpl).orElse(null)
+    override fun brokenModSearch(): BrokenModSearch? = api.findBrokenModSearch().map { run -> SearchImpl(run, run.tested.filter { id -> api.findMod(id).filter { !it.on() }.isPresent }) }.orElse(null)
 
     // read whole when made, so a page composed from it sees one step of the search throughout
-    private class SearchImpl(private val run: BrokenModSearchRun) : BrokenModSearch {
+    private class SearchImpl(private val run: BrokenModSearchRun, override val off: List<String>) : BrokenModSearch {
         override val phase = when (run.phase) {
             BrokenModSearchRun.Phase.SWITCHING -> BrokenModSearch.Phase.Switching
 
@@ -260,14 +260,12 @@ class HotwireBridgeImpl(private val api: HotwireApi) : HotwireBridge() {
             run.stop()
         }
 
-        override fun turnBackOn() = run.turnBackOn()
-
-        override fun leaveOff() = run.leaveOff()
+        override fun end() = run.leaveOff()
     }
 
     override fun cutOffSearch(): List<String> = api.findCutOffSearch()
 
-    override fun endCutOffSearch(turnBackOn: Boolean) = if (turnBackOn) api.turnCutOffBackOn() else api.leaveCutOffOff()
+    override fun forgetCutOffSearch() = api.leaveCutOffOff()
 
     override fun history() = api.history.mapNotNull {
         val cause = when (it.cause()) {

@@ -489,6 +489,7 @@
   "oneconfig.page.hotwire.pending.update_to": "Updates to %s when you close the game.",
   "oneconfig.page.hotwire.plan.apply": "Apply",
   "oneconfig.page.hotwire.plan.leave": "Leave and apply",
+  "oneconfig.page.hotwire.plan.no_mods": "Your mods stay as they are.",
   "oneconfig.page.hotwire.plan.reopen": "Save and apply",
   "oneconfig.page.hotwire.players.differ": "%s differs from you in %s mods.",
   "oneconfig.page.hotwire.players.group.add": "They have, you don't",

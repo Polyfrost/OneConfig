@@ -449,7 +449,7 @@ fun Hotwire() {
     var dialog by remember { mutableStateOf<HotwireDialog?>(null) }
     var touring by remember { mutableStateOf(!OneConfigConfig.hotwireTourSeen) }
     // a profile switch or a match with another player, which goes ahead once confirmed
-    var review by remember { mutableStateOf<Pair<String, HotwireBridge.Plan>?>(null) }
+    var review by remember { mutableStateOf<PlanReview?>(null) }
     val pending = remember(revision) { bridge.pendingTasks() }
     val search = remember(revision) { bridge.brokenModSearch() }
     // nothing else is switched until the search ends, nor are settings changed that putting its mods back goes by
@@ -465,7 +465,7 @@ fun Hotwire() {
 
     fun dropPlan() {
         planRequest++
-        review?.second?.cancel()
+        review?.plan?.cancel()
         review = null
     }
     // a plan only holds for the mods there were when it was made
@@ -474,7 +474,8 @@ fun Hotwire() {
     LaunchedEffect(dialog, HotwireUpdates.planning) { if (dialog != null || HotwireUpdates.planning) dropPlan() }
     DisposableEffect(Unit) { onDispose { dropPlan() } }
 
-    fun plan(title: String, planned: CompletableFuture<HotwireBridge.Plan>) {
+    // runs [onDone] once the plan went through, and without [always] only asks when Hotwire refuses or has to reopen the world
+    fun plan(title: String, planned: CompletableFuture<HotwireBridge.Plan>, always: Boolean = true, onDone: () -> Unit = {}) {
         dialog = null
         dropPlan()
         HotwireUpdates.dismissReview()
@@ -484,12 +485,17 @@ fun Hotwire() {
             Platform.screen().runOnUiThread {
                 when {
                     request != planRequest -> plan?.cancel()
-                    plan != null -> review = title to plan
-                    else -> notifyHotwireResult(bridge, HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty(), refused = true))
+                    plan == null -> notifyHotwireResult(bridge, HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty(), refused = true))
+                    always || !plan.canApply || plan.needsReopen -> review = PlanReview(title, plan, onDone)
+                    else -> applyPlan(bridge, plan, onDone)
                 }
             }
         }
     }
+
+    // planned rather than left to the search, which forgets its mods before it turns them on, also when that's refused
+    fun turnBackOn(mods: List<String>, forget: () -> Unit) =
+        plan(translated("oneconfig.page.hotwire.find.cut_off.turn_on", "Turn them back on"), bridge.plan(HotwireBridge.Change(on = mods)), always = false, onDone = forget)
 
     // Hotwire's warning before its first download, and the match that waits for it, as one that adds mods is refused until then
     var warning by remember { mutableStateOf<Pair<HotwireBridge.OpeningPrompt, () -> Unit>?>(null) }
@@ -529,8 +535,8 @@ fun Hotwire() {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             urgent?.let { UrgentBanner(bridge, it) }
-            search?.let { BrokenModBanner(bridge, it) }
-            if (cutOff.isNotEmpty()) CutOffBanner(bridge, cutOff)
+            search?.let { BrokenModBanner(bridge, it) { turnBackOn(it.off, it::end) } }
+            if (cutOff.isNotEmpty()) CutOffBanner(bridge, cutOff) { turnBackOn(cutOff, bridge::forgetCutOffSearch) }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = PageGutter),
                 verticalAlignment = Alignment.CenterVertically,
@@ -634,7 +640,7 @@ fun Hotwire() {
             HotwireDialog.Settings -> HotwireSettingsDialog(bridge, close)
             null -> {}
         }
-        review?.let { (title, plan) -> PlanDialog(bridge, title, plan) { review = null } }
+        review?.let { PlanDialog(bridge, it) { review = null } }
         if (touring) {
             HotwireTour(bridge) {
                 OneConfigConfig.markHotwireTourSeen()
@@ -649,19 +655,37 @@ private val SwitchBarHeight = 56.dp
 /** The dialogs the Hotwire page opens over its mods, one at a time */
 private enum class HotwireDialog { Report, Pending, Profiles, BrokenMod, History, Players, Settings }
 
-/** A plan Hotwire made for [title], which goes ahead once confirmed, saving and reopening the world around it when it has to */
+/** A plan Hotwire made for [title], and what follows once it went through */
+private class PlanReview(val title: String, val plan: HotwireBridge.Plan, val onDone: () -> Unit)
+
+/** Has Hotwire go ahead with [plan], and says how it went */
+private fun applyPlan(bridge: HotwireBridge, plan: HotwireBridge.Plan, onDone: () -> Unit) {
+    plan.accept().whenComplete { result, error ->
+        Platform.screen().runOnUiThread {
+            notifyHotwireResult(bridge, result ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()))
+            if (result?.ok == true) onDone()
+            // a profile with the same mods or adds for the next launch switch nothing, which nothing else tells of
+            HotwireBridge.invalidateWhenIdle()
+        }
+    }
+}
+
+/** A plan that goes ahead once confirmed, saving and reopening the world around it when it has to */
 @Composable
-private fun PlanDialog(bridge: HotwireBridge, title: String, plan: HotwireBridge.Plan, onDismiss: () -> Unit) {
+private fun PlanDialog(bridge: HotwireBridge, review: PlanReview, onDismiss: () -> Unit) {
     val theme = LocalTheme.current
+    val plan = review.plan
     val back = {
         plan.cancel()
         onDismiss()
     }
+    // a profile can have the same mods and still bring other packs, which Hotwire's plan doesn't mention
+    val lines = plan.lines.ifEmpty { listOf(translated("oneconfig.page.hotwire.plan.no_mods", "Your mods stay as they are.")) }
     // a second click before the dialog goes mustn't apply it again
     var accepted by remember(plan) { mutableStateOf(false) }
     ModalDialog(
         onDismiss = back,
-        title = { DialogTitle(title) },
+        title = { DialogTitle(review.title) },
         buttons = {
             TextButton(translated("oneconfig.page.hotwire.add.back", "Back"), back)
             if (plan.canApply) {
@@ -676,24 +700,18 @@ private fun PlanDialog(bridge: HotwireBridge, title: String, plan: HotwireBridge
                         if (!accepted) {
                             accepted = true
                             onDismiss()
-                            plan.accept().whenComplete { result, error ->
-                                Platform.screen().runOnUiThread {
-                                    notifyHotwireResult(bridge, result ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()))
-                                    // a profile with the same mods or adds for the next launch switch nothing, which nothing else tells of
-                                    HotwireBridge.invalidateWhenIdle()
-                                }
-                            }
+                            applyPlan(bridge, plan, review.onDone)
                         }
                     },
                     style = ControlStyle.Primary,
-                    contentDescription = spokenWith(confirm, plan.lines),
+                    contentDescription = spokenWith(confirm, lines),
                 )
             }
         },
     ) {
         // read out when it opens, as the narrator reads only controls
-        Announce(plan.lines.joinToString(" "))
-        plan.lines.forEach { Text(it, color = theme.textColor, fontSize = 13.sp) }
+        Announce(lines.joinToString(" "))
+        lines.forEach { Text(it, color = theme.textColor, fontSize = 13.sp) }
     }
 }
 

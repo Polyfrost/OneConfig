@@ -118,7 +118,7 @@ internal fun BrokenModDialog(bridge: HotwireBridge, onDismiss: () -> Unit) {
  * shows it, since the player leaves this screen to check the game and comes back to answer
  */
 @Composable
-internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.BrokenModSearch) {
+internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.BrokenModSearch, onTurnOn: () -> Unit) {
     val theme = LocalTheme.current
     val names = remember(HotwireBridge.revision) { bridge.mods().associate { it.id to it.name } }
     val lines = when {
@@ -169,13 +169,13 @@ internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.Broken
                     // only Hotwire's own screen can leave its mods off instead of reopening the world to put them back
                     Phase.Restoring -> if (search.needsReopen) TextButton(translated("oneconfig.page.hotwire.find.reopen.elsewhere", "Open Hotwire"), bridge::openScreen)
                     Phase.Done -> if (search.named.isEmpty()) {
-                        TextButton(translated("oneconfig.page.hotwire.find.done", "Done"), search::leaveOff, style = ControlStyle.Primary)
+                        TextButton(translated("oneconfig.page.hotwire.find.done", "Done"), search::end, style = ControlStyle.Primary)
                     } else {
                         TextButton(translated("oneconfig.page.hotwire.find.report", "Report it"), {
                             copyHotwireReport("Hotwire's search for the broken mod found ${search.named.joinToString(", ") { names[it] ?: it }}")
                         })
-                        TextButton(translated("oneconfig.page.hotwire.find.turn_on", "Turn it back on"), { if (canTurnOn(bridge, search.named)) search.turnBackOn() })
-                        TextButton(translated("oneconfig.page.hotwire.find.leave_off", "Keep it off"), search::leaveOff, style = ControlStyle.Primary)
+                        TextButton(translated("oneconfig.page.hotwire.find.turn_on", "Turn it back on"), onTurnOn)
+                        TextButton(translated("oneconfig.page.hotwire.find.leave_off", "Keep it off"), search::end, style = ControlStyle.Primary)
                     }
                 }
                 if (search.needsReopen) {
@@ -186,17 +186,9 @@ internal fun BrokenModBanner(bridge: HotwireBridge, search: HotwireBridge.Broken
     }
 }
 
-/** Whether Hotwire would turn [mods] on, saying why not, as a search forgets the mods it left off before it turns them on */
-private fun canTurnOn(bridge: HotwireBridge, mods: List<String>): Boolean {
-    val refusal = mods.firstNotNullOfOrNull { bridge.refusal(it, true) } ?: return true
-    A11y.announce(refusal)
-    Notifications.error("Hotwire", refusal)
-    return false
-}
-
 /** The mods a search left off when the game closed in the middle of it, as Hotwire's own screen offers them back */
 @Composable
-internal fun CutOffBanner(bridge: HotwireBridge, off: List<String>) {
+internal fun CutOffBanner(bridge: HotwireBridge, off: List<String>, onTurnOn: () -> Unit) {
     val theme = LocalTheme.current
     val names = remember(HotwireBridge.revision) { bridge.mods().associate { it.id to it.name } }
     val title = translated("oneconfig.page.hotwire.find.cut_off.title", "A search didn't finish")
@@ -205,15 +197,6 @@ internal fun CutOffBanner(bridge: HotwireBridge, off: List<String>) {
         "The game closed while Hotwire was looking for a broken mod. Still off from it: %s",
         off.joinToString(", ") { names[it] ?: it },
     )
-    // Hotwire ends it on its next tick, which nothing announces, so it goes from here at once
-    var ended by remember { mutableStateOf(false) }
-    if (ended) return
-    fun end(on: Boolean) {
-        if (on && !canTurnOn(bridge, off)) return
-        ended = true
-        bridge.endCutOffSearch(on)
-        HotwireBridge.invalidateWhenIdle()
-    }
     Card(Modifier.fillMaxWidth().padding(horizontal = PageGutter), contentPadding = PaddingValues(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Icon("warning", color = theme.textColor, modifier = Modifier.size(24.dp))
@@ -221,9 +204,12 @@ internal fun CutOffBanner(bridge: HotwireBridge, off: List<String>) {
                 Text(title, color = theme.textColor, fontSize = 14.sp)
                 Text(text, color = theme.textColorSecondary, fontSize = 12.sp)
             }
-            TextButton(translated("oneconfig.page.hotwire.find.cut_off.leave", "Leave them off"), { end(false) })
+            TextButton(translated("oneconfig.page.hotwire.find.cut_off.leave", "Leave them off"), {
+                bridge.forgetCutOffSearch()
+                HotwireBridge.invalidate()
+            })
             val turnOn = translated("oneconfig.page.hotwire.find.cut_off.turn_on", "Turn them back on")
-            TextButton(turnOn, { end(true) }, style = ControlStyle.Primary, contentDescription = spokenWith(turnOn, listOf(title, text)))
+            TextButton(turnOn, onTurnOn, style = ControlStyle.Primary, contentDescription = spokenWith(turnOn, listOf(title, text)))
         }
     }
 }
