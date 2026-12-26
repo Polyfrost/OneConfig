@@ -38,7 +38,8 @@ public abstract class ChatEvent : Event.Cancellable() {
      * the player typed.
      * - A message changed to start with a slash is run as a command on every version.
      * - A message changed to be blank isn't sent.
-     * - A message changed to be longer than the game allows is cut off.
+     * - A message changed to be longer than the game allows is cut off, and characters that can't be
+     *   typed in the chat, such as `§`, are removed. The server would disconnect the player otherwise.
      *
      * Chat sent by a handler posts this event again and goes out before the message it handles.
      */

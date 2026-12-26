@@ -2,7 +2,6 @@ package org.polyfrost.oneconfig.internal.mixin.events;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
-import org.apache.commons.lang3.StringUtils;
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.ChatEvent;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,7 +16,8 @@ import org.spongepowered.asm.mixin.Shadow;
 //?}
 
 //? if = 1.8.9 {
-/*import net.minecraft.client.player.LocalPlayer;
+/*import net.minecraft.SharedConstants;
+import net.minecraft.client.player.LocalPlayer;
 import org.polyfrost.oneconfig.internal.legacy.command.ClientCommandInternals;
 *///?}
 
@@ -39,11 +39,21 @@ public abstract class Mixin_ChatSendEvent {
         ChatEvent.Send event = new ChatEvent.Send(message);
         EventManager.INSTANCE.post(event);
 
-        String edited = event.message;
-        boolean changed = !message.equals(edited);
-        if (event.cancelled || (changed && StringUtils.isBlank(edited))) {
+        if (event.cancelled) {
             ci.cancel();
             return;
+        }
+
+        String edited = event.message;
+        boolean changed = !message.equals(edited);
+        if (changed) {
+            // the server disconnects players for characters that can't be typed
+            //~ if = 1.8.9 'StringUtil.filterText' -> 'SharedConstants.stripInvalidChars'
+            edited = edited == null ? "" : StringUtil.filterText(edited);
+            if (edited.isBlank()) {
+                ci.cancel();
+                return;
+            }
         }
 
         //? if > 1.8.9 {

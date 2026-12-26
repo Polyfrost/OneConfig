@@ -63,7 +63,7 @@ class ChatSendEventTest {
 
     @Test
     fun laterHandlersSeeAndExtendTheChange() {
-        repeat(2) { onSend { it.message += "!" } }
+        repeat(2) { onSend { event -> event.message += "!" } }
 
         assertEquals(listOf("hello!!"), send("hello"))
     }
@@ -83,6 +83,13 @@ class ChatSendEventTest {
         onSend { it.message = " " }
 
         assertEquals(emptyList<String>(), send("hello"))
+    }
+
+    @Test
+    fun removesCharactersThatCannotBeTyped() {
+        onSend { it.message = "§a${it.message}\n" }
+
+        assertEquals(listOf("ahello"), send("hello"))
     }
 
     @Test
