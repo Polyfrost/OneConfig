@@ -196,8 +196,10 @@ class McUiSoundService : UiSoundService {
         //?} elif > 1.8.9 {
         /*val source = SoundSource.MASTER
         *///? }
+        // the others may still be downloading
+        val loop = ambienceFiles(theme).size == 1
         //~ if = 1.8.9 '(event, source,' -> '(event,'
-        val instance = FadingLoopSoundInstance(event, source, targetVolume, theme, soundIds.size == 1, fadeIn)
+        val instance = FadingLoopSoundInstance(event, source, targetVolume, theme, loop, fadeIn)
         ambience = instance
         mc.soundManager.play(instance)
     }
