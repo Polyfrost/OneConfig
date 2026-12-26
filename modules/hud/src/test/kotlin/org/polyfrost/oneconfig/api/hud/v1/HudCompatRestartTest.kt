@@ -107,9 +107,10 @@ class HudCompatRestartTest {
     @Test
     fun draggingAHudWhoseSavedPlacementWasNeverAppliedSavesTheNewOne() {
         val store = CompatSnapshots::class.java.getDeclaredField("store").also { it.isAccessible = true }.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
-        val treeId = "huds/unapplied_compat_bar"
-        store.putValue(ConfigManager.activeProfile(), treeId, "oc_compat_x", 320f)
-        val wrapper = BarWrapper(ExternalBar(), "unapplied_compat_bar")
+        // snapshots stay on disk between test runs
+        val id = "unapplied_compat_bar_" + System.nanoTime()
+        store.putValue(ConfigManager.activeProfile(), "huds/$id", "oc_compat_x", 320f)
+        val wrapper = BarWrapper(ExternalBar(), id)
         wrapper.ready = false
         wrapper.register()
         wrapper.ready = true
@@ -118,7 +119,7 @@ class HudCompatRestartTest {
         hud.setAbsolutePosition(420f, 180f)
         hud.onEditorDragEnd()
 
-        val saved = store.getValue(ConfigManager.activeProfile(), treeId, "oc_compat_x") as Number
+        val saved = store.getValue(ConfigManager.activeProfile(), "huds/$id", "oc_compat_x") as Number
         assertEquals(420f, saved.toFloat(), 0.5f)
 
         removeCompatInstances()
