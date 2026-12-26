@@ -180,10 +180,12 @@ class HudProfileIsolationTest {
             Files.writeString(file, "x: 124\ny: 72\nz: old-secret\n" + Files.readString(file))
 
             provider.note = "mine"
+            val callbacks = SecretHud.callbacks
 
             val archive = dir.resolve("huds.zip")
             ConfigManager.exportProfile(PROFILE, archive)
             assertEquals("mine", provider.note, "exporting must not reset the provider")
+            assertEquals(callbacks, SecretHud.callbacks, "nor set up a HUD")
 
             val exported = ZipFile(archive.toFile()).use { zip -> String(zip.getInputStream(zip.getEntry(name)).readAllBytes()) }
             assertTrue(exported.contains("shared-note"), exported)
@@ -637,6 +639,10 @@ class HudProfileIsolationTest {
 
         override fun addToSerialized(tree: Tree) = check(!broken) { "broken HUD" }
 
+        override fun addCallbacks(tree: Tree) {
+            callbacks++
+        }
+
         override fun showByDefault(): Boolean = true
 
         override fun multipleInstancesAllowed(): Boolean = false
@@ -645,6 +651,7 @@ class HudProfileIsolationTest {
 
         companion object {
             var broken: Boolean = false
+            var callbacks: Int = 0
         }
     }
 
