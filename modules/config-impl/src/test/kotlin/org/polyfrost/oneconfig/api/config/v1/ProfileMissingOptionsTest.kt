@@ -199,6 +199,24 @@ class ProfileMissingOptionsTest {
     }
 
     @Test
+    fun arraysTellTheirCallbacksOnlyAboutChanges() {
+        val names = Properties.simple("names", null, null, arrayOf("a"))
+        ConfigManager.active().register(Tree.tree(CONFIG).put(names))
+        var calls = 0
+        names.addCallback { calls++ < 0 }
+
+        for ((old, expected) in listOf(arrayOf("a") to 0, arrayOf("b") to 1)) {
+            names.set(old)
+            storeInProfile("{}")
+            calls = 0
+            ConfigManager.openProfile(PROFILE)
+            assertArrayEquals(arrayOf("a"), names.get())
+            assertEquals(expected, calls)
+            ConfigManager.openProfile("")
+        }
+    }
+
+    @Test
     fun aPresetsCallbackDoesNotMakeTheResultDependOnTheOldProfile() {
         val size = Properties.simple("size", null, null, 1)
         val preset = Properties.simple("preset", null, null, 1)

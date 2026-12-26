@@ -293,7 +293,7 @@ public abstract class Config {
     }
 
     private static boolean holdsDefault(Property<?> p) {
-        return Objects.equals(p.get(), p.getMetadata("default")) && p.getUnappliedStoredValue() == null;
+        return Objects.deepEquals(p.get(), p.getMetadata("default")) && p.getUnappliedStoredValue() == null;
     }
 
     private static boolean hasNoDefault(Property<?> p) {
