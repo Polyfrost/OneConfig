@@ -266,15 +266,15 @@ public abstract class Property<T> protected constructor(
         if (skipOverwritten && overwritten is Tree && overwritten.get(with.id) != null) {
             return
         }
-        val unbuilt = with.getMetadata<Any>(UNBUILT)
-        if (unbuilt != null) {
+        val unbuilt = with.getMetadata<Pair<Any, () -> Map<String, Any?>>>(UNBUILT)
+        val stored: Any? = if (unbuilt == null) with.get() else build(unbuilt.second())
+        if (unbuilt != null && stored == null) {
             // still holds the previous profile's value on a profile switch
             // shortcut: other types keep it, as sharing their default would let changes reach it; copy it here if they need this
             if (isImmutableScalar(type)) getMetadata<T>("default")?.let { set(it) }
-            unapplied = unbuilt to snapshot()
+            unapplied = unbuilt.first to snapshot()
         } else {
-            this.addMetadata(with.metadata)
-            val stored: Any? = with.get()
+            if (unbuilt == null) this.addMetadata(with.metadata)
             if (stored != null) {
                 val coerced = coerceLegacy(stored)
                 val current = this.get()
@@ -293,6 +293,32 @@ public abstract class Property<T> protected constructor(
         if (root != null) {
             root.getOrPutChild("reserved:overwritten").put(Tree(with.id, null, null, null))
         }
+    }
+
+    // this option's type decides what a stored object may become, never the file
+    private fun build(saved: Map<String, Any?>): Any? {
+        val problem = try {
+            val current = get()
+            val family = if (current is OverwriteMergeable) ObjectSerializer.INSTANCE.getAdapter(type)?.getTargetClass() else null
+            val named = family?.let { ObjectSerializer.runningClass.apply(saved["class"] as String) }?.takeIf(family::isAssignableFrom)
+            if (named != null) {
+                // it keeps its own kind and only takes over the content, so the adapter for the named one is enough
+                val read = ObjectSerializer.INSTANCE.getAdapter(named)?.getTargetClass() ?: family
+                return ObjectSerializer.INSTANCE.deserializeAs(saved + ("class" to ObjectSerializer.savedName.apply(read)), read)
+            }
+            // any class would fit an option of type Any, so of those that need a type it only gets the one it holds now or by default
+            val held = if (type == Any::class.java) {
+                listOfNotNull(current, getMetadata<Any>("default")).firstOrNull { ObjectSerializer.savedName.apply(it.javaClass) == saved["class"] }?.javaClass
+            } else null
+            return ObjectSerializer.INSTANCE.deserialize(saved, held ?: WrappingUtils.getWrapped(type))
+        } catch (e: Exception) {
+            e
+        } catch (e: LinkageError) {
+            // the class is there, but one it needs is not
+            e
+        }
+        LOGGER.warn("could not load the stored value of option '{}' as {}, skipping it but keeping it in the file: {}", id, saved["class"], problem.toString())
+        return null
     }
 
     // legacy values are coerced to whatever type this property has
@@ -382,7 +408,7 @@ public abstract class Property<T> protected constructor(
     @get:ApiStatus.Internal
     public val unappliedStoredValue: Any?
         get() {
-            val kept = unapplied ?: return getMetadata(UNBUILT)
+            val kept = unapplied ?: return getMetadata<Pair<Any, Any?>>(UNBUILT)?.first
             if (snapshot() == kept.second) return kept.first
             if (unapplied === kept) unapplied = null
             return null
@@ -391,7 +417,13 @@ public abstract class Property<T> protected constructor(
     // called from Tree, which is Java
     @JvmName("keepUnappliedStoredValue")
     internal fun keepUnappliedStoredValue(stored: Node): Boolean {
-        if (stored !is Property<*> || !isImmutableScalar(type)) return false
+        if (stored !is Property<*>) return false
+        val unbuilt = stored.getMetadata<Pair<Any, Any?>>(UNBUILT)
+        if (unbuilt != null) {
+            unapplied = unbuilt.first to snapshot()
+            return true
+        }
+        if (!isImmutableScalar(type)) return false
         val raw = stored.get()
         if (raw == null || !isImmutableScalar(raw.javaClass)) return false
         unapplied = raw to snapshot()
@@ -602,7 +634,7 @@ public abstract class Property<T> protected constructor(
         @JvmStatic
         public fun <T> recast(prop: Property<*>): Property<T> = prop as Property<T>
 
-        // set by serializers, on a stored object that couldn't be built, to the data to save again
+        // set by serializers on a stored object, to the data to save again and what makes a map to build it from
         private const val UNBUILT = "reserved:unbuilt"
 
         // serializing hands back collections of simple values as they are, and adapters return arrays
