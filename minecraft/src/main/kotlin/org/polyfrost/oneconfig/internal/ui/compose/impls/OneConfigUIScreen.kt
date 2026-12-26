@@ -315,11 +315,18 @@ class OneConfigUIScreen @JvmOverloads constructor(
 
     @Volatile private var everOpened = false
 
+    private var shown = false
+
     private fun markClosed() {
         shell.session.markClosed(System.currentTimeMillis())
     }
 
     override fun init() {
+        if (shown || Platform.screen().current<Any?>() !== this) {
+            super.init()
+            return
+        }
+        shown = true
         stopWarmUp()
         OneConfig.dismissFirstLaunchToast()
         updateAccent()
@@ -408,6 +415,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
     }
 
     override fun removed() {
+        shown = false
         HudManager.overrideShowInScreens = false
         HudManager.isConfigUiOpen = false
         shell.layout.updateShellBounds(null)
