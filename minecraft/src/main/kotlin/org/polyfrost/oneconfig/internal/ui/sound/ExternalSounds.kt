@@ -92,9 +92,10 @@ object ExternalSounds {
         // the volume slider requests them again with every step
         val retry = failed.isNotEmpty() && System.nanoTime() - lastRetry > RETRY_NANOS
         if (retry) lastRetry = System.nanoTime()
-        val retried = if (retry) failed.associateWith { rel -> check(rel).also { checks[rel] = it } } else emptyMap()
-        // sounds that are there don't wait for the others to be tried again
-        val pending = if (failed.size < known.size) known else known + retried
+        val pending = if (retry) known + failed.associateWith { rel -> check(rel).also { checks[rel] = it } } else known
+        // sounds that are there don't wait for the others
+        val ready = known.filterValues { it.getNow(false) }.keys
+        if (ready.isNotEmpty()) return CompletableFuture.completedFuture(ready)
         return CompletableFuture.allOf(*pending.values.toTypedArray())
             .thenApply { pending.filterValues { check -> check.join() }.keys }
     }
