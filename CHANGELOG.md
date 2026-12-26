@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hovering a keybind field shows an × that unbinds it
 - A mod's settings show its Discord, bug report, source code and website links beside the title, read from its Fabric or Mod Menu metadata. Other links are in the ⋮ menu
 - Preferences has a switch to hide the OneConfig button in the pause menu
+- A mod HUD's settings panel has a button that opens the mod's settings
 - Allow Network Requests setting, which stops OneConfig from downloading player heads, mod categories, community translations, UI sounds and changelogs when off. It needs a restart
 - Hide HUD in Menu setting, which hides all HUDs while the OneConfig menu is open
 - API: `ProvideOptionWidth`, which sets the width `currentOptionWidthOrNull` reports for the options inside it. It is experimental
