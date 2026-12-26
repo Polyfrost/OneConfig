@@ -496,6 +496,8 @@ private fun buildHudCanvasMenuEntries(
         )
     }
 
+    hudOrderMenuEntry(actionTargets)?.let { entries += it }
+
     if (onGroup != null || onUngroup != null || onRemoveFromGroup != null || addToGroups.isNotEmpty()) {
         entries += MenuSeparator
     }
