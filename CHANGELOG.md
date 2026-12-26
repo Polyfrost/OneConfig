@@ -12,9 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
+- API: `@PreviousNames` and `previousNames()` now take plain old IDs from the same config or accordion rather than category paths
 
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
+- Mods that renamed an option no longer lose all of their saved settings on launch
+- API: `@PreviousNames` and `previousNames()` now carry saved values over to the renamed option
 
 ## [1.13.0] - 2026-12-25
 
