@@ -2048,7 +2048,7 @@ public abstract class Hud(
     @ApiStatus.Internal
     public fun make(with: Tree? = null): Hud = build(with).also { it.registerTree() }
 
-    internal fun build(with: Tree? = null): Hud {
+    internal fun build(with: Tree? = null, callbacks: Boolean = true): Hud {
         require(tree == null) { "HUD is already made, it cannot be made again" }
         // a deleted single-instance HUD is its own provider, so its leftover values would become the new defaults
         restoreCapturedDefaults()
@@ -2190,13 +2190,21 @@ public abstract class Hud(
             tree["hudClass"] = simple(value = ObjectSerializer.savedName.apply(out::class.java)).apply {
                 addDisplayCondition { Property.Display.HIDDEN }
             }
-            addCallbacks(tree)
+            if (callbacks) addCallbacks(tree)
             if (with == null) LOGGER.info("generated new HUD config for $title -> ${tree.id}")
             Config.captureDefaults(tree)
             if (out.capturedDefaults == null) out.capturedDefaults = tree
             this.tree = tree
         }
         return out
+    }
+
+    /** The options of this HUD, made for a copy if it isn't in use */
+    internal fun optionTree(): Tree? = tree ?: clone().run {
+        // these would be written into the original
+        capturedDefaults = null
+        // a callback added before the HUD has its tree would register the copy as a config
+        build(Tree.tree(singletonTreeId), callbacks = false).tree
     }
 
     internal fun registerTree() {

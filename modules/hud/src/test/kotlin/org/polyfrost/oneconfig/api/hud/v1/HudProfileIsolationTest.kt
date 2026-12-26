@@ -34,14 +34,18 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.compose.runtime.PolyComposeRuntime
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Comparator
 import java.util.concurrent.atomic.AtomicReference
 import java.util.function.Function
+import java.util.zip.ZipFile
 import kotlin.Pair
 import kotlin.Unit
 
@@ -154,6 +158,49 @@ class HudProfileIsolationTest {
         assertTrue(hud().hidden, "a cloned profile must copy the source HUD settings")
         assertEquals(false, hud().tree.getProp("hidden")?.getMetadata<Any>("default"),
                 "Reset must still use the HUD's code default after cloning a changed profile")
+    }
+
+    @Test
+    fun exportKeepsHudsThatOnlyTheExportedProfileHas(@TempDir dir: Path) {
+        val provider = SecretHud()
+        HudManager.register(provider)
+        try {
+            launch()
+            ConfigManager.createProfile(PROFILE)
+            val hud = HudManager.getHudsOfType(SecretHud::class.java)[0]
+            hud.key = "hud-secret"
+            hud.note = "shared-note"
+            ConfigManager.active().saveAll()
+            ConfigManager.openProfile("")
+            HudManager.removeHud(HudManager.getHudsOfType(SecretHud::class.java)[0], true)
+            val files = Files.list(ConfigManager.profileDir(PROFILE).resolve("huds")).use { it.toList() }
+            val file = files.single { Files.readString(it).contains("hud-secret") }
+            val name = "huds/" + file.fileName
+            // where old versions stored the position
+            Files.writeString(file, "x: 124\ny: 72\nz: old-secret\n" + Files.readString(file))
+
+            provider.note = "mine"
+            val callbacks = SecretHud.callbacks
+
+            val archive = dir.resolve("huds.zip")
+            ConfigManager.exportProfile(PROFILE, archive)
+            assertEquals("mine", provider.note, "exporting must not reset the provider")
+            assertEquals(callbacks, SecretHud.callbacks, "nor set up a HUD")
+
+            val exported = ZipFile(archive.toFile()).use { zip -> String(zip.getInputStream(zip.getEntry(name)).readAllBytes()) }
+            assertTrue(exported.contains("shared-note"), exported)
+            assertFalse(exported.contains("hud-secret"), exported)
+            assertTrue(exported.contains("124") && exported.contains("72"), exported)
+            assertFalse(exported.contains("old-secret"), exported)
+            assertTrue(HudManager.getHudsOfType(SecretHud::class.java).isEmpty(), "exporting must not add the HUD here")
+
+            SecretHud.broken = true
+            ConfigManager.exportProfile(PROFILE, archive)
+            ZipFile(archive.toFile()).use { zip -> assertNull(zip.getEntry(name), "a HUD that can't be made must only be left out itself") }
+        } finally {
+            SecretHud.broken = false
+            HudManager.unregister(provider, true, true)
+        }
     }
 
     @Test
@@ -581,6 +628,30 @@ class HudProfileIsolationTest {
 
         companion object {
             var positionCallbacks: Int = 0
+        }
+    }
+
+    class SecretHud : TextHud("test-secret", "Test Secret HUD", Hud.Category.INFO, "", "") {
+
+        @Text(title = "Key", secure = true) var key: String = ""
+
+        @Text(title = "Note") var note: String = ""
+
+        override fun addToSerialized(tree: Tree) = check(!broken) { "broken HUD" }
+
+        override fun addCallbacks(tree: Tree) {
+            callbacks++
+        }
+
+        override fun showByDefault(): Boolean = true
+
+        override fun multipleInstancesAllowed(): Boolean = false
+
+        public override fun getText(): String = "test"
+
+        companion object {
+            var broken: Boolean = false
+            var callbacks: Int = 0
         }
     }
 

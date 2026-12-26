@@ -2098,6 +2098,7 @@ public object HudManager {
         runPendingRegistrations()
         init = true
         ConfigManager.addProfileChangeListener(profileChangeListener)
+        ConfigManager.setStoredTreeResolver(::optionsOf)
         LOGGER.info("Initializing HUD...")
         loadFromActiveProfile()
     }
@@ -2255,6 +2256,28 @@ public object HudManager {
             TimeUnit.SECONDS.toNanos(UI_THREAD_TIMEOUT_SECONDS),
             "the HUD profile reload",
         )
+    }
+
+    // the HUDs of other profiles are not loaded, so their options come from another HUD of the same class
+    private fun optionsOf(stored: Tree): Tree? {
+        val name = stored.getProp("hudClass")?.get() as? String ?: return null
+        var options: Tree? = null
+        try {
+            ConfigManager.dispatchAndWait(
+                profileReloadDispatcher,
+                {
+                    val hud = activeInstances.firstOrNull { savedName(it::class.java) == name }
+                        ?: hudProviders.entries.firstOrNull { savedName(it.key) == name }?.value
+                    options = hud?.optionTree()
+                },
+                TimeUnit.SECONDS.toNanos(UI_THREAD_TIMEOUT_SECONDS),
+                "the options of a HUD",
+            )
+        } catch (e: Throwable) {
+            if (e.isFatalHudFailure()) throw e
+            LOGGER.error("Failed to read the options of HUD {}", name, e)
+        }
+        return options
     }
 
     private fun gatherHudTrees(): Collection<Tree> = try {

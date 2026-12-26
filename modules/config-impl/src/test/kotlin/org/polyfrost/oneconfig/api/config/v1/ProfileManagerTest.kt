@@ -419,15 +419,15 @@ class ProfileManagerTest {
     @Test
     fun exportsProfileAsZip() {
         ConfigManager.createProfile(PROFILE_A)
-        Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve("marker.txt"), "profile data")
-        val archive = tempDir.resolve("profile.zip")
+        Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve("disabled-mods"), "some-mod")
 
-        ConfigManager.exportProfile(PROFILE_A, archive)
+        assertEquals("some-mod", exported(PROFILE_A, "disabled-mods"))
 
-        assertTrue(Files.isRegularFile(archive))
-        ZipFile(archive.toFile()).use { zip ->
-            assertNotNull(zip.getEntry("marker.txt"))
-        }
+        // importing the profile would reset the HUDs without it
+        val state = ConfigManager.profileDir(PROFILE_A).resolve("huds/vanillahud-state/vanillahud-migration")
+        Files.createDirectories(state.parent)
+        Files.writeString(state, "19")
+        assertEquals("19", exported(PROFILE_A, "huds/vanillahud-state/vanillahud-migration"))
     }
 
     @Test
@@ -474,6 +474,153 @@ class ProfileManagerTest {
             }
         } finally {
             ConfigManager.active().unregister(SECURE_CONFIG)
+        }
+    }
+
+    @Test
+    fun leavesConfigsOfMissingModsOutOfExports() {
+        ConfigManager.createProfile(PROFILE_A)
+        val file = ConfigManager.profileDir(PROFILE_A).resolve(MISSING_MOD_CONFIG)
+        Files.writeString(file, """{ "enabled": true, "proxyPassword": "hunter2" }""")
+
+        assertNull(exported(PROFILE_A, MISSING_MOD_CONFIG))
+        ConfigManager.openProfile("")
+        assertNull(exported(PROFILE_A, MISSING_MOD_CONFIG))
+
+        // reading a file without declaring any options says nothing about them either
+        ConfigManager.openProfile(PROFILE_A)
+        assertNotNull(ConfigManager.active().get(MISSING_MOD_CONFIG))
+        assertNull(exported(PROFILE_A, MISSING_MOD_CONFIG))
+        ConfigManager.active().unregister(MISSING_MOD_CONFIG)
+        assertTrue(Files.readString(file).contains("hunter2"))
+    }
+
+    @Test
+    fun exportsConfigsRegisteredLate() {
+        ConfigManager.createProfile(PROFILE_A)
+        Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve(MISSING_MOD_CONFIG), """{"enabled":true}""")
+        ConfigManager.openProfile("")
+        assertNull(exported(PROFILE_A, MISSING_MOD_CONFIG))
+
+        ConfigManager.active().register(Tree.tree(MISSING_MOD_CONFIG).put(Properties.simple("enabled", "Enabled", "", false)))
+        try {
+            assertEquals(true, requireNotNull(exported(PROFILE_A, MISSING_MOD_CONFIG)).contains("\"enabled\""))
+        } finally {
+            ConfigManager.active().delete(MISSING_MOD_CONFIG)
+        }
+    }
+
+    @Test
+    fun leavesValuesNoOptionDeclaresOutOfExports() {
+        ConfigManager.createProfile(PROFILE_A)
+        Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve(SECURE_CONFIG),
+                """{ "name": "shared-name", "oldKey": "dropped-secret", "auth": { "host": "example.com", "oldToken": "nested-dropped" }, "gone": { "key-secret": { "key": "gone-secret" } } }""")
+        val tree = Tree.tree(SECURE_CONFIG).put(
+                Properties.simple("name", "Name", "", ""),
+                Tree.tree("auth").put(Properties.simple("host", "Host", "", "")))
+        try {
+            ConfigManager.active().register(tree)
+            for (active in listOf(true, false)) {
+                val out = requireNotNull(exported(PROFILE_A, SECURE_CONFIG))
+                assertTrue(out.contains("shared-name"))
+                assertTrue(out.contains("example.com"))
+                for (secret in listOf("dropped-secret", "nested-dropped", "gone-secret", "key-secret")) assertFalse(out.contains(secret), out)
+                if (active) ConfigManager.openProfile("")
+            }
+        } finally {
+            ConfigManager.active().delete(SECURE_CONFIG)
+        }
+    }
+
+    @Test
+    fun leavesUndeclaredFieldsOfListEntriesOutOfExports() {
+        ConfigManager.createProfile(PROFILE_A)
+        Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve(SECURE_CONFIG),
+                """{ "accounts": [ { "label": "work", "password": "hunter2", "proxy": { "password": "hunter2" }, "old": { "hunter2": {} } } ], "proxy": { "password": "hunter2" }, "login": "hunter2", "link": "hunter2" }""")
+        ConfigManager.openProfile("")
+        var entries = listOf(arrayOf(""))
+        val list = TreeList.property("accounts", "Accounts", null, { entries }, { entries = it }, { arrayOf("") }, { entry, _ ->
+            Tree.tree("account").put(Properties.functional({ entry[0] }, { entry[0] = it }, "label", null, null, String::class.java),
+                    Properties.simple("proxy", "Proxy", "", ""))
+        })
+        try {
+            ConfigManager.active().register(Tree.tree(SECURE_CONFIG).put(list, Properties.simple("proxy", "Proxy", "", ""), Properties.dummy("login", "Login", ""), Properties.simple<Runnable>("link", "Link", "", Runnable {}, Runnable::class.java)))
+            val out = requireNotNull(exported(PROFILE_A, SECURE_CONFIG))
+            assertTrue(out.contains("work"), out)
+            assertFalse(out.contains("hunter2"), out)
+        } finally {
+            ConfigManager.active().delete(SECURE_CONFIG)
+        }
+    }
+
+    @Test
+    fun leavesCommentsOutOfExports() {
+        ConfigManager.createProfile(PROFILE_A)
+        Files.writeString(ConfigManager.profileDir(PROFILE_A).resolve(YAML_CONFIG), "enabled: true\n# password: hunter2\n")
+        ConfigManager.openProfile("")
+        try {
+            ConfigManager.active().register(Tree.tree(YAML_CONFIG).put(Properties.simple("enabled", "Enabled", "", false)))
+            val out = requireNotNull(exported(PROFILE_A, YAML_CONFIG))
+            assertTrue(out.contains("enabled: true"), out)
+            assertFalse(out.contains("hunter2"), out)
+        } finally {
+            ConfigManager.active().delete(YAML_CONFIG)
+        }
+    }
+
+    @Test
+    fun exportsOldCompatKeysWithoutMigratingThem() {
+        ConfigManager.createProfile(PROFILE_A)
+        ConfigManager.openProfile("")
+        val file = ConfigManager.profileDir(PROFILE_A).resolve(CompatSnapshotStore.FILE_NAME)
+        val saved = """{ "$COMPAT_CONFIG": { "0|Name": "shared-name", "1|Key": "snapshot-secret", "2|Gone": "gone-secret", "3|Shortcut": "removed-secret", "4|Shortcut": "f", "path:old": "old-secret", "path:label": "label-secret" } }"""
+        Files.writeString(file, saved)
+        CompatSnapshots.INSTANCE.onProfileDeleted(PROFILE_A)
+        val key = Properties.simple("key", "Key", "", "")
+        key.addMetadata("secure", true)
+        val old = Properties.simple("old", null, null, "").also { it.isStoredOnly = true }
+        CompatSnapshots.register(Tree.tree(COMPAT_CONFIG).put(key, Properties.simple("name", "Name", "", ""), Properties.simple("shortcut", "Shortcut", "", ""), old, Properties.dummy("label", "Label", "")))
+        try {
+            val out = requireNotNull(exported(PROFILE_A, CompatSnapshotStore.FILE_NAME))
+            assertTrue(out.contains("shared-name"), out)
+            for (secret in listOf("snapshot-secret", "gone-secret", "old-secret", "removed-secret", "label-secret")) assertFalse(out.contains(secret), out)
+            // nor keep the old contents to write them back later
+            Files.writeString(file, saved.replace("shared-name", "edited"))
+            assertTrue(requireNotNull(exported(PROFILE_A, CompatSnapshotStore.FILE_NAME)).contains("edited"))
+            CompatSnapshots.INSTANCE.onProfileSaving(PROFILE_A)
+            assertTrue(Files.readString(file).contains(""""0|Name": "edited""""))
+        } finally {
+            CompatSnapshots.untrack(COMPAT_CONFIG)
+            ConfigManager.active().unregister(COMPAT_CONFIG)
+        }
+    }
+
+    @Test
+    fun leavesUnknownCompatValuesOutOfExports() {
+        ConfigManager.createProfile(PROFILE_A)
+        val key = Properties.simple("key", "Key", "", "snapshot-secret")
+        key.addMetadata("secure", true)
+        CompatSnapshots.register(Tree.tree(COMPAT_CONFIG).put(key, Properties.simple("name", "Name", "", "shared-name")))
+        CompatSnapshots.register(Tree.tree(MISSING_MOD_CONFIG).put(Properties.simple("password", "Password", "", "hunter2")))
+        CompatSnapshots.untrack(MISSING_MOD_CONFIG)
+        try {
+            val out = requireNotNull(exported(PROFILE_A, CompatSnapshotStore.FILE_NAME))
+            assertTrue(out.contains("shared-name"))
+            assertFalse(out.contains("snapshot-secret"), out)
+            assertFalse(out.contains("hunter2"), out)
+            assertTrue(Files.readString(ConfigManager.profileDir(PROFILE_A).resolve(CompatSnapshotStore.FILE_NAME)).contains("snapshot-secret"))
+        } finally {
+            CompatSnapshots.untrack(COMPAT_CONFIG)
+            ConfigManager.active().unregister(COMPAT_CONFIG)
+            ConfigManager.active().unregister(MISSING_MOD_CONFIG)
+        }
+    }
+
+    private fun exported(profile: String, name: String): String? {
+        val archive = tempDir.resolve("exported.zip")
+        ConfigManager.exportProfile(profile, archive)
+        return ZipFile(archive.toFile()).use { zip ->
+            zip.getEntry(name)?.let { String(zip.getInputStream(it).readAllBytes(), StandardCharsets.UTF_8) }
         }
     }
 
@@ -566,8 +713,9 @@ class ProfileManagerTest {
         assertEquals("orphan HUD data",
                 Files.readString(ConfigManager.profileDir(PROFILE_B).resolve(ROOT_ORPHAN_HUD)))
         ZipFile(archive.toFile()).use { zip ->
-            assertNotNull(zip.getEntry(ROOT_NESTED_CONFIG))
-            assertNotNull(zip.getEntry(ROOT_ORPHAN_HUD))
+            // neither is registered on the active profile
+            assertNull(zip.getEntry(ROOT_NESTED_CONFIG))
+            assertNull(zip.getEntry(ROOT_ORPHAN_HUD))
         }
     }
 
@@ -585,15 +733,10 @@ class ProfileManagerTest {
             ConfigManager.active().unregister(ROOT_PERSISTED_NESTED_CONFIG)
 
             ConfigManager.createProfile(PROFILE_A)
-            val archive = tempDir.resolve("persisted-root-profile.zip")
-            ConfigManager.exportProfile("", archive)
             ConfigManager.cloneProfile("", PROFILE_B)
 
             assertTrue(Files.isRegularFile(
                     ConfigManager.profileDir(PROFILE_B).resolve(ROOT_PERSISTED_NESTED_CONFIG)))
-            ZipFile(archive.toFile()).use { zip ->
-                assertNotNull(zip.getEntry(ROOT_PERSISTED_NESTED_CONFIG))
-            }
         } finally {
             ownedSubdirs.setAs(previousOwnedSubdirs)
             ConfigManager.internal().save("profiles.json")
@@ -627,7 +770,7 @@ class ProfileManagerTest {
             assertTrue(Files.isRegularFile(clone.resolve(ROOT_STORE_FILE)))
             ZipFile(archive.toFile()).use { zip ->
                 assertNull(zip.getEntry(ROOT_FOREIGN_FILE))
-                assertNotNull(zip.getEntry(ROOT_PERSISTED_CONFIG))
+                assertNull(zip.getEntry(ROOT_PERSISTED_CONFIG))
                 assertNotNull(zip.getEntry(ROOT_STORE_FILE))
             }
         } finally {
@@ -782,11 +925,10 @@ class ProfileManagerTest {
             assertEquals("fresh:" + PROFILE_A,
                     Files.readString(ConfigManager.profileDir(PROFILE_B).resolve("listener-state.txt")))
 
-            val archive = tempDir.resolve("listener-state.zip")
-            ConfigManager.exportProfile(PROFILE_B, archive)
-            ZipFile(archive.toFile()).use { zip ->
-                assertNotNull(zip.getEntry("listener-state.txt"))
-            }
+            Files.delete(ConfigManager.profileDir(PROFILE_B).resolve("listener-state.txt"))
+            ConfigManager.exportProfile(PROFILE_B, tempDir.resolve("listener-state.zip"))
+            assertEquals("fresh:" + PROFILE_B,
+                    Files.readString(ConfigManager.profileDir(PROFILE_B).resolve("listener-state.txt")))
         } finally {
             ConfigManager.removeProfileChangeListener(listener)
         }
@@ -949,6 +1091,9 @@ class ProfileManagerTest {
         private const val GLOBAL_UI_TREE_CONFIG = "profile_global_ui_tree_test.json"
         private const val SEEDED_CONFIG = "profile_seeded_test.json"
         private const val SECURE_CONFIG = "profile_secure_test.json"
+        private const val MISSING_MOD_CONFIG = "profile_missing_mod_test.json"
+        private const val YAML_CONFIG = "profile_comment_test.yml"
+        private const val COMPAT_CONFIG = "profile_compat_test.json"
 
         private fun cleanupProfiles() {
             ConfigManager.setProfileSpecificControls(true)

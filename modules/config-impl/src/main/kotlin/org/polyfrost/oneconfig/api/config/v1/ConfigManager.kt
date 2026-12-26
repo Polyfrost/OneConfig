@@ -34,6 +34,7 @@ import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import org.polyfrost.oneconfig.api.config.v1.backend.impl.FileBackend
 import org.polyfrost.oneconfig.api.config.v1.collect.PropertyCollector
 import org.polyfrost.oneconfig.api.config.v1.collect.impl.OneConfigCollector
+import org.polyfrost.oneconfig.api.config.v1.migrate.ConfigMigrations
 import org.polyfrost.oneconfig.api.config.v1.migrate.MigrationRunner
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl.OneConfigKeybindAdapter
@@ -56,6 +57,7 @@ import java.util.Collections
 import java.util.Comparator
 import java.util.Locale
 import java.util.Objects
+import java.util.TreeSet
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -65,6 +67,7 @@ import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.ReentrantLock
 import java.util.function.Consumer
+import java.util.function.Function
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -123,6 +126,8 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
 
         public fun contribute(profile: String, profileDir: Path): ByteArray?
     }
+
+    private class ProfileExport(val profile: String, val root: Path, val trees: Map<String, Tree>, val leftOut: MutableSet<String>)
 
     @JvmField internal val backend: FileBackend = FileBackend(onto, *serializers as Array<FileSerializer<String>>)
     @Volatile private var shutdown = false
@@ -277,6 +282,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
         private val PROFILE_OPERATION_DEADLINE = ThreadLocal<Long>()
         private val REBINDING_PROFILES = ThreadLocal.withInitial { false }
         @Volatile private var profileSwitchDispatcher: Consumer<Runnable> = Consumer<Runnable> { it.run() }
+        @Volatile private var storedTreeResolver: Function<Tree, Tree?> = Function { null }
         private val profileListeners = CopyOnWriteArrayList<ConfigManager.ProfileChangeListener>()
         private val treeListeners = CopyOnWriteArrayList<ConfigManager.TreeRegistrationListener>()
         private val submissionListeners = CopyOnWriteArrayList<ConfigManager.ConfigSubmissionListener>()
@@ -439,6 +445,15 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
         @JvmStatic
         public fun setProfileSwitchDispatcher(dispatcher: Consumer<Runnable>?) {
             profileSwitchDispatcher = dispatcher ?: Consumer { it.run() }
+        }
+
+        /**
+         * Sets what finds the options for a file of another profile that no registered tree has the id of
+         */
+        @ApiStatus.Internal
+        @JvmStatic
+        public fun setStoredTreeResolver(resolver: Function<Tree, Tree?>) {
+            storedTreeResolver = resolver
         }
 
         @ApiStatus.Internal
@@ -1119,6 +1134,12 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
             if (switchedToRoot) notifyProfileChanged("")
         }
 
+        /**
+         * Saves the profile as a zip file
+         *
+         * Values marked as secure are left out, and so is everything that no registered config declares, as it may be
+         * secure too. The player is told about configs that are left out completely
+         */
         @JvmStatic
         public fun exportProfile(profile: String, destination: Path) {
             runProfileOperation { exportProfile0(profile, destination) }
@@ -1137,7 +1158,8 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                 ownedEntries = if (normalizedProfile.isEmpty()) ownedProfileEntries() else Collections.emptySet()
             }
             saveProfileState(normalizedProfile)
-            val secureTrees = secureTrees()
+            val leftOut = TreeSet<String>()
+            val export = ProfileExport(normalizedProfile, source, liveTrees(), leftOut)
             var temporary: Path? = null
             try {
                 val parent = target.parent
@@ -1155,15 +1177,15 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                                 for (entry in stream) {
                                     if (!ownedEntries.contains(entry.fileName.toString())) continue
                                     if (Files.isDirectory(entry)) {
-                                        zipDirectory(entry, source, zip, secureTrees)
+                                        zipDirectory(entry, zip, export)
                                     } else if (Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS)) {
-                                        zipFile(entry, source, zip, secureTrees)
+                                        zipFile(entry, zip, export)
                                     }
                                 }
                             }
                         }
                     } else {
-                        zipDirectory(source, source, zip, secureTrees)
+                        zipDirectory(source, zip, export)
                     }
                     writeArchiveContributions(normalizedProfile, source, zip)
                 }
@@ -1181,6 +1203,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                 }
                 throw IllegalStateException("Failed to export profile: " + normalizedProfile, e)
             }
+            if (leftOut.isNotEmpty()) notifyLeftOut(leftOut)
         }
 
         @Throws(IOException::class)
@@ -1204,70 +1227,82 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
         }
 
         @Throws(IOException::class)
-        private fun zipDirectory(directory: Path, root: Path, zip: ZipOutputStream, secureTrees: Map<String, Tree>) {
+        private fun zipDirectory(directory: Path, zip: ZipOutputStream, export: ProfileExport) {
             if (!Files.exists(directory)) return
             Files.walk(directory).use { stream ->
                 val iterator = stream.iterator()
                 while (iterator.hasNext()) {
                     val entry = iterator.next()
-                    if (Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS)) zipFile(entry, root, zip, secureTrees)
+                    if (Files.isRegularFile(entry, LinkOption.NOFOLLOW_LINKS)) zipFile(entry, zip, export)
                 }
             }
         }
 
         @Throws(IOException::class)
-        private fun zipFile(file: Path, root: Path, zip: ZipOutputStream, secureTrees: Map<String, Tree>) {
-            if (isCorruptedBackup(file)) return
-            val name = root.relativize(file).toString().replace('\\', '/')
+        private fun zipFile(file: Path, zip: ZipOutputStream, export: ProfileExport) {
+            if (CORRUPTED_BACKUP.containsMatchIn(file.fileName.toString())) return
+            val name = export.root.relativize(file).toString().replace('\\', '/')
+            // it has the values of every compat config and is only read from the Default profile's own folder
+            if (name == CompatSnapshotStore.BASELINE_FILE_NAME) return
             for (contributor in archiveContributors) {
                 if (name == contributor.entryName()) return
             }
-            val live = secureTrees[name]
-            val stripped = if (live == null) null else withoutSecureValues(file, live)
-            val entry = ZipEntry(name)
-            zip.putNextEntry(entry)
-            if (stripped != null) {
-                zip.write(stripped)
-            } else {
-                Files.copy(file, zip)
+            val data = when (name) {
+                CompatSnapshotStore.FILE_NAME -> CompatSnapshots.INSTANCE.export(export.profile, export.leftOut)
+                in CompatSnapshotStore.FILE_NAMES, in STATE_FILES -> Files.readAllBytes(file)
+                else -> withoutSecureValues(file, export.trees[name], name.startsWith("huds/"))
             }
+            if (data == null) {
+                export.leftOut.add(name)
+                return
+            }
+            zip.putNextEntry(ZipEntry(name))
+            zip.write(data)
             zip.closeEntry()
         }
 
-        private fun isCorruptedBackup(file: Path): Boolean {
-            val name = file.fileName.toString()
-            if (name.endsWith(".corrupted")) return true
-            val marker = name.lastIndexOf(".corrupted.")
-            if (marker < 0) return false
-            val suffix = name.substring(marker + ".corrupted.".length)
-            return suffix.isNotEmpty() && suffix.chars().allMatch(Character::isDigit)
-        }
-
-        private fun secureTrees(): Map<String, Tree> {
+        private fun liveTrees(): Map<String, Tree> {
             val out = HashMap<String, Tree>()
             for (tree in active().trees()) {
-                val id = tree.id
-                if (id != null && hasSecure(tree)) {
-                    out[Paths.get(id).normalize().toString().replace('\\', '/')] = tree
-                }
+                val id = tree.id ?: continue
+                out[Paths.get(id).normalize().toString().replace('\\', '/')] = tree
             }
             return out
         }
 
+        // null if nobody can tell which of its values are secure
         @Throws(IOException::class)
-        private fun withoutSecureValues(file: Path, live: Tree): ByteArray {
-            val serializer = serializerFor(file)
-                ?: throw IOException("No serializer to remove the secure values from " + file)
+        private fun withoutSecureValues(file: Path, registered: Tree?, hud: Boolean): ByteArray? {
+            val serializer = serializerFor(file) ?: return null
             val src = String(Files.readAllBytes(file), StandardCharsets.UTF_8)
-            if (src.trim { it <= ' ' }.isEmpty()) return ByteArray(0)
-            val saved: Tree
-            try {
-                saved = serializer.deserialize(src)
-            } catch (e: Exception) {
-                throw IOException("Failed to read " + file + " to remove its secure values", e)
+            if (src.isBlank()) return ByteArray(0)
+            val saved = try {
+                serializer.deserialize(src)
+            } catch (_: Exception) {
+                return null
             }
+            val live = (registered ?: storedTreeResolver.apply(saved))?.takeIf(::declaresOptions) ?: return null
+            // old versions stored where a HUD is in these, which are still read but not declared
+            val position = if (hud) {
+                listOf("x", "y").filter { live.getProp(it)?.isStoredOnly != false }.mapNotNull(saved::getProp).filter { it.get() is Number }
+            } else emptyList()
             stripSecure(live, saved)
+            position.forEach(saved::put)
+            // never the file's own text, as that can have comments
             return serializer.serialize(saved).toByteArray(StandardCharsets.UTF_8)
+        }
+
+        private fun notifyLeftOut(files: Collection<String>) {
+            LOGGER.warn("Left out of the profile export, as no loaded mod declares their options: {}", files)
+            try {
+                val names = files.map { it.substringAfterLast('/').substringBeforeLast('.').replace(HUD_NUMBER, "") }.distinct()
+                val more = names.size - MAX_LEFT_OUT_NAMES
+                Notifications.warning("Some settings were not exported",
+                        "Their mods aren't loaded, so OneConfig can't tell if they contain passwords: " +
+                                names.take(MAX_LEFT_OUT_NAMES).joinToString() + if (more > 0) " and $more more" else "")
+            } catch (t: Throwable) {
+                LOGGER.error("failed to notify about configs left out of an export", t)
+            }
         }
 
         private fun serializerFor(file: Path): FileSerializer<String>? {
@@ -1595,6 +1630,17 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
         }
 
         private const val DEFAULT_PROFILE_ICON = "profiles"
+        private const val MAX_LEFT_OUT_NAMES = 5
+        private val CORRUPTED_BACKUP = Regex("\\.corrupt(ed)?(\\.\\d+)?$")
+        // HUD files start with a random number
+        private val HUD_NUMBER = Regex("^\\d+-")
+        // written without a tree, and only hold versions and the ids of mods and HUDs
+        private val STATE_FILES = setOf(
+                ConfigMigrations.STORE_FILE, "disabled-mods",
+                // VanillaHUD resets its HUDs without these, and older versions have them outside the folder
+                "huds/vanillahud-state/vanillahud-migration", "huds/vanillahud-state/vanillahud-customized",
+                "vanillahud-migration", "vanillahud-customized"
+        )
 
         private fun rebindInitializedConfigs(restoreDefaults: Boolean) {
             if (initializedConfigs.isEmpty()) return

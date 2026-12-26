@@ -81,6 +81,13 @@ public abstract class Property<T> protected constructor(
     @Transient @Volatile private var unapplied: Pair<Any, Any?>? = null
 
     /**
+     * Whether this only holds a value that was read from a file, for which no option has been declared. Nothing is
+     * known about such a value, so it may be a secret
+     */
+    @ApiStatus.Internal
+    @Transient public var isStoredOnly: Boolean = false
+
+    /**
      * This is used by the frontend to know if this property is able to be displayed which is controlled by [conditions]
      *
      * @see addDisplayCondition
@@ -266,6 +273,7 @@ public abstract class Property<T> protected constructor(
         if (skipOverwritten && overwritten is Tree && overwritten.get(with.id) != null) {
             return
         }
+        if (!with.isStoredOnly) isStoredOnly = false
         val unbuilt = with.getMetadata<Pair<Any, () -> Map<String, Any?>>>(UNBUILT)
         val stored: Any? = if (unbuilt == null) with.get() else build(unbuilt.second())
         if (unbuilt != null && stored == null) {
@@ -317,7 +325,9 @@ public abstract class Property<T> protected constructor(
             // the class is there, but one it needs is not
             e
         }
-        LOGGER.warn("could not load the stored value of option '{}' as {}, skipping it but keeping it in the file: {}", id, saved["class"], problem.toString())
+        // messages can have the value in them
+        val reason = if (getMetadata<Any?>("secure") == true) problem.javaClass.name else problem.toString()
+        LOGGER.warn("could not load the stored value of option '{}' as {}, skipping it but keeping it in the file: {}", id, saved["class"], reason)
         return null
     }
 
@@ -346,7 +356,7 @@ public abstract class Property<T> protected constructor(
                     val out = (adapter as Adapter<*, Any?>).deserialize(WrappingUtils.richCast(`in`, adapter.getOutputClass()))
                     if (out != null) return out
                 } catch (e: RuntimeException) {
-                    LOGGER.debug("failed to coerce legacy value {} for property {}", `in`, this.id, e)
+                    LOGGER.debug("failed to coerce the legacy value of property {}: {}", this.id, e.javaClass.name)
                 }
             }
         }
