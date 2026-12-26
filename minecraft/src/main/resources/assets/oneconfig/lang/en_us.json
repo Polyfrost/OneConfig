@@ -422,6 +422,7 @@
   "oneconfig.page.hotwire.find.report": "Report it",
   "oneconfig.page.hotwire.find.restoring": "Putting everything back.",
   "oneconfig.page.hotwire.find.round": "Find the broken mod: round %s of %s",
+  "oneconfig.page.hotwire.find.running": "Finish or stop the search for the broken mod first.",
   "oneconfig.page.hotwire.find.skipped": "Not tested:",
   "oneconfig.page.hotwire.find.start": "Start",
   "oneconfig.page.hotwire.find.still": "Still broken",

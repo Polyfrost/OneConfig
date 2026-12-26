@@ -447,6 +447,9 @@ fun Hotwire() {
     var review by remember { mutableStateOf<Pair<String, HotwireBridge.Plan>?>(null) }
     val pending = remember(revision) { bridge.pendingTasks() }
     val search = remember(revision) { bridge.brokenModSearch() }
+    // a round's answer only counts for the mods Hotwire turned off, so nothing else is switched until the search ends
+    val searching = search != null && search.phase != HotwireBridge.BrokenModSearch.Phase.Done
+    LaunchedEffect(searching) { if (searching) selected.clear() }
     val cutOff = remember(revision) { if (search == null) bridge.cutOffSearch() else emptyList() }
     // read again as the dialog closes, as saving one there switches nothing
     val currentProfile = remember(revision, dialog) { bridge.currentProfile() }
@@ -498,7 +501,7 @@ fun Hotwire() {
         listOf(
             MenuAction(translated("oneconfig.page.hotwire.find.title", "Find the broken mod"), { dialog = HotwireDialog.BrokenMod }, icon = "search", enabled = search == null && cutOff.isEmpty()),
             MenuAction(translated("oneconfig.page.hotwire.history.title", "History"), { dialog = HotwireDialog.History }, icon = "undo"),
-            MenuAction(translated("oneconfig.page.hotwire.players.title", "Players in this world"), { dialog = HotwireDialog.Players }, icon = "group"),
+            MenuAction(translated("oneconfig.page.hotwire.players.title", "Players in this world"), { dialog = HotwireDialog.Players }, icon = "group", enabled = !searching),
             MenuAction(translated("oneconfig.page.hotwire.settings.title", "Hotwire settings"), { dialog = HotwireDialog.Settings }, icon = "settings"),
         )
     }
@@ -532,7 +535,7 @@ fun Hotwire() {
                     TextButton(translated("oneconfig.page.hotwire.pending.button", "Pending (%s)", pending.size), "list", { dialog = HotwireDialog.Pending })
                 }
                 // named after the one on now, as Hotwire's own screen does
-                TextButton(currentProfile ?: translated("oneconfig.page.hotwire.profiles.button", "Profiles"), "profiles", { dialog = HotwireDialog.Profiles }, Modifier.widthIn(max = 200.dp))
+                TextButton(currentProfile ?: translated("oneconfig.page.hotwire.profiles.button", "Profiles"), "profiles", { dialog = HotwireDialog.Profiles }, Modifier.widthIn(max = 200.dp), enabled = !searching)
                 TextButton(translated("oneconfig.page.hotwire.report.title", "Bug report"), "alert-circle", { dialog = HotwireDialog.Report })
                 IconSegments(
                     listOf(
@@ -577,7 +580,11 @@ fun Hotwire() {
                             ) {
                                 items(mods, key = { it.id }) { mod ->
                                     HotwireTile(bridge, mod, mod.id in availableUpdates, listLayout, mod.id in selected) {
-                                        val refusal = if (mod.id in selected) null else bridge.pickRefusal(mod)
+                                        val refusal = when {
+                                            searching -> translated("oneconfig.page.hotwire.find.running", "Finish or stop the search for the broken mod first.")
+                                            mod.id in selected -> null
+                                            else -> bridge.pickRefusal(mod)
+                                        }
                                         when {
                                             refusal != null -> notifyCantPick(refusal)
                                             !selected.pick(mod.id, MaxSwitchedMods) -> notifyCantPick(
@@ -602,7 +609,7 @@ fun Hotwire() {
                 ) {
                     val picked = states.filter { it.id in selected }
                     if (picked.isNotEmpty()) SwitchBar(bridge, picked, onDeselect = { selected.removeAll(it) }, onSwitch = ::dropPlan, modifier = Modifier.weight(1f))
-                    TextButton(translated("oneconfig.page.hotwire.add_mods", "Add mods"), "plus", { navigation.navigate(HotwireAddRoute) }, style = ControlStyle.Primary)
+                    TextButton(translated("oneconfig.page.hotwire.add_mods", "Add mods"), "plus", { navigation.navigate(HotwireAddRoute) }, style = ControlStyle.Primary, enabled = !searching)
                 }
             }
         }
