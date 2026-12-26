@@ -16,6 +16,10 @@ class PropertyCancelTest {
         @JvmField var map: MutableMap<String, Int> = hashMapOf("a" to 1)
         @JvmField var size: Size = Size(1, listOf("a"))
         @JvmField var none: IntArray? = null
+
+        companion object {
+            @JvmField val FINAL: MutableList<String> = arrayListOf("a")
+        }
     }
 
     private val holder = Holder()
@@ -46,5 +50,7 @@ class PropertyCancelTest {
         assertEquals(1, holder.size.width)
         assertEquals(listOf("a"), holder.size.tags)
         reject("none", intArrayOf(1))
+        reject("FINAL", arrayListOf("b"))
+        assertEquals(listOf("a"), Holder.FINAL)
     }
 }

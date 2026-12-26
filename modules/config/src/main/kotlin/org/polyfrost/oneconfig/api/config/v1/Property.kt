@@ -593,8 +593,8 @@ public abstract class Property<T> protected constructor(
             val content = if (current == null || ObjectSerializer.isImmutable(current.javaClass)) null else ObjectSerializer.contentRestorer(current)
             return Runnable {
                 content?.run()
-                // set0 would keep a new object instead of going back to null
-                field.set(owner, current)
+                // set0 would keep a new object instead of going back to null, and final fields can't be set
+                if (get() !== current) field.set(owner, current)
             }
         }
 
