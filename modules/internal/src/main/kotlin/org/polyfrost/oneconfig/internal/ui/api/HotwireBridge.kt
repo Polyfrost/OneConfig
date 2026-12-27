@@ -154,6 +154,12 @@ abstract class HotwireBridge {
 
     abstract fun plan(change: Change): CompletableFuture<Plan>
 
+    /**
+     * Moves the jar of a mod that's off to the system's trash, or once the game closes while it's still in use; Hotwire
+     * refuses one that others need or that has no jar of its own in the mods folder
+     */
+    abstract fun deleteMod(modId: String): CompletableFuture<Result>
+
     /** Why Hotwire wouldn't turn [id] [on] or off on its own right now, in its words, or null when it would */
     abstract fun refusal(id: String, on: Boolean): String?
 
@@ -194,7 +200,11 @@ abstract class HotwireBridge {
     /** Downloads the newest version of a pack that fits this game, which leaves it off */
     abstract fun fetchPack(kind: StoreKind, projectId: String): CompletableFuture<Result>
 
+    /** Turns a pack over, which ends once it's really on or off: a world's data packs take a few seconds to load */
     abstract fun togglePack(kind: StoreKind, projectId: String): CompletableFuture<Result>
+
+    /** Copies a resource pack or shader from the player's disk into the game's folder for them, which leaves it off */
+    abstract fun addPack(kind: StoreKind, file: Path): CompletableFuture<Result>
 
     /** Saves the newest version that fits this game to Downloads */
     abstract fun saveToDownloads(idOrSlug: String): CompletableFuture<Result>
@@ -220,8 +230,8 @@ abstract class HotwireBridge {
 
     abstract fun pendingTasks(): List<PendingTask>
 
-    /** Undoes the pending task of [modId], other than a [PendingTask.Kind.Revertable] one, or returns false when Hotwire couldn't */
-    abstract fun cancelPendingTask(modId: String): Boolean
+    /** Undoes the pending task of [kind] of [modId], other than a [PendingTask.Kind.Revertable] one, or returns false when Hotwire couldn't */
+    abstract fun cancelPendingTask(modId: String, kind: PendingTask.Kind): Boolean
 
     /** Puts back the version a [PendingTask.Kind.Revertable] task set aside when the game closes, or returns false when Hotwire couldn't */
     abstract fun revertPendingTask(modId: String): Boolean
@@ -231,17 +241,15 @@ abstract class HotwireBridge {
 
     /**
      * One of Hotwire's profiles, which are its own and apart from OneConfig's: the mods it keeps on, the servers whose
-     * join switches to it, and whether resource [packs] and the [shader] come back with it
+     * join switches to it, whether resource [packs] and the [shader] come back with it, and whether it's the one Hotwire
+     * switched to last, whose packs and shader are the ones on now
      */
-    class Profile(val name: String, val modsOn: List<String>, val servers: List<String>, val packs: Boolean, val shader: Boolean)
+    class Profile(val name: String, val modsOn: List<String>, val servers: List<String>, val packs: Boolean, val shader: Boolean, val active: Boolean)
 
     abstract fun profiles(): List<Profile>
 
     /** The profile whose mods match the ones on now, or null when none does */
     abstract fun currentProfile(): String?
-
-    /** The profile Hotwire switched to last, whose packs and shader are the ones on now, or null when there is none */
-    abstract fun loadedProfile(): String?
 
     abstract fun planProfile(name: String): CompletableFuture<Plan>
 
@@ -258,6 +266,9 @@ abstract class HotwireBridge {
     abstract fun addProfileServer(name: String, address: String): CompletableFuture<String>
 
     abstract fun removeProfileServer(name: String, address: String): CompletableFuture<String>
+
+    /** Has the profile [name] keep [modId] [on] or not, which switches nothing until the player switches to it */
+    abstract fun setProfileMod(name: String, modId: String, on: Boolean): CompletableFuture<String>
 
     abstract fun setProfileLooks(name: String, packs: Boolean, shader: Boolean): CompletableFuture<String>
 
@@ -279,7 +290,7 @@ abstract class HotwireBridge {
     /** Marks Hotwire's tour, first choices, and key card as seen, for once OneConfig has shown the player their like */
     abstract fun skipOnboarding()
 
-    /** Whether the player already made Hotwire's first choices, there or here, also when that can't be told */
+    /** Whether the player already made Hotwire's first choices, there or here */
     abstract val firstChoicesMade: Boolean
 
     /** What a search for the broken mod would turn off and on, the mods it leaves out with why, and the rounds it takes at most */
@@ -316,7 +327,14 @@ abstract class HotwireBridge {
         /** Lets it reopen the world now and whenever it has to until it ends */
         fun allowReopen()
 
-        fun stop()
+        /** While [Phase.Restoring]: ends it without reopening the world, which leaves the rest off as a [cutOffSearch] */
+        fun leaveClosed()
+
+        /** Returns false while Hotwire is still switching for it, when it can't stop */
+        fun stop(): Boolean
+
+        /** Has Hotwire write a bug report zip with how it ended, for the author of what it found */
+        fun writeReport(reason: String): CompletableFuture<Path>
 
         /** Ends a finished search, leaving [named] as they are */
         fun end()
@@ -351,7 +369,14 @@ abstract class HotwireBridge {
         class Mod(val id: String, val on: Boolean, val version: String, val project: String)
     }
 
+    /** Those in this world now, which [playersRevision] tells of changes to */
     abstract fun players(): List<OtherPlayer>
+
+    /** Whether others in a world see which mods this player has */
+    abstract val sharingMods: Boolean
+
+    /** Returns false when Hotwire couldn't change [sharingMods] */
+    abstract fun shareMods(share: Boolean): Boolean
 
     /** Plans matching the mods of the player [id], adding, switching, and updating what differs */
     abstract fun planMatchPlayer(id: UUID): CompletableFuture<Plan>
@@ -359,7 +384,10 @@ abstract class HotwireBridge {
     /** The mods on now that need [modId], which go off along with it */
     abstract fun dependents(modId: String): List<String>
 
-    /** Hotwire's Switch Cache, which works out mods' switches ahead of time: [done] of [of] mods, in bytes where it says so, and [folderBytes] with what ordinary switches saved */
+    /**
+     * Hotwire's Switch Cache, which works out mods' switches ahead of time: [done] of [of] mods, in bytes where it says so,
+     * and [folderBytes] with what ordinary switches saved, all of which may take up [limitBytes] over every game version
+     */
     class SwitchCache(
         val done: Int,
         val of: Int,
@@ -367,6 +395,7 @@ abstract class HotwireBridge {
         val savedBytes: Long,
         val estimatedBytes: Long,
         val folderBytes: Long,
+        val limitBytes: Long,
         val outdated: Boolean,
     )
 
@@ -377,6 +406,9 @@ abstract class HotwireBridge {
     abstract fun fillSwitchCache(go: Boolean): Boolean
 
     abstract fun clearSwitchCache(): Boolean
+
+    /** Returns false when Hotwire couldn't set it, which takes from 16 MB to 1 GB */
+    abstract fun setSwitchCacheLimit(bytes: Long): Boolean
 
     /** Completes once nothing is switching, adding or updating */
     abstract fun awaitIdle(): CompletableFuture<*>
@@ -494,6 +526,14 @@ abstract class HotwireBridge {
 
         fun invalidate() {
             revision++
+        }
+
+        /** Bumped whenever a player joins, leaves, or changes the mods they share, which changes none of this game's own */
+        var playersRevision by mutableIntStateOf(0)
+            private set
+
+        fun invalidatePlayers() {
+            playersRevision++
         }
 
         /** [invalidate] once Hotwire is idle, so a change it is still recording shows whole */

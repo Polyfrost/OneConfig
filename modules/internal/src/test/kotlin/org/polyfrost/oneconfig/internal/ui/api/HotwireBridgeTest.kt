@@ -77,6 +77,8 @@ class HotwireBridgeTest {
 
         override fun downloadsWarning() = TODO()
 
+        override fun deleteMod(modId: String) = TODO()
+
         override fun openScreen() = TODO()
 
         override fun openDownloads() = TODO()
@@ -89,6 +91,8 @@ class HotwireBridgeTest {
 
         override fun togglePack(kind: StoreKind, projectId: String) = TODO()
 
+        override fun addPack(kind: StoreKind, file: Path) = TODO()
+
         override fun searchStore(kind: StoreKind, words: String, category: String, offset: Int) = TODO()
 
         override fun checkUpdates() = updates.also { calls += "check" }
@@ -97,7 +101,7 @@ class HotwireBridgeTest {
 
         override fun pendingTasks() = TODO()
 
-        override fun cancelPendingTask(modId: String) = TODO()
+        override fun cancelPendingTask(modId: String, kind: HotwireBridge.PendingTask.Kind) = TODO()
 
         override fun revertPendingTask(modId: String) = TODO()
 
@@ -106,8 +110,6 @@ class HotwireBridgeTest {
         override fun profiles() = TODO()
 
         override fun currentProfile() = TODO()
-
-        override fun loadedProfile() = TODO()
 
         override fun planProfile(name: String) = TODO()
 
@@ -120,6 +122,8 @@ class HotwireBridgeTest {
         override fun addProfileServer(name: String, address: String) = TODO()
 
         override fun removeProfileServer(name: String, address: String) = TODO()
+
+        override fun setProfileMod(name: String, modId: String, on: Boolean) = TODO()
 
         override fun setProfileLooks(name: String, packs: Boolean, shader: Boolean) = TODO()
 
@@ -147,6 +151,10 @@ class HotwireBridgeTest {
 
         override fun players() = TODO()
 
+        override val sharingMods = false
+
+        override fun shareMods(share: Boolean) = TODO()
+
         override fun planMatchPlayer(id: UUID) = TODO()
 
         override fun dependents(modId: String) = TODO()
@@ -156,6 +164,8 @@ class HotwireBridgeTest {
         override fun fillSwitchCache(go: Boolean) = TODO()
 
         override fun clearSwitchCache() = TODO()
+
+        override fun setSwitchCacheLimit(bytes: Long) = TODO()
 
         override fun awaitIdle() = CompletableFuture.completedFuture(null)
 
@@ -235,6 +245,23 @@ class HotwireBridgeTest {
         HotwireUpdates.refreshWhenDone(listOf("a"))
         assertEquals(setOf("b"), HotwireUpdates.modIds)
         assertEquals(listOf("check"), calls)
+    }
+
+    @Test
+    fun aModThatIsGoneLeavesTheListEvenWhenTheNextCheckFails() {
+        HotwireBridge.instance = FakeHotwire()
+        HotwireUpdates.check()
+        HotwireBridge.instance = FakeHotwire(updates = CompletableFuture.failedFuture(IllegalStateException("Offline.")))
+        HotwireUpdates.refreshWhenDone(listOf("a"))
+        assertEquals(setOf("b"), HotwireUpdates.modIds)
+    }
+
+    @Test
+    fun aCheckRunningAsAModGoesIsMadeAgain() {
+        HotwireBridge.instance = FakeHotwire(updateCheckOn = false, updates = CompletableFuture())
+        HotwireUpdates.check()
+        HotwireUpdates.refreshWhenDone(listOf("a"))
+        assertEquals(listOf("check", "check"), calls)
     }
 
     @Test

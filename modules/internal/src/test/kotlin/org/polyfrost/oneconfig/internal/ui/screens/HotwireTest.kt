@@ -2,10 +2,10 @@ package org.polyfrost.oneconfig.internal.ui.screens
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
-import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge.PendingTask.Kind
 import java.util.UUID
 
 class HotwireTest {
@@ -46,29 +46,20 @@ class HotwireTest {
 
     @Test
     fun aProfileThatOnlyMatchesTheModsOnNowCanStillBeSwitchedTo() {
-        val profile = HotwireBridge.Profile("a", emptyList(), emptyList(), packs = false, shader = false)
-        assertTrue(profile.offersSwitch(current = "b", loaded = "b"))
-        assertTrue(profile.offersSwitch(current = "a", loaded = "b"))
-        assertTrue(profile.offersSwitch(current = null, loaded = "a"))
-        assertFalse(profile.offersSwitch(current = "a", loaded = "a"))
+        fun profile(active: Boolean) = HotwireBridge.Profile("a", emptyList(), emptyList(), packs = false, shader = false, active)
+        assertTrue(profile(active = false).offersSwitch(current = "b"))
+        assertTrue(profile(active = false).offersSwitch(current = "a"))
+        assertTrue(profile(active = true).offersSwitch(current = null))
+        assertFalse(profile(active = true).offersSwitch(current = "a"))
     }
 
     @Test
-    fun onlyTheTaskHotwireWouldUndoCanBeUndone() {
-        val older = HotwireBridge.PendingTask("a", "Alpha", Kind.Revertable)
-        val update = HotwireBridge.PendingTask("a", "Alpha", Kind.Update)
-        val copied = HotwireBridge.PendingTask("a", "Alpha", Kind.Copied)
-        val other = HotwireBridge.PendingTask("b", "Beta", Kind.Copied)
-        assertEquals(listOf(older, update, other), listOf(older, update, copied, other).undoable())
-    }
-
-    @Test
-    fun aProfileNameThatOnlyDiffersInWhatHotwireDropsIsTheSameProfile() {
-        assertEquals("PvP", savedProfileName(" #PvP "))
-        assertEquals("PvP", savedProfileName("@ PvP"))
-        assertEquals("A-B", savedProfileName("A=B"))
-        assertEquals("", savedProfileName("#"))
-        // Hotwire keeps a profile per line, so the rest of a pasted one would be read as a profile of its own
-        assertEquals("Other PvP", savedProfileName("Other\nPvP\r\n"))
+    fun onlyACacheLimitHotwireTakesCanBeSet() {
+        assertEquals(16, cacheLimit("16"))
+        assertEquals(1024, cacheLimit(" 1024 "))
+        // Hotwire would move these to the nearest limit it takes, without saying so
+        assertNull(cacheLimit("15"))
+        assertNull(cacheLimit("1025"))
+        assertNull(cacheLimit(""))
     }
 }

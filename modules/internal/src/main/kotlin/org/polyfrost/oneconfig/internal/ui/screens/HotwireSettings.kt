@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,6 +26,7 @@ import org.polyfrost.design.ui.components.DialogTitle
 import org.polyfrost.design.ui.components.ModalDialog
 import org.polyfrost.design.ui.components.ProgressBar
 import org.polyfrost.design.ui.components.TextButton
+import org.polyfrost.design.ui.components.TextField
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
@@ -165,6 +168,48 @@ private fun SwitchCache(bridge: HotwireBridge) {
             })
         }
     }
+    if (shown.limitBytes > 0) CacheLimit(bridge, shown)
 }
+
+// what Hotwire lets the Switch Cache's limit be, in megabytes
+private val CacheLimits = 16..1024
+
+/** The limit in megabytes that was [typed], or null while it's none Hotwire takes */
+internal fun cacheLimit(typed: String): Int? = typed.trim().toIntOrNull()?.takeIf { it in CacheLimits }
+
+/** The Switch Cache's disk limit, as Hotwire's Cache page has it changed */
+@Composable
+private fun CacheLimit(bridge: HotwireBridge, cache: HotwireBridge.SwitchCache) {
+    val theme = LocalTheme.current
+    val current = (cache.limitBytes shr MEGABYTE_SHIFT).toInt()
+    var typed by remember(current) { mutableStateOf(current.toString()) }
+    val wanted = cacheLimit(typed)
+    val needed = maxOf(cache.estimatedBytes, cache.folderBytes)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // by Hotwire's own rule, which counts the folder as full a little before it is
+        if (cache.estimatedBytes > cache.limitBytes || cache.folderBytes > cache.limitBytes * 9 / 10) {
+            Text(
+                translated("oneconfig.page.hotwire.cache.limit_over", "Your mods need about %s, and the limit is %s.", Formatters.size(needed), Formatters.size(cache.limitBytes)),
+                color = theme.textColor,
+                fontSize = 12.sp,
+            )
+        }
+        val about = translated("oneconfig.page.hotwire.cache.limit", "Disk limit in MB (%s to %s), for every game version on this computer together", CacheLimits.first, CacheLimits.last)
+        Text(about, color = theme.textColorSecondary, fontSize = 12.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextField(typed, { typed = it }, Modifier.width(96.dp), invalid = wanted == null, label = about)
+            TextButton(translated("oneconfig.page.hotwire.cache.limit_set", "Set limit"), {
+                if (wanted == null || !bridge.setSwitchCacheLimit(wanted.toLong() shl MEGABYTE_SHIFT)) {
+                    val failed = translated("oneconfig.page.hotwire.cache.limit_failed", "Hotwire couldn't change the limit.")
+                    // read out too, as notifications aren't
+                    A11y.announce(failed)
+                    Notifications.error("Hotwire", failed)
+                }
+            }, enabled = wanted != null && wanted != current)
+        }
+    }
+}
+
+private const val MEGABYTE_SHIFT = 20
 
 private const val SETTINGS_POLL_MILLIS = 500L

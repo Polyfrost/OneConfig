@@ -11,8 +11,6 @@ class HotwireInternalsTest {
 
     @Test
     fun missingClassesGiveTheFallback() {
-        assertEquals(true, askHotwireInternals(true) { choicesMade() })
-        assertEquals("none", askHotwireInternals("none") { loadedProfile() })
         assertEquals(setOf("none"), askHotwireInternals(setOf("none")) { greyedOutSettings() })
     }
 

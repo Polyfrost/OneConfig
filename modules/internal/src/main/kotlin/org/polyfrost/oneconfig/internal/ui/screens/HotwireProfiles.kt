@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import org.polyfrost.design.ui.a11y.A11y
 import org.polyfrost.design.ui.components.ArmedConfirmButton
 import org.polyfrost.design.ui.components.Badge
+import org.polyfrost.design.ui.components.Checkbox
 import org.polyfrost.design.ui.components.Chip
 import org.polyfrost.design.ui.components.ControlStyle
 import org.polyfrost.design.ui.components.DialogTitle
@@ -37,14 +38,11 @@ private const val SINGLEPLAYER = "singleplayer"
 
 private fun serverName(server: String) = if (server == SINGLEPLAYER) translated("oneconfig.page.hotwire.profiles.singleplayer", "Singleplayer") else server
 
-/** [name] on one line and as Hotwire saves it, which would replace a profile of that name without asking */
-internal fun savedProfileName(name: String) = name.replace(Regex("\\R"), " ").replace('=', '-').trimStart { it == '#' || it == '@' || it.isWhitespace() }.trimEnd()
-
 /**
  * Whether switching to this profile changes anything, which it also does when the mods on now only match it: until then
- * its packs and shader stay away, and Hotwire goes on keeping those on now for the profile it [loaded] last
+ * its packs and shader stay away, and Hotwire goes on keeping those on now for the one that is active
  */
-internal fun HotwireBridge.Profile.offersSwitch(current: String?, loaded: String?) = name != current || name != loaded
+internal fun HotwireBridge.Profile.offersSwitch(current: String?) = name != current || !active
 
 /**
  * Hotwire's profiles, which are its own and apart from OneConfig's, as its Profiles page offers them; switching to one
@@ -57,7 +55,6 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
     var reads by remember { mutableIntStateOf(0) }
     val profiles = remember(HotwireBridge.revision, reads) { bridge.profiles() }
     val current = remember(HotwireBridge.revision, reads) { bridge.currentProfile() }
-    val loaded = remember(HotwireBridge.revision, reads) { bridge.loadedProfile() }
     // the profile being renamed, blank for a new one, or null while no name is being typed
     var naming by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
@@ -65,6 +62,8 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
     // the profile whose servers are shown, or null for the list
     var serversOf by remember { mutableStateOf<String?>(null) }
     var address by remember { mutableStateOf("") }
+    // the profile whose mods are edited, or null for the list
+    var modsOf by remember { mutableStateOf<String?>(null) }
 
     fun change(future: CompletableFuture<String>, onDone: () -> Unit = {}) {
         future.whenComplete { refused, error ->
@@ -93,12 +92,14 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
     val back = translated("oneconfig.page.hotwire.add.back", "Back")
     val named = naming
     val serving = profiles.firstOrNull { it.name == serversOf }
+    val editing = profiles.firstOrNull { it.name == modsOf }
     when {
         named != null -> {
-            val saved = savedProfileName(name)
-            val taken = profiles.any { it.name.equals(saved, true) } && !saved.equals(named, true)
+            val typed = name.trim()
+            // Hotwire refuses a name it would have to change into one that's taken, but replaces a profile of the very same name
+            val taken = profiles.any { it.name.equals(typed, true) } && !typed.equals(named, true)
             val save = {
-                if (named.isEmpty()) change(bridge.saveProfile(saved)) { naming = null } else change(bridge.renameProfile(named, saved)) { naming = null }
+                if (named.isEmpty()) change(bridge.saveProfile(typed)) { naming = null } else change(bridge.renameProfile(named, typed)) { naming = null }
             }
             ModalDialog(
                 onDismiss = { naming = null },
@@ -113,7 +114,7 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
                 },
                 buttons = {
                     TextButton(back, { naming = null })
-                    TextButton(translated("oneconfig.page.hotwire.profiles.save", "Save"), save, style = ControlStyle.Primary, enabled = saved.isNotEmpty() && !taken)
+                    TextButton(translated("oneconfig.page.hotwire.profiles.save", "Save"), save, style = ControlStyle.Primary, enabled = typed.isNotEmpty() && !taken)
                 },
             ) {
                 TextField(
@@ -127,7 +128,7 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
                     invalid = taken || refusal != null,
                     label = translated("oneconfig.page.hotwire.profiles.name", "Profile name"),
                 )
-                val problem = if (taken) translated("oneconfig.page.hotwire.profiles.taken", "There's already a profile called '%s'.", saved) else refusal
+                val problem = if (taken) translated("oneconfig.page.hotwire.profiles.taken", "There's already a profile called '%s'.", typed) else refusal
                 problem?.let { Text(it, color = theme.textColor, fontSize = 12.sp) }
             }
         }
@@ -165,10 +166,31 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
                 }
             }
         }
+        editing != null -> ModalDialog(
+            onDismiss = { modsOf = null },
+            title = { DialogTitle(translated("oneconfig.page.hotwire.profiles.mods", "Mods in '%s'", editing.name)) },
+            buttons = { TextButton(back, { modsOf = null }) },
+        ) {
+            // the ones a profile keeps, as libraries and jars inside other mods go on and off with what needs them
+            val mods = remember(HotwireBridge.revision) { bridge.mods().filter { !it.nested && !it.library }.sortedBy { it.name.lowercase() } }
+            Text(
+                translated("oneconfig.page.hotwire.profiles.mods_line", "Ticked mods are on in this profile. Nothing switches until you switch to it."),
+                color = theme.textColorSecondary,
+                fontSize = 13.sp,
+            )
+            mods.forEach { mod ->
+                val on = mod.id in editing.modsOn
+                // the checkbox's label is only read out, so the name shows beside it
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Checkbox(on, { change(bridge.setProfileMod(editing.name, mod.id, it)) }, label = mod.name)
+                    Text(mod.name, color = theme.textColor, fontSize = 13.sp)
+                }
+            }
+        }
         else -> ModalDialog(
             onDismiss = onDismiss,
             // each row holds a profile's buttons beside its name
-            width = 560.dp,
+            width = 640.dp,
             title = { DialogTitle(translated("oneconfig.page.hotwire.profiles.title", "Hotwire profiles")) },
             buttons = {
                 TextButton(back, onDismiss)
@@ -190,10 +212,11 @@ internal fun ProfilesDialog(bridge: HotwireBridge, onSwitch: (String) -> Unit, o
                     ProfileRow(
                         profile,
                         current = profile.name == current,
-                        switches = profile.offersSwitch(current, loaded),
+                        switches = profile.offersSwitch(current),
                         onSwitch = { onSwitch(profile.name) },
                         onRename = { startNaming(profile.name) },
                         onServers = { serversOf = profile.name },
+                        onMods = { modsOf = profile.name },
                         onDelete = { change(bridge.deleteProfile(profile.name)) },
                         onLooks = { packs, shader -> change(bridge.setProfileLooks(profile.name, packs, shader)) },
                     )
@@ -211,6 +234,7 @@ private fun ProfileRow(
     onSwitch: () -> Unit,
     onRename: () -> Unit,
     onServers: () -> Unit,
+    onMods: () -> Unit,
     onDelete: () -> Unit,
     onLooks: (packs: Boolean, shader: Boolean) -> Unit,
 ) {
@@ -226,6 +250,8 @@ private fun ProfileRow(
             if (switches) TextButton(switch, onSwitch, style = ControlStyle.Primary, contentDescription = "$switch: ${profile.name}")
             val rename = translated("oneconfig.page.hotwire.profiles.rename_button", "Rename")
             TextButton(rename, onRename, contentDescription = "$rename: ${profile.name}")
+            val mods = translated("oneconfig.page.hotwire.profiles.mods_button", "Edit mods")
+            TextButton(mods, onMods, contentDescription = "$mods: ${profile.name}")
             val servers = translated("oneconfig.page.hotwire.profiles.servers_button", "Servers")
             TextButton(servers, onServers, contentDescription = "$servers: ${profile.name}")
             ArmedConfirmButton(translated("oneconfig.page.hotwire.profiles.delete", "Delete"), onDelete)
