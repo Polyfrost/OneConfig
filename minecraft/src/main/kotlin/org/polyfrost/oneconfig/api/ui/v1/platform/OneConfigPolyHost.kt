@@ -122,10 +122,8 @@ object OneConfigPolyHost : PolyHost {
     override val isCapturingInput: Boolean get() = KeybindRecordingBus.isRecording
 
     override fun addInputCapture(capture: BooleanSupplier): AutoCloseable {
-        val screen = screenKey()
-        val whileShown = BooleanSupplier { (screen == null || screenKey() === screen) && capture.asBoolean }
-        KeybindManager.addInputCapture(whileShown)
-        return AutoCloseable { KeybindManager.removeInputCapture(whileShown) }
+        KeybindManager.addInputCapture(capture)
+        return AutoCloseable { KeybindManager.removeInputCapture(capture) }
     }
 
     override fun onTextInputFocus(owner: Any, focused: Boolean) {
@@ -153,6 +151,12 @@ object OneConfigPolyHost : PolyHost {
 
         override fun dismiss() = Notifications.dismiss(notification)
     }
+}
+
+/** Ignores input captures while [screen] is not showing, as a menu that keeps its scene when removed never drops focus */
+internal class ScreenPolyHost(private val screen: Any) : PolyHost by OneConfigPolyHost {
+    override fun addInputCapture(capture: BooleanSupplier): AutoCloseable =
+        OneConfigPolyHost.addInputCapture { screenKey() === screen && capture.asBoolean }
 }
 
 private fun StatusTone.notificationType(): NotificationType = when (this) {
