@@ -7,8 +7,6 @@ import org.polyfrost.oneconfig.api.hud.v1.HudGroup
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 
-private const val MIN_VISIBLE_PX = 12f
-
 internal fun designerSelection(hud: Hud): List<Hud> {
     val selection = HudDesignSession.activeSelection
     return if (hud in selection) selection else listOf(hud)
@@ -82,6 +80,14 @@ internal fun clampMoveFrom(starts: Map<Hud, Pair<Float, Float>>, dx: Float, dy: 
     return cdx to cdy
 }
 
+internal fun moveHudsFrom(starts: Map<Hud, Pair<Float, Float>>, dx: Float, dy: Float) {
+    val (cdx, cdy) = clampMoveFrom(starts, dx, dy)
+    applyHudTargets(HudGroups.roots(starts.keys).mapNotNull { member ->
+        val (x, y) = starts[member] ?: return@mapNotNull null
+        Triple(member, x + cdx, y + cdy)
+    })
+}
+
 private inline fun clampGroupDelta(
     delta: Float,
     huds: List<Hud>,
@@ -95,9 +101,9 @@ private inline fun clampGroupDelta(
     for (hud in huds) {
         val p = pos(hud)
         val s = size(hud)
-        val keep = minOf(s, MIN_VISIBLE_PX)
-        lo = maxOf(lo, minOf(keep - s, 0f) - p)
-        hi = minOf(hi, maxOf(screen - keep, 0f) - p)
+        val far = screen - s
+        lo = maxOf(lo, minOf(0f, far) - p)
+        hi = minOf(hi, maxOf(0f, far) - p)
     }
     if (lo > hi) return delta
     return delta.coerceIn(minOf(lo, 0f), maxOf(hi, 0f))

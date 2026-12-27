@@ -62,6 +62,45 @@ class HudBackgroundMergeTest {
     }
 
     @Test
+    fun mergedHudsClampedOnScreenMoveAsOne() {
+        screen()
+        val top = place("clamped-top", HudAnchor.TopLeft, 0f, 100f, 100f, 20f)
+        val bottom = place("clamped-bottom", HudAnchor.TopLeft, 0f, 120f, 60f, 20f)
+        storeLeftX(top, -30f)
+        storeLeftX(bottom, -20f)
+        assertEquals(1, link(listOf(top, bottom)))
+        assertEquals(0f, top.x, 0.01f)
+        assertEquals(10f, bottom.x, 0.01f)
+    }
+
+    @Test
+    fun clampOnTheLiveScreenDoesNotMergeHudsApartInTheLayout() {
+        screen()
+        val top = place("ref-top", HudAnchor.TopLeft, 0f, 100f, 100f, 20f)
+        val bottom = place("ref-bottom", HudAnchor.TopLeft, 0f, 120f, 100f, 20f)
+        storeLeftX(top, 860f)
+        storeLeftX(bottom, 1100f)
+        HudManager.guiScreenWidth = 1200f
+        try {
+            assertEquals(0, link(listOf(top, bottom)))
+            assertEquals(1100f, bottom.x, 0.01f)
+        } finally {
+            HudManager.guiScreenWidth = 960f
+        }
+    }
+
+    @Test
+    fun growthAnchorChangeKeepsTheClampedEdge() {
+        screen()
+        val hud = place("clamped-growth", HudAnchor.TopLeft, 0f, 100f, 100f, 20f)
+        storeLeftX(hud, -10f)
+        assertEquals(0f, hud.x, 0.01f)
+        hud.setGrowthAnchorKeepingPosition(HudAnchor.TopRight)
+        hud.renderedW = 50f
+        assertEquals(50f, hud.x, 0.01f)
+    }
+
+    @Test
     fun stackedRightGrowingParentDoesNotShiftFlushChild() {
         screen()
         val top = place("flush-top", HudAnchor.TopRight, 100f, 100f, 100f, 20f)
@@ -155,6 +194,16 @@ class HudBackgroundMergeTest {
             hud.growthAnchor = growth
             hud.setAbsolutePosition(x, y)
             return hud
+        }
+
+        private fun storeLeftX(hud: Hud, x: Float) {
+            hud.section = Section.TopLeft
+            HudManager.systemReposition = true
+            try {
+                hud.x = x
+            } finally {
+                HudManager.systemReposition = false
+            }
         }
 
         private fun link(huds: List<Hud>): Int {
