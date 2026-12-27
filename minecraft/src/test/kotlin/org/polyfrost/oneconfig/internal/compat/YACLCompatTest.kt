@@ -3,7 +3,9 @@ package org.polyfrost.oneconfig.internal.compat
 //? if yacl_compat {
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -11,9 +13,15 @@ import java.util.function.BiConsumer
 
 class YACLCompatTest {
 
+    @BeforeEach
+    fun skipSavedValues() {
+        CompatSnapshots.setDispatcher {}
+    }
+
     @AfterEach
     fun forgetMod() {
         CompatLoader.nativeLoadedConfigs.remove(MOD_ID)
+        CompatSnapshots.setDispatcher(null)
     }
 
     @Test
@@ -65,23 +73,72 @@ class YACLCompatTest {
         assertEquals(listOf<Any?>(0), reported)
     }
 
+    @Test
+    fun aValueTheModSetsItselfIsRead() {
+        val option = BoundOption(false)
+        open(FakeYacl("Settings", option))
+
+        option.saved = true
+        assertEquals(true, enabled().get())
+    }
+
+    @Test
+    fun anOptionChangedByAnotherOneIsApplied() {
+        val child = BoundOption(false)
+        val master = BoundOption(false)
+        master.addListener { _, value -> child.requestSet(checkNotNull(value)) }
+        open(FakeYacl("Settings", master, child))
+
+        options<Boolean>().first().setAsReferential(true)
+        assertEquals(listOf<Any>(true, true), listOf(master.saved, child.saved))
+        assertEquals(listOf<Boolean?>(true, true), options<Boolean>().map { it.get() })
+    }
+
+    @Test
+    fun aStaleValueIsNeverApplied() {
+        val trigger = BoundOption(false)
+        val source = BoundOption(false)
+        val copy = BoundOption(false)
+        trigger.addListener { _, _ -> copy.requestSet(source.pendingValue()) }
+        open(FakeYacl("Settings", trigger, source, copy))
+
+        source.saved = true
+        options<Boolean>().first().setAsReferential(true)
+        assertEquals(listOf<Any>(true, true, true), listOf(trigger.saved, source.saved, copy.saved))
+    }
+
+    @Test
+    fun aLinkedOptionFollowsAValueSetElsewhere() {
+        val master = BoundOption(false)
+        val child = BoundOption(false)
+        master.addListener { _, value -> child.requestSet(checkNotNull(value)) }
+        open(FakeYacl("Settings", master, child))
+
+        master.saved = true
+        child.saved = true
+        options<Boolean>().first().setAsReferential(false)
+        assertEquals(listOf<Any>(false, false), listOf(master.saved, child.saved))
+    }
+
     private fun open(yacl: FakeYacl) = CompatLoader.withForcedModId(MOD_ID) { YACLCompat.parseYACL(yacl) }
 
     private fun tree(): Tree = checkNotNull(ConfigManager.active().get(MOD_ID))
 
     private fun enabled() = option<Boolean>()
 
-    @Suppress("UNCHECKED_CAST") // each test knows what its fake option holds
-    private fun <T> option() = tree().map.values.single { it is Property<*> } as Property<T>
+    private fun <T> option() = options<T>().single()
+
+    @Suppress("UNCHECKED_CAST") // each test knows what its fake options hold
+    private fun <T> options() = tree().map.values.filter { it is Property<*> } as List<Property<T>>
 
     /**
      * Has the methods that OneConfig calls by name on YACL's own classes.
      */
-    class FakeYacl(private val title: String, val option: FakeOption = FakeOption(false)) {
+    class FakeYacl(private val title: String, val option: FakeOption = FakeOption(false), private vararg val others: FakeOption) {
         var saves = 0
 
         fun title() = title
-        fun categories() = listOf(FakeCategory(option))
+        fun categories() = listOf(FakeCategory(listOf(option, *others)))
         fun saveFunction() = Runnable { saves++ }
     }
 
@@ -89,12 +146,12 @@ class YACLCompatTest {
         fun name() = name
     }
 
-    class FakeCategory(private val option: FakeOption) : Named("General") {
-        fun groups() = listOf(FakeGroup(option))
+    class FakeCategory(private val options: List<FakeOption>) : Named("General") {
+        fun groups() = listOf(FakeGroup(options))
     }
 
-    class FakeGroup(private val option: FakeOption) : Named("Group") {
-        fun options() = listOf(option)
+    class FakeGroup(private val options: List<FakeOption>) : Named("Group") {
+        fun options() = options
     }
 
     open class FakeOption(private var value: Any) : Named("Enabled") {
@@ -102,12 +159,30 @@ class YACLCompatTest {
 
         fun pendingValue() = value
         fun requestSet(value: Any) {
+            if (this.value == value) return
             this.value = value
             listeners.forEach { it.accept(this, value) }
         }
         fun addListener(listener: BiConsumer<Any?, Any?>) {
             listeners.add(listener)
         }
+    }
+
+    class BoundOption(var saved: Any) : FakeOption(saved) {
+        fun binding() = FakeBinding(this)
+        fun changed() = saved != pendingValue()
+        fun forgetPendingValue() = requestSet(saved)
+        fun applyValue(): Boolean {
+            val changed = changed()
+            saved = pendingValue()
+            return changed
+        }
+    }
+
+    class FakeBinding(private val option: BoundOption) {
+        fun getValue() = option.saved
+        @Suppress("FunctionOnlyReturningConstant")
+        fun defaultValue(): Any = false
     }
 
     class CyclingOption(value: Any, private val values: List<Any>) : FakeOption(value) {

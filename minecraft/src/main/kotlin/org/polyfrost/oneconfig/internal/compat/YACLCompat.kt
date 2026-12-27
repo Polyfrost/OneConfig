@@ -45,7 +45,7 @@ object YACLCompat {
         var property: Property<*>? = null
     }
 
-    private class Ctx(var yacl: Any) {
+    private class Ctx(var yacl: Any, val modId: String?) {
         val usedIds = HashSet<String>()
         val properties = ArrayList<Property<*>>()
         val slots = HashMap<String, Slot>()
@@ -142,7 +142,7 @@ object YACLCompat {
             val masked = ModGates.isMasked(mod?.id)
             CompatSnapshots.withLiveValues(mod?.id) {
                 if (masked) forgetPendingValues(yaclInstance)
-                val ctx = Ctx(yaclInstance)
+                val ctx = Ctx(yaclInstance, mod?.id)
                 val tree = parseYACLInstance(yaclInstance, mod, ctx)
                 if (tree != null) {
                     for (slot in ctx.slots.values) listenForExternalChanges(slot, ctx)
@@ -182,7 +182,7 @@ object YACLCompat {
     }
 
     private fun retarget(yaclInstance: Any, ctx: Ctx) {
-        val fresh = Ctx(yaclInstance)
+        val fresh = Ctx(yaclInstance, ctx.modId)
         parseYACLInstance(yaclInstance, null, fresh) ?: return
         ctx.yacl = yaclInstance
         ctx.cachedScreen = null
@@ -452,7 +452,13 @@ object YACLCompat {
         val baseSetter: (Any?) -> Boolean
 
         if (pendingMethod != null && requestSetMethod != null) {
-            getter = { pendingMethod.invoke(slot.option) }
+            val liveMethod = binding?.javaClass?.methods
+                ?.firstOrNull { it.name == "getValue" && it.parameterCount == 0 }?.apply { isAccessible = true }
+            getter = {
+                val live = if (bindingMethod == null || liveMethod == null || ModGates.isMasked(ctx.modId)) null
+                else runCatching { liveMethod.invoke(bindingMethod.invoke(slot.option)) }.getOrNull()
+                if (live is List<*>) live.toList() else live ?: pendingMethod.invoke(slot.option)
+            }
             baseSetter = { value ->
                 requestSetMethod.invoke(slot.option, value)
                 applyValueMethod?.let { it.invoke(slot.option) as? Boolean } ?: true
@@ -475,6 +481,7 @@ object YACLCompat {
             if (ctx.syncing) return@setter
             val target = slot.option
             val outer = ctx.writing
+            if (outer == null) forgetStaleValues(ctx)
             ctx.writing = target
             try {
                 val changed = runCatching { baseSetter(value) }
@@ -885,8 +892,16 @@ object YACLCompat {
         val addListener = option::class.java.methods.firstOrNull {
             it.name == "addListener" && it.parameterCount == 1 && it.parameterTypes[0] == BiConsumer::class.java
         }?.apply { isAccessible = true } ?: return
+        val applyValue = option::class.java.methods
+            .firstOrNull { it.name == "applyValue" && it.parameterCount == 0 }?.apply { isAccessible = true }
         val listener = BiConsumer<Any?, Any?> { _, _ ->
             if (slot.option !== option || ctx.syncing || ctx.writing === option) return@BiConsumer
+            if (ctx.writing != null && applyValue != null && !CompatSnapshots.isApplying()) {
+                val changed = runCatching { applyValue.invoke(option) as? Boolean ?: true }
+                    .onFailure { LOGGER.debug("Failed to apply YACL option '${property.id}'", it) }
+                    .getOrDefault(false)
+                if (changed) ctx.pendFlags(resolveFlags(option))
+            }
             Platform.screen().runOnUiThread {
                 if (isYaclScreenOpen() && option.call("changed") == true) ctx.unsaved += slot else syncProperty(slot, ctx)
                 ctx.revaluateDisplays()
@@ -894,6 +909,18 @@ object YACLCompat {
         }
         runCatching { addListener.invoke(option, listener) }
             .onFailure { LOGGER.debug("Failed to listen to YACL option '${property.id}'", it) }
+    }
+
+    private fun forgetStaleValues(ctx: Ctx) {
+        if (ModGates.isMasked(ctx.modId)) return
+        ctx.syncing = true
+        try {
+            for (slot in ctx.slots.values) {
+                if (slot !in ctx.unsaved && slot.option.call("changed") == true) slot.option.call("forgetPendingValue")
+            }
+        } finally {
+            ctx.syncing = false
+        }
     }
 
     // the option's value type is only known at runtime
