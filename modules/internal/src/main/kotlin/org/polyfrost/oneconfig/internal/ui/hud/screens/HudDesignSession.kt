@@ -80,7 +80,7 @@ object HudDesignSession {
         if (huds.isEmpty()) return false
         if (selectionUnits(huds.toSet(), enteredGroup).any { unit -> unit.all { it.locked } }) return false
         if (huds.none(::canDuplicateHud)) return false
-        val dups = duplicateHudGroup(huds)
+        val dups = duplicateHudGroup(clipHuds(huds))
         if (dups.isEmpty()) return false
         post(StudioCommand.Select(dups))
         return true
