@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - HUD files from shared profiles can no longer run code from classes that aren't HUDs
 - Settings and keybind searches no longer briefly show "No settings match" or "No keybinds match" while the search is still running
 - Short searches no longer match unrelated words (such as "fov" matching "for"), while still tolerating swapped letters
+- HUDs cut in the HUD editor can be pasted back
 
 ## [1.13.0] - 2026-12-25
 
