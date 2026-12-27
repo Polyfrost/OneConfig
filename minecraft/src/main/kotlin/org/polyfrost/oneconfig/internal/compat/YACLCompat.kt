@@ -36,6 +36,8 @@ object YACLCompat {
 
     private const val FLAG_SETTLE_FRAMES = 20
 
+    private const val MAX_STALE_PASSES = 5
+
     private val contexts = HashMap<String, Ctx>()
 
     /**
@@ -43,6 +45,7 @@ object YACLCompat {
      */
     private class Slot(var option: Any) {
         var property: Property<*>? = null
+        var forgetStaleValue: () -> Boolean = { false }
     }
 
     private class Ctx(var yacl: Any, val modId: String?) {
@@ -454,9 +457,16 @@ object YACLCompat {
         if (pendingMethod != null && requestSetMethod != null) {
             val liveMethod = binding?.javaClass?.methods
                 ?.firstOrNull { it.name == "getValue" && it.parameterCount == 0 }?.apply { isAccessible = true }
-            getter = {
-                val live = if (bindingMethod == null || liveMethod == null || ModGates.isMasked(ctx.modId)) null
+            val readLive = {
+                if (bindingMethod == null || liveMethod == null) null
                 else runCatching { liveMethod.invoke(bindingMethod.invoke(slot.option)) }.getOrNull()
+            }
+            slot.forgetStaleValue = {
+                val live = readLive()
+                (live != null && live != pendingMethod.invoke(slot.option)).also { if (it) requestSetMethod.invoke(slot.option, live) }
+            }
+            getter = {
+                val live = if (ModGates.isMasked(ctx.modId)) null else readLive()
                 if (live is List<*>) live.toList() else live ?: pendingMethod.invoke(slot.option)
             }
             baseSetter = { value ->
@@ -903,7 +913,12 @@ object YACLCompat {
                 if (changed) ctx.pendFlags(resolveFlags(option))
             }
             Platform.screen().runOnUiThread {
-                if (isYaclScreenOpen() && option.call("changed") == true) ctx.unsaved += slot else syncProperty(slot, ctx)
+                if (isYaclScreenOpen() && option.call("changed") == true) {
+                    ctx.unsaved += slot
+                } else {
+                    ctx.unsaved -= slot
+                    syncProperty(slot, ctx)
+                }
                 ctx.revaluateDisplays()
             }
         }
@@ -915,8 +930,14 @@ object YACLCompat {
         if (ModGates.isMasked(ctx.modId)) return
         ctx.syncing = true
         try {
-            for (slot in ctx.slots.values) {
-                if (slot !in ctx.unsaved && slot.option.call("changed") == true) slot.option.call("forgetPendingValue")
+            val slots = ctx.slots.values.filter { it !in ctx.unsaved }
+            repeat(MAX_STALE_PASSES) {
+                val forgotten = slots.count { slot ->
+                    runCatching { slot.forgetStaleValue() }
+                        .onFailure { LOGGER.debug("Failed to refresh YACL option '${slot.property?.id}'", it) }
+                        .getOrDefault(false)
+                }
+                if (forgotten == 0) return
             }
         } finally {
             ctx.syncing = false

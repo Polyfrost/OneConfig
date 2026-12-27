@@ -120,6 +120,28 @@ class YACLCompatTest {
         assertEquals(listOf<Any>(false, false), listOf(master.saved, child.saved))
     }
 
+    @Test
+    fun forgettingAStaleValueLeavesNoLinkedOptionPending() {
+        val source = BoundOption(false)
+        val linked = Array(4) { BoundOption(false) }
+        source.addListener { _, value -> linked.forEach { it.requestSet(checkNotNull(value)) } }
+        open(FakeYacl("Settings", BoundOption(false), source, *linked))
+
+        source.saved = true
+        options<Boolean>().first().setAsReferential(true)
+        assertEquals(List<Any>(linked.size) { false }, linked.map { it.pendingValue() })
+    }
+
+    @Test
+    fun anInstantOptionKeepsItsValue() {
+        val instant = InstantOption(false)
+        open(FakeYacl("Settings", BoundOption(false), instant))
+
+        instant.requestSet(true)
+        options<Boolean>().first().setAsReferential(true)
+        assertEquals(true, instant.saved)
+    }
+
     private fun open(yacl: FakeYacl) = CompatLoader.withForcedModId(MOD_ID) { YACLCompat.parseYACL(yacl) }
 
     private fun tree(): Tree = checkNotNull(ConfigManager.active().get(MOD_ID))
@@ -158,7 +180,7 @@ class YACLCompatTest {
         private val listeners = ArrayList<BiConsumer<Any?, Any?>>()
 
         fun pendingValue() = value
-        fun requestSet(value: Any) {
+        open fun requestSet(value: Any) {
             if (this.value == value) return
             this.value = value
             listeners.forEach { it.accept(this, value) }
@@ -168,10 +190,10 @@ class YACLCompatTest {
         }
     }
 
-    class BoundOption(var saved: Any) : FakeOption(saved) {
+    open class BoundOption(var saved: Any) : FakeOption(saved) {
         fun binding() = FakeBinding(this)
-        fun changed() = saved != pendingValue()
-        fun forgetPendingValue() = requestSet(saved)
+        open fun changed() = saved != pendingValue()
+        open fun forgetPendingValue() = requestSet(saved)
         fun applyValue(): Boolean {
             val changed = changed()
             saved = pendingValue()
@@ -179,10 +201,21 @@ class YACLCompatTest {
         }
     }
 
-    class FakeBinding(private val option: BoundOption) {
+    class InstantOption(private val initial: Any) : BoundOption(initial) {
+        private var requiresSave = false
+
+        override fun requestSet(value: Any) {
+            saved = value
+            requiresSave = value != initial
+            super.requestSet(value)
+        }
+        override fun changed() = requiresSave
+        override fun forgetPendingValue() = requestSet(initial)
+    }
+
+    class FakeBinding(private val option: BoundOption, private val default: Any = false) {
         fun getValue() = option.saved
-        @Suppress("FunctionOnlyReturningConstant")
-        fun defaultValue(): Any = false
+        fun defaultValue() = default
     }
 
     class CyclingOption(value: Any, private val values: List<Any>) : FakeOption(value) {
