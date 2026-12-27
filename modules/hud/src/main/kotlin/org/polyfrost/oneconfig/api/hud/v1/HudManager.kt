@@ -1907,6 +1907,28 @@ public object HudManager {
     private fun Float.sameBound(other: Float): Boolean =
         this == other || (this.isNaN() && other.isNaN())
 
+    /**
+     * Updates and lays out the previews of the HUDs from [first] on, for at least one HUD and then until [budgetNanos]
+     * have passed, so that [prepare] doesn't meet all of them for the first time in one frame.
+     *
+     * @return the HUD to go on with, or -1 once there are none left
+     */
+    @ApiStatus.Internal
+    @InternalOneConfigUiApi
+    public fun preparePreviews(first: Int, screenWidth: Float, screenHeight: Float, budgetNanos: Long): Int {
+        val start = System.nanoTime()
+        val huds = activeInstances + hudProviders.values
+        for (i in first until huds.size) {
+            val hud = huds[i]
+            if (hud !is LegacyHudMarker) {
+                updateIfDue(hud)
+                if (isPreviewing(hud) && i < activeInstances.size) layout(hud, screenWidth, screenHeight, drawScale())
+            }
+            if (System.nanoTime() - start >= budgetNanos) return i + 1
+        }
+        return -1
+    }
+
     @ApiStatus.Internal
     @InternalOneConfigUiApi
     public fun prepare(screenWidth: Float, screenHeight: Float) {

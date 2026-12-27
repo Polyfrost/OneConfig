@@ -11,6 +11,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.pow
+import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.host.controller.Controllers
 import org.polyfrost.compose.minecraft.mc.McItemIcons
@@ -169,13 +170,19 @@ class OneConfigUIScreen @JvmOverloads constructor(
             return OpeningRoute(route, restored = true)
         }
 
-        private const val WARM_FRAMES = 6
+        private const val WARM_FRAMES = 8
+
+        private const val CPU_FRAMES = 1
+
+        private const val REOPEN_FRAME = 4
+
+        private const val HUD_BUDGET_NANOS = 4_000_000L
 
         private const val PRERASTER_DROP_DELAY_S = 5L
 
-        private var warmRenderer: WarmRenderer? = null
-
         private var warmFrames = 0
+
+        private var nextHud = 0
 
         @Volatile
         private var warmStopped = false
@@ -211,24 +218,79 @@ class OneConfigUIScreen @JvmOverloads constructor(
 
         private fun prepareShared(): Boolean {
             if (java.lang.Boolean.getBoolean("oneconfig.debug.noWarmCompose") || !ComposeSupport.isAvailable) return false
+            if (nextHud >= 0 && Minecraft.getInstance().level == null) {
+                prepareNextHuds()
+                return true
+            }
             val screen = sharedScreen ?: run {
                 updateAccent()
                 ConfigRegistry.loadFrom(ConfigManager.active(), ConfigSource.OC)
                 OneConfigUIScreen().also { sharedScreen = it }
             }
-            val renderer = warmRenderer ?: WarmRenderer().also { warmRenderer = it }
             shell.session.resume()
+            updateSessionLabels()
             // opening a built menu again replays its open animation, which has its own first-use cost
-            if (warmFrames == WARM_FRAMES / 2) screen.openRevision++
-            if (!screen.prepare(renderer)) return false
+            if (warmFrames == REOPEN_FRAME) screen.openRevision++
+            // the first frame only does the CPU side of drawing, so the GPU side lands in a later one
+            val renderer = if (warmFrames <= CPU_FRAMES) WarmRenderer() else null
+            HudManager.isConfigUiOpen = true
+            try {
+                if (Minecraft.getInstance().level == null) prepareHudsOffWorld()
+                if (!screen.prepare(renderer)) return false
+            } finally {
+                HudManager.isConfigUiOpen = false
+            }
             return ++warmFrames <= WARM_FRAMES
+        }
+
+        private fun updateSessionLabels() {
+            try {
+                shell.session.updatePlayerName(Platform.player().displayName())
+            } catch (t: Throwable) {
+                UiErrors.warn("Failed to read the player name for the OneConfig UI", t)
+                shell.session.updatePlayerName("Player")
+            }
+            try {
+                val loaderStr = Platform.loader().loaderString
+                val parts = loaderStr.split("-", limit = 2)
+                if (parts.size == 2) {
+                    shell.session.updateVersionLabel("${parts[1].replaceFirstChar { it.uppercase() }} ${parts[0]}")
+                } else {
+                    shell.session.updateVersionLabel(loaderStr)
+                }
+            } catch (t: Throwable) {
+                UiErrors.warn("Failed to build the version label for the OneConfig UI", t)
+                shell.session.updateVersionLabel("OneConfig")
+            }
+        }
+
+        private fun prepareNextHuds() {
+            enterHudsOffWorld()
+            HudManager.isConfigUiOpen = true
+            try {
+                nextHud = HudManager.preparePreviews(nextHud, HudManager.guiScreenWidth, HudManager.guiScreenHeight, HUD_BUDGET_NANOS)
+            } finally {
+                HudManager.isConfigUiOpen = false
+            }
+        }
+
+        private fun enterHudsOffWorld() {
+            HudManager.inWorld = false
+            HudManager.guiScreenWidth = Platform.screen().guiWidth().toFloat()
+            HudManager.guiScreenHeight = Platform.screen().guiHeight().toFloat()
+        }
+
+        /** Prepares this frame's HUD previews when there's no world, whose HUD pass would otherwise do it */
+        private fun prepareHudsOffWorld() {
+            enterHudsOffWorld()
+            HudManager.prepare(HudManager.guiScreenWidth, HudManager.guiScreenHeight)
+            McItemIcons.renderPending()
         }
 
         @JvmStatic
         fun stopWarmUp() {
             if (!warmStopped && warmFrames > 0) shell.session.stop()
             warmStopped = true
-            warmRenderer = null
         }
 
         private fun dropPrerasteredLater() {
@@ -329,12 +391,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         openRevision++
         if (!shell.layout.minimal) shell.navigation.recordLastRoute(target)
 
-        try {
-            shell.session.updatePlayerName(Platform.player().displayName())
-        } catch (t: Throwable) {
-            UiErrors.warn("Failed to read the player name for the OneConfig UI", t)
-            shell.session.updatePlayerName("Player")
-        }
+        updateSessionLabels()
         val keepFocus = if (shell.search.fieldFocused) SearchFocus.Focus else SearchFocus.Unfocus
         shell.search.requestFocus(
             when {
@@ -345,18 +402,6 @@ class OneConfigUIScreen @JvmOverloads constructor(
                 else -> SearchFocus.Unfocus
             }
         )
-        try {
-            val loaderStr = Platform.loader().loaderString
-            val parts = loaderStr.split("-", limit = 2)
-            if (parts.size == 2) {
-                shell.session.updateVersionLabel("${parts[1].replaceFirstChar { it.uppercase() }} ${parts[0]}")
-            } else {
-                shell.session.updateVersionLabel(loaderStr)
-            }
-        } catch (t: Throwable) {
-            UiErrors.warn("Failed to build the version label for the OneConfig UI", t)
-            shell.session.updateVersionLabel("OneConfig")
-        }
 
         HudManager.overrideShowInScreens = true
         HudManager.isConfigUiOpen = true
@@ -494,15 +539,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
             Platform.screen().close()
             return
         }
-        if (client.level == null) {
-            HudManager.inWorld = false
-            val sw = Platform.screen().guiWidth().toFloat()
-            val sh = Platform.screen().guiHeight().toFloat()
-            HudManager.guiScreenWidth = sw
-            HudManager.guiScreenHeight = sh
-            HudManager.prepare(sw, sh)
-            McItemIcons.renderPending()
-        }
+        if (client.level == null) prepareHudsOffWorld()
         HudEditorViewport.update(Platform.screen().windowWidth(), Platform.screen().windowHeight())
         //? if >= 26.4 {
         super.extractRenderState(ctx)
