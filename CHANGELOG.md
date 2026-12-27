@@ -60,6 +60,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An option that rejects a new keybind, list, or other object keeps its old one, instead of using or showing the rejected one
 - Menu ambience that could not be downloaded is tried again when the menu is opened, without a restart
 - A config preview that fails no longer keeps its texture in memory until its page closes
+- Exported profiles no longer include passwords and API keys of mods that aren't installed anymore, or that a mod saved in an older version. Settings of mods that aren't loaded are left out, and a notification lists them
+- Settings codes no longer include values that a mod saved in an older version but has no option for anymore, which could be secrets
+- The log no longer shows the values of secure options that could not be read
 
 ## [1.13.0] - 2026-12-25
 

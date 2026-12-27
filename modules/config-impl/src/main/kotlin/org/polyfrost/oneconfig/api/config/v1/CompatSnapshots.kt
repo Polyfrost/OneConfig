@@ -47,7 +47,7 @@ import java.lang.reflect.Array as ReflectArray
 public class CompatSnapshots private constructor() : ConfigManager.ProfileChangeListener {
 
     private val store = CompatSnapshotStore()
-    private val baselineStore = CompatSnapshotStore("compat-baseline.json")
+    private val baselineStore = CompatSnapshotStore(CompatSnapshotStore.BASELINE_FILE_NAME)
     private val known = ConcurrentHashMap<String, Tree>()
     private val defaults = ConcurrentHashMap<String, MutableMap<String, Any>>()
     private val applying = Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap<Property<*>, Boolean>()))
@@ -125,6 +125,38 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             }
         }
         flushSnapshotThenBaseline(store, profile, baselineStore, BASELINE_BUCKET)
+    }
+
+    /**
+     * The snapshot file of [profile] with only the values known not to be secure, or null if it can't be read
+     *
+     * The ids of trees that aren't registered, of which nothing is known, are added to [leftOut] instead
+     */
+    internal fun export(profile: String, leftOut: MutableCollection<String>): ByteArray? {
+        val snapshot = try {
+            store.peek(profile)
+        } catch (_: IllegalStateException) {
+            return null
+        }
+        val out = LinkedHashMap<String, Map<String, Any?>>()
+        for ((treeId, values) in snapshot) {
+            val tree = known[treeId]
+            if (tree == null) {
+                leftOut.add(treeId)
+                continue
+            }
+            ensureKeys(tree)
+            val options = HashMap<String, Property<*>>()
+            forEachProp(tree) { p -> if (isValueProp(p) && !isButton(p) && !p.isStoredOnly && !p.holdsSecure) options[keyOf(p)] = p }
+            val renamed = renamedLegacyKeys(tree, values)
+            val kept = LinkedHashMap<String, Any?>()
+            for ((key, value) in values) {
+                val current = renamed[key] ?: key
+                kept[current] = (options[current] ?: continue).withoutUndeclared(value)
+            }
+            out[treeId] = kept
+        }
+        return store.encode(out)
     }
 
     override fun onProfileCreated(profile: String) {
@@ -581,12 +613,22 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         @JvmStatic
         internal fun migrateLegacyKeys(tree: Tree, target: CompatSnapshotStore, profile: String, treeId: String, schedule: Boolean) {
             val bucket = target.load(profile)[treeId] ?: return
+            val renamed = renamedLegacyKeys(tree, bucket)
+            for ((legacy, key) in renamed) {
+                val value = bucket.remove(legacy) ?: continue
+                if (schedule) target.putValue(profile, treeId, key, value)
+                else target.putValueWithoutScheduling(profile, treeId, key, value)
+            }
+        }
+
+        // what the legacy keys in [bucket] are called now, without those that several options could be meant by
+        private fun renamedLegacyKeys(tree: Tree, bucket: Map<String, Any>): Map<String, String> {
             val legacy = TreeMap<Int, String>()
             for (key in bucket.keys) {
                 val m = LEGACY_KEY.matcher(key)
                 if (m.find()) legacy[Integer.parseInt(m.group(1))] = key
             }
-            if (legacy.isEmpty()) return
+            if (legacy.isEmpty()) return emptyMap()
 
             val props = LinkedHashMap<String, MutableList<String>>()
             forEachProp(tree) { p ->
@@ -594,25 +636,13 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                 if (!isValueProp(p) || !key.startsWith(PATH_KEY_PREFIX) || bucket.containsKey(key)) return@forEachProp
                 props.computeIfAbsent(titleOf(p)) { _ -> ArrayList<String>() }.add(key)
             }
-            val old = LinkedHashMap<String, MutableList<String>>()
-            for (key in legacy.values) {
-                old.computeIfAbsent(key.substring(key.indexOf('|') + 1)) { _ -> ArrayList<String>() }.add(key)
-            }
-            val migrated = LinkedHashMap<String, Any>()
-            val consumed = ArrayList<String>()
-            props.forEach { title, keys ->
+            val old = legacy.values.groupBy { it.substring(it.indexOf('|') + 1) }
+            val renamed = LinkedHashMap<String, String>()
+            for ((title, keys) in props) {
                 val legacyKeys = old[title]
-                if (legacyKeys == null || legacyKeys.size != keys.size) return@forEach
-                for (i in keys.indices) bucket[legacyKeys[i]]?.let { migrated[keys[i]] = it }
-                consumed.addAll(legacyKeys)
+                if (legacyKeys != null && legacyKeys.size == keys.size) renamed.putAll(legacyKeys.zip(keys))
             }
-            if (migrated.isEmpty()) return
-
-            for (key in consumed) bucket.remove(key)
-            migrated.forEach { key, value ->
-                if (schedule) target.putValue(profile, treeId, key, value)
-                else target.putValueWithoutScheduling(profile, treeId, key, value)
-            }
+            return renamed
         }
 
         private fun titleOf(p: Property<*>): String {
