@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
 - HUDs which belong over chat no longer end up behind it on 1.21.1
+- YACL configs: changes made in the mod's own config screen now show in OneConfig (#1588)
 
 ## [1.13.0] - 2026-12-25
 
