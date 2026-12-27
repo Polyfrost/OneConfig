@@ -45,7 +45,8 @@ object YACLCompat {
      */
     private class Slot(var option: Any) {
         var property: Property<*>? = null
-        var forgetStaleValue: () -> Boolean = { false }
+        var readLive: () -> Any? = { null }
+        var resetPending: (Any) -> Boolean = { false }
     }
 
     private class Ctx(var yacl: Any, val modId: String?) {
@@ -458,17 +459,16 @@ object YACLCompat {
         if (pendingMethod != null && requestSetMethod != null) {
             val liveMethod = binding?.javaClass?.methods
                 ?.firstOrNull { it.name == "getValue" && it.parameterCount == 0 }?.apply { isAccessible = true }
-            val readLive = {
-                if (bindingMethod == null || liveMethod == null) null
+            slot.readLive = {
+                val live = if (bindingMethod == null || liveMethod == null) null
                 else runCatching { liveMethod.invoke(bindingMethod.invoke(slot.option)) }.getOrNull()
+                if (live is List<*>) live.toList() else live
             }
-            slot.forgetStaleValue = {
-                val live = readLive()
-                (live != null && live != pendingMethod.invoke(slot.option)).also { if (it) requestSetMethod.invoke(slot.option, live) }
+            slot.resetPending = { live ->
+                (live != pendingMethod.invoke(slot.option)).also { if (it) requestSetMethod.invoke(slot.option, live) }
             }
             getter = {
-                val live = if (ModGates.isMasked(ctx.modId)) null else readLive()
-                if (live is List<*>) live.toList() else live ?: pendingMethod.invoke(slot.option)
+                (if (ModGates.isMasked(ctx.modId)) null else slot.readLive()) ?: pendingMethod.invoke(slot.option)
             }
             baseSetter = { value ->
                 requestSetMethod.invoke(slot.option, value)
@@ -937,10 +937,10 @@ object YACLCompat {
         if (ModGates.isMasked(ctx.modId)) return
         ctx.syncing = true
         try {
-            val slots = ctx.slots.values.filter { it !in ctx.unsaved }
+            val live = ctx.slots.values.filter { it !in ctx.unsaved }.mapNotNull { slot -> slot.readLive()?.let { slot to it } }
             repeat(MAX_STALE_PASSES) {
-                val forgotten = slots.count { slot ->
-                    runCatching { slot.forgetStaleValue() }
+                val forgotten = live.count { (slot, value) ->
+                    runCatching { slot.resetPending(value) }
                         .onFailure { LOGGER.debug("Failed to refresh YACL option '${slot.property?.id}'", it) }
                         .getOrDefault(false)
                 }

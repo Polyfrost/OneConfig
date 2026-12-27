@@ -144,6 +144,18 @@ class YACLCompatTest {
     }
 
     @Test
+    fun forgettingAStaleValueDoesNotWriteALinkedInstantOption() {
+        val master = BoundOption(false)
+        val child = InstantOption(false)
+        master.addListener { _, value -> child.requestSet(checkNotNull(value)) }
+        open(FakeYacl("Settings", BoundOption(false), master, child))
+
+        master.saved = true
+        options<Boolean>().first().setAsReferential(true)
+        assertEquals(listOf<Any>(true, false), listOf(master.saved, child.saved))
+    }
+
+    @Test
     fun aProfileKeepsItsOwnValueForALinkedOption() {
         val master = BoundOption(false)
         val child = BoundOption(false)
