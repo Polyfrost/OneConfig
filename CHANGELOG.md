@@ -8,13 +8,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The Hotwire page has a Bug report button, which makes Hotwire's bug report and opens its folder or copies it
+- The Hotwire page lists what Hotwire does when the game closes, such as updates and mods turning off, and can undo each, or delete the earlier versions it set aside
+- The Hotwire page says when Hotwire needs an urgent update, with a button to update it
+- The Hotwire page shows a short tour the first time it's opened, ending in the two things Hotwire's own first-time screens ask, which then don't show
+- Adding mods through Hotwire can also find resource packs, shaders, and data packs on Modrinth, and download them or turn them on and off, or add a resource pack or shader from a file
+- The Hotwire page has Hotwire's profiles, which keep a set of mods on and can switch to one on joining a server. A profile's mods can be edited without switching to it. They're apart from OneConfig's own profiles
+- The Hotwire page's menu can find the broken mod, turning half the mods off each round until one is left
+- The Hotwire page's menu has Hotwire's settings and its Switch Cache, whose disk limit can be changed
+- The Hotwire page's menu shows what Hotwire switched lately, and how other players' mods differ from yours with a button to match them. Sharing your own mods can be turned off there
+- The Hotwire page can delete mods that are off, which moves their jar to the system's trash
+- Turning on a mod Anti-Crash turned off asks first, as it can crash again until a restart, and picking mods to turn off counts the mods that go off with them
+- HUDs can be moved in front of or behind each other and chat, from the "Order" menu when right-clicking one in the HUD editor. On Minecraft 1.21.1 and newer, chat still covers them while the chat screen is open
+- Stella compatibility on Minecraft 26.3 and 26.4
+- API: `Hud.zOrder` sets the drawing order of a HUD, and `Hud.isChatWindow` marks the HUD which stands for the vanilla chat
 - API: `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class fits the given type
 
 ### Changed
+- Marked as incompatible with Hotwire versions below 0.9.8.3-beta.5
+- The Hotwire page lists the mods Hotwire won't switch with a lock that says why, and picking a mod Hotwire can't switch right now says why instead of picking it
 - API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
+
+### Removed
+- Removed custom config UI and mod toggle for wWaypoints, as wWaypoints 0.9.2 and above now handles this itself
 
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
+- HUDs which belong over chat no longer end up behind it on 1.21.1
+- API: Event handlers with the same priority now run in registration order, as documented
+- API: Registering the same event handler twice no longer makes it run twice. `eventHandler { }` already registers its handler, so `eventHandler { }.register()` did that
+- Config files that can't be read now show a notification naming their backup instead of resetting their settings silently
+- External edits to config files are no longer ignored after OneConfig has saved them, or when made in editors that save by replacing the file, such as Vim or VS Code
+- HUD files from shared profiles can no longer run code from classes that aren't HUDs
+- Settings and keybind searches no longer briefly show "No settings match" or "No keybinds match" while the search is still running
+- Short searches no longer match unrelated words (such as "fov" matching "for"), while still tolerating swapped letters
 - HUDs cut in the HUD editor can be pasted back
 
 ## [1.13.0] - 2026-12-25

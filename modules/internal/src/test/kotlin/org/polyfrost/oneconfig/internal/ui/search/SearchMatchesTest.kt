@@ -16,4 +16,29 @@ class SearchMatchesTest {
         assertFalse(searchMatches("PolyNametag", "play", 2))
         assertFalse(searchMatches("FPSCounter", "fly", 2))
     }
+    @Test
+    fun shortQueriesOnlyTolerateSwappedLetters() {
+        assertTrue(searchMatches("HUD Editor", "hdu", 2))
+        assertFalse(searchMatches("Field of view for zoom", "fov", 2))
+        assertFalse(searchMatches("Show this and that", "hud", 2))
+    }
+
+    @Test
+    fun mediumQueriesTolerateOneTypo() {
+        assertTrue(searchMatches("Keybind", "keybnd", 2))
+        assertTrue(searchMatches("Chat Heads", "chta", 2))
+        assertFalse(searchMatches("Keybind", "kybnd", 2))
+    }
+
+    @Test
+    fun longQueriesTolerateConfiguredDistance() {
+        assertTrue(searchMatches("Notifications", "notifcatins", 2))
+        assertFalse(searchMatches("Notifications", "notifcatins", 1))
+    }
+
+    @Test
+    fun zeroDistanceOnlyMatchesSubstrings() {
+        assertTrue(searchMatches("HUD Editor", "edit", 0))
+        assertFalse(searchMatches("HUD Editor", "hdu", 0))
+    }
 }
