@@ -195,6 +195,7 @@ object YACLCompat {
             val held = ctx.slots[id]?.takeIf { it.option.javaClass == slot.option.javaClass } ?: continue
             if (held.option === slot.option) continue
             held.option = slot.option
+            ctx.unsaved -= held
             listenForExternalChanges(held, ctx)
         }
         ctx.revaluateDisplays()
@@ -490,17 +491,12 @@ object YACLCompat {
         val setter: (Any?) -> Unit = setter@{ value ->
             if (ctx.syncing) return@setter
             val target = slot.option
-            val outer = ctx.writing
-            if (outer == null) forgetStaleValues(ctx)
-            ctx.writing = target
-            try {
+            writing(target, ctx) {
                 val changed = runCatching { baseSetter(value) }
                     .onFailure { LOGGER.warn("Failed to write YACL option '$name'", it) }
                     .getOrDefault(false)
                 if (changed) ctx.pendFlags(filterFlags(resolveFlags(target), target))
                 ctx.revaluateDisplays()
-            } finally {
-                ctx.writing = outer
             }
         }
 
@@ -926,6 +922,17 @@ object YACLCompat {
             .onFailure { LOGGER.debug("Failed to listen to YACL option '${property.id}'", it) }
     }
 
+    private fun writing(option: Any, ctx: Ctx, action: () -> Unit) {
+        val outer = ctx.writing
+        if (outer == null) forgetStaleValues(ctx)
+        ctx.writing = option
+        try {
+            action()
+        } finally {
+            ctx.writing = outer
+        }
+    }
+
     private fun forgetStaleValues(ctx: Ctx) {
         if (ModGates.isMasked(ctx.modId)) return
         ctx.syncing = true
@@ -1234,10 +1241,12 @@ object YACLCompat {
                         val (action, acceptMethod) = buttonAction(target) ?: return@runCatching
                         val paramTypes = acceptMethod.parameterTypes
                         val screen = yaclScreen(ctx)?.takeIf { paramTypes[0].isInstance(it) }
-                        if (paramTypes.size == 2) {
-                            acceptMethod.invoke(action, screen, target.takeIf { paramTypes[1].isInstance(it) })
-                        } else {
-                            acceptMethod.invoke(action, screen)
+                        writing(target, ctx) {
+                            if (paramTypes.size == 2) {
+                                acceptMethod.invoke(action, screen, target.takeIf { paramTypes[1].isInstance(it) })
+                            } else {
+                                acceptMethod.invoke(action, screen)
+                            }
                         }
                     }.onFailure { LOGGER.warn("Failed to run YACL button action", it) }
                 }

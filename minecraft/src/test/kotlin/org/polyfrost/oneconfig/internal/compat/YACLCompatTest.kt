@@ -161,6 +161,16 @@ class YACLCompatTest {
         assertEquals(listOf<Any>(true, true), listOf(master.saved, child.saved))
     }
 
+    @Test
+    fun anOptionChangedByAButtonIsApplied() {
+        val option = BoundOption(false)
+        open(FakeYacl("Settings", option, ButtonOption { option.requestSet(true) }))
+
+        checkNotNull(options<Any>().last().getMetadata<Runnable>("runnable")).run()
+        assertEquals(true, option.saved)
+        assertEquals(true, options<Boolean>().first().get())
+    }
+
     private fun open(yacl: FakeYacl) = CompatLoader.withForcedModId(MOD_ID) { YACLCompat.parseYACL(yacl) }
 
     private fun tree(): Tree = checkNotNull(ConfigManager.active().get(MOD_ID))
@@ -230,6 +240,10 @@ class YACLCompatTest {
         }
         override fun changed() = requiresSave
         override fun forgetPendingValue() = requestSet(initial)
+    }
+
+    class ButtonOption(private val press: () -> Unit) : FakeOption(false) {
+        fun action() = BiConsumer<Any?, Any?> { _, _ -> press() }
     }
 
     class FakeBinding(private val option: BoundOption, private val default: Any = false) {
