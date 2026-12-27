@@ -27,13 +27,9 @@
 package org.polyfrost.oneconfig.api.config.v1.annotations
 
 /**
- * Annotation used to specify previous names that this option was called before so that when the user updates their mod their config will be kept intact
+ * Previous IDs (field names) of this option, so that values saved under them are loaded into it after a rename
  *
- * The format is {"oldCategory.oldSubcategory.oldName1", "oldCategory.oldName2", ...}
- *
- * Just putting the old name will **NOT** work
- *
- * You must specify the old category and subcategory (if applicable) as well
+ * Names are looked up within the config or accordion containing this option, without any category or subcategory prefix
  */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.FIELD)
