@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Marked as incompatible with Hotwire versions below 0.9.8.3-beta.5
 - The Hotwire page lists the mods Hotwire won't switch with a lock that says why, and picking a mod Hotwire can't switch right now says why instead of picking it
 - API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
+- API: `@PreviousNames` and `previousNames()` now take plain old IDs from the same config or accordion rather than category paths
 
 ### Removed
 - Removed custom config UI and mod toggle for wWaypoints, as wWaypoints 0.9.2 and above now handles this itself
@@ -44,6 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Short searches no longer match unrelated words (such as "fov" matching "for"), while still tolerating swapped letters
 - HUDs cut in the HUD editor can be pasted back
 - API: `KeybindHelper.duration` now delays the keybind action until it has been held for that long, instead of being ignored
+- Mods that renamed an option no longer lose all of their saved settings on launch
+- API: `@PreviousNames` and `previousNames()` now carry saved values over to the renamed option
 
 ## [1.13.0] - 2026-12-25
 
