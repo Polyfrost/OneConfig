@@ -5,6 +5,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.CompatSnapshotStore
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -140,6 +141,24 @@ class YACLCompatTest {
         instant.requestSet(true)
         options<Boolean>().first().setAsReferential(true)
         assertEquals(true, instant.saved)
+    }
+
+    @Test
+    fun aProfileKeepsItsOwnValueForALinkedOption() {
+        val master = BoundOption(false)
+        val child = BoundOption(false)
+        master.addListener { _, value -> child.requestSet(checkNotNull(value)) }
+        open(FakeYacl("Settings", master, child))
+        options<Boolean>().forEach { it.setAsReferential(false) }
+
+        val snapshots = CompatSnapshots::class.java
+        val store = snapshots.getDeclaredField("store").also { it.isAccessible = true }.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
+        val profile = ConfigManager.activeProfile()
+        options<Boolean>().forEach { store.putValue(profile, MOD_ID, "path:${it.id}", true) }
+        snapshots.getDeclaredMethod("applyProfile", Tree::class.java, String::class.java)
+            .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree(), profile)
+
+        assertEquals(listOf<Any>(true, true), listOf(master.saved, child.saved))
     }
 
     private fun open(yacl: FakeYacl) = CompatLoader.withForcedModId(MOD_ID) { YACLCompat.parseYACL(yacl) }

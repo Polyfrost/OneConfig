@@ -905,8 +905,8 @@ object YACLCompat {
         val applyValue = option::class.java.methods
             .firstOrNull { it.name == "applyValue" && it.parameterCount == 0 }?.apply { isAccessible = true }
         val listener = BiConsumer<Any?, Any?> { _, _ ->
-            if (slot.option !== option || ctx.syncing || ctx.writing === option) return@BiConsumer
-            if (ctx.writing != null && applyValue != null && !CompatSnapshots.isApplying()) {
+            if (slot.option !== option || ctx.syncing || ctx.writing === option || CompatSnapshots.isApplying()) return@BiConsumer
+            if (ctx.writing != null && applyValue != null) {
                 val changed = runCatching { applyValue.invoke(option) as? Boolean ?: true }
                     .onFailure { LOGGER.debug("Failed to apply YACL option '${property.id}'", it) }
                     .getOrDefault(false)
