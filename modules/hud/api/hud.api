@@ -139,6 +139,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public fun getStaticH ()F
 	public fun getStaticW ()F
 	public final fun getStaticWidth ()Z
+	public fun getStyleOptions ()Ljava/util/Set;
 	public final fun getTextAlign ()I
 	public final fun getTextBold ()Z
 	public final fun getTextChroma ()Z
@@ -629,6 +630,18 @@ public final class org/polyfrost/oneconfig/api/hud/v1/HudStyle {
 	public final fun getUseGuiScale ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class org/polyfrost/oneconfig/api/hud/v1/HudStyleOption : java/lang/Enum {
+	public static final field Background Lorg/polyfrost/oneconfig/api/hud/v1/HudStyleOption;
+	public static final field Border Lorg/polyfrost/oneconfig/api/hud/v1/HudStyleOption;
+	public static final field Padding Lorg/polyfrost/oneconfig/api/hud/v1/HudStyleOption;
+	public static final field Shadow Lorg/polyfrost/oneconfig/api/hud/v1/HudStyleOption;
+	public static final field StaticSize Lorg/polyfrost/oneconfig/api/hud/v1/HudStyleOption;
+	public static final field Text Lorg/polyfrost/oneconfig/api/hud/v1/HudStyleOption;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/hud/v1/HudStyleOption;
+	public static fun values ()[Lorg/polyfrost/oneconfig/api/hud/v1/HudStyleOption;
 }
 
 public final class org/polyfrost/oneconfig/api/hud/v1/HudStyles {

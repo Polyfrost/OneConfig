@@ -38,6 +38,7 @@ import org.polyfrost.design.ui.components.Switch
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.design.ui.theme.FontProblemReason
 import org.polyfrost.oneconfig.api.hud.v1.Hud
+import org.polyfrost.oneconfig.api.hud.v1.HudStyleOption
 import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.ui.components.Text
@@ -60,12 +61,14 @@ import org.polyfrost.oneconfig.internal.ui.themes.UiFonts
 
 private val TEXT_OPTIONS = listOf(
     "font", "fontFamily", "textScale", "textBold", "textItalic", "textUnderline", "textWeight", "caseType", "textColor", "textChroma",
-    "textChromaSpeed", "showShadow", "fullShadow", "shadowColor", "shadowChroma", "shadowChromaSpeed",
+    "textChromaSpeed",
 )
+private val SHADOW_OPTIONS = listOf("showShadow", "fullShadow", "shadowColor", "shadowChroma", "shadowChromaSpeed")
 private val BACKGROUND_OPTIONS = listOf(
     "showBackground", "bgRadius", "bgColor", "bgChroma", "bgChromaSpeed", "mergeBackground", "mergeDiagonally", "mergeAcrossColours",
-    "keepBgWhenHidden", "borderEnabled", "borderColor", "borderChroma", "borderChromaSpeed", "borderSize",
+    "keepBgWhenHidden",
 )
+private val BORDER_OPTIONS = listOf("borderEnabled", "borderColor", "borderChroma", "borderChromaSpeed", "borderSize")
 
 enum class CaseType(val icon: String) {
     Aa("capitalized"),
@@ -157,14 +160,19 @@ fun Style(hud: Hud?, query: String) {
     var borderColor by remember { mutableStateOf(Color(hud.borderColor)) }
     var borderChroma by remember { mutableStateOf(hud.borderChroma) }
     var borderChromaSpeed by remember { mutableStateOf(hud.borderChromaSpeed) }
-    val hasBorderOptions = hud.hasBuiltInBorderOptions && hud.tree?.getProp("borderEnabled") != null
+    val hasBorder = hasBorderOptions(hud)
+    val hasShadow = usesStyle(hud, HudStyleOption.Shadow)
+    val textOptions = if (hasShadow) TEXT_OPTIONS + SHADOW_OPTIONS else TEXT_OPTIONS
+    val backgroundOptions = if (hasBorder) BACKGROUND_OPTIONS + BORDER_OPTIONS else BACKGROUND_OPTIONS
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CardSection(
             hudPanelText("text", "Text"), query, hudPanelText("font", "Font"), hudPanelText("size", "Size"), "Font size", hudPanelText("modifiers", "Modifiers"), "Bold", "Italic", "Underline", hudPanelText("weight", "Weight"), hudPanelText("case", "Case"), "Case Type",
-            hudPanelText("color", "Color"), "Text Color", hudPanelText("shadow", "Shadow"), hudPanelText("mode.normal", "Normal"), hudPanelText("mode.full", "Full"), hudPanelText("shadow_color", "Shadow color"),
-            onReset = { resetHudOptions(hud, TEXT_OPTIONS) },
-            canReset = hudOptionsCanReset(hud, TEXT_OPTIONS),
+            hudPanelText("color", "Color"), "Text Color",
+            *if (hasShadow) arrayOf(hudPanelText("shadow", "Shadow"), hudPanelText("mode.normal", "Normal"), hudPanelText("mode.full", "Full"), hudPanelText("shadow_color", "Shadow color")) else emptyArray(),
+            shown = usesStyle(hud, HudStyleOption.Text),
+            onReset = { resetHudOptions(hud, textOptions) },
+            canReset = hudOptionsCanReset(hud, textOptions),
         ) { col1 ->
             GridRow(
                 col1,
@@ -254,67 +262,70 @@ fun Style(hud: Hud?, query: String) {
                     }
                 },
             )
-            GridRow(
-                col1,
-                wide = {
-                    LabeledControl(hudPanelText("shadow", "Shadow")) {
-                        val shadowMode = when {
-                            !showShadow -> ShadowMode.Off
-                            fullShadow -> ShadowMode.Full
-                            else -> ShadowMode.Normal
-                        }
-                        HudSettingTarget(hud, "showShadow", "fullShadow") {
-                            RadioGroup(
-                                shadowMode, ShadowMode.entries,
-                                label = { hudPanelText("mode.${it.name.lowercase()}", it.title) },
-                                orientation = Orientation.Horizontal,
-                                fillWidth = true,
-                                onSelect = { mode ->
-                                    Snapshot.withMutableSnapshot {
-                                        showShadow = mode != ShadowMode.Off
-                                        hud.showShadow = showShadow
-                                        if (showShadow) {
-                                            fullShadow = mode == ShadowMode.Full
-                                            hud.fullShadow = fullShadow
-                                        }
-                                    }
-                                },
-                            )
-                        }
-                    }
-                },
-                third = {
-                    FadingCell(showShadow) {
-                        HudSettingTarget(hud, "shadowColor") {
-                            LabeledControl(hudPanelText("shadow_color", "Shadow color")) {
-                                ColorSwatch(
-                                    shadowColor,
-                                    chroma = shadowChroma, chromaSpeed = shadowChromaSpeed,
-                                    onColorChange = {
-                                        Snapshot.withMutableSnapshot { shadowColor = it; hud.shadowColor = it.toArgb() }
-                                    },
-                                    onChromaChange = { en, sp ->
+            if (hasShadow) {
+                GridRow(
+                    col1,
+                    wide = {
+                        LabeledControl(hudPanelText("shadow", "Shadow")) {
+                            val shadowMode = when {
+                                !showShadow -> ShadowMode.Off
+                                fullShadow -> ShadowMode.Full
+                                else -> ShadowMode.Normal
+                            }
+                            HudSettingTarget(hud, "showShadow", "fullShadow") {
+                                RadioGroup(
+                                    shadowMode, ShadowMode.entries,
+                                    label = { hudPanelText("mode.${it.name.lowercase()}", it.title) },
+                                    orientation = Orientation.Horizontal,
+                                    fillWidth = true,
+                                    onSelect = { mode ->
                                         Snapshot.withMutableSnapshot {
-                                            shadowChroma = en; hud.shadowChroma = en
-                                            shadowChromaSpeed = sp; hud.shadowChromaSpeed = sp
+                                            showShadow = mode != ShadowMode.Off
+                                            hud.showShadow = showShadow
+                                            if (showShadow) {
+                                                fullShadow = mode == ShadowMode.Full
+                                                hud.fullShadow = fullShadow
+                                            }
                                         }
                                     },
                                 )
                             }
                         }
-                    }
-                },
-            )
+                    },
+                    third = {
+                        FadingCell(showShadow) {
+                            HudSettingTarget(hud, "shadowColor") {
+                                LabeledControl(hudPanelText("shadow_color", "Shadow color")) {
+                                    ColorSwatch(
+                                        shadowColor,
+                                        chroma = shadowChroma, chromaSpeed = shadowChromaSpeed,
+                                        onColorChange = {
+                                            Snapshot.withMutableSnapshot { shadowColor = it; hud.shadowColor = it.toArgb() }
+                                        },
+                                        onChromaChange = { en, sp ->
+                                            Snapshot.withMutableSnapshot {
+                                                shadowChroma = en; hud.shadowChroma = en
+                                                shadowChromaSpeed = sp; hud.shadowChromaSpeed = sp
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    },
+                )
+            }
         }
 
         CardSection(
             hudPanelText("background", "Background"), query, "Show Background", hudPanelText("radius", "Radius"), hudPanelText("color", "Color"), "Background Color", "Merge",
-            hudPanelText("merge", "Merge with neighbours"), hudPanelText("mode.diagonal", "Diagonal"), hudPanelText("merge_colours", "Merge with different colours"), hudPanelText("keep_hidden", "Keep hidden"), "Keep Background When Hidden", hudPanelText("border", "Border"), hudPanelText("border_size", "Border size"),
-            hudPanelText("border_color", "Border color"),
+            hudPanelText("merge", "Merge with neighbours"), hudPanelText("mode.diagonal", "Diagonal"), hudPanelText("merge_colours", "Merge with different colours"), hudPanelText("keep_hidden", "Keep hidden"), "Keep Background When Hidden",
+            *if (hasBorder) arrayOf(hudPanelText("border", "Border"), hudPanelText("border_size", "Border size"), hudPanelText("border_color", "Border color")) else emptyArray(),
+            shown = usesStyle(hud, HudStyleOption.Background),
             checked = showBackground,
             onCheckedChange = { Snapshot.withMutableSnapshot { showBackground = it; hud.showBackground = it } },
-            onReset = { resetHudOptions(hud, BACKGROUND_OPTIONS) },
-            canReset = hudOptionsCanReset(hud, BACKGROUND_OPTIONS),
+            onReset = { resetHudOptions(hud, backgroundOptions) },
+            canReset = hudOptionsCanReset(hud, backgroundOptions),
         ) { col1 ->
             GridRow(
                 col1,
@@ -349,7 +360,7 @@ fun Style(hud: Hud?, query: String) {
                     }
                 },
             )
-            if (hasBorderOptions) {
+            if (hasBorder) {
                 GridRow(
                     col1,
                     first = {

@@ -27,6 +27,7 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.hud.v1.HudStyleOption
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.internal.ui.components.Text
@@ -48,7 +49,8 @@ import org.polyfrost.oneconfig.internal.ui.hud.screens.placementLabel
 import org.polyfrost.oneconfig.internal.ui.hud.screens.selectionOrigin
 
 private val POSITION_SCALE_OPTIONS = listOf("locked", "useGuiScale", "customScale")
-private val SIZE_OPTIONS = listOf("staticWidth", "staticW", "staticH", "alignment", "growthAnchor")
+private val ANCHOR_OPTIONS = listOf("growthAnchor")
+private val STATIC_SIZE_OPTIONS = listOf("staticWidth", "staticW", "staticH", "alignment")
 private val PADDING_OPTIONS = listOf("padLeft", "padRight", "padTop", "padBottom")
 
 @Composable
@@ -59,7 +61,9 @@ fun Layout(hud: Hud?, query: String) {
 
     HudSettingsContent(hud) {
         var locked by remember { mutableStateOf(hud.locked) }
-        var staticWidth by remember { mutableStateOf(hud.staticWidth) }
+        val sizable = usesStyle(hud, HudStyleOption.StaticSize)
+        val sizeOptions = if (sizable) STATIC_SIZE_OPTIONS + ANCHOR_OPTIONS else ANCHOR_OPTIONS
+        var staticWidth by remember { mutableStateOf(sizable && hud.staticWidth) }
         var staticW by remember { mutableStateOf(hud.staticW) }
         var staticH by remember { mutableStateOf(hud.staticH) }
         var alignment by remember { mutableStateOf(hud.alignment) }
@@ -124,60 +128,62 @@ fun Layout(hud: Hud?, query: String) {
 
             if (hud !is LegacyHudMarker) {
                 CardSection(
-                    hudPanelText("size_alignment", "Size & Alignment"), query, hudPanelText("static_size", "Static size"), hudPanelText("width", "Width"), hudPanelText("height", "Height"), hudPanelText("anchor", "Anchor"), hudPanelText("content_alignment", "Content alignment"),
-                    "Alignment", "Growth anchor",
-                    onReset = { resetHudOptions(hud, SIZE_OPTIONS) },
-                    canReset = hudOptionsCanReset(hud, SIZE_OPTIONS),
+                    hudPanelText("size_alignment", "Size & Alignment"), query, hudPanelText("anchor", "Anchor"), "Alignment", "Growth anchor",
+                    *if (sizable) arrayOf(hudPanelText("static_size", "Static size"), hudPanelText("width", "Width"), hudPanelText("height", "Height"), hudPanelText("content_alignment", "Content alignment")) else emptyArray(),
+                    onReset = { resetHudOptions(hud, sizeOptions) },
+                    canReset = hudOptionsCanReset(hud, sizeOptions),
                 ) { col1 ->
-                    RowWithFold(
-                        staticWidth,
-                        row = {
-                            HudSettingTarget(hud, "staticWidth") {
-                                SwitchRow(
-                                    hudPanelText("static_size", "Static size"),
-                                    staticWidth,
-                                    {
-                                        Snapshot.withMutableSnapshot {
-                                            staticWidth = it; hud.staticWidth = it
-                                            if (it) {
-                                                staticW = hud.staticW
-                                                staticH = hud.staticH
-                                            } else {
-                                                hud.updateAndRecalculate()
+                    if (sizable) {
+                        RowWithFold(
+                            staticWidth,
+                            row = {
+                                HudSettingTarget(hud, "staticWidth") {
+                                    SwitchRow(
+                                        hudPanelText("static_size", "Static size"),
+                                        staticWidth,
+                                        {
+                                            Snapshot.withMutableSnapshot {
+                                                staticWidth = it; hud.staticWidth = it
+                                                if (it) {
+                                                    staticW = hud.staticW
+                                                    staticH = hud.staticH
+                                                } else {
+                                                    hud.updateAndRecalculate()
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                            },
+                            folded = {
+                                GridRow(
+                                    col1,
+                                    first = {
+                                        HudSettingTarget(hud, "staticW") {
+                                            LabeledControl(hudPanelText("width", "Width")) {
+                                                NumberField(
+                                                    staticW, { Snapshot.withMutableSnapshot { staticW = it; hud.staticW = it } },
+                                                    range = 20f..2000f, roundToDecimals = false, fractionDigits = 2, unit = "px", scrub = true, width = col1, commitOnType = false,
+                                                    fontSize = 13.sp,
+                                                )
+                                            }
+                                        }
+                                    },
+                                    second = {
+                                        HudSettingTarget(hud, "staticH") {
+                                            LabeledControl(hudPanelText("height", "Height")) {
+                                                NumberField(
+                                                    staticH, { Snapshot.withMutableSnapshot { staticH = it; hud.staticH = it } },
+                                                    range = 8f..2000f, roundToDecimals = false, fractionDigits = 2, unit = "px", scrub = true, width = GridCol2, commitOnType = false,
+                                                    fontSize = 13.sp,
+                                                )
                                             }
                                         }
                                     },
                                 )
-                            }
-                        },
-                        folded = {
-                            GridRow(
-                                col1,
-                                first = {
-                                    HudSettingTarget(hud, "staticW") {
-                                        LabeledControl(hudPanelText("width", "Width")) {
-                                            NumberField(
-                                                staticW, { Snapshot.withMutableSnapshot { staticW = it; hud.staticW = it } },
-                                                range = 20f..2000f, roundToDecimals = false, fractionDigits = 2, unit = "px", scrub = true, width = col1, commitOnType = false,
-                                                fontSize = 13.sp,
-                                            )
-                                        }
-                                    }
-                                },
-                                second = {
-                                    HudSettingTarget(hud, "staticH") {
-                                        LabeledControl(hudPanelText("height", "Height")) {
-                                            NumberField(
-                                                staticH, { Snapshot.withMutableSnapshot { staticH = it; hud.staticH = it } },
-                                                range = 8f..2000f, roundToDecimals = false, fractionDigits = 2, unit = "px", scrub = true, width = GridCol2, commitOnType = false,
-                                                fontSize = 13.sp,
-                                            )
-                                        }
-                                    }
-                                },
-                            )
-                        },
-                    )
+                            },
+                        )
+                    }
 
                     HudSettingTarget(hud, if (staticWidth) "alignment" else "growthAnchor") {
                         LabeledControl(if (staticWidth) hudPanelText("content_alignment", "Content alignment") else hudPanelText("anchor", "Anchor")) {
@@ -209,6 +215,7 @@ fun Layout(hud: Hud?, query: String) {
 
                 CardSection(
                     hudPanelText("padding", "Padding"), query, hudPanelText("horizontal", "Horizontal"), hudPanelText("vertical", "Vertical"), hudPanelText("per_side", "Per side"), hudPanelText("left", "Left"), hudPanelText("right", "Right"), hudPanelText("top", "Top"), hudPanelText("bottom", "Bottom"),
+                    shown = usesStyle(hud, HudStyleOption.Padding),
                     onReset = { resetHudOptions(hud, PADDING_OPTIONS) },
                     canReset = hudOptionsCanReset(hud, PADDING_OPTIONS),
                 ) { col1 ->

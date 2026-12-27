@@ -196,6 +196,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudPreset
 import org.polyfrost.oneconfig.api.hud.v1.HudResize
 import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
+import org.polyfrost.oneconfig.api.hud.v1.HudStyleOption
 import org.polyfrost.oneconfig.api.notifications.v1.Notification
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
@@ -239,6 +240,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedSettings
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedStyle
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedTab
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.Style
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.usesStyle
 import org.polyfrost.oneconfig.internal.ui.hud.toggleHudVisibility
 import org.polyfrost.oneconfig.internal.ui.screens.rememberHasHudOptions
 import org.polyfrost.oneconfig.internal.ui.search.SearchCorpus
@@ -1233,7 +1235,7 @@ private fun resizeHud(
         return
     }
 
-    if (freeResize && hud !is LegacyHud) {
+    if (freeResize && usesStyle(hud, HudStyleOption.StaticSize)) {
         val effectiveScale = hud.effectiveScale.coerceAtLeast(0.001f)
         val (minStaticW, minStaticH) = hud.minimumSize()
         val newWidth = targetWidth.coerceAtLeast(minStaticW * effectiveScale)
@@ -4992,13 +4994,14 @@ private fun DesignStudioPanel(
     val legacyHasOptions = rememberHasHudOptions(selectedHud?.takeIf { it is LegacyHud }?.tree)
     val shared = selectedGroup == null && sharedHuds.size > 1
     val sharing = selectedGroup?.huds ?: sharedHuds.takeIf { shared }
-    val categories = remember(selectedHud, selectedGroup, sharedHuds, legacyHasOptions) {
+    val styled = (sharing ?: selectedHud?.let(::listOf))?.let { SharedOptions.anyShared(SharedTab.Style, it) } != false
+    val categories = remember(selectedHud, selectedGroup, sharedHuds, legacyHasOptions, styled) {
         StudioCategory.entries.filter {
             when {
-                sharing != null -> it != StudioCategory.Style || SharedOptions.anyShared(SharedTab.Style, sharing)
+                it == StudioCategory.Style -> styled
+                sharing != null -> true
                 // hide settings tab for legacy HUDs that would leave it empty
                 it == StudioCategory.Settings -> selectedHud !is LegacyHud || legacyHasOptions || selectedHud.hasVisibilityKeyMode()
-                it == StudioCategory.Style -> selectedHud !is LegacyHud
                 else -> true
             }
         }

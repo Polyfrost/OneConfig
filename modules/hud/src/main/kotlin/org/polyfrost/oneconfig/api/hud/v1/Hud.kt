@@ -68,6 +68,8 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.api.ui.v1.page.PageText
 import java.lang.ref.WeakReference
 import java.nio.file.Files
+import java.util.Collections
+import java.util.EnumSet
 import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.Supplier
@@ -156,6 +158,8 @@ private const val MIN_VISIBLE = 12f
 internal const val MAX_Z_ORDER = 500_000_000
 
 private val REDRAW_GETTERS = arrayOf("getAlwaysRedraw", "getBorderEnabled", "getBorderChroma")
+
+private val ALL_STYLE_OPTIONS: Set<HudStyleOption> = Collections.unmodifiableSet(EnumSet.allOf(HudStyleOption::class.java))
 
 private val BORDER_OPTIONS = arrayOf("border", "borderEnabled", "borderColor", "borderChroma", "borderChromaSpeed", "borderSize")
 
@@ -2296,7 +2300,22 @@ public abstract class Hud(
     public open fun drawsWhileHidden(): Boolean = false
 
     public open fun showByDefault(): Boolean = false
+
+    /**
+     * Whether OneConfig draws this HUD's background
+     *
+     * A HUD that draws its own from the same options returns `false` and keeps them in [styleOptions]
+     */
     public open fun hasBackground(): Boolean = true
+
+    /**
+     * The style options this HUD does something with. The HUD editor hides the others, also when several HUDs are
+     * selected and one of them leaves an option out
+     *
+     * An option that is left out keeps its value, and still applies to whatever OneConfig draws for this HUD.
+     */
+    @get:ApiStatus.Experimental
+    public open val styleOptions: Set<HudStyleOption> get() = ALL_STYLE_OPTIONS
 
     @ExperimentalOneConfigUiApi
     public open fun hasBorder(): Boolean = true
