@@ -442,7 +442,7 @@ public object HudGroups {
             val preset = presetNamed(default.id)
             val action = preset?.defaultAction
             if (preset != null && action != null && members.none { it.isAnchored }) {
-                arrangeSafely(action, alignedMembers(preset, members))
+                HudManager.notAPlayerMove { arrangeSafely(action, alignedMembers(preset, members)) }
             }
             if (!saveTrees(members)) continue
             HudManager.markGroupKnown(default.id)
