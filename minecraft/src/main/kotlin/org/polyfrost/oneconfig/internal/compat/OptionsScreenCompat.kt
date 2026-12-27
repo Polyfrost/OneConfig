@@ -97,7 +97,8 @@ object OptionsScreenCompat {
 
     @JvmStatic
     fun load(modId: String, screen: Screen?, build: () -> Screen?): Boolean {
-        if (screen !is OptionsSubScreen || !ConfigRegistry.shouldShowModCardId(modId) || !isSupported(screen.javaClass)) return false
+        if (screen !is OptionsSubScreen || !ConfigRegistry.shouldShowModCardId(modId)) return false
+        if (!runCatching { isSupported(screen.javaClass) }.getOrDefault(false)) return false
         val retry = Runnable { CompatLoader.queueScreenWarmup { load(modId, screen, build) } }
         if (CompatLoader.skipExtraction(modId, OptionsScreenCompat to modId, retry)) return false
         runCatching {

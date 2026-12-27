@@ -167,6 +167,24 @@ class CompatSnapshotsTest {
     }
 
     @Test
+    fun restoringDefaultsReplacesAValueTheModChangedItself() {
+        val property = Properties.simple("enabled", "Enabled", "", true)
+        val tree = Tree.tree("compat_restore_test_$run").put(property)
+        val snapshots = CompatSnapshots::class.java
+        snapshots.getDeclaredMethod("captureDefaults", Tree::class.java).also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree)
+        val seen = ArrayList<Any?>()
+        property.addCallback {
+            seen.add(it)
+            false
+        }
+        tree.addMetadata(CompatSnapshots.REFRESH_METADATA, Runnable { CompatSnapshots.showLive(property, false) })
+
+        snapshots.getDeclaredMethod("restoreDefaults", Tree::class.java).also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree)
+
+        assertEquals(listOf<Any?>(false, true), seen)
+    }
+
+    @Test
     fun aProfileReadsTheValueTheModHoldsNow() {
         val field = CompatSnapshots::class.java.getDeclaredField("store").also { it.isAccessible = true }
         val store = field.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore

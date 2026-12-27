@@ -311,6 +311,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
 
     private fun restoreDefaults(tree: Tree) {
         if (gateClosed(tree)) return
+        refreshLive(tree)
         if (runCustomReset(tree)) return
         val snapshot = defaults[idOf(tree)] ?: return
         val changed: BooleanArray = booleanArrayOf(false)
