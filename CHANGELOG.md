@@ -64,6 +64,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings codes no longer include values that a mod saved in an older version but has no option for anymore, which could be secrets
 - The log no longer shows the values of secure options that could not be read
 - Exporting or cloning the Default profile now keeps the list of disabled mods and which config migrations already ran, so migrations no longer run twice
+- Switching to a profile without a value for an option, such as one that was added later, now uses the option's default instead of the value of the previous profile
+- Mods that save their config while it is still loading no longer overwrite its stored values
+- Creating a profile no longer makes the options of mods that save on every change disappear until a restart
+- Switching profiles no longer overwrites saved colors of mods that use other config libraries, such as YACL
 
 ## [1.13.0] - 2026-12-25
 
