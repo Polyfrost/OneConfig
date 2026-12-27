@@ -229,9 +229,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
             }
             shell.session.resume()
             updateSessionLabels()
-            // opening a built menu again replays its open animation, which has its own first-use cost
             if (warmFrames == REOPEN_FRAME) screen.openRevision++
-            // the first frame only does the CPU side of drawing, so the GPU side lands in a later one
             val renderer = if (warmFrames <= CPU_FRAMES) WarmRenderer() else null
             HudManager.isConfigUiOpen = true
             try {
@@ -280,7 +278,6 @@ class OneConfigUIScreen @JvmOverloads constructor(
             HudManager.guiScreenHeight = Platform.screen().guiHeight().toFloat()
         }
 
-        /** Prepares this frame's HUD previews when there's no world, whose HUD pass would otherwise do it */
         private fun prepareHudsOffWorld() {
             enterHudsOffWorld()
             HudManager.prepare(HudManager.guiScreenWidth, HudManager.guiScreenHeight)

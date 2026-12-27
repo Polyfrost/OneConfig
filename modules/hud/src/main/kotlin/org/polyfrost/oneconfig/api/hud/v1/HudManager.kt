@@ -1909,12 +1909,6 @@ public object HudManager {
 
     private val failedPreviews = ArrayList<Hud>()
 
-    /**
-     * Updates and lays out the previews of the HUDs from [first] on, for at least one HUD and then until [budgetNanos]
-     * have passed, so that [prepare] doesn't meet all of them for the first time in one frame.
-     *
-     * @return the HUD to go on with, or -1 once there are none left
-     */
     @ApiStatus.Internal
     @InternalOneConfigUiApi
     public fun preparePreviews(first: Int, screenWidth: Float, screenHeight: Float, budgetNanos: Long): Int {
@@ -1938,7 +1932,6 @@ public object HudManager {
         return -1
     }
 
-    /** Lets the HUDs that failed in [preparePreviews] compose again, as some can't before a world is loaded */
     @ApiStatus.Internal
     @InternalOneConfigUiApi
     public fun resetFailedPreviews() {
