@@ -52,6 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - YACL configs: changes made in the mod's own config screen now show in OneConfig (#1588)
 - Live previews on config pages show at any frame rate instead of staying blank below about 4 FPS
 - Live previews are no longer far too small with VulkanMod on 1.21.11 and 26.1
+- Clicks on HUD elements, like the buttons of a media HUD, are no longer lost or sent to the wrong spot when the pointer moves quickly or the frame rate is low
+- HUD elements that aren't drawn, like after leaving a world, no longer take clicks from the screen in front of them
 
 ## [1.13.0] - 2026-12-25
 
