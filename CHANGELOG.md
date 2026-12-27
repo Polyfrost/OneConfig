@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - HUDs which belong over chat no longer end up behind it on 1.21.1
 - API: Event handlers with the same priority now run in registration order, as documented
 - API: Registering the same event handler twice no longer makes it run twice. `eventHandler { }` already registers its handler, so `eventHandler { }.register()` did that
+- Config files that can't be read now show a notification naming their backup instead of resetting their settings silently
 
 ## [1.13.0] - 2026-12-25
 
