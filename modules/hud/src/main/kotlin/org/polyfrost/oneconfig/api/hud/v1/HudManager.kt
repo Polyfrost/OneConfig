@@ -1907,6 +1907,8 @@ public object HudManager {
     private fun Float.sameBound(other: Float): Boolean =
         this == other || (this.isNaN() && other.isNaN())
 
+    private val failedPreviews = ArrayList<Hud>()
+
     /**
      * Updates and lays out the previews of the HUDs from [first] on, for at least one HUD and then until [budgetNanos]
      * have passed, so that [prepare] doesn't meet all of them for the first time in one frame.
@@ -1922,11 +1924,33 @@ public object HudManager {
             val hud = huds[i]
             if (hud !is LegacyHudMarker) {
                 updateIfDue(hud)
-                if (isPreviewing(hud) && i < activeInstances.size) layout(hud, screenWidth, screenHeight, drawScale())
+                if (isPreviewing(hud) && i < activeInstances.size) {
+                    try {
+                        layout(hud, screenWidth, screenHeight, drawScale())
+                    } catch (e: Throwable) {
+                        LOGGER.warn("Failed to prepare the preview of HUD ${hud.title}", e)
+                        failedPreviews.add(hud)
+                    }
+                }
             }
             if (System.nanoTime() - start >= budgetNanos) return i + 1
         }
         return -1
+    }
+
+    /** Lets the HUDs that failed in [preparePreviews] compose again, as some can't before a world is loaded */
+    @ApiStatus.Internal
+    @InternalOneConfigUiApi
+    public fun resetFailedPreviews() {
+        for (hud in failedPreviews) {
+            try {
+                hud.runtimeInstance?.dispose()
+            } catch (e: Throwable) {
+                LOGGER.warn("Failed to dispose the preview of HUD ${hud.title}", e)
+            }
+            hud.runtimeInstance = null
+        }
+        failedPreviews.clear()
     }
 
     @ApiStatus.Internal

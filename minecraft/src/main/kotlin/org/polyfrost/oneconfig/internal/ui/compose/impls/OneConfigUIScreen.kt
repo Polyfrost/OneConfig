@@ -290,6 +290,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         @JvmStatic
         fun stopWarmUp() {
             if (!warmStopped && warmFrames > 0) shell.session.stop()
+            if (!warmStopped) HudManager.resetFailedPreviews()
             warmStopped = true
         }
 
