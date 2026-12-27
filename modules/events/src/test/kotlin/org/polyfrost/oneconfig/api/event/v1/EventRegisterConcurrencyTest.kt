@@ -46,6 +46,18 @@ class EventRegisterConcurrencyTest {
         assertTrue(!EventManager.INSTANCE.hasListeners(RemovalEvent::class.java))
     }
 
+    @Test
+    fun concurrentRegistrationOfOneHandlerRunsItOnce() {
+        val called = ArrayList<Int>()
+        val handler = RecordingHandler(0, called, false)
+        run { _ -> EventManager.INSTANCE.register(handler) }
+
+        EventManager.INSTANCE.post(TestEvent())
+        EventManager.INSTANCE.unregister(handler)
+
+        assertEquals(1, called.size)
+    }
+
     private fun interface Worker {
         fun run(thread: Int)
     }
