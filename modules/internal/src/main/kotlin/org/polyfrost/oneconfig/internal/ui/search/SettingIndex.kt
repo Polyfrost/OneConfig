@@ -103,7 +103,7 @@ internal fun buildAccordionNode(tree: Tree): SettingNode.Accordion? {
 }
 
 private fun buildSubmenuNode(tree: Tree, parentPath: String?): SettingNode.Submenu? {
-    val path = if (parentPath == null) tree.id else "$parentPath/${tree.id}"
+    val path = if (parentPath == null) tree.id.orEmpty() else "$parentPath/${tree.id}"
     val content = submenuContent(tree, path)
     val head = groupHead(tree)
     if (content.isEmpty() && head == null) {
@@ -331,7 +331,7 @@ internal fun buildSearchIndex(
                         owners[node.tree] = row
                         node.head?.let { owners[it] = row }
                         node.body.forEach { owners[it] = row }
-                        val scope = childPath(submenu, node.tree.id)
+                        val scope = childPath(submenu, node.tree.id.orEmpty())
                         node.head?.let { indexEntries(it, scope) }
                         node.body.forEach { indexEntries(it, scope) }
                     }

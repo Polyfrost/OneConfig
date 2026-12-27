@@ -16,7 +16,7 @@ object VanillaHudFootprint {
 
     private var capturing = false
     private var sampling = false
-    private var pending = FloatArray(MAX_RECTS * 4)
+    private val pending = FloatArray(MAX_RECTS * 4)
     private var pendingCount = 0
 
     var rects: List<Rect> by mutableStateOf(emptyList())

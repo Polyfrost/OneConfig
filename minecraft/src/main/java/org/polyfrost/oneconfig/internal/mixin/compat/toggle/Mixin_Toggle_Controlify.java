@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
 @Mixin(
-    targets = {"dev.isxander.controlify.Controlify", "dev.isxander.controlify.impl.Controlify"},
-    remap = false
+        targets = {"dev.isxander.controlify.Controlify", "dev.isxander.controlify.impl.Controlify"},
+        remap = false
 )
 public class Mixin_Toggle_Controlify {
 

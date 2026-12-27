@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.internal.ui.api
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.commonmark.node.Code
@@ -8,6 +9,7 @@ import org.commonmark.node.Heading
 import org.commonmark.node.Node
 import org.commonmark.node.Text
 import org.commonmark.parser.Parser
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.utils.v1.JsonUtils
 import org.polyfrost.oneconfig.utils.v1.NetworkUtils
 import org.slf4j.LoggerFactory
@@ -42,10 +44,14 @@ object ModrinthChangelogs {
 
     fun cached(link: ModrinthVersionLink): ModrinthChangelog? = cache[link]
 
-    suspend fun load(link: ModrinthVersionLink): ModrinthChangelog? {
+    suspend fun load(
+        link: ModrinthVersionLink,
+        ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    ): ModrinthChangelog? {
         cache[link]?.let { return it }
+        if (!OneConfigConfig.networkAllowed()) return null
         return try {
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 val text = NetworkUtils.getString(link.apiUrl, USER_AGENT, TIMEOUT_MS, false) ?: return@withContext null
                 val root = JsonUtils.parseOrNull(text)?.takeIf { it.isJsonObject }?.asJsonObject ?: return@withContext null
                 fun string(key: String): String? = root.get(key)?.takeIf { it.isJsonPrimitive }?.asString?.trim()?.takeIf { it.isNotEmpty() }

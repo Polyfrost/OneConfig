@@ -60,22 +60,27 @@ internal object ModGates {
         Gate(
             "scrolltweaks",
             mask = ConfigMask(
-                "${tweaks("scrolltweaks")}.ScrollTweaksConfig", listOf("scrolltweaks.json"),
+                "${tweaks("scrolltweaks")}.ScrollTweaksConfig",
+                listOf("scrolltweaks.json"),
                 mapOf("disableScroll" to false, "reverseScroll" to false, "preventOverflowScroll" to false),
             ),
         ),
         Gate(
             "sciophobia",
             mask = ConfigMask(
-                "${tweaks("sciophobia")}.SciophobiaConfig", listOf("sciophobia.json"),
+                "${tweaks("sciophobia")}.SciophobiaConfig",
+                listOf("sciophobia.json"),
                 mapOf(
-                    "removeShadows" to false, "forceShadows" to false, "alternateShadows" to false,
+                    "removeShadows" to false,
+                    "forceShadows" to false,
+                    "alternateShadows" to false,
                     "fullShadow" to false,
                 ),
             ),
         ),
         Gate(
-            "blur", saveKey = "blur",
+            "blur",
+            saveKey = "blur",
             // LegacyGuiBlur on 1.8.9 shares the id and has an enabled option of its own
             unless = "eu.midnightdust.blur.BlurConfig",
             mask = ConfigMask(
@@ -84,7 +89,8 @@ internal object ModGates {
             ),
         ),
         Gate(
-            "effecttimerplus", saveKey = "effecttimerplus",
+            "effecttimerplus",
+            saveKey = "effecttimerplus",
             mask = ConfigMask(
                 "dev.terminalmc.effecttimerplus.config.Config",
                 values = mapOf("scale" to 1.0, "potencyEnabled" to false, "timerEnabled" to false),
@@ -105,7 +111,6 @@ internal object ModGates {
         }),
         Gate("controlify"),
         Gate("tooltipscroll", onToggle = { callStatic("com.provismet.tooltipscroll.ScrollTracker", "reset") }),
-        Gate("wwaypoints"),
         Gate("appleskin"),
         Gate("detailabreconst"),
         Gate("status-effect-bars"),
@@ -422,7 +427,7 @@ internal object ModGates {
 
     /**
      * Undoes [dropController]. Has to run after Controlify polled its devices, which it does not do while off:
-     * buttons pressed in the meantime would count as pressed now and an unplugged controller as connected
+     * buttons pressed in the meantime would count as pressed now and an unplugged controller as connected.
      */
     @JvmStatic
     fun restoreController(controlify: Any) {
@@ -504,6 +509,7 @@ internal object ModGates {
         val tree = ConfigManager.active().trees().firstOrNull {
             it.id == "$id.json" && it.getMetadata<Any>(Backend.UI_ONLY_METADATA) != true
         }
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         (tree?.getProp(option) as? Property<Boolean>)?.let { return PropertyModToggle(it) }
 
@@ -537,7 +543,9 @@ internal object ModGates {
         private val onboarding by lazy {
             runCatching {
                 Class.forName(
-                    "de.maxhenkel.voicechat.gui.onboarding.OnboardingManager", true, ModGates::class.java.classLoader,
+                    "de.maxhenkel.voicechat.gui.onboarding.OnboardingManager",
+                    true,
+                    ModGates::class.java.classLoader,
                 ).getMethod("isOnboarding")
             }.getOrNull()
         }

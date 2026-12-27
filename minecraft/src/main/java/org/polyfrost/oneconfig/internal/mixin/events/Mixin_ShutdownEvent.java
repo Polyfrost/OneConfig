@@ -15,7 +15,7 @@ public class Mixin_ShutdownEvent {
     private volatile boolean running;
 
     @Inject(method = "stop", at = @At("HEAD"))
-    private void shutdownCallback(CallbackInfo ci) {
+    private void oneconfig$shutdownCallback(CallbackInfo ci) {
         if (!running) return;
         EventManager.INSTANCE.post(ShutdownEvent.INSTANCE);
     }

@@ -57,7 +57,6 @@ import org.polyfrost.oneconfig.internal.ui.components.translated
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
-import java.util.function.Consumer
 import java.util.function.Predicate
 
 val LocalOptionWidth = compositionLocalOf { 300.dp }
@@ -120,6 +119,7 @@ fun bumpResetEpoch(prop: Property<*>) {
  * Properties listed in its `resetWith` metadata are reset too, for custom visualizers that draw
  * several hidden properties in one row
  */
+// metadata is stored untyped, and the caller names the type it stored
 @Suppress("UNCHECKED_CAST")
 fun resetOption(prop: Property<*>, seen: MutableSet<Property<*>> = identitySet()) {
     if (!seen.add(prop)) return
@@ -213,21 +213,10 @@ fun BooleanOption(data: BooleanOptionData) {
 @Composable
 fun BooleanOption(data: BooleanOptionData, enabled: Boolean) {
     var checked by remember(data.prop) { mutableStateOf(data.boolProp.shown() == true) }
-    // the same option can be flipped from elsewhere on screen, a mod's card for its master switch for one
-    DisposableEffect(data.prop) {
-        val listener = Predicate<Boolean> { value -> checked = value == true; false }
-        // whatever locks an option can also change what it shows in place of the value
-        val displayListener = Consumer<Property.Display> { checked = data.boolProp.shown() == true }
-        data.boolProp.addCallback(listener)
-        data.boolProp.addDisplayListener(displayListener)
-        onDispose {
-            data.boolProp.removeCallback(listener)
-            data.boolProp.removeDisplayListener(displayListener)
-        }
-    }
+    val watch = rememberPropertyWatch(data.boolProp) { checked = it == true }
     when (data.style) {
-        BooleanOptionData.Style.Switch -> Switch(checked, { checked = it; data.boolProp.set(it) }, enabled = enabled, stateLabel = false)
-        BooleanOptionData.Style.Checkbox -> Checkbox(checked, { checked = it; data.boolProp.set(it) }, enabled = enabled, stateLabel = false)
+        BooleanOptionData.Style.Switch -> Switch(checked, { checked = it; watch.set(it) }, enabled = enabled, stateLabel = false)
+        BooleanOptionData.Style.Checkbox -> Checkbox(checked, { checked = it; watch.set(it) }, enabled = enabled, stateLabel = false)
     }
 }
 

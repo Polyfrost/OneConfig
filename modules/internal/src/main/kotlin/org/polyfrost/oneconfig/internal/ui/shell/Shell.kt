@@ -97,7 +97,6 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private const val GLOW_RADIUS = 500f
 private const val GLOW_EXTENT = 1400f
 
 private val glowProfile = floatArrayOf(0f, .2f, .4f, .5f, .6f, .7f, .8f, 1f) to
@@ -254,8 +253,6 @@ private fun Modifier.hudBlur(shape: Shape): Modifier {
 
 @Composable
 fun Shell(
-    windowWidth: Float,
-    windowHeight: Float,
     backdrop: DrawScope.(Offset) -> Unit = {}
 ) {
     var windowOffset by remember { mutableStateOf(Offset.Zero) }
@@ -273,13 +270,15 @@ fun Shell(
     }
     val glowAlpha = if (theme.glowEnabled) (shell.appearance.glowOpacity / 100f).coerceIn(0f, 1f) else 0f
     val glowMotion = remember { GlowMotion() }
+    val sidebarWidth = if (shell.layout.options.sidebar) SidebarWidth else 0.dp
+    val shellWidth = DESIGN_WIDTH_DP.dp - SidebarWidth + sidebarWidth
     val sidebarColor = theme.surfaceOpacity(theme.sidebarBackground, shell.appearance.sidebarOpacity, DEFAULT_SIDEBAR_OPACITY)
     val pageColor = theme.surfaceOpacity(theme.pageBackground, shell.appearance.pageOpacity, DEFAULT_PAGE_OPACITY)
     Box(
         modifier = Modifier.onGloballyPositioned {
             windowOffset = it.positionInRoot()
         }.sizeIn(
-            DESIGN_WIDTH_DP.dp, DESIGN_HEIGHT_DP.dp, DESIGN_WIDTH_DP.dp, DESIGN_HEIGHT_DP.dp
+            shellWidth, DESIGN_HEIGHT_DP.dp, shellWidth, DESIGN_HEIGHT_DP.dp
         ).let { mod ->
                 if (theme.shadowEnabled) mod.cachedDropShadow(theme.backgroundShape, backgroundShadow, hole = glowAlpha > 0f) else mod
             }.clip(theme.backgroundShape)
@@ -287,7 +286,7 @@ fun Shell(
             .polyGlassSurface(theme.backgroundShape)
             .splitFrostedGlass(
                 theme.backgroundShape,
-                SidebarWidth,
+                sidebarWidth,
                 glassOpacity(shell.appearance.sidebarOpacity, DEFAULT_SIDEBAR_OPACITY),
                 glassOpacity(shell.appearance.pageOpacity, DEFAULT_PAGE_OPACITY),
             )
@@ -300,7 +299,7 @@ fun Shell(
             val pageGlow = remember { GlowLayers() }
             Box(Modifier.matchParentSize().drawBehind {
                 val w = size.width.roundToInt()
-                val sw = SidebarWidth.roundToPx().coerceIn(0, w)
+                val sw = sidebarWidth.roundToPx().coerceIn(0, w)
                 val accent = Accent.copy(alpha = 1f)
                 val shadow = if (theme.shadowEnabled) {
                     val sp = backgroundShadow.spread.toPx()
@@ -312,15 +311,17 @@ fun Shell(
                 val border = theme.borderColor
                 fun DrawScope.glow(nanos: Long) {
                     val centers = glowMotion.frame(nanos, size)
-                    with(sidebarGlow) { draw(0f, sw.toFloat(), accent, glowAlpha, sidebarColor, shadow, centers) }
-                    drawLine(border, Offset(sw.toFloat(), 0f), Offset(sw.toFloat(), size.height), 1f)
+                    if (sw > 0) {
+                        with(sidebarGlow) { draw(0f, sw.toFloat(), accent, glowAlpha, sidebarColor, shadow, centers) }
+                        drawLine(border, Offset(sw.toFloat(), 0f), Offset(sw.toFloat(), size.height), 1f)
+                    }
                     with(pageGlow) { draw(sw.toFloat(), w.toFloat(), accent, glowAlpha, pageColor, shadow, centers) }
                 }
                 if (ReducedMotion.enabled) glow(0L) else drawLive { glow(System.nanoTime()) }
             })
         }
         Row(Modifier.matchParentSize()) {
-            Sidebar(background = glowAlpha <= 0f)
+            if (shell.layout.options.sidebar) Sidebar(background = glowAlpha <= 0f)
 
             Box(
                 modifier = Modifier

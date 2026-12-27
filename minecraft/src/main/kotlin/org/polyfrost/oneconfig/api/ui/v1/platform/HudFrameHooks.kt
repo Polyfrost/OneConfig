@@ -21,8 +21,9 @@ internal object HudFrameHooks {
         HudManager.partialTick = partialTick
         try {
             feedPointer()
+        } catch (e: VirtualMachineError) {
+            throw e
         } catch (e: Throwable) {
-            if (e is VirtualMachineError) throw e
             if (!pointerFailed) {
                 pointerFailed = true
                 LOGGER.error("Failed to read the pointer for HUD click regions", e)

@@ -12,12 +12,47 @@ plugins {
 
 repositories {
     mavenCentral()
-    gradlePluginPortal()
-    maven("https://maven.fabricmc.net/")
-    maven("https://maven.ornithemc.net/releases")
-    maven("https://repo.polyfrost.org/releases")
-    maven("https://maven.modmuss50.me/releases")
+    exclusiveContent {
+        forRepository { maven("https://repo.polyfrost.org/releases") { name = "PolyfrostReleases" } }
+        filter { includeGroupAndSubgroups("org.polyfrost") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.fabricmc.net/") { name = "FabricMC" } }
+        filter { includeGroupAndSubgroups("net.fabricmc") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.ornithemc.net/releases") { name = "OrnitheMC" } }
+        filter {
+            includeGroup("ploceus")
+            includeGroupAndSubgroups("net.ornithemc")
+            includeGroup("io.github.gaming32")
+        }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.kikugie.dev/releases") { name = "KikuGie" } }
+        filter {
+            includeGroup("dev.kikugie")
+            includeGroup("dev.kikugie.stonecutter")
+        }
+    }
+    exclusiveContent {
+        forRepository { maven("https://maven.kikugie.dev/snapshots") { name = "KikuGieSnapshots" } }
+        filter { includeGroup("dev.kikugie.fletching-table") }
+    }
+    exclusiveContent {
+        // the portal redirects whatever it doesn't host to Maven Central, past the mirror CI sets up
+        forRepository { gradlePluginPortal() }
+        filter {
+            includeGroup("me.modmuss50")
+            includeGroup("me.modmuss50.mod-publish-plugin")
+            includeGroup("net.ltgt.gradle")
+            includeGroup("org.jetbrains.intellij.plugins")
+            includeGroup("org.gradle.toolchains")
+            includeGroup("gradle.plugin.org.jetbrains.gradle.plugin.idea-ext")
+        }
+    }
 }
+
 fun plugin(provider: Provider<PluginDependency>): Provider<String> = provider.map {
     "${it.pluginId}:${it.pluginId}.gradle.plugin:${it.version}"
 }
@@ -36,7 +71,8 @@ dependencies {
     implementation(plugin(libs.plugins.kotlin.compose))
     implementation(plugin(libs.plugins.google.ksp))
     implementation(plugin(libs.plugins.detekt))
-    implementation(plugin(libs.plugins.errorprone))
+    implementation(plugin(libs.plugins.polyfrost.quality))
+    implementation(plugin(libs.plugins.polyfrost.release))
 
     implementation(plugin(fabric.plugins.loom))
     implementation(plugin(fabric.plugins.loom.remap))
@@ -44,7 +80,8 @@ dependencies {
     implementation(plugin(ornithe.plugins.ploceus))
 
     implementation("dev.kikugie.stonecutter:dev.kikugie.stonecutter.gradle.plugin:0.10.1")
-    implementation("me.modmuss50.mod-publish-plugin:me.modmuss50.mod-publish-plugin.gradle.plugin:1.1.0")
+    implementation("dev.kikugie.fletching-table:fletching-table.mixin:0.2.0-beta.3")
+    implementation("me.modmuss50.mod-publish-plugin:me.modmuss50.mod-publish-plugin.gradle.plugin:2.2.0")
 }
 
 detekt {
@@ -56,6 +93,7 @@ gradlePlugin {
         "oneconfig-bridge" to "OneConfigBridgePlugin",
         "oneconfig-fabric" to "OneConfigFabricPlugin",
         "oneconfig-lint" to "OneConfigLintPlugin",
+        "oneconfig-module" to "OneConfigModulePlugin",
         "oneconfig-setup" to "OneConfigSetupPlugin",
     ).forEach { (pluginId, className) ->
         plugins.register(pluginId) {

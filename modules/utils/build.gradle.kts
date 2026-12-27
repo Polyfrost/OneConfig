@@ -24,11 +24,15 @@
  * <https://polyfrost.org/legal/oneconfig/additional-terms>
  */
 
+plugins {
+    id("oneconfig-module")
+}
+
 dependencies {
     @Suppress("VulnerableLibrariesLocal") // reason: we need to use version this because it is what 1.8.9 uses
     compileOnly("com.google.code.gson:gson:2.2.4")
     compileOnly("com.mojang:brigadier:1.0.18")
-    compileOnly(rootProject.libs.java.objc.bridge)
+    compileOnly(libs.java.objc.bridge)
     api(libs.hypixel.modapi)
     testImplementation("com.google.code.gson:gson:2.2.4")
 }

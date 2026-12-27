@@ -15,13 +15,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.polyfrost.design.ui.components.Divider
@@ -81,12 +88,13 @@ fun SearchResultsScreen(
     columns: Int = MOD_GRID_COLUMNS,
     priorityModId: String? = null,
     dropHiddenMods: Boolean = false,
+    defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     var searchedQuery by remember { mutableStateOf<String?>(null) }
     var results by remember { mutableStateOf<Map<SearchRow?, List<SearchDocument<*>>>>(emptyMap()) }
     LaunchedEffect(query, SearchCorpus.revision, priorityModId) {
         val scopes = setOfNotNull(SearchScope.Mods, SearchScope.Options, priorityModId?.let(SearchScope::Config))
-        val found = withContext(Dispatchers.Default) {
+        val found = withContext(defaultDispatcher) {
             SearchCorpus.searchGrouped(query, scopes, GlobalSettingIndex::rowOf)
         }
         results = found
@@ -259,6 +267,8 @@ private const val REVEAL_SCALE = 0.94f
  * staggers items top to bottom unless they come into view from scrolling, which reveals them at once and faster
  */
 @Composable
+// the set records which rows were already revealed across recompositions
+@Suppress("MutableParams")
 private fun Modifier.searchReveal(revealed: MutableSet<Any>, listState: LazyListState, id: Any, order: Int): Modifier {
     if (!OneConfigConfig.animateSearchResults) return this
     val progress = remember(id) { Animatable(if (id in revealed) 1f else 0f) }

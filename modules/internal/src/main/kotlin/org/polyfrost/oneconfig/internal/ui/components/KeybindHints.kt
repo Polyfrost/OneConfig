@@ -57,8 +57,8 @@ private fun keybindHint(vararg options: String, read: () -> OneConfigKeybind?): 
             revision++
             false
         }
-        @Suppress("UNCHECKED_CAST")
-        val props = options.mapNotNull { OneConfigConfig.INSTANCE.tree.getProp(it) as Property<Any?>? }
+        @Suppress("UNCHECKED_CAST") // the callback ignores the value, so any type fits
+        val props = options.mapNotNull { OneConfigConfig.INSTANCE?.tree?.getProp(it) as Property<Any?>? }
         props.forEach { it.addCallback(listener) }
         onDispose { props.forEach { it.removeCallback(listener) } }
     }

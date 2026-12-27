@@ -17,7 +17,7 @@ public class Mixin_InitializationEvent {
 
     //~ if = 1.8.9 '<init>' -> 'init'
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void completedInit(CallbackInfo ci) {
+    private void oneconfig$completedInit(CallbackInfo ci) {
         EventManager.INSTANCE.post(InitializationEvent.INSTANCE);
         //? if = 1.8.9
         //ClientCommandInternals.initializeDispatcher();

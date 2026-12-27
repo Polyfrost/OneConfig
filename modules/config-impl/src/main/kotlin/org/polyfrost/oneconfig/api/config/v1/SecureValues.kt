@@ -16,8 +16,8 @@ private fun Property<*>.holdsSecure(syntheticSeen: MutableSet<Class<*>>, liveSee
     }
     val type = list.entryType()
     if (!syntheticSeen.add(type)) return false
-    return try {
-        hasSecure(list.sampleSchema(), syntheticSeen, liveSeen)
+    try {
+        return hasSecure(list.sampleSchema(), syntheticSeen, liveSeen)
     } finally {
         syntheticSeen.remove(type)
     }
@@ -48,6 +48,11 @@ private fun stripSecure(live: Tree, saved: Tree, migrations: Map<*, *>?) {
         when (stored) {
             is Tree -> nodes.filterIsInstance<Tree>().forEach { stripSecure(it, stored, activeMigrations) }
             is Property<*> -> {
+                if (stored.unappliedStoredValue != null) {
+                    // nobody can tell which part of unreadable data is secure
+                    if (nodes.any { if (it is Tree) hasSecure(it) else (it as Property<*>).holdsSecure }) saved.remove(id)
+                    continue
+                }
                 val entries = stored.get() as? List<*> ?: continue
                 val schemas = nodes.filterIsInstance<Property<*>>().mapNotNull { TreeList.of(it) }.flatMap { it.schemas() }
                 if (schemas.none { hasSecure(it) }) continue

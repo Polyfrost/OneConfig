@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalOneConfigUiApi::class)
+// keeps the deprecated UI kit working on top of design-ui
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.components
@@ -89,6 +90,7 @@ public object RadialMenuDefaults {
 @Stable
 public class RadialMenuState private constructor(
     internal val kit: KitRadialMenuState,
+    // the marker only tells this constructor apart from the public one
     @Suppress("UNUSED_PARAMETER") marker: Unit,
 ) {
     internal constructor(kit: KitRadialMenuState) : this(kit, Unit)

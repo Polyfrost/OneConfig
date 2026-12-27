@@ -14,7 +14,7 @@ import net.minecraft.client.MouseHandler;
 @Mixin(MouseHandler.class)
 public class Mixin_PlayerTurnEvent {
     @WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
-    private void ocfg$onTurn(LocalPlayer player, double yaw, double pitch, Operation<Void> original) {
+    private void oneconfig$onTurn(LocalPlayer player, double yaw, double pitch, Operation<Void> original) {
         if ((yaw != 0.0 || pitch != 0.0) && EventManager.INSTANCE.hasListeners(PlayerTurnEvent.class)) {
             PlayerTurnEvent event = new PlayerTurnEvent(yaw * 0.15, pitch * 0.15);
             EventManager.INSTANCE.post(event);
@@ -24,12 +24,12 @@ public class Mixin_PlayerTurnEvent {
     }
 }
 //?} else {
-/*import net.minecraft.client.render.GameRenderer;
+/*import net.minecraft.client.renderer.GameRenderer;
 
 @Mixin(GameRenderer.class)
 public class Mixin_PlayerTurnEvent {
     @WrapOperation(method = "render(FJ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;updateLocalPlayerCamera(FF)V"))
-    private void ocfg$onTurn(LocalPlayer player, float yaw, float pitch, Operation<Void> original) {
+    private void oneconfig$onTurn(LocalPlayer player, float yaw, float pitch, Operation<Void> original) {
         if ((yaw != 0.0F || pitch != 0.0F) && EventManager.INSTANCE.hasListeners(PlayerTurnEvent.class)) {
             PlayerTurnEvent event = new PlayerTurnEvent(yaw * 0.15, -pitch * 0.15);
             EventManager.INSTANCE.post(event);

@@ -25,6 +25,7 @@ class HeldValue(val value: Any?)
 const val HELD_VALUE = "heldValue"
 
 /** The value to show for this option, which stays the user's own while the mod is switched off */
+// metadata is stored untyped, and the caller names the type it stored
 @Suppress("UNCHECKED_CAST")
 fun <T> Property<T>.shown(): T? {
     val held = getMetadata<HeldValue>(HELD_VALUE) ?: return get()
@@ -68,6 +69,7 @@ fun Tree.findMarkedSwitch(): Property<*>? {
  * children of the tree are matched by name, so the switch of a single feature or category (which
  * lives in a child tree) is never mistaken for the mod's own
  */
+// metadata is stored untyped, and the caller names the type it stored
 @Suppress("UNCHECKED_CAST")
 fun Tree.findMasterSwitch(): Property<Boolean>? {
     findMarkedSwitch()?.let { return it as Property<Boolean> }

@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,7 +97,7 @@ import org.commonmark.node.Text as CmText
 private val LocalInstalledVersion = compositionLocalOf<String?> { null }
 
 private val installedVersion: String?
-    @Composable get() = LocalInstalledVersion.current
+    @Composable @ReadOnlyComposable get() = LocalInstalledVersion.current
 
 private var selection by mutableStateOf<Pair<ChangelogSource?, String>?>(null)
 
@@ -317,6 +318,7 @@ private fun EntryList(entries: List<ChangelogEntry>, depth: Int) {
 }
 
 @Composable
+@ReadOnlyComposable
 internal fun changelogBodyStyle(depth: Int): TextStyle {
     val theme = LocalTheme.current
     return TextStyle(

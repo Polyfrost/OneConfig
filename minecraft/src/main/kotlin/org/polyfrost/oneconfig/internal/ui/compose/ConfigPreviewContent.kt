@@ -68,7 +68,7 @@ internal object ConfigPreviewContent {
     val content: @Composable (Any, Float, Shape, Modifier) -> Unit = { callback, glow, shape, modifier -> Content(callback, glow, shape, modifier) }
 
     @Composable
-    private fun Content(callback: Any, glow: Float, shape: Shape, modifier: Modifier) {
+    private fun Content(callback: Any, glow: Float, shape: Shape, modifier: Modifier = Modifier) {
         val preview = callback as? ConfigPreview
         if (preview == null) {
             LaunchedEffect(callback) { LOGGER.warn("Config preview is a {}, not a ConfigPreview; it can't be drawn", callback.javaClass.name) }

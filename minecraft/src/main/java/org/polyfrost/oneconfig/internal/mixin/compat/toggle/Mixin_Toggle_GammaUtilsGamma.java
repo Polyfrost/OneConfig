@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.toggle;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -15,9 +16,9 @@ public class Mixin_Toggle_GammaUtilsGamma {
         if (!ModToggles.isEnabled("gammautils")) cir.setReturnValue(false);
     }
 
-    @Inject(method = "getValue", at = @At("RETURN"), cancellable = true, require = 0)
-    private void oneconfig$vanillaRange(CallbackInfoReturnable<Double> cir) {
-        if (ModToggles.isEnabled("gammautils")) return;
-        cir.setReturnValue(Math.max(0.0, Math.min(1.0, cir.getReturnValue())));
+    @ModifyReturnValue(method = "getValue", at = @At("RETURN"), require = 0)
+    private double oneconfig$vanillaRange(double original) {
+        if (ModToggles.isEnabled("gammautils")) return original;
+        return Math.max(0.0, Math.min(1.0, original));
     }
 }

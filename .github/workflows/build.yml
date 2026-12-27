@@ -35,6 +35,9 @@ jobs:
 
     runs-on: ubuntu-26.04
 
+    env:
+      POLYFROST_SARIF_CATEGORY: polyfrost-modules
+
     steps:
       - &checkout
         name: Checkout
@@ -100,6 +103,23 @@ jobs:
       - name: Lint
         run: ./gradlew :buildSrc:detekt
 
+  source:
+    name: Source checks
+
+    runs-on: ubuntu-26.04
+
+    env:
+      POLYFROST_SARIF_CATEGORY: polyfrost-source
+
+    steps:
+      - *checkout
+      - *setup-java
+      - *setup-gradle
+      - *setup-gradle-mirrors
+
+      - name: Check
+        run: ./gradlew --continue polyCheck
+
   minecraft:
     name: Build ${{ matrix.node || 'minecraft' }}
 
@@ -121,6 +141,7 @@ jobs:
 
     env:
       NODE: ${{ matrix.node }}
+      POLYFROST_SARIF_CATEGORY: polyfrost-${{ matrix.node }}
 
     steps:
       - *checkout

@@ -1,7 +1,8 @@
 public final class org/polyfrost/oneconfig/api/event/v1/EventDelay {
-	public static fun of (Ljava/lang/Class;ILjava/lang/Runnable;)V
-	public static fun of (Ljava/lang/Class;ILjava/util/function/Consumer;)V
-	public static fun tick (ILjava/lang/Runnable;)V
+	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/event/v1/EventDelay;
+	public static final fun of (Ljava/lang/Class;ILjava/lang/Runnable;)V
+	public static final fun of (Ljava/lang/Class;ILjava/util/function/Consumer;)V
+	public static final fun tick (ILjava/lang/Runnable;)V
 }
 
 public class org/polyfrost/oneconfig/api/event/v1/EventException : java/lang/RuntimeException {
@@ -12,21 +13,28 @@ public class org/polyfrost/oneconfig/api/event/v1/EventException : java/lang/Run
 }
 
 public final class org/polyfrost/oneconfig/api/event/v1/EventManager {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/EventManager$Companion;
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/event/v1/EventManager;
-	public fun getRegisteredHandlersDebugTable ()Ljava/lang/String;
-	public fun hasListeners (Ljava/lang/Class;)Z
-	public fun post (Lorg/polyfrost/oneconfig/api/event/v1/events/Event;)V
-	public static fun register (Ljava/lang/Class;Ljava/lang/Runnable;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
-	public static fun register (Ljava/lang/Class;Ljava/util/function/Consumer;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
-	public fun register (Ljava/lang/Object;)V
-	public fun register (Ljava/lang/Object;Z)V
-	public static fun register (Lkotlin/reflect/KClass;Ljava/util/function/Consumer;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
-	public fun register (Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;)V
+	public final fun getRegisteredHandlersDebugTable ()Ljava/lang/String;
+	public final fun hasListeners (Ljava/lang/Class;)Z
+	public final fun post (Lorg/polyfrost/oneconfig/api/event/v1/events/Event;)V
+	public static final fun register (Ljava/lang/Class;Ljava/lang/Runnable;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
+	public static final fun register (Ljava/lang/Class;Ljava/util/function/Consumer;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
+	public final fun register (Ljava/lang/Object;)V
+	public final fun register (Ljava/lang/Object;Z)V
+	public static final fun register (Lkotlin/reflect/KClass;Ljava/util/function/Consumer;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
+	public final fun register (Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;)V
 	public final fun register ([Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;)V
-	public fun registerCollector (Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventCollector;)V
-	public fun unregister (Ljava/lang/Object;)Z
-	public fun unregister (Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;)Z
+	public final fun registerCollector (Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventCollector;)V
+	public final fun unregister (Ljava/lang/Object;)Z
+	public final fun unregister (Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;)Z
 	public final fun unregister ([Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;)V
+}
+
+public final class org/polyfrost/oneconfig/api/event/v1/EventManager$Companion {
+	public final fun register (Ljava/lang/Class;Ljava/lang/Runnable;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
+	public final fun register (Ljava/lang/Class;Ljava/util/function/Consumer;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
+	public final fun register (Lkotlin/reflect/KClass;Ljava/util/function/Consumer;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
 }
 
 public final synthetic class org/polyfrost/oneconfig/api/event/v1/ExtensionsKt {
@@ -70,16 +78,16 @@ public abstract class org/polyfrost/oneconfig/api/event/v1/events/ChatEvent : or
 
 public final class org/polyfrost/oneconfig/api/event/v1/events/ChatEvent$Receive : org/polyfrost/oneconfig/api/event/v1/events/ChatEvent {
 	public fun <init> (Lnet/kyori/adventure/text/Component;)V
-	public fun component1 ()Lnet/kyori/adventure/text/Component;
-	public fun getFullyUnformattedMessage ()Ljava/lang/String;
-	public fun getMessage ()Lnet/kyori/adventure/text/Component;
-	public fun setMessage (Lnet/kyori/adventure/text/Component;)V
+	public final fun component1 ()Lnet/kyori/adventure/text/Component;
+	public final fun getFullyUnformattedMessage ()Ljava/lang/String;
+	public final fun getMessage ()Lnet/kyori/adventure/text/Component;
+	public final fun setMessage (Lnet/kyori/adventure/text/Component;)V
 }
 
 public final class org/polyfrost/oneconfig/api/event/v1/events/ChatEvent$Send : org/polyfrost/oneconfig/api/event/v1/events/ChatEvent {
 	public final field message Ljava/lang/String;
 	public fun <init> (Ljava/lang/String;)V
-	public fun component1 ()Ljava/lang/String;
+	public final fun component1 ()Ljava/lang/String;
 }
 
 public abstract interface class org/polyfrost/oneconfig/api/event/v1/events/Event {
@@ -94,11 +102,19 @@ public abstract interface class org/polyfrost/oneconfig/api/event/v1/events/Fram
 }
 
 public class org/polyfrost/oneconfig/api/event/v1/events/FramebufferRenderEvent$End : org/polyfrost/oneconfig/api/event/v1/events/FramebufferRenderEvent {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/FramebufferRenderEvent$End$Companion;
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/event/v1/events/FramebufferRenderEvent$End;
 }
 
+public final class org/polyfrost/oneconfig/api/event/v1/events/FramebufferRenderEvent$End$Companion {
+}
+
 public class org/polyfrost/oneconfig/api/event/v1/events/FramebufferRenderEvent$Start : org/polyfrost/oneconfig/api/event/v1/events/FramebufferRenderEvent {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/FramebufferRenderEvent$Start$Companion;
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/event/v1/events/FramebufferRenderEvent$Start;
+}
+
+public final class org/polyfrost/oneconfig/api/event/v1/events/FramebufferRenderEvent$Start$Companion {
 }
 
 public abstract class org/polyfrost/oneconfig/api/event/v1/events/HudEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
@@ -108,27 +124,44 @@ public abstract class org/polyfrost/oneconfig/api/event/v1/events/HudEvent : org
 
 public final class org/polyfrost/oneconfig/api/event/v1/events/HudEvent$Debug : org/polyfrost/oneconfig/api/event/v1/events/HudEvent {
 	public static final field CLOSED Lorg/polyfrost/oneconfig/api/event/v1/events/HudEvent$Debug;
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/HudEvent$Debug$Companion;
 	public static final field OPENED Lorg/polyfrost/oneconfig/api/event/v1/events/HudEvent$Debug;
+}
+
+public final class org/polyfrost/oneconfig/api/event/v1/events/HudEvent$Debug$Companion {
 }
 
 public final class org/polyfrost/oneconfig/api/event/v1/events/HudEvent$Tab : org/polyfrost/oneconfig/api/event/v1/events/HudEvent {
 	public static final field CLOSED Lorg/polyfrost/oneconfig/api/event/v1/events/HudEvent$Tab;
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/HudEvent$Tab$Companion;
 	public static final field OPENED Lorg/polyfrost/oneconfig/api/event/v1/events/HudEvent$Tab;
 }
 
+public final class org/polyfrost/oneconfig/api/event/v1/events/HudEvent$Tab$Companion {
+}
+
 public class org/polyfrost/oneconfig/api/event/v1/events/HypixelLocationEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/HypixelLocationEvent$Companion;
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/event/v1/events/HypixelLocationEvent;
 	public fun getLocation ()Lorg/polyfrost/oneconfig/api/hypixel/v1/HypixelUtils$Location;
 }
 
+public final class org/polyfrost/oneconfig/api/event/v1/events/HypixelLocationEvent$Companion {
+}
+
 public class org/polyfrost/oneconfig/api/event/v1/events/InitializationEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/InitializationEvent$Companion;
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/event/v1/events/InitializationEvent;
+}
+
+public final class org/polyfrost/oneconfig/api/event/v1/events/InitializationEvent$Companion {
 }
 
 public class org/polyfrost/oneconfig/api/event/v1/events/JvmShutdownEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
 }
 
 public class org/polyfrost/oneconfig/api/event/v1/events/KeyInputEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/KeyInputEvent$Companion;
 	public static final field PRESSED I
 	public static final field RELEASED I
 	public static final field REPEAT I
@@ -142,7 +175,11 @@ public class org/polyfrost/oneconfig/api/event/v1/events/KeyInputEvent : org/pol
 	public fun isPressed ()Z
 }
 
+public final class org/polyfrost/oneconfig/api/event/v1/events/KeyInputEvent$Companion {
+}
+
 public class org/polyfrost/oneconfig/api/event/v1/events/MainMenuFpsEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/MainMenuFpsEvent$Companion;
 	public static final field WINDOW_MILLIS J
 	public fun <init> (FIJ)V
 	public fun getAverageFps ()F
@@ -151,7 +188,11 @@ public class org/polyfrost/oneconfig/api/event/v1/events/MainMenuFpsEvent : org/
 	public fun isLowFps (F)Z
 }
 
+public final class org/polyfrost/oneconfig/api/event/v1/events/MainMenuFpsEvent$Companion {
+}
+
 public class org/polyfrost/oneconfig/api/event/v1/events/MouseInputEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/MouseInputEvent$Companion;
 	public static final field PRESSED I
 	public static final field RELEASED I
 	public final field button I
@@ -161,11 +202,18 @@ public class org/polyfrost/oneconfig/api/event/v1/events/MouseInputEvent : org/p
 	public fun component2 ()I
 }
 
+public final class org/polyfrost/oneconfig/api/event/v1/events/MouseInputEvent$Companion {
+}
+
 public final class org/polyfrost/oneconfig/api/event/v1/events/MouseInputEvent$Moved : org/polyfrost/oneconfig/api/event/v1/events/Event {
-	public fun component1 ()F
-	public fun component2 ()F
-	public fun getX ()F
-	public fun getY ()F
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/MouseInputEvent$Moved$Companion;
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun getX ()F
+	public final fun getY ()F
+}
+
+public final class org/polyfrost/oneconfig/api/event/v1/events/MouseInputEvent$Moved$Companion {
 }
 
 public abstract class org/polyfrost/oneconfig/api/event/v1/events/PacketEvent : org/polyfrost/oneconfig/api/event/v1/events/Event$Cancellable {
@@ -200,6 +248,7 @@ public class org/polyfrost/oneconfig/api/event/v1/events/PlayerInteractEvent : o
 public final class org/polyfrost/oneconfig/api/event/v1/events/PlayerInteractEvent$Action : java/lang/Enum {
 	public static final field LEFT Lorg/polyfrost/oneconfig/api/event/v1/events/PlayerInteractEvent$Action;
 	public static final field RIGHT Lorg/polyfrost/oneconfig/api/event/v1/events/PlayerInteractEvent$Action;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/event/v1/events/PlayerInteractEvent$Action;
 	public static fun values ()[Lorg/polyfrost/oneconfig/api/event/v1/events/PlayerInteractEvent$Action;
 }
@@ -208,6 +257,7 @@ public final class org/polyfrost/oneconfig/api/event/v1/events/PlayerInteractEve
 	public static final field AIR Lorg/polyfrost/oneconfig/api/event/v1/events/PlayerInteractEvent$Type;
 	public static final field BLOCK Lorg/polyfrost/oneconfig/api/event/v1/events/PlayerInteractEvent$Type;
 	public static final field ENTITY Lorg/polyfrost/oneconfig/api/event/v1/events/PlayerInteractEvent$Type;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/event/v1/events/PlayerInteractEvent$Type;
 	public static fun values ()[Lorg/polyfrost/oneconfig/api/event/v1/events/PlayerInteractEvent$Type;
 }
@@ -246,7 +296,11 @@ public class org/polyfrost/oneconfig/api/event/v1/events/ResizeEvent : org/polyf
 }
 
 public class org/polyfrost/oneconfig/api/event/v1/events/ResourceFinishedLoading : org/polyfrost/oneconfig/api/event/v1/events/Event {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/ResourceFinishedLoading$Companion;
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/event/v1/events/ResourceFinishedLoading;
+}
+
+public final class org/polyfrost/oneconfig/api/event/v1/events/ResourceFinishedLoading$Companion {
 }
 
 public class org/polyfrost/oneconfig/api/event/v1/events/ScreenOpenEvent : org/polyfrost/oneconfig/api/event/v1/events/Event$Cancellable {
@@ -256,11 +310,19 @@ public class org/polyfrost/oneconfig/api/event/v1/events/ScreenOpenEvent : org/p
 }
 
 public class org/polyfrost/oneconfig/api/event/v1/events/ServerJoinEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/ServerJoinEvent$Companion;
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/event/v1/events/ServerJoinEvent;
 }
 
+public final class org/polyfrost/oneconfig/api/event/v1/events/ServerJoinEvent$Companion {
+}
+
 public class org/polyfrost/oneconfig/api/event/v1/events/ShutdownEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/ShutdownEvent$Companion;
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/event/v1/events/ShutdownEvent;
+}
+
+public final class org/polyfrost/oneconfig/api/event/v1/events/ShutdownEvent$Companion {
 }
 
 public class org/polyfrost/oneconfig/api/event/v1/events/SoundPlayedEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
@@ -275,22 +337,38 @@ public abstract interface class org/polyfrost/oneconfig/api/event/v1/events/Tick
 }
 
 public class org/polyfrost/oneconfig/api/event/v1/events/TickEvent$End : org/polyfrost/oneconfig/api/event/v1/events/TickEvent {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/TickEvent$End$Companion;
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/event/v1/events/TickEvent$End;
 }
 
+public final class org/polyfrost/oneconfig/api/event/v1/events/TickEvent$End$Companion {
+}
+
 public class org/polyfrost/oneconfig/api/event/v1/events/TickEvent$Start : org/polyfrost/oneconfig/api/event/v1/events/TickEvent {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/TickEvent$Start$Companion;
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/event/v1/events/TickEvent$Start;
+}
+
+public final class org/polyfrost/oneconfig/api/event/v1/events/TickEvent$Start$Companion {
 }
 
 public abstract interface class org/polyfrost/oneconfig/api/event/v1/events/WindowFocusEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
 }
 
 public class org/polyfrost/oneconfig/api/event/v1/events/WindowFocusEvent$Gained : org/polyfrost/oneconfig/api/event/v1/events/WindowFocusEvent {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/WindowFocusEvent$Gained$Companion;
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/event/v1/events/WindowFocusEvent$Gained;
 }
 
+public final class org/polyfrost/oneconfig/api/event/v1/events/WindowFocusEvent$Gained$Companion {
+}
+
 public class org/polyfrost/oneconfig/api/event/v1/events/WindowFocusEvent$Lost : org/polyfrost/oneconfig/api/event/v1/events/WindowFocusEvent {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/events/WindowFocusEvent$Lost$Companion;
 	public static final field INSTANCE Lorg/polyfrost/oneconfig/api/event/v1/events/WindowFocusEvent$Lost;
+}
+
+public final class org/polyfrost/oneconfig/api/event/v1/events/WindowFocusEvent$Lost$Companion {
 }
 
 public abstract class org/polyfrost/oneconfig/api/event/v1/events/WorldEvent : org/polyfrost/oneconfig/api/event/v1/events/Event {
@@ -311,6 +389,7 @@ public abstract interface class org/polyfrost/oneconfig/api/event/v1/invoke/Even
 }
 
 public abstract class org/polyfrost/oneconfig/api/event/v1/invoke/EventHandler : java/lang/Comparable {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler$Companion;
 	public static final field ERROR_THRESHOLD B
 	public fun <init> ()V
 	public synthetic fun compareTo (Ljava/lang/Object;)I
@@ -321,11 +400,17 @@ public abstract class org/polyfrost/oneconfig/api/event/v1/invoke/EventHandler :
 	public fun getPriority ()I
 	public abstract fun handle (Lorg/polyfrost/oneconfig/api/event/v1/events/Event;)Z
 	public final fun hashCode ()I
-	public static fun of (Ljava/lang/Class;Ljava/lang/Runnable;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
-	public static fun of (Ljava/lang/Class;Ljava/util/function/Consumer;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
-	public static fun ofRemoving (Ljava/lang/Class;Ljava/util/function/Predicate;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
+	public static final fun of (Ljava/lang/Class;Ljava/lang/Runnable;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
+	public static final fun of (Ljava/lang/Class;Ljava/util/function/Consumer;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
+	public static final fun ofRemoving (Ljava/lang/Class;Ljava/util/function/Predicate;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
 	public final fun register ()Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
 	public final fun unregister ()Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
+}
+
+public final class org/polyfrost/oneconfig/api/event/v1/invoke/EventHandler$Companion {
+	public final fun of (Ljava/lang/Class;Ljava/lang/Runnable;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
+	public final fun of (Ljava/lang/Class;Ljava/util/function/Consumer;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
+	public final fun ofRemoving (Ljava/lang/Class;Ljava/util/function/Predicate;)Lorg/polyfrost/oneconfig/api/event/v1/invoke/EventHandler;
 }
 
 public class org/polyfrost/oneconfig/api/event/v1/invoke/impl/AnnotationEventMapper : org/polyfrost/oneconfig/api/event/v1/invoke/EventCollector {

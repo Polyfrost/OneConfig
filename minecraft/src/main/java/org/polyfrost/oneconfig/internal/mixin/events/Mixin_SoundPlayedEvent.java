@@ -15,7 +15,7 @@ public class Mixin_SoundPlayedEvent {
             at = @At("HEAD"),
             argsOnly = true
     )
-    private SoundInstance onPlaySoundCallback(SoundInstance value) {
+    private SoundInstance oneconfig$onPlaySoundCallback(SoundInstance value) {
         if (!EventManager.INSTANCE.hasListeners(SoundPlayedEvent.class)) return value;
         if (value != null && value.getSound() != null) {
             String name = value.getSound().getLocation().toString();
@@ -23,8 +23,8 @@ public class Mixin_SoundPlayedEvent {
             EventManager.INSTANCE.post(event);
 
             Object modified = event.getSound();
-            if (modified instanceof SoundInstance) {
-                return (SoundInstance) modified;
+            if (modified instanceof SoundInstance soundInstance) {
+                return soundInstance;
             }
         }
 

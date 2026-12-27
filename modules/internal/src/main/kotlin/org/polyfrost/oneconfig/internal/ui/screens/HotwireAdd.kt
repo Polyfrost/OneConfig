@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.future.await
@@ -60,6 +62,7 @@ import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
 import org.polyfrost.oneconfig.utils.v1.NetworkUtils
 import java.nio.file.Path
+import java.util.Locale
 import java.util.concurrent.CompletableFuture
 
 private enum class AddSource { File, Modrinth, Updates }
@@ -69,7 +72,7 @@ private enum class AddSource { File, Modrinth, Updates }
  * showing what Hotwire would do before doing it, as Hotwire's own add and update panels offer
  */
 @Composable
-fun HotwireAdd() {
+fun HotwireAdd(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     val bridge = HotwireBridge.instance ?: return HotwireUnavailable()
     // planning a change is refused until the prompt was shown, and this page can be reached without the Hotwire page
     // read again once Hotwire changed anything, as it may have been accepted in Hotwire's own screen
@@ -128,11 +131,11 @@ fun HotwireAdd() {
         reading = true
         planIcon = null
         scope.launch {
-            val iconPath = withContext(Dispatchers.IO) { runCatching(icon).getOrNull() }
+            val iconPath = withContext(ioDispatcher) { runCatching(icon).getOrNull() }
             if (id == request) planIcon = iconPath
         }
         scope.launch {
-            val loaded = HotwireBridge.catching { withContext(Dispatchers.IO) { load(planTag) }?.await() }
+            val loaded = HotwireBridge.catching { withContext(ioDispatcher) { load(planTag) }?.await() }
             if (id != request) {
                 loaded.getOrNull()?.onCancel?.invoke()
                 return@launch
@@ -185,11 +188,13 @@ fun HotwireAdd() {
 
 /** A row's icon, loaded off the UI thread so scrolling never waits on a jar or the network */
 @Composable
-private fun RowIcon(key: Any, load: () -> String?) {
+private fun RowIcon(key: Any, ioDispatcher: CoroutineDispatcher = Dispatchers.IO, load: () -> String?) {
+    val currentLoad by rememberUpdatedState(load)
     val path by produceState<String?>(null, key) {
         // a row reused for another item mustn't keep the last one's icon while this one loads
         value = null
-        value = withContext(Dispatchers.IO) { runCatching(load).getOrNull().orEmpty() }
+        val loader = currentLoad
+        value = withContext(ioDispatcher) { runCatching(loader).getOrNull().orEmpty() }
     }
     // keeps names lined up while an icon loads
     Box(Modifier.size(36.dp)) {
@@ -206,7 +211,7 @@ private fun AddCard(content: @Composable ColumnScope.() -> Unit) {
 
 /** Picks a jar with the system file dialog, handing back a way to read its path */
 @Composable
-private fun FileSource(onPicked: (() -> Path?) -> Unit) {
+private fun FileSource(onPick: (() -> Path?) -> Unit) {
     val theme = LocalTheme.current
     AddCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -225,7 +230,7 @@ private fun FileSource(onPicked: (() -> Path?) -> Unit) {
         }
         Row {
             TextButton(translated("oneconfig.page.hotwire.add.pick", "Choose a mod jar"), "folder", {
-                onPicked {
+                onPick {
                     TinyFdApi.getInstance().openFileSelector(
                         translated("oneconfig.page.hotwire.add.pick", "Choose a mod jar"),
                         null,
@@ -272,6 +277,8 @@ private class ModrinthBrowse {
 
 /** Modrinth mods matching the header search, or Modrinth's own listing while it is empty */
 @Composable
+// the source row and its details are laid out by the parent column
+@Suppress("MultipleEmitters")
 private fun ModrinthSource(
     bridge: HotwireBridge,
     browse: ModrinthBrowse,
@@ -402,7 +409,7 @@ private fun ModrinthSource(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(translated("oneconfig.page.hotwire.modrinth.downloads", "%s downloads", "%,d".format(hit.downloads)), color = theme.textColorSecondary, fontSize = 12.sp)
+                Text(translated("oneconfig.page.hotwire.modrinth.downloads", "%s downloads", "%,d".format(Locale.getDefault(Locale.Category.FORMAT), hit.downloads)), color = theme.textColorSecondary, fontSize = 12.sp)
                 // the button Hotwire's downloads warning promises beside each mod
                 IconButton(
                     "external-link",
@@ -497,6 +504,8 @@ private fun <T> ResultList(
 
 /** The wait for a plan, which for a Modrinth mod is Hotwire downloading it and what it needs */
 @Composable
+// the spinner and its cancel button are laid out by the parent column
+@Suppress("MultipleEmitters")
 private fun PlanLoading(bridge: HotwireBridge, tag: String, onCancel: () -> Unit) {
     val theme = LocalTheme.current
     val download = rememberDownloadWatch(bridge, tag)

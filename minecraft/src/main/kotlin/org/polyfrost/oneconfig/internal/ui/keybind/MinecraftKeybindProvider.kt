@@ -139,7 +139,7 @@ object MinecraftKeybindProvider : KeybindGroupProvider {
     private fun extractMinecraftIcon(): String? = runCatching {
         //? if >= 26.3 {
         val vanilla = Minecraft.getInstance().vanillaPackResources.fullResources()
-                as? FixedPathPackResources ?: return@runCatching null
+            as? FixedPathPackResources ?: return@runCatching null
         //?} else
         //val vanilla = Minecraft.getInstance().vanillaPackResources
         val bytes = listOf(128, 256, 64, 32).firstNotNullOfOrNull { size ->
@@ -179,9 +179,11 @@ object MinecraftKeybindProvider : KeybindGroupProvider {
             //~ if sdl 'Type.KEYSYM' -> 'Type.KEYBOARD'
             InputConstants.Type.KEYBOARD if value > 0 ->
                 OneConfigKeybind(intArrayOf(value), null, KeyModifiers.NONE, 0L) { true }
+
             //~ if sdl 'value >= 0' -> 'value > 0'
             InputConstants.Type.MOUSE if value > 0 ->
                 OneConfigKeybind(null, intArrayOf(value), KeyModifiers.NONE, 0L) { true }
+
             else -> OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { true }
         }
     }
@@ -191,9 +193,12 @@ object MinecraftKeybindProvider : KeybindGroupProvider {
         val keyCodes = keybind?.keyCodes
         val key = when {
             keybind == null || !keybind.isBound -> InputConstants.UNKNOWN
+
             //~ if sdl 'it >= 0' -> 'it > 0'
-            mouseButtons?.firstOrNull { it > 0 } != null -> MinecraftKeybindCodec.mouse(mouseButtons.first { it > 0 })
-            keyCodes?.firstOrNull { it > 0 } != null -> MinecraftKeybindCodec.keysym(keyCodes.first { it > 0 })
+            mouseButtons?.any { it > 0 } == true -> MinecraftKeybindCodec.mouse(mouseButtons.first { it > 0 })
+
+            keyCodes?.any { it > 0 } == true -> MinecraftKeybindCodec.keysym(keyCodes.first { it > 0 })
+
             else -> InputConstants.UNKNOWN
         }
         setKey(key)
