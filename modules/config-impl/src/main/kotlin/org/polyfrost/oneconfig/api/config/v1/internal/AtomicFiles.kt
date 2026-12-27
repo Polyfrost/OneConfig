@@ -83,11 +83,6 @@ public object AtomicFiles {
         }
     }
 
-    /**
-     * [Writes][write] `bytes` unless `file` already holds exactly them.
-     *
-     * @return whether the file was written
-     */
     @Throws(IOException::class)
     @JvmStatic
     public fun writeIfChanged(file: Path, bytes: ByteArray): Boolean {

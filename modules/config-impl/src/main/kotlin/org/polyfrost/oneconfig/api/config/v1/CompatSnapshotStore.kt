@@ -66,9 +66,6 @@ public class CompatSnapshotStore {
 
     public constructor(fileName: String) : this(fileName, null)
 
-    /**
-     * `baseline` is a store whose root bucket is written after every scheduled flush of this one
-     */
     internal constructor(fileName: String, baseline: CompatSnapshotStore?) {
         this.fileName = fileName
         this.baseline = baseline
@@ -174,11 +171,9 @@ public class CompatSnapshotStore {
         pendingFlush[profile] = next
     }
 
-    // Writes outside the store lock, as the game thread takes it for every option change and must not wait for the disk.
     private fun flushScheduled(profile: String, expected: ScheduledFuture<*>?) {
         if (expected == null || !pendingFlush.remove(profile, expected)) return
         try {
-            // rendered first, so it never holds a value the snapshot written before it lacks
             val renderedBaseline = baseline?.render(BASELINE_BUCKET, false)
             val rendered = render(profile, false) ?: return
             write(rendered)
@@ -224,9 +219,6 @@ public class CompatSnapshotStore {
         }
     }
 
-    /**
-     * Stops anything already rendered for `profile` from still being written
-     */
     private fun dropRendered(profile: String) {
         val order = ++renders
         synchronized(writeLock) { lastRenderWritten[profile] = order }
@@ -398,7 +390,6 @@ public class CompatSnapshotStore {
         }
 
         private fun toConfig(map: Map<String, *>): Config {
-            // sorted, so equal snapshots always render to equal bytes
             val backing = TreeMap<String, Any?>()
             for (e in map.entries) {
                 backing[e.key] = toStorable(e.value)

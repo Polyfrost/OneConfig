@@ -73,7 +73,6 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         dispatcher.accept {
             try {
                 applyProfile(reg, profile)
-                // scheduled, so the trees mods register while the game starts share one write off the game thread
                 store.scheduleFlush(profile)
             } catch (t: Throwable) {
                 ConfigManager.LOGGER.error("Failed to apply compat snapshot for '{}'", reg.id, t)

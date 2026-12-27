@@ -11,7 +11,6 @@ import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 
-// flushes once saves have stopped, as a dragged slider saves options.txt every frame
 object LegacyOptionsSync {
     private const val QUIET_SECONDS = 1L
     private var unsynced: Path? = null
