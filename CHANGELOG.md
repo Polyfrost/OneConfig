@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `@PreviousNames` and `previousNames()` now carry saved values over to the renamed option
 - Error messages and deprecation warnings now name the mod that caused them
 - Settings screens opened by a chat command, such as `/crashpatch`, no longer close straight away
+- YACL configs: changes made in the mod's own config screen now show in OneConfig (#1588)
 
 ## [1.13.0] - 2026-12-25
 
