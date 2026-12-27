@@ -264,7 +264,6 @@ public abstract class Property<T> protected constructor(
     @Suppress("UNCHECKED_CAST") // the other node is an option of the same type, so its callbacks fit
     override fun overwrite(with: Node, preserveMissingOptions: Boolean, skipOverwritten: Boolean, root: Tree?) {
         require(with is Property<*>) { "Cannot overwrite a property with a non-property" }
-        require(this.id == with.id) { "ID should be the same for overwrite" }
         require(!skipOverwritten || root != null) { "Cannot mark overwritten without a root tree!" }
         var overwritten: Node? = null
         if (root != null) {
@@ -391,11 +390,13 @@ public abstract class Property<T> protected constructor(
         val callbacks = callbacks
         if (callbacks != null) {
             val prev = get()
+            val restore = contentRestorer()
             set0(value)
             for (p in callbacks) {
                 try {
                     if (p.test(value as T)) {
                         LOGGER.info("property {} set cancelled by {}", this.id, p)
+                        restore?.run()
                         set0(prev)
                         cancelled = true
                         break
@@ -414,6 +415,9 @@ public abstract class Property<T> protected constructor(
     }
 
     protected abstract fun set0(value: T?)
+
+    // puts the content of the current value back, for options that write new values into the same object
+    internal open fun contentRestorer(): Runnable? = null
 
     @get:ApiStatus.Internal
     public val unappliedStoredValue: Any?
@@ -589,6 +593,17 @@ public abstract class Property<T> protected constructor(
                 } else field.set(owner, value)
             } catch (e: IllegalAccessException) {
                 throw IllegalStateException(e)
+            }
+        }
+
+        override fun contentRestorer(): Runnable? {
+            if (!complex) return null
+            val current = get()
+            val content = if (current == null || ObjectSerializer.isImmutable(current.javaClass)) null else ObjectSerializer.contentRestorer(current)
+            return Runnable {
+                content?.run()
+                // set0 would keep a new object instead of going back to null, and final fields can't be set
+                if (get() !== current) field.set(owner, current)
             }
         }
 
