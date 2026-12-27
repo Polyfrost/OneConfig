@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Registering the same event handler twice no longer makes it run twice. `eventHandler { }` already registers its handler, so `eventHandler { }.register()` did that
 - Config files that can't be read now show a notification naming their backup instead of resetting their settings silently
 - External edits to config files are no longer ignored after OneConfig has saved them, or when made in editors that save by replacing the file, such as Vim or VS Code
+- HUD files from shared profiles can no longer run code from classes that aren't HUDs
 
 ## [1.13.0] - 2026-12-25
 
