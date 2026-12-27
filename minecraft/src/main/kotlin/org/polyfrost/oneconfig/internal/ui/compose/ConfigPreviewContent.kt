@@ -183,6 +183,7 @@ internal object ConfigPreviewContent {
             } catch (t: Throwable) {
                 failed = true
                 LOGGER.error("Config preview failed; hiding it", t)
+                close()
             }
         }
 

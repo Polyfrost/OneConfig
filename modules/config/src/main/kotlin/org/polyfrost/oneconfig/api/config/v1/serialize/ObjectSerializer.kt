@@ -533,5 +533,32 @@ public open class ObjectSerializer private constructor() {
 
             return self
         }
+
+        /** Remembers what [overwrite] can change in [value], or returns null if it can't change it */
+        @Suppress("UNCHECKED_CAST") // the elements come from the same collection or map
+        internal fun contentRestorer(value: Any): Runnable? = when {
+            value.javaClass.isArray -> {
+                val length = ReflectArray.getLength(value)
+                val copy = ReflectArray.newInstance(value.javaClass.componentType, length)
+                System.arraycopy(value, 0, copy, 0, length)
+                Runnable { System.arraycopy(copy, 0, value, 0, length) }
+            }
+            // unmodifiable ones still have their content
+            value is MutableCollection<*> -> ArrayList(value).let { copy ->
+                Runnable { if (ArrayList(value) != copy) (value as MutableCollection<Any?>).run { clear(); addAll(copy) } }
+            }
+            value is MutableMap<*, *> -> LinkedHashMap(value).let { copy ->
+                Runnable { if (value != copy) (value as MutableMap<Any?, Any?>).run { clear(); putAll(copy) } }
+            }
+            else -> try {
+                // also transient ones, which a merge can change
+                val fields = generateSequence<Class<*>>(value.javaClass) { it.superclass }.flatMap { it.declaredFields.asSequence() }
+                    .filterNot { Modifier.isStatic(it.modifiers) }
+                    .associateWith { it.setAccessible().get(value) }
+                Runnable { for ((field, content) in fields) if (field.get(value) !== content) field.set(value, content) }
+            } catch (_: Exception) {
+                null
+            }
+        }
     }
 }
