@@ -953,6 +953,8 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
             // so they must not disappear from a clone or export of the Default profile.
             entries.add("huds")
             entries.addAll(CompatSnapshotStore.FILE_NAMES)
+            // without these, migrations would run again on values they already changed
+            entries.addAll(STATE_FILES)
             val property = internal().get("profiles.json")?.getProp("ownedProfileSubdirs")
             if (property != null) addOwnedProfileEntries(entries, property.get())
             return entries
