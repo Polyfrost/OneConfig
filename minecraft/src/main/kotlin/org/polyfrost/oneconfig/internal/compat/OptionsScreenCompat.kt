@@ -173,7 +173,7 @@ object OptionsScreenCompat {
         if (current != previous) CompatSnapshots.showLive(property, current)
     }
 
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST") // the options found on the screen are of mixed value types
     private fun readEntries(screen: OptionsSubScreen): List<Entry> {
         //? if = 1.21.1 {
         /*screen.minecraft = Minecraft.getInstance()
@@ -249,6 +249,7 @@ object OptionsScreenCompat {
         val values = slot.option.values()
         return when {
             slot.option.get() is Number && values is OptionInstance.SliderableValueSet<Any> -> slider(slot, values)
+
             values is OptionInstance.CycleableValueSet<Any> ->
                 if (isSwitch(slot.option)) {
                     Control(
@@ -259,8 +260,10 @@ object OptionsScreenCompat {
                 } else {
                     dropdown(slot, values.valueListSupplier().selectedList) { cycle(slot.option, it) }
                 }
+
             //? if > 1.21.1
             values is OptionInstance.SliderableEnum<Any> -> dropdown(slot, values.values()) { slot.option.set(it) }
+
             else -> null
         }
     }
