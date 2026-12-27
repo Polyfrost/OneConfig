@@ -69,7 +69,7 @@ object OptionsScreenCompat {
     }
 
     private class Slot(var option: OptionInstance<Any>) {
-        lateinit var property: Property<Any>
+        var property: Property<Any>? = null
     }
 
     private class Entry(val id: String, val category: String, val option: OptionInstance<Any>)
@@ -139,9 +139,10 @@ object OptionsScreenCompat {
         for (entry in readEntries(page.screen)) {
             runCatching {
                 val slot = Slot(entry.option)
-                slot.property = createProperty(page, slot, entry) ?: return@runCatching
+                val property = createProperty(page, slot, entry) ?: return@runCatching
+                slot.property = property
                 page.slots[entry.id] = slot
-                tree.put(slot.property)
+                tree.put(property)
             }.onFailure { LOGGER.warn("Failed to read option {} of {}", entry.id, modId, it) }
         }
         return tree.takeIf { page.slots.isNotEmpty() }
@@ -165,10 +166,11 @@ object OptionsScreenCompat {
 
     private fun retarget(slot: Slot, option: OptionInstance<Any>) {
         if (option.get().javaClass != slot.option.get().javaClass) return
-        val previous = slot.property.get()
+        val property = slot.property ?: return
+        val previous = property.get()
         slot.option = option
-        val current = slot.property.get() ?: return
-        if (current != previous) CompatSnapshots.showLive(slot.property, current)
+        val current = property.get() ?: return
+        if (current != previous) CompatSnapshots.showLive(property, current)
     }
 
     @Suppress("UNCHECKED_CAST")
