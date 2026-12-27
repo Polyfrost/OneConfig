@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stella compatibility on Minecraft 26.3 and 26.4
 - API: `Hud.zOrder` sets the drawing order of a HUD, and `Hud.isChatWindow` marks the HUD which stands for the vanilla chat
 - API: `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class fits the given type
+- API: Handlers of `ChatEvent.Send` can change the message before it is sent
 
 ### Changed
 - Marked as incompatible with Hotwire versions below 0.9.8.3-beta.5
