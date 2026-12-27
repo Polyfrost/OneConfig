@@ -131,6 +131,8 @@ public class EventManager private constructor() {
     /**
      * Register an event handler
      *
+     * Does nothing if this handler instance is already registered.
+     *
      * @param handler The handler to register
      * @throws IllegalArgumentException if the handler's event class is not a concrete, postable event type
      */
@@ -139,6 +141,8 @@ public class EventManager private constructor() {
         val handles = handlers.computeIfAbsent(handler.getEventClass()) { _ -> CopyOnWriteArrayList<EventHandler<*>>() }
         val priority = handler.getPriority()
         synchronized(handles) {
+            // not contains, since handlers can override equals and different ones must all run
+            if (handles.any { it === handler }) return
             // scan from the end since binarySearch may land anywhere in a run of equal priorities
             var i = handles.size
             while (i > 0 && handles[i - 1].getPriority() < priority) i--
