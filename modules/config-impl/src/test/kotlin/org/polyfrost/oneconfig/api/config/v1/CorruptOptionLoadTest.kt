@@ -367,6 +367,24 @@ class CorruptOptionLoadTest {
     }
 
     @Test
+    fun anObjectThatCannotBeBuiltMovesToTheNewNameOfItsOption() {
+        val dir = Files.createTempDirectory("oc-missing-class")
+        Files.writeString(dir.resolve("objects.json"), """{ "oldMode": { "class": "gone.Mode", "value": "X" }, "flag": true }""")
+        val h = ObjectHolder()
+        val code = objectTree(h, false)
+        code.addMetadata("migrationMap", hashMapOf("oldMode" to "mode"))
+        val backend = backend(dir)
+        backend.register(code)
+        backend.save(code)
+
+        assertEquals(Mode.A, h.mode)
+        assertTrue(h.flag)
+        val file = JsonFormat.fancyInstance().createParser().parse(Files.readString(dir.resolve("objects.json")))
+        assertEquals("gone.Mode", file.get<Any>("mode.class"))
+        assertFalse(file.contains("oldMode"))
+    }
+
+    @Test
     fun aFileThatIsNotJsonIsStillBackedUpAndReset() {
         val dir = Files.createTempDirectory("oc-invalid")
         Files.writeString(dir.resolve("objects.json"), """{ "flag": true, "mode": """)

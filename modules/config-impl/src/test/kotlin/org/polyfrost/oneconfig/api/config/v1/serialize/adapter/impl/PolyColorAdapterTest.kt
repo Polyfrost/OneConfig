@@ -69,6 +69,21 @@ class PolyColorAdapterTest {
     }
 
     @Test
+    fun keepsTheChromaSpeedWhileChromaIsOff() {
+        val solid = PolyColor(0x64143703, false, 2.5f)
+
+        for (color in listOf(solid, solid.withGradient(true, 0x11223344))) {
+            val serialized = adapter.serialize(color)
+
+            // older versions read any map with these keys, but only turn chroma on for true
+            assertInstanceOf(Map::class.java, serialized)
+            assertArrayEquals(intArrayOf(20, 55, 3, 100), (serialized as Map<*, *>)["rgba"] as IntArray)
+            assertFalse("chroma" in serialized)
+            assertEquals(color, adapter.deserialize(serialized))
+        }
+    }
+
+    @Test
     fun deserializesPackedArgbInts() {
         val deserialized = adapter.deserialize(-12566464)
         assertEquals(PolyColor.rgba(64, 64, 64, 255).rawArgb, deserialized.rawArgb)
