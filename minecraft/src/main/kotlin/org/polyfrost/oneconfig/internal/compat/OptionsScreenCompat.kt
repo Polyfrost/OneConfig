@@ -284,8 +284,8 @@ object OptionsScreenCompat {
     }
 
     private fun slider(slot: Slot, values: OptionInstance.SliderableValueSet<Any>): Control? {
-        val min = (values.fromSliderValue(0.0) as Number).toFloat()
-        val max = (values.fromSliderValue(1.0) as Number).toFloat()
+        val min = (values.fromSliderValue(0.0) as Number).toDouble()
+        val max = (values.fromSliderValue(1.0) as Number).toDouble()
         if (min >= max) return null
         val isInt = when (slot.option.get()) {
             is Int -> true
@@ -293,13 +293,13 @@ object OptionsScreenCompat {
             else -> return null
         }
         return Control(
-            getter = { (slot.option.get() as Number).let { if (isInt) it.toInt() else it.toFloat() } },
+            getter = { slot.option.get() },
             setter = { value ->
-                val number = (value as Number).toFloat().coerceIn(min, max)
-                slot.option.set(if (isInt) number.roundToInt() else number.toDouble())
+                val number = (value as Number).toDouble().coerceIn(min, max)
+                slot.option.set(if (isInt) number.roundToInt() else number)
             },
             visualizer = Visualizer.SliderVisualizer::class.java,
-            metadata = mapOf("min" to min, "max" to max),
+            metadata = mapOf("min" to min.toFloat(), "max" to max.toFloat()),
         )
     }
 
