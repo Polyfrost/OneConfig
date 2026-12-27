@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Hotwire page's menu has Hotwire's settings and its Switch Cache
 - The Hotwire page's menu shows what Hotwire switched lately, and how other players' mods differ from yours with a button to match them
 - Turning on a mod Anti-Crash turned off asks first, as it can crash again until a restart, and picking mods to turn off counts the mods that go off with them
+- HUDs can be moved in front of or behind each other and chat, from the "Order" menu when right-clicking one in the HUD editor. On Minecraft 1.21.1 and newer, chat still covers them while the chat screen is open
+- Stella compatibility on Minecraft 26.3 and 26.4
+- API: `Hud.zOrder` sets the drawing order of a HUD, and `Hud.isChatWindow` marks the HUD which stands for the vanilla chat
 - API: `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class fits the given type
 
 ### Changed
@@ -25,8 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Hotwire page lists the mods Hotwire won't switch with a lock that says why, and picking a mod Hotwire can't switch right now says why instead of picking it
 - API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
 
+### Removed
+- Removed custom config UI and mod toggle for wWaypoints, as wWaypoints 0.9.2 and above now handles this itself
+
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
+- HUDs which belong over chat no longer end up behind it on 1.21.1
 
 ## [1.13.0] - 2026-12-25
 
