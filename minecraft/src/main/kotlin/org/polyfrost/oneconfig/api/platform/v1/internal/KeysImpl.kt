@@ -4,12 +4,12 @@ import com.mojang.blaze3d.platform.InputConstants
 import org.polyfrost.oneconfig.api.platform.v1.Keys
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec
 
-//? if > 1.8.9 {
-import com.mojang.blaze3d.platform.Window
+//? if !sdl {
+/*import com.mojang.blaze3d.platform.Window
 import java.util.Locale
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
-//?}
+*///?}
 
 //? if = 1.8.9
 //import org.polyfrost.oneconfig.internal.legacy.KeyCodes
@@ -18,8 +18,8 @@ open class KeysImpl : Keys {
     override fun keyName(key: Int): String {
         val input = MinecraftKeybindCodec.keysym(key)
         if (input === InputConstants.UNKNOWN) return "None"
-        //? if > 1.8.9 {
-        val minecraft: Minecraft? = Minecraft.getInstance()
+        //? if !sdl {
+        /*val minecraft: Minecraft? = Minecraft.getInstance()
         val window: Window? = minecraft?.window
         if (window == null) {
             val name = input.name
@@ -28,7 +28,7 @@ open class KeysImpl : Keys {
             val suffix = name.substringAfterLast('.')
             return if (suffix.length == 1) suffix.uppercase(Locale.ROOT) else translated
         }
-        //?}
+        *///?}
         return input.displayName.string
     }
 
