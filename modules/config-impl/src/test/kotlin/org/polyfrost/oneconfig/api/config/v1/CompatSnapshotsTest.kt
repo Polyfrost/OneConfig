@@ -166,6 +166,24 @@ class CompatSnapshotsTest {
         return store.load(profile)[treeId]?.get("path:" + property.id)
     }
 
+    @Test
+    fun aProfileReadsTheValueTheModHoldsNow() {
+        val field = CompatSnapshots::class.java.getDeclaredField("store").also { it.isAccessible = true }
+        val store = field.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
+        val profile = ConfigManager.activeProfile()
+        for (method in listOf("applyProfile", "captureAll")) {
+            val property = Properties.simple("enabled", "Enabled", "", true)
+            val treeId = "compat_refresh_test_$method$run"
+            val tree = Tree.tree(treeId).put(property)
+            tree.addMetadata(CompatSnapshots.REFRESH_METADATA, Runnable { CompatSnapshots.showLive(property, false) })
+
+            CompatSnapshots::class.java.getDeclaredMethod(method, Tree::class.java, String::class.java)
+                .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree, profile)
+
+            assertEquals(false, store.load(profile)[treeId]?.get("path:enabled"), method)
+        }
+    }
+
     // as after an update of the mod, or in a profile from a player with another version of it
     @Test
     fun aValueSavedAsAnotherClassIsLeftAlone() {

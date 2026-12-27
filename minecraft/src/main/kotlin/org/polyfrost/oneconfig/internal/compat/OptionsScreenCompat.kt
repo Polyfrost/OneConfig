@@ -20,6 +20,8 @@ import net.minecraft.client.gui.screens.options.OptionsSubScreen
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.contents.TranslatableContents
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.compose.minecraft.render.GpuBackend
+import org.polyfrost.compose.minecraft.render.gl.resyncTextureBindCache
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Properties
@@ -63,6 +65,7 @@ object OptionsScreenCompat {
 
         fun rebuild(modId: String): Screen? {
             var built: Screen? = null
+            if (!GpuBackend.isVulkan) runCatching { resyncTextureBindCache() }
             CompatLoader.withForcedModId(modId) { built = build() }
             return built
         }
@@ -127,11 +130,13 @@ object OptionsScreenCompat {
             page.rebuild(modId)?.let { Platform.screen().display(it) }
         })
         tree.addMetadata(CompatSnapshots.REFRESH_METADATA, Runnable {
-            if (Minecraft.getInstance().isSameThread) refresh(modId, page)
+            if (Minecraft.getInstance().isSameThread) {
+                runCatching { refresh(modId, page) }.onFailure { LOGGER.warn("Failed to refresh the options of {}", modId, it) }
+            }
         })
         tree.saveFunction = Runnable {
             val screen = page.screen
-            Minecraft.getInstance().execute {
+            Platform.screen().runOnUiThread {
                 runCatching { screen.removed() }.onFailure { LOGGER.warn("Failed to save the options of {}", modId, it) }
             }
         }
