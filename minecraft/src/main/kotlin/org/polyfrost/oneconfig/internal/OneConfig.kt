@@ -57,6 +57,7 @@ import org.polyfrost.oneconfig.api.event.v1.events.ShutdownEvent
 //? if = 1.8.9
 //import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.event.v1.events.WorldEvent
+import org.polyfrost.oneconfig.api.hud.v1.HudClickInput
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudViewport
 import org.polyfrost.oneconfig.api.hud.v1.events.HudEditorToggleEvent
@@ -66,6 +67,7 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.platform.v1.ScreenPlatform
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.compat.CompatLoader
 import org.polyfrost.oneconfig.internal.compat.ConfigEntrypoints
 import org.polyfrost.oneconfig.internal.compat.HotwireLifecycle
@@ -110,11 +112,6 @@ import org.polyfrost.oneconfig.internal.compat.PauseMenuButton
 
 //? if fabric {
 import org.polyfrost.oneconfig.internal.compat.ModMenuShimLoader
-//?}
-
-//? if wwaypoints_compat {
-import org.polyfrost.oneconfig.internal.compat.WWaypointsCompat
-
 //?}
 
 open class OneConfig : ClientModInitializer {
@@ -316,7 +313,9 @@ open class OneConfig : ClientModInitializer {
          * Runs the offscreen passes before vanilla extracts the HUD to maintain compatibility with Gnetum
          */
         @JvmStatic
+        @OptIn(ExperimentalOneConfigUiApi::class) // clicks on HUDs are still experimental
         fun prepareHud() {
+            HudClickInput.markDrawn()
             hudSubmitted = false
             if (GlHost.unavailableReason() != null) return
 
@@ -601,8 +600,6 @@ open class OneConfig : ClientModInitializer {
                 ModGates.register()
                 //? if > 1.8.9
                 ArmorHudCompat.register()
-                //? if wwaypoints_compat
-                WWaypointsCompat.register()
                 ThemeRegistry.loadFromConfig()
                 // names Hotwire's types, so it cannot be loaded without Hotwire
                 if (FabricLoader.getInstance().isModLoaded("hotwire")) HotwireLifecycle.register()
