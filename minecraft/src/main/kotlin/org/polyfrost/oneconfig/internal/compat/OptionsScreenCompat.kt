@@ -253,6 +253,9 @@ object OptionsScreenCompat {
     private fun createControl(slot: Slot): Control? {
         val values = slot.option.values()
         return when {
+            //? if > 1.21.1
+            values is OptionInstance.SliderableEnum<Any> -> dropdown(slot, values.values()) { slot.option.set(it) }
+
             slot.option.get() is Number && values is OptionInstance.SliderableValueSet<Any> -> slider(slot, values)
 
             values is OptionInstance.CycleableValueSet<Any> ->
@@ -265,9 +268,6 @@ object OptionsScreenCompat {
                 } else {
                     dropdown(slot, values.valueListSupplier().selectedList) { cycle(slot.option, it) }
                 }
-
-            //? if > 1.21.1
-            values is OptionInstance.SliderableEnum<Any> -> dropdown(slot, values.values()) { slot.option.set(it) }
 
             else -> null
         }
@@ -299,7 +299,7 @@ object OptionsScreenCompat {
                 slot.option.set(if (isInt) number.roundToInt() else number)
             },
             visualizer = Visualizer.SliderVisualizer::class.java,
-            metadata = mapOf("min" to min.toFloat(), "max" to max.toFloat()),
+            metadata = mapOf("min" to min.toFloat(), "max" to max.toFloat(), "step" to if (isInt) 1f else 0f),
         )
     }
 
