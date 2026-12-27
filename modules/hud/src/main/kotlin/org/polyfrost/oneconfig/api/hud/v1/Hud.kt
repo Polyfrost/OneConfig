@@ -871,6 +871,12 @@ public abstract class Hud(
         return absY.coerceIn(minOf(keep - h, 0f), maxOf(sh - keep, 0f))
     }
 
+    @Transient private var placedX = Float.NaN
+    @Transient private var placedY = Float.NaN
+
+    /** Whether this HUD was put at a point of the screen, rather than at a distance from an edge or another HUD */
+    internal val isPlacedOnScreen: Boolean get() = !isAnchored && relativeX == placedX && relativeY == placedY
+
     protected open fun updateRelativeX(absX: Float) {
         val sw = HudManager.guiScreenWidth
         resolvedAnchorX?.let { a ->
@@ -888,6 +894,7 @@ public abstract class Hud(
         // kept up to date even while anchored so dropping the anchor (or losing the target HUD)
         // leaves the HUD exactly where it was instead of jumping back to a stale screen position
         relativeX = relativeXFor(absX, sw).let { if (HudManager.systemReposition) it else it.coerceIn(-sw, sw * 2f) }
+        placedX = relativeX
         posSchema = POS_SCHEMA
         HudManager.noteLayoutArranged()
         notePositionWrite()
@@ -908,6 +915,7 @@ public abstract class Hud(
             }
         }
         relativeY = relativeYFor(absY, sh).let { if (HudManager.systemReposition) it else it.coerceIn(-sh, sh * 2f) }
+        placedY = relativeY
         posSchema = POS_SCHEMA
         HudManager.noteLayoutArranged()
         notePositionWrite()

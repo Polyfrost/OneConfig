@@ -458,6 +458,9 @@ public final class org/polyfrost/oneconfig/api/hud/v1/HudManager {
 	public static field partialTick F
 	public static field tabListVisibility Ljava/util/function/BooleanSupplier;
 	public static field viewport Lorg/polyfrost/oneconfig/api/hud/v1/HudViewport;
+	public static final fun createHud (Ljava/lang/Class;)Lorg/polyfrost/oneconfig/api/hud/v1/Hud;
+	public static final fun createHud (Ljava/lang/Class;Ljava/util/function/Consumer;)Lorg/polyfrost/oneconfig/api/hud/v1/Hud;
+	public static synthetic fun createHud$default (Ljava/lang/Class;Ljava/util/function/Consumer;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/hud/v1/Hud;
 	public final fun getActiveInstances ()Ljava/util/ArrayList;
 	public static final fun getAllHudsHiddenByKey ()Z
 	public final fun getHudsOfType (Ljava/lang/Class;)Ljava/util/ArrayList;
@@ -472,10 +475,12 @@ public final class org/polyfrost/oneconfig/api/hud/v1/HudManager {
 	public static final fun invalidate ()V
 	public final fun isEditing ()Z
 	public final fun isEditorOpen ()Z
+	public static final fun isLoaded ()Z
 	public static final fun isPreviewing (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;)Z
 	public static final fun isSuppressed (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;)Z
 	public static final fun isSystemPosition ()Z
 	public static final fun markProviderKnown (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;)V
+	public static final fun openEditor (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;)V
 	public final fun providers ()Ljava/util/Collection;
 	public static final fun register (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;)V
 	public static final fun register (Lorg/polyfrost/oneconfig/api/hud/v1/Hud;Ljava/lang/String;)V

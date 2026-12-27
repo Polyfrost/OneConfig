@@ -1821,6 +1821,15 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         }
     }
 
+    val selectPending: (Hud) -> Unit = { pending ->
+        if (pending in HudManager.activeInstances) {
+            Snapshot.withMutableSnapshot {
+                selectedHuds = unitOf(pending, null)
+                panelOpen = true
+            }
+        }
+    }
+
     LaunchedEffect(HudManager.editorOpenRevision.intValue) {
         try {
             history.begin()
@@ -1844,13 +1853,15 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 }
             }
         } else if (pending != null) {
-            if (pending in HudManager.activeInstances) {
-                Snapshot.withMutableSnapshot {
-                    selectedHuds = unitOf(pending, null)
-                    panelOpen = true
-                }
-            }
+            selectPending(pending)
         }
+    }
+
+    LaunchedEffect(HudManager.selectionRevision.intValue) {
+        val pending = HudManager.pendingSelection ?: return@LaunchedEffect
+        HudManager.pendingSelection = null
+        closeLibrary()
+        selectPending(pending)
     }
 
     LaunchedEffect(HudManager.editorOpenRevision.intValue) {
