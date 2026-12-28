@@ -112,8 +112,10 @@ import org.polyfrost.oneconfig.internal.ui.components.settings.KeybindOption
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.keybind.ProfileKeybinds
 import org.polyfrost.oneconfig.internal.ui.search.searchMatches
+import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
+import org.polyfrost.oneconfig.internal.ui.shell.rememberPageTabEntry
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.function.Predicate
@@ -165,7 +167,9 @@ private val ProfileIconOptions = listOf(
 
 @Composable
 fun Profiles(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
-    var activeCategory by remember { mutableStateOf(ProfileCategory.All) }
+    val navigation = LocalShell.current.navigation
+    val entryId = rememberPageTabEntry()
+    val activeCategory = navigation.pageTab(entryId)?.let(ProfileCategory::valueOf) ?: ProfileCategory.All
     var profiles by remember { mutableStateOf(emptyList<UiProfile>()) }
     var newProfileName by remember { mutableStateOf("") }
     var createError by remember { mutableStateOf<String?>(null) }
@@ -340,7 +344,7 @@ fun Profiles(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
             TabStrip(
                 ProfileCategory.entries.map { StripTab(it, it.label, counts.getValue(it)) },
                 activeCategory,
-                { activeCategory = it },
+                { navigation.selectPageTab(entryId, it.name) },
                 Modifier.padding(horizontal = PageGutter),
             ) {
                 SeparateControlsSwitch(profileSpecificControls, enabled = !busy) { enabled ->

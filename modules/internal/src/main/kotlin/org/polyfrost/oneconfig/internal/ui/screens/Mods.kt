@@ -63,8 +63,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.navigation.NavBackStackEntry
 import kotlinx.coroutines.delay
 import org.polyfrost.compose.host.controller.ControllerButton
 import org.polyfrost.design.ui.a11y.A11yRole
@@ -151,6 +149,7 @@ import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.ShellNavigation
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
+import org.polyfrost.oneconfig.internal.ui.shell.rememberPageTabEntry
 import org.polyfrost.oneconfig.internal.ui.shell.rememberRestorableLazyGridState
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper
 
@@ -196,11 +195,8 @@ private fun DecoratedModsPage(decorators: List<ModsPageDecorator>, index: Int) {
 @Composable
 private fun ModsPage() {
     val navigation = LocalShell.current.navigation
-    val entryId = (LocalLifecycleOwner.current as? NavBackStackEntry)?.id.orEmpty()
-    DisposableEffect(entryId) {
-        onDispose { navigation.forgetModsTab(entryId) }
-    }
-    val activeCategory = navigation.modsTab(entryId)?.let(ModCategory::valueOf) ?: ModCategory.All
+    val entryId = rememberPageTabEntry()
+    val activeCategory = navigation.pageTab(entryId)?.let(ModCategory::valueOf) ?: ModCategory.All
 
     Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
         val cards = ConfigRegistry.modCardConfigs
@@ -217,7 +213,7 @@ private fun ModsPage() {
             TabStrip(
                 tabs,
                 activeCategory,
-                { navigation.selectModsTab(entryId, it.name) },
+                { navigation.selectPageTab(entryId, it.name) },
                 Modifier.padding(horizontal = PageGutter),
             )
         }

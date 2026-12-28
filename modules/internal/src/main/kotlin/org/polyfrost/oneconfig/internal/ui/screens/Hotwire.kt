@@ -93,6 +93,7 @@ import org.polyfrost.oneconfig.internal.ui.navigation.graph.HotwireAddRoute
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
+import org.polyfrost.oneconfig.internal.ui.shell.rememberPageTabEntry
 import org.polyfrost.oneconfig.internal.ui.shell.rememberRestorableLazyGridState
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper
 import java.awt.datatransfer.DataFlavor
@@ -413,6 +414,9 @@ internal fun HotwireUnavailable(text: String = translated("oneconfig.page.hotwir
 /** Why mods can't be changed while Hotwire searches for the broken one */
 internal fun searchRunning() = translated("oneconfig.page.hotwire.find.running", "Finish or stop the search for the broken mod first.")
 
+private const val UPDATES_FILTER = "updates"
+private const val LIBRARIES_FILTER = "libraries"
+
 /** Every mod Hotwire can switch, in a denser grid than the mods page, where picked mods are turned on or off live */
 @Composable
 fun Hotwire() {
@@ -435,9 +439,14 @@ fun Hotwire() {
     // a plan only holds for now, so it doesn't wait for the page to be opened again
     DisposableEffect(Unit) { onDispose { HotwireUpdates.dismissReview() } }
     val availableUpdates = HotwireUpdates.modIds
-    var onlyUpdates by remember { mutableStateOf(false) }
+    val navigation = LocalShell.current.navigation
+    val entryId = rememberPageTabEntry()
+    val filters = navigation.pageTab(entryId).orEmpty().split(' ').toSet()
+    fun toggleFilter(filter: String) =
+        navigation.selectPageTab(entryId, (if (filter in filters) filters - filter else filters + filter).joinToString(" "))
+    val onlyUpdates = UPDATES_FILTER in filters
     // hidden unless asked for, as Hotwire's own list does, since they're only there for other mods
-    var showLibraries by remember { mutableStateOf(false) }
+    val showLibraries = LIBRARIES_FILTER in filters
     val query = pageSearchQuery().trim()
     val mods = remember(states, query, onlyUpdates, showLibraries, availableUpdates) {
         states
@@ -519,7 +528,6 @@ fun Hotwire() {
     val urgent = remember(revision) { bridge.urgentUpdate() }
         ?.takeUnless { pending.any { task -> task.modId == "hotwire" && task.kind == HotwireBridge.PendingTask.Kind.Update } }
     val gridState = rememberRestorableLazyGridState("hotwire")
-    val navigation = LocalShell.current.navigation
     val theme = LocalTheme.current
     warning?.let { (unread, go) ->
         // planning the match downloads its mods, which someone who went to Hotwire's own screen didn't ask for
@@ -550,8 +558,8 @@ fun Hotwire() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Chip(translated("oneconfig.page.hotwire.filter.updates", "Has update"), onlyUpdates, { onlyUpdates = !onlyUpdates }, icon = "refresh")
-                Chip(translated("oneconfig.page.hotwire.filter.libraries", "Libraries"), showLibraries, { showLibraries = !showLibraries }, icon = "layers")
+                Chip(translated("oneconfig.page.hotwire.filter.updates", "Has update"), onlyUpdates, { toggleFilter(UPDATES_FILTER) }, icon = "refresh")
+                Chip(translated("oneconfig.page.hotwire.filter.libraries", "Libraries"), showLibraries, { toggleFilter(LIBRARIES_FILTER) }, icon = "layers")
                 Spacer(Modifier.weight(1f))
                 if (pending.isNotEmpty() || dialog == HotwireDialog.Pending) {
                     TextButton(translated("oneconfig.page.hotwire.pending.button", "Pending (%s)", pending.size), "list", { dialog = HotwireDialog.Pending })

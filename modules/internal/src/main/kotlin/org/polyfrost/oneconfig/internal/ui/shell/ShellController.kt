@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.internal.ui.shell
 
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -301,7 +302,7 @@ class ShellNavigation internal constructor(
         val category: String? = null,
         val searchQuery: String = "",
         val pageArgument: Any? = null,
-        val modsTab: String? = null,
+        val pageTab: String? = null,
     )
 
     private var host: NavHostController? = null
@@ -319,26 +320,26 @@ class ShellNavigation internal constructor(
     /** Last selected settings tab per page key restored when a page is reopened or navigated back to */
     private val selectedCategories = mutableStateMapOf<String, String>()
 
-    /** The tab picked on each Mods page still being shown, by its nav entry id */
-    private val modsTabs = mutableStateMapOf<String, String>()
+    /** The tab picked on each page still being shown, by its nav entry id */
+    private val pageTabs = mutableStateMapOf<String, String>()
 
-    fun modsTab(entryId: String): String? = modsTabs[entryId]
+    fun pageTab(entryId: String): String? = pageTabs[entryId]
 
-    fun selectModsTab(entryId: String, tab: String) {
-        modsTabs[entryId] = tab
+    fun selectPageTab(entryId: String, tab: String) {
+        pageTabs[entryId] = tab
     }
 
-    fun forgetModsTab(entryId: String) {
-        modsTabs.remove(entryId)
+    fun forgetPageTab(entryId: String) {
+        pageTabs.remove(entryId)
     }
 
-    private fun recordModsTab() {
-        currentEntry = currentEntry.copy(modsTab = host?.currentBackStackEntry?.id?.let(modsTabs::get))
+    private fun recordPageTab() {
+        currentEntry = currentEntry.copy(pageTab = host?.currentBackStackEntry?.id?.let(pageTabs::get))
     }
 
-    private fun restoreModsTab(host: NavHostController, entry: Entry) {
+    private fun restorePageTab(host: NavHostController, entry: Entry) {
         val id = host.currentBackStackEntry?.id ?: return
-        entry.modsTab?.let { modsTabs[id] = it }
+        entry.pageTab?.let { pageTabs[id] = it }
     }
 
     /**
@@ -444,7 +445,7 @@ class ShellNavigation internal constructor(
         val host = readyHost() ?: return
         val query = if (clearSearch) "" else search.query
         transitions.prepare(animate, back = false)
-        recordModsTab()
+        recordPageTab()
         host.navigate(route)
         forwardStack.clear()
         if (!layout.options.sidebar && transitions.awaitingInitialRoute) backStack.clear()
@@ -518,7 +519,7 @@ class ShellNavigation internal constructor(
         // to one session; this wrapper's stacks are the real history.
         transitions.prepare(ThemeConfig.showPageAnimations, back = true)
         restoreArgument(previous)
-        recordModsTab()
+        recordPageTab()
         runCatching { host.navigate(previous.route) }.onFailure {
             LOGGER.error("Failed to navigate back to {}", previous.route, it)
             (previous.route as? PageRoute)?.let { route -> PageArguments.clear(route.pageId) }
@@ -528,7 +529,7 @@ class ShellNavigation internal constructor(
         forwardStack.addLast(currentEntry.withCurrentState())
         currentEntry = backStack.removeLast()
         applyCategory(currentEntry)
-        restoreModsTab(host, currentEntry)
+        restorePageTab(host, currentEntry)
         search.bind(host.currentBackStackEntry?.id, currentEntry.searchQuery)
         lastRoute = currentEntry.route
         instantSearch()
@@ -541,7 +542,7 @@ class ShellNavigation internal constructor(
         val samePage = next.route == currentEntry.route
         val host = if (samePage) null else (readyHost() ?: return)
         forwardStack.removeLast()
-        if (host != null) recordModsTab()
+        if (host != null) recordPageTab()
         backStack.addLast(currentEntry.withCurrentState())
         currentEntry = next
         if (host != null) seedRouteCategory(next.route)
@@ -555,7 +556,7 @@ class ShellNavigation internal constructor(
         updateArrows()
         restoreArgument(next)
         host.navigate(next.route)
-        restoreModsTab(host, next)
+        restorePageTab(host, next)
         search.bind(host.currentBackStackEntry?.id, next.searchQuery)
         instantSearch()
     }
@@ -586,6 +587,16 @@ class ShellNavigation internal constructor(
         val argument = entry.pageArgument ?: return
         PageArguments.offer(route.pageId, argument)
     }
+}
+
+@Composable
+fun rememberPageTabEntry(): String {
+    val navigation = LocalShell.current.navigation
+    val entryId = (LocalLifecycleOwner.current as? NavBackStackEntry)?.id.orEmpty()
+    DisposableEffect(entryId) {
+        onDispose { navigation.forgetPageTab(entryId) }
+    }
+    return entryId
 }
 
 @Composable

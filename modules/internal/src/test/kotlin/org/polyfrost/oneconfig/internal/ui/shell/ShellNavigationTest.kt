@@ -10,69 +10,84 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
+import org.polyfrost.oneconfig.internal.ui.navigation.graph.ProfilesGraph
 
 class ShellNavigationTest {
     private val host = host()
     private val navigation = ShellController().navigation.apply { attach(host) }
     private val page get() = host.currentBackStackEntry!!.id
-    private val modsTab get() = navigation.modsTab(page)
+    private val pageTab get() = navigation.pageTab(page)
 
     private fun host() = NavHostController().apply {
         navigatorProvider.addNavigator(ComposeNavigator())
         graph = createGraph(startDestination = ModsGraph) {
             composable<ModsGraph> { }
             composable<ModConfigRoute> { }
+            composable<ProfilesGraph> { }
         }
     }
 
     private fun open(route: Any) = navigation.navigate(route, animate = false)
 
-    private fun leaveModsFor(route: Any) {
-        val mods = page
+    private fun leaveFor(route: Any) {
+        val left = page
         open(route)
-        navigation.forgetModsTab(mods)
+        navigation.forgetPageTab(left)
     }
 
     @Test
     fun backFromAModKeepsTheModsTab() {
-        navigation.selectModsTab(page, "QOL")
-        leaveModsFor(ModConfigRoute("mod"))
+        navigation.selectPageTab(page, "QOL")
+        leaveFor(ModConfigRoute("mod"))
         navigation.back()
         assertEquals(ModsGraph, navigation.currentRoute)
-        assertEquals("QOL", modsTab)
+        assertEquals("QOL", pageTab)
+    }
+
+    @Test
+    fun backToProfilesKeepsItsTabAndNotTheOneOfMods() {
+        navigation.selectPageTab(page, "QOL")
+        leaveFor(ProfilesGraph)
+        assertNull(pageTab)
+        navigation.selectPageTab(page, "Favorited")
+        leaveFor(ModConfigRoute("mod"))
+        navigation.back()
+        assertEquals("Favorited", pageTab)
+        navigation.back()
+        assertEquals("QOL", pageTab)
     }
 
     @Test
     fun goingToModsAgainOpensAllAndBackStillRestoresTheOlderTab() {
-        navigation.selectModsTab(page, "QOL")
-        leaveModsFor(ModConfigRoute("mod"))
+        navigation.selectPageTab(page, "QOL")
+        leaveFor(ModConfigRoute("mod"))
         open(ModsGraph)
-        assertNull(modsTab)
-        navigation.selectModsTab(page, "HUD")
+        assertNull(pageTab)
+        navigation.selectPageTab(page, "HUD")
         navigation.back()
         navigation.back()
-        assertEquals("QOL", modsTab)
+        assertEquals("QOL", pageTab)
         navigation.forward()
         navigation.forward()
         assertEquals(ModsGraph, navigation.currentRoute)
-        assertEquals("HUD", modsTab)
+        assertEquals("HUD", pageTab)
     }
 
     @Test
     fun aPageThatWasReplacedByQuickSearchComesBackOnAll() {
-        navigation.selectModsTab(page, "QOL")
-        navigation.forgetModsTab(page)
+        navigation.selectPageTab(page, "QOL")
+        navigation.forgetPageTab(page)
         open(ModConfigRoute("mod"))
         navigation.back()
-        assertNull(modsTab)
+        assertNull(pageTab)
     }
 
     @Test
     fun anotherScreenAttachingKeepsTheTabOfThePageStillShown() {
-        navigation.selectModsTab(page, "QOL")
+        navigation.selectPageTab(page, "QOL")
         navigation.attach(host())
         navigation.attach(host)
-        assertEquals("QOL", modsTab)
+        assertEquals("QOL", pageTab)
     }
 
     @Test

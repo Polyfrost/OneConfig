@@ -59,8 +59,10 @@ import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi
 import org.polyfrost.oneconfig.internal.ui.api.HotwireBridge
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.translated
+import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
+import org.polyfrost.oneconfig.internal.ui.shell.rememberPageTabEntry
 import org.polyfrost.oneconfig.utils.v1.NetworkUtils
 import java.nio.file.Path
 import java.util.Locale
@@ -87,7 +89,9 @@ fun HotwireAdd(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     }
 
     val scope = rememberCoroutineScope()
-    var source by remember { mutableStateOf(AddSource.Modrinth) }
+    val navigation = LocalShell.current.navigation
+    val entryId = rememberPageTabEntry()
+    val source = navigation.pageTab(entryId)?.let(AddSource::valueOf) ?: AddSource.Modrinth
     val browse = remember { ModrinthBrowse() }
     var reading by remember { mutableStateOf(false) }
     var plan by remember { mutableStateOf<HotwireBridge.JarPlan?>(null) }
@@ -154,7 +158,7 @@ fun HotwireAdd(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
 
     fun show(next: AddSource) {
         leavePreview()
-        source = next
+        navigation.selectPageTab(entryId, next.name)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
