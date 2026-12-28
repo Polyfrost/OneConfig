@@ -507,6 +507,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                     LOGGER.warn("keeping existing backup {}.corrupted of problematic config {}", id, id)
                 } else if (Files.exists(file)) {
                     Files.copy(file, backup)
+                    AtomicFiles.flush(backup)
                     LOGGER.warn("backed up problematic config {} to {}.corrupted", id, id)
                 }
             } catch (e: IOException) {
@@ -1201,6 +1202,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                     }
                     writeArchiveContributions(normalizedProfile, source, zip)
                 }
+                AtomicFiles.flush(temporary)
                 try {
                     Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
                 } catch (_: AtomicMoveNotSupportedException) {

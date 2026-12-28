@@ -457,6 +457,7 @@ object CustomThemes {
         if (!Files.exists(path)) return
         val backup = path.resolveSibling("$FILE_NAME.bak")
         Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING)
+        AtomicFiles.flush(backup)
         logger.warn("{} could not be read, kept a copy at {}", FILE_NAME, backup.fileName)
     }
 

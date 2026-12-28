@@ -198,6 +198,7 @@ public open class FileBackend public constructor(
                 LOGGER.error("Failed to move corrupted config {}, copying it instead", id, moveFailure)
                 backup = folder.resolve(id + ".corrupted." + System.currentTimeMillis())
                 Files.copy(p, backup)
+                AtomicFiles.flush(backup)
             }
             try {
                 Notifications.error(id + ": config could not be read",
