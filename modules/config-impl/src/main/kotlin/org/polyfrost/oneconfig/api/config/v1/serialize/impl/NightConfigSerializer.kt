@@ -39,6 +39,7 @@ import com.electronwill.nightconfig.toml.TomlWriter
 import com.electronwill.nightconfig.yaml.YamlFormat
 import com.electronwill.nightconfig.yaml.YamlParser
 import com.electronwill.nightconfig.yaml.YamlWriter
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -56,11 +57,14 @@ public open class NightConfigSerializer public constructor(
 ) : FileSerializer<String> {
     private val formats: Array<String> = arrayOf(*formats)
 
+    // JSON has no NaN or infinity, and a file with one can't be read back at all
+    private val finiteOnly = ".json" in formats
+
     override fun getExtensions(): Array<String> = formats
 
     override fun serialize(config: Tree): String {
         val cfg = Config.inMemory()
-        write(config, cfg)
+        write(config, cfg, finiteOnly)
         // NightConfig writers/parsers and SnakeYAML keep per-call state in fields, but saves and loads run on several threads
         synchronized(writer) {
             return writer.writeToString(cfg)
@@ -140,7 +144,7 @@ public open class NightConfigSerializer public constructor(
 
         // serialized config data is untyped
         @Suppress("UNCHECKED_CAST")
-        private fun write(c: Tree, cfg: Config) {
+        private fun write(c: Tree, cfg: Config, finiteOnly: Boolean) {
             for (e in c.map.entries) {
                 val n = e.value
                 if (n is Property<*>) {
@@ -153,18 +157,34 @@ public open class NightConfigSerializer public constructor(
                     val o = unapplied ?: n.get()
                     if (o == null) continue
                     val list = TreeList.of(n)
-                    if (list != null) {
-                        cfg.add(n.id, toConfigValue(list.encode(o)))
+                    val value = if (list != null) {
+                        toConfigValue(list.encode(o))
                     } else if (!WrappingUtils.isSimpleObject(o) && ObjectSerializer.isSerializable(o)) {
-                        cfg.add(n.id, toConfigValue(ObjectSerializer.INSTANCE.serialize(o, true)))
-                    } else cfg.add(n.id, o)
+                        toConfigValue(ObjectSerializer.INSTANCE.serialize(o, true))
+                    } else o
+                    if (finiteOnly && hasNonFinite(value)) {
+                        ConfigManager.LOGGER.warn("Not saving option {} as it holds NaN or infinity", n.id)
+                        continue
+                    }
+                    cfg.add(n.id, value)
                 } else {
                     val `in` = n as Tree
                     val child = BackedConfig(HashMap<String, Any?>(`in`.map.size, 1f))
-                    write(`in`, child)
+                    write(`in`, child, finiteOnly)
                     cfg.add(n.id, child)
                 }
             }
+        }
+
+        private fun hasNonFinite(value: Any?): Boolean = when (value) {
+            is Float -> !value.isFinite()
+            is Double -> !value.isFinite()
+            is FloatArray -> value.any { !it.isFinite() }
+            is DoubleArray -> value.any { !it.isFinite() }
+            is Array<*> -> value.any(::hasNonFinite)
+            is Collection<*> -> value.any(::hasNonFinite)
+            is Config -> value.entrySet().any { hasNonFinite(it.getRawValue<Any>()) }
+            else -> false
         }
 
         // NightConfig marks null values with its NULL_OBJECT singleton
