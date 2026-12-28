@@ -330,18 +330,22 @@ object YACLCompat {
     private fun yaclScreen(ctx: Ctx): Any? {
         val screenClass = runCatching {
             Class.forName("dev.isxander.yacl3.gui.YACLScreen", false, ctx.yacl::class.java.classLoader)
-        }.getOrNull() ?: return null
-        val parent = Platform.screen().current<Any>()
+        }.getOrNull()
+        val parent = runCatching { Platform.screen().current<Any>() }.getOrNull()
         val modId = ctx.modId
         if (modId != null && !ModGates.isMasked(modId)) {
             saveEdits(modId)
             val previous = ctx.yacl
+            val pending = ctx.slots.values.filter { it !in ctx.unsaved }.mapNotNull { slot -> pendingChange(slot.option)?.let { slot to it } }
             val screen = CompatLoader.createOriginalScreen(modId, parent)
-            if (ctx.yacl !== previous && screenClass.isInstance(screen)) return screen
+            if (ctx.yacl !== previous) {
+                for ((slot, value) in pending) requestSet(slot.option, value)
+                if (screenClass?.isInstance(screen) == true) return screen
+            }
             LOGGER.debug("The config screen of {} is not the one its buttons belong to", modId)
         }
         ctx.fallbackScreen?.let { (screenParent, screen) -> if (screenParent === parent) return screen }
-        return runCatching { screenClass.constructors.firstOrNull { it.parameterCount == 2 }?.newInstance(ctx.yacl, parent) }
+        return runCatching { screenClass?.constructors?.firstOrNull { it.parameterCount == 2 }?.newInstance(ctx.yacl, parent) }
             .onFailure { LOGGER.warn("Failed to create a YACL screen", it) }
             .getOrNull()
             ?.also { ctx.fallbackScreen = parent to it }
@@ -947,10 +951,18 @@ object YACLCompat {
 
     private fun resetToSaved(option: Any) {
         val saved = option.call("binding")?.call("getValue") ?: return
-        if (saved == option.call("pendingValue")) return
+        if (saved != option.call("pendingValue")) requestSet(option, saved)
+    }
+
+    private fun pendingChange(option: Any): Any? {
+        val saved = option.call("binding")?.call("getValue") ?: return null
+        return option.call("pendingValue").takeIf { it != saved }
+    }
+
+    private fun requestSet(option: Any, value: Any) {
         runCatching {
             option.javaClass.methods.first { it.name == "requestSet" && it.parameterCount == 1 }
-                .apply { isAccessible = true }.invoke(option, saved)
+                .apply { isAccessible = true }.invoke(option, value)
         }.onFailure { LOGGER.warn("Failed to refresh a YACL option", it) }
     }
 
