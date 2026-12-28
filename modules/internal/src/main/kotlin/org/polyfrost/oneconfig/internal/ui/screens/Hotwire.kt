@@ -414,8 +414,7 @@ internal fun HotwireUnavailable(text: String = translated("oneconfig.page.hotwir
 /** Why mods can't be changed while Hotwire searches for the broken one */
 internal fun searchRunning() = translated("oneconfig.page.hotwire.find.running", "Finish or stop the search for the broken mod first.")
 
-private const val UPDATES_FILTER = "updates"
-private const val LIBRARIES_FILTER = "libraries"
+private data class HotwireFilters(val onlyUpdates: Boolean = false, val showLibraries: Boolean = false)
 
 /** Every mod Hotwire can switch, in a denser grid than the mods page, where picked mods are turned on or off live */
 @Composable
@@ -441,12 +440,10 @@ fun Hotwire() {
     val availableUpdates = HotwireUpdates.modIds
     val navigation = LocalShell.current.navigation
     val entryId = rememberPageTabEntry()
-    val filters = navigation.pageTab(entryId).orEmpty().split(' ').toSet()
-    fun toggleFilter(filter: String) =
-        navigation.selectPageTab(entryId, (if (filter in filters) filters - filter else filters + filter).joinToString(" "))
-    val onlyUpdates = UPDATES_FILTER in filters
+    val filters = navigation.pageTab(entryId) as? HotwireFilters ?: HotwireFilters()
+    val onlyUpdates = filters.onlyUpdates
     // hidden unless asked for, as Hotwire's own list does, since they're only there for other mods
-    val showLibraries = LIBRARIES_FILTER in filters
+    val showLibraries = filters.showLibraries
     val query = pageSearchQuery().trim()
     val mods = remember(states, query, onlyUpdates, showLibraries, availableUpdates) {
         states
@@ -558,8 +555,8 @@ fun Hotwire() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Chip(translated("oneconfig.page.hotwire.filter.updates", "Has update"), onlyUpdates, { toggleFilter(UPDATES_FILTER) }, icon = "refresh")
-                Chip(translated("oneconfig.page.hotwire.filter.libraries", "Libraries"), showLibraries, { toggleFilter(LIBRARIES_FILTER) }, icon = "layers")
+                Chip(translated("oneconfig.page.hotwire.filter.updates", "Has update"), onlyUpdates, { navigation.selectPageTab(entryId, filters.copy(onlyUpdates = !onlyUpdates)) }, icon = "refresh")
+                Chip(translated("oneconfig.page.hotwire.filter.libraries", "Libraries"), showLibraries, { navigation.selectPageTab(entryId, filters.copy(showLibraries = !showLibraries)) }, icon = "layers")
                 Spacer(Modifier.weight(1f))
                 if (pending.isNotEmpty() || dialog == HotwireDialog.Pending) {
                     TextButton(translated("oneconfig.page.hotwire.pending.button", "Pending (%s)", pending.size), "list", { dialog = HotwireDialog.Pending })

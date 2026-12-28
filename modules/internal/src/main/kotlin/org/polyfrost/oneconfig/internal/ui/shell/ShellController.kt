@@ -302,7 +302,7 @@ class ShellNavigation internal constructor(
         val category: String? = null,
         val searchQuery: String = "",
         val pageArgument: Any? = null,
-        val pageTab: String? = null,
+        val pageTab: Any? = null,
     )
 
     private var host: NavHostController? = null
@@ -321,11 +321,11 @@ class ShellNavigation internal constructor(
     private val selectedCategories = mutableStateMapOf<String, String>()
 
     /** The tab picked on each page still being shown, by its nav entry id */
-    private val pageTabs = mutableStateMapOf<String, String>()
+    private val pageTabs = mutableStateMapOf<String, Any>()
 
-    fun pageTab(entryId: String): String? = pageTabs[entryId]
+    fun pageTab(entryId: String): Any? = pageTabs[entryId]
 
-    fun selectPageTab(entryId: String, tab: String) {
+    fun selectPageTab(entryId: String, tab: Any) {
         pageTabs[entryId] = tab
     }
 

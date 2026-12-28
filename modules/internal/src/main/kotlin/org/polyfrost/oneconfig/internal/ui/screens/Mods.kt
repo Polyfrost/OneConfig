@@ -196,7 +196,7 @@ private fun DecoratedModsPage(decorators: List<ModsPageDecorator>, index: Int) {
 private fun ModsPage() {
     val navigation = LocalShell.current.navigation
     val entryId = rememberPageTabEntry()
-    val activeCategory = navigation.pageTab(entryId)?.let(ModCategory::valueOf) ?: ModCategory.All
+    val activeCategory = navigation.pageTab(entryId) as? ModCategory ?: ModCategory.All
 
     Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
         val cards = ConfigRegistry.modCardConfigs
@@ -213,7 +213,7 @@ private fun ModsPage() {
             TabStrip(
                 tabs,
                 activeCategory,
-                { navigation.selectPageTab(entryId, it.name) },
+                { navigation.selectPageTab(entryId, it) },
                 Modifier.padding(horizontal = PageGutter),
             )
         }

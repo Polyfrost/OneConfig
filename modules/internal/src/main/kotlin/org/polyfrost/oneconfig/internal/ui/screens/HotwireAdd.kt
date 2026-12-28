@@ -70,6 +70,14 @@ import java.util.concurrent.CompletableFuture
 
 private enum class AddSource { File, Modrinth, Updates }
 
+private data class AddTabs(
+    val source: AddSource = AddSource.Modrinth,
+    val kind: HotwireBridge.StoreKind = HotwireBridge.StoreKind.Mod,
+    /** The name of the chosen group of categories, or null for the first */
+    val group: String? = null,
+    val category: String = "",
+)
+
 /**
  * Adds or updates a mod through Hotwire from a jar on disk, a Modrinth project, or an update Hotwire found, always
  * showing what Hotwire would do before doing it, as Hotwire's own add and update panels offer
@@ -91,7 +99,8 @@ fun HotwireAdd(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     val scope = rememberCoroutineScope()
     val navigation = LocalShell.current.navigation
     val entryId = rememberPageTabEntry()
-    val source = navigation.pageTab(entryId)?.let(AddSource::valueOf) ?: AddSource.Modrinth
+    val tabs = navigation.pageTab(entryId) as? AddTabs ?: AddTabs()
+    val source = tabs.source
     val browse = remember { ModrinthBrowse() }
     var reading by remember { mutableStateOf(false) }
     var plan by remember { mutableStateOf<HotwireBridge.JarPlan?>(null) }
@@ -158,7 +167,7 @@ fun HotwireAdd(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
 
     fun show(next: AddSource) {
         leavePreview()
-        navigation.selectPageTab(entryId, next.name)
+        navigation.selectPageTab(entryId, tabs.copy(source = next))
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
@@ -185,6 +194,8 @@ fun HotwireAdd(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
                 AddSource.Modrinth -> ModrinthSource(
                     bridge,
                     browse,
+                    tabs,
+                    onPick = { navigation.selectPageTab(entryId, it) },
                     onInstall = { hit -> review(hit.title, { hit.iconUrl?.let { HotwireBridge.iconFor(it).toString() } }) { bridge.storePlan(hit, it) } },
                     onUpdate = { update, hit -> reviewUpdate(update) { hit.iconUrl?.let { HotwireBridge.iconFor(it).toString() } } },
                 )
@@ -295,10 +306,6 @@ private fun categoryLabel(tag: String, section: Boolean = false): String {
 
 /** What the Modrinth tab found and where it was, kept while a plan takes its place */
 private class ModrinthBrowse {
-    var kind by mutableStateOf(HotwireBridge.StoreKind.Mod)
-    /** The name of the chosen group of categories, or null for the first */
-    var group by mutableStateOf<String?>(null)
-    var category by mutableStateOf("")
     var hits by mutableStateOf<Result<List<HotwireBridge.StoreHit>>?>(null)
     var total by mutableIntStateOf(0)
 
@@ -327,6 +334,8 @@ private class ModrinthBrowse {
 private fun ModrinthSource(
     bridge: HotwireBridge,
     browse: ModrinthBrowse,
+    tabs: AddTabs,
+    onPick: (AddTabs) -> Unit,
     onInstall: (HotwireBridge.StoreHit) -> Unit,
     onUpdate: (HotwireBridge.StoreUpdate, HotwireBridge.StoreHit) -> Unit,
 ) {
@@ -338,9 +347,9 @@ private fun ModrinthSource(
     }
 
     val query = pageSearchQuery().trim()
-    val categories = remember(browse.kind) { bridge.storeCategories(browse.kind) }
+    val categories = remember(tabs.kind) { bridge.storeCategories(tabs.kind) }
     // what is installed decides what shows, so a change Hotwire made searches again
-    val search = listOf(query, browse.kind, browse.category, HotwireBridge.revision)
+    val search = listOf(query, tabs.kind, tabs.category, HotwireBridge.revision)
     LaunchedEffect(search, browse.offset, browse.retries) {
         when {
             // a new search starts the list over, which runs this again; both, so a search undone before it answered offers
@@ -352,7 +361,7 @@ private fun ModrinthSource(
             browse.searched != search -> {
                 // waits out typing so each keystroke doesn't hit Modrinth
                 delay(350)
-                val page = HotwireBridge.catching { bridge.searchStore(browse.kind, query, browse.category, 0).await() }
+                val page = HotwireBridge.catching { bridge.searchStore(tabs.kind, query, tabs.category, 0).await() }
                 browse.total = page.getOrNull()?.total ?: 0
                 browse.hits = page.map { it.hits.distinctBy { hit -> hit.projectId } }
                 browse.fetched = page.getOrNull()?.hits?.size ?: 0
@@ -364,7 +373,7 @@ private fun ModrinthSource(
             }
             browse.offset > browse.loadedFrom -> {
                 val earlier = browse.hits?.getOrNull().orEmpty()
-                HotwireBridge.catching { bridge.searchStore(browse.kind, query, browse.category, browse.offset).await() }.fold({ page ->
+                HotwireBridge.catching { bridge.searchStore(tabs.kind, query, tabs.category, browse.offset).await() }.fold({ page ->
                     browse.total = page.total
                     browse.hits = Result.success(HotwireBridge.appendPage(earlier, page.hits))
                     browse.fetched = browse.offset + page.hits.size
@@ -382,12 +391,10 @@ private fun ModrinthSource(
 
     Row(Modifier.padding(horizontal = PageGutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         HotwireBridge.StoreKind.entries.forEach { kind ->
-            Chip(kind.label, browse.kind == kind, {
-                if (browse.kind != kind) {
-                    browse.kind = kind
+            Chip(kind.label, tabs.kind == kind, {
+                if (tabs.kind != kind) {
                     // each kind has categories of its own
-                    browse.group = null
-                    browse.category = ""
+                    onPick(tabs.copy(kind = kind, group = null, category = ""))
                     // the rows' buttons act on this kind, so ones of another mustn't stay until the search answers
                     browse.hits = null
                     browse.searched = null
@@ -395,22 +402,21 @@ private fun ModrinthSource(
             })
         }
     }
-    val group = categories.firstOrNull { it.name == browse.group } ?: categories.firstOrNull()
+    val group = categories.firstOrNull { it.name == tabs.group } ?: categories.firstOrNull()
     Row(Modifier.padding(horizontal = PageGutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         categories.forEach {
             val single = it.parts.singleOrNull()
             // only a group of several categories is a section, while one of none or one is a category itself
             val label = if (it.parts.size > 1) categoryLabel(it.name, section = true) else categoryLabel(single ?: it.name)
             Chip(label, group?.name == it.name, {
-                browse.group = it.name
-                browse.category = it.parts.firstOrNull() ?: it.name
+                onPick(tabs.copy(group = it.name, category = it.parts.firstOrNull() ?: it.name))
             })
         }
     }
     // only a group of several categories has anything to choose between
     group?.parts?.takeIf { it.size > 1 }?.let { parts ->
         Row(Modifier.padding(horizontal = PageGutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            parts.forEach { Chip(categoryLabel(it), browse.category == it, { browse.category = it }) }
+            parts.forEach { Chip(categoryLabel(it), tabs.category == it, { onPick(tabs.copy(category = it)) }) }
         }
     }
 
@@ -433,7 +439,7 @@ private fun ModrinthSource(
         }
         else -> {
             val updates = HotwireUpdates.found?.getOrNull().orEmpty()
-            val mods = browse.kind == HotwireBridge.StoreKind.Mod
+            val mods = tabs.kind == HotwireBridge.StoreKind.Mod
             val shown = remember(current, updates, mods) {
                 current.getOrThrow().mapNotNull { hit ->
                     val update = updates.firstOrNull { it.projectId == hit.projectId }.takeIf { mods }
@@ -488,7 +494,7 @@ private fun ModrinthSource(
                     { CompletableFuture.runAsync { runCatching { NetworkUtils.browseLink("https://modrinth.com/project/${hit.projectId}") } } },
                 )
                 if (!mods) {
-                    PackButton(bridge, browse.kind, hit)
+                    PackButton(bridge, tabs.kind, hit)
                 } else if (update != null) {
                     TextButton(
                         translated("oneconfig.page.hotwire.modrinth.update", "Update"),

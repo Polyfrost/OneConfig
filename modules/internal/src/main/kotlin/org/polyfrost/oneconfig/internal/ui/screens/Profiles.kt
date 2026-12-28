@@ -169,7 +169,7 @@ private val ProfileIconOptions = listOf(
 fun Profiles(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     val navigation = LocalShell.current.navigation
     val entryId = rememberPageTabEntry()
-    val activeCategory = navigation.pageTab(entryId)?.let(ProfileCategory::valueOf) ?: ProfileCategory.All
+    val activeCategory = navigation.pageTab(entryId) as? ProfileCategory ?: ProfileCategory.All
     var profiles by remember { mutableStateOf(emptyList<UiProfile>()) }
     var newProfileName by remember { mutableStateOf("") }
     var createError by remember { mutableStateOf<String?>(null) }
@@ -344,7 +344,7 @@ fun Profiles(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
             TabStrip(
                 ProfileCategory.entries.map { StripTab(it, it.label, counts.getValue(it)) },
                 activeCategory,
-                { navigation.selectPageTab(entryId, it.name) },
+                { navigation.selectPageTab(entryId, it) },
                 Modifier.padding(horizontal = PageGutter),
             ) {
                 SeparateControlsSwitch(profileSpecificControls, enabled = !busy) { enabled ->
