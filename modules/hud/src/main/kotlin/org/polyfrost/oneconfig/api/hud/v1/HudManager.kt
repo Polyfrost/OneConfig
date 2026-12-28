@@ -1039,6 +1039,13 @@ public object HudManager {
         return root
     }
 
+    /** Picks up HUDs of other mods which those mods moved or resized, for the editor to call each tick while it is open */
+    @ApiStatus.Internal
+    @InternalOneConfigUiApi
+    public fun pollCompatGeometry() {
+        for (hud in activeInstances) (hud as? OneConfigHudCompat)?.pollGeometry()
+    }
+
     @ApiStatus.Internal
     @InternalOneConfigUiApi
     public fun updateIfDue(hud: Hud) {

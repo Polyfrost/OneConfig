@@ -666,55 +666,12 @@ private fun selectionMeasurement(selection: Collection<Hud>, hovered: Hud?): Hud
     return hudMeasurement(a, b)
 }
 
-private fun overlapArea(a: Rect, b: Rect): Float {
+internal fun overlapArea(a: Rect, b: Rect): Float {
     val w = minOf(a.right, b.right) - maxOf(a.left, b.left)
     if (w <= 0f) return 0f
     val h = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
     if (h <= 0f) return 0f
     return w * h
-}
-
-/**
- * Places the canvas hint where it covers the least
- *
- * HUDs live anywhere on screen so a hint pinned to one edge sooner or later sits on top of the HUD being
- * worked on
- *
- * Every edge and corner is scored by how much a HUD or panel would cover it and the clearest one wins
- */
-private fun pickHintSlot(root: IntSize, hint: IntSize, margin: Float, obstacles: List<Rect>): Offset {
-    val w = hint.width.toFloat()
-    val h = hint.height.toFloat()
-    val centerX = (root.width - w) / 2f
-    val left = margin
-    val right = root.width - w - margin
-    val top = margin
-    val bottom = root.height - h - margin
-    val slots = listOf(
-        Offset(centerX, bottom),
-        Offset(centerX, top),
-        Offset(left, bottom),
-        Offset(right, bottom),
-        Offset(left, top),
-        Offset(right, top),
-    )
-    var best = slots[0]
-    var bestScore = Float.MAX_VALUE
-    for ((i, slot) in slots.withIndex()) {
-        var score = i.toFloat()
-        for (o in obstacles) {
-            val overlapX = minOf(slot.x + w, o.right) - maxOf(slot.x, o.left)
-            if (overlapX <= 0f) continue
-            val overlapY = minOf(slot.y + h, o.bottom) - maxOf(slot.y, o.top)
-            if (overlapY <= 0f) continue
-            score += overlapX * overlapY
-        }
-        if (score < bestScore) {
-            bestScore = score
-            best = slot
-        }
-    }
-    return best
 }
 
 private const val ALIGNED_EDGE_SLOP = 0.5f
@@ -2096,6 +2053,13 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             if (!visible) break
             polling = open
             delay(250)
+        }
+    }
+
+    LaunchedEffect(visible) {
+        while (visible) {
+            if (HudManager.isEditorOpen) HudManager.pollCompatGeometry()
+            delay(50)
         }
     }
 
@@ -3967,36 +3931,59 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             else -> (hoveredHud ?: selectedHuds.singleOrNull())?.let(::mergeBlockerFor)
         }
         val shortcutsKey = hudShortcutsKeyName()
-        val shortcutPill = hintText == null && !shortcutsOpen && tourStep == null && !isResizing && !marqueeActive &&
-            pendingPress == null && anchorPickSources.isEmpty() && !isDragging && !controllerMode
-        val hintShown = hintText != null || shortcutPill
+        val marqueeDragged = marqueeActive &&
+            marqueeStart?.let { start -> marqueeCurrent?.let { (it - start).getDistance() > DRAG_SLOP_PX } } == true
+        val shortcutPill = hintText == null && !shortcutsOpen && tourStep == null && !isResizing && !marqueeDragged &&
+            anchorPickSources.isEmpty() && !isDragging && !controllerMode
         var lastHint by remember { mutableStateOf<String?>(null) }
-        if (hintShown) lastHint = hintText
-        if (!shortcutPill || lastHint != null) shortcutPillRect = null
         var hintSize by remember { mutableStateOf(IntSize.Zero) }
-        var hintSlot by remember { mutableStateOf(Offset.Zero) }
+        var pillSize by remember { mutableStateOf(IntSize.Zero) }
+        val hintSlots = remember { HudHintSlots() }
         // no slide the first time round when the hint has nowhere to slide from
-        val hintPlaced = hintSlot != Offset.Zero
+        val hintPlaced = hintSlots.hint != null
         val hintMargin = with(densityObj) { 16.dp.toPx() }
-        // the action bar floats above the hovered HUD so keep that strip clear as well
-        val actionBarStrip = with(densityObj) { 40.dp.toPx() }
-        if (hintShown && rootSize.width > 0 && hintSize.width > 0) {
-            val mcToScreen = Platform.screen().mcToScreenScale()
-            val obstacles = ArrayList<Rect>(HudManager.activeInstances.size + chromeRects.size)
-            for (hud in HudManager.activeInstances) {
-                val b = hudBounds(hud) ?: continue
-                val top = b.y * mcToScreen - if (hud === hoveredHud) actionBarStrip else 0f
-                obstacles.add(
-                    Rect(b.x * mcToScreen, top, (b.x + b.width) * mcToScreen, (b.y + b.height) * mcToScreen)
-                )
+        val shownSize = if (hintText != null) hintSize else pillSize
+        val mcToScreen = Platform.screen().mcToScreenScale()
+        val obstacles by remember(rootSize, mcToScreen, densityObj) {
+            derivedStateOf {
+                HudManager.editorOpenRevision.intValue
+                val huds = HudManager.instancesRevision.intValue.let { HudManager.activeInstances }
+                buildList(huds.size + chromeRects.size + 1) {
+                    huds.mapNotNullTo(this, ::hudScreenBox)
+                    // keep the hovered HUD's action bar clear wherever it was placed, usually below the HUD
+                    hoveredHud?.let { hoverBar(it, mcToScreen) }?.second?.let { add(Rect(it.x, it.y, it.x + it.width, it.y + it.height)) }
+                    addAll(chromeRects.values)
+                }
             }
-            obstacles.addAll(chromeRects.values)
-            hintSlot = pickHintSlot(rootSize, hintSize, hintMargin, obstacles)
         }
-        val hintSpec = tween<Float>(durationMillis = if (hintPlaced) 160 else 0)
-        val hintCenterX by Motion.animateFloatAsState(hintSlot.x + hintSize.width / 2f, hintSpec, label = "hintCenterX")
-        val hintY by Motion.animateFloatAsState(hintSlot.y, hintSpec, label = "hintY")
-        val hintWidth by Motion.animateFloatAsState(hintSize.width.toFloat(), hintSpec, label = "hintWidth")
+        val withActionBars by remember(rootSize, mcToScreen, densityObj) {
+            derivedStateOf {
+                val units = HashSet<Any>()
+                val bars = HudManager.instancesRevision.intValue.let { HudManager.activeInstances }.mapNotNull { hud ->
+                    if (!units.add(unitGroupOf(hud, enteredGroup) ?: hud)) return@mapNotNull null
+                    hoverBar(hud, mcToScreen)?.second?.let { Rect(it.x, it.y, it.x + it.width, it.y + it.height) }
+                }
+                obstacles + bars
+            }
+        }
+        val placing = (hintText != null || shortcutPill) && rootSize.width > 0 && shownSize.width > 0
+        val pillFits = placing && remember(obstacles, rootSize, shownSize, hintMargin, hintText != null) {
+            val placement = HudHintPlacement(rootSize, shownSize, hintMargin)
+            if (hintText == null) return@remember hintSlots.placeButton(placement, obstacles) { withActionBars }
+            hintSlots.placeHint(placement, pillSize, obstacles)
+            false
+        }
+        val pillShown = shortcutPill && (pillFits || pillSize == IntSize.Zero)
+        val hintShown = hintText != null || pillShown
+        if (hintShown) lastHint = hintText
+        if (!pillShown) shortcutPillRect = null
+        val textPlaced = lastHint != null && hintSize.width > 0
+        val slot = (if (textPlaced) hintSlots.hint else hintSlots.button) ?: Offset.Zero
+        val slotSize = if (textPlaced) hintSize else pillSize
+        val hintSpec = tween<Float>(durationMillis = if (hintPlaced && lastHint != null) 160 else 0)
+        val hintCenterX by Motion.animateFloatAsState(slot.x + slotSize.width / 2f, hintSpec, label = "hintCenterX")
+        val hintY by Motion.animateFloatAsState(slot.y, hintSpec, label = "hintY")
+        val hintWidth by Motion.animateFloatAsState(slotSize.width.toFloat(), hintSpec, label = "hintWidth")
         AnimatedVisibility(
             visible = hintShown,
             modifier = Modifier.align(Alignment.TopStart)
@@ -4009,10 +3996,10 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 modifier = Modifier
                     .then(if (hintWidth > 0f) Modifier.width(with(densityObj) { hintWidth.toDp() }) else Modifier)
                     .then(
-                        if (hint != null) Modifier else Modifier
+                        if (hint != null || !pillShown) Modifier else Modifier
                             .onGloballyPositioned { coords ->
                                 val root = rootCoords[0]?.takeIf { it.isAttached } ?: return@onGloballyPositioned
-                                if (shortcutPill) shortcutPillRect = root.localBoundingBoxOf(coords)
+                                shortcutPillRect = root.localBoundingBoxOf(coords)
                             }
                             .control(
                                 translated("oneconfig.hud.shortcuts.pill", "Keyboard shortcuts"),
@@ -4029,7 +4016,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 Box(
                     Modifier
                         .wrapContentWidth(unbounded = true)
-                        .onSizeChanged { hintSize = it }
+                        .onSizeChanged { if (hint != null) hintSize = it else pillSize = it }
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     if (hint != null) {

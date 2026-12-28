@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.api.hud.v1
 
+import androidx.compose.runtime.derivedStateOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -140,6 +141,30 @@ class HudCompatRegressionTest {
             assertEquals(0, a.reads + b.reads, "the per-frame HUD pass must not go through compat wrappers")
         } finally {
             HudManager.activeInstances.removeIf { h -> h is LegacyHudMarker }
+        }
+    }
+
+    @Test
+    fun composeSeesCompatHudsMoveAndResize() {
+        val wrapper = FakeBarWrapper()
+        wrapper.register()
+        val hud = findCompat()
+        try {
+            val box = derivedStateOf { listOf(hud.x, hud.y, hud.scaledWidth) }
+            val width = wrapper.barW
+            assertEquals(listOf(100f, 200f, width), box.value)
+
+            hud.x = 110f
+            assertEquals(listOf(110f, 200f, width), box.value, "a nudge in the editor must reach Compose")
+            hud.applyEditorWidth(width + 5f)
+            assertEquals(listOf(110f, 200f, width + 5f), box.value, "a resize in the editor must reach Compose")
+
+            wrapper.barY = 210f
+            wrapper.barW = width + 20f
+            HudManager.pollCompatGeometry()
+            assertEquals(listOf(110f, 210f, width + 20f), box.value, "a change by the other mod must reach Compose")
+        } finally {
+            HudManager.activeInstances.remove(hud)
         }
     }
 
