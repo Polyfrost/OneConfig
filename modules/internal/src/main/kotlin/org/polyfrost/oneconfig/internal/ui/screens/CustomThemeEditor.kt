@@ -83,6 +83,7 @@ import org.polyfrost.oneconfig.internal.ui.themes.UiFonts
 import org.polyfrost.oneconfig.internal.ui.themes.customSpec
 import org.polyfrost.oneconfig.internal.ui.themes.previewAsset
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private const val TEXT_CONTRAST = 4.5f
@@ -260,7 +261,7 @@ private fun fixContrast(color: Color, background: Color, target: Float): Color {
 }
 
 @Composable
-internal fun CustomThemeCard(modifier: Modifier, onNotice: (EditorNotice?) -> Unit) {
+internal fun CustomThemeCard(onNotice: (EditorNotice?) -> Unit, modifier: Modifier = Modifier) {
     val theme = LocalTheme.current
     val specs = CustomThemes.specs
     val active = theme.customSpec
@@ -345,6 +346,7 @@ private fun startFromEntries(): List<MenuEntry> = buildList {
     }
 }
 
+// the preview images are plain classpath resources, not Compose resources
 @Suppress("DEPRECATION")
 @Composable
 private fun StartFromPreview(asset: String) {
@@ -356,7 +358,7 @@ private fun StartFromPreview(asset: String) {
 }
 
 @Composable
-private fun EmptyCustomPreview(modifier: Modifier) {
+private fun EmptyCustomPreview(modifier: Modifier = Modifier) {
     val theme = LocalTheme.current
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.matchParentSize()) {
@@ -372,7 +374,7 @@ private fun EmptyCustomPreview(modifier: Modifier) {
 }
 
 @Composable
-internal fun CustomThemePreview(spec: CustomThemeSpec, modifier: Modifier) {
+internal fun CustomThemePreview(spec: CustomThemeSpec, modifier: Modifier = Modifier) {
     val accent = spec.accent ?: PlayerAccent
     val corner = when (spec.corners) {
         CustomCorners.ROUNDED -> 4.dp
@@ -469,9 +471,8 @@ internal fun ThemeCodeNotice(notice: EditorNotice, onNotice: (EditorNotice?) -> 
 }
 
 @Composable
-internal fun CustomThemeEditor(spec: CustomThemeSpec, noticeState: MutableState<EditorNotice?>) {
+internal fun CustomThemeEditor(spec: CustomThemeSpec, notice: EditorNotice?, onNoticeChange: (EditorNotice?) -> Unit) {
     val theme = LocalTheme.current
-    var notice by noticeState
     val update: (CustomThemeSpec) -> Unit = { CustomThemes.update(it) }
     LaunchedEffect(Unit) { UiFonts.rescan() }
     Column(
@@ -607,15 +608,15 @@ internal fun CustomThemeEditor(spec: CustomThemeSpec, noticeState: MutableState<
         EditorRow("") {
             FlexibleLayout(horizontalSpacing = EditorGap, verticalSpacing = EditorGap) {
                 TooltipBox(translated("oneconfig.themes.tooltip.custom_copy", "Copy a code you can share"), placement = TooltipPlacement.AboveCenter) {
-                    TextButton(translated("oneconfig.themes.custom.copy", "Copy code"), "copy", { notice = copyCodeNotice(spec) }, size = ControlSize.Compact)
+                    TextButton(translated("oneconfig.themes.custom.copy", "Copy code"), "copy", { onNoticeChange(copyCodeNotice(spec)) }, size = ControlSize.Compact)
                 }
                 TooltipBox(translated("oneconfig.themes.tooltip.custom_paste", "Add a theme from a code"), placement = TooltipPlacement.AboveCenter) {
-                    TextButton(translated("oneconfig.themes.custom.paste", "Paste code"), "clipboard", { notice = pastedThemeNotice() }, size = ControlSize.Compact)
+                    TextButton(translated("oneconfig.themes.custom.paste", "Paste code"), "clipboard", { onNoticeChange(pastedThemeNotice()) }, size = ControlSize.Compact)
                 }
                 TextButton(
                     translated("oneconfig.themes.custom.duplicate", "Duplicate"),
                     "copy-plus",
-                    { duplicateCustom(spec)?.let { notice = it } },
+                    { duplicateCustom(spec)?.let { onNoticeChange(it) } },
                     size = ControlSize.Compact,
                 )
                 TooltipBox(translated("oneconfig.themes.tooltip.custom_reset", "Put the colours back to the base theme's"), placement = TooltipPlacement.AboveCenter) {
@@ -637,7 +638,7 @@ internal fun CustomThemeEditor(spec: CustomThemeSpec, noticeState: MutableState<
             }
         }
         notice?.let { current ->
-            EditorRow("") { ThemeCodeNotice(current) { notice = it } }
+            EditorRow("") { ThemeCodeNotice(current) { onNoticeChange(it) } }
         }
     }
 }
@@ -714,7 +715,7 @@ private fun EditorRow(label: String, content: @Composable () -> Unit) {
     }
 }
 
-private fun opaqueHex(color: Color): String = "#%06X".format(color.toArgb() and 0xFFFFFF)
+private fun opaqueHex(color: Color): String = "#%06X".format(Locale.ROOT, color.toArgb() and 0xFFFFFF)
 
 @Composable
 private fun ColorField(label: String?, color: Color, selected: Boolean, onChange: (Color) -> Unit) {

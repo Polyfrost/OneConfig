@@ -12,17 +12,15 @@ import net.minecraft.client.DeltaTracker;
 
 //? if >= 26.2 {
 import net.minecraft.client.gui.Gui;
-//?} elif > 1.8.9 {
+//?} else {
 /*import net.minecraft.client.renderer.GameRenderer;
-*///?} else
-//import net.minecraft.client.gui.GameGui;
+*///?}
 
 //? if >= 26.2 {
 @Mixin(Gui.class)
-//?} elif > 1.8.9 {
+//?} else {
 /*@Mixin(GameRenderer.class)
-*///?} else
-//@Mixin(GameGui.class)
+*///?}
 public class Mixin_HudFrameState {
     //? if >= 26.1 {
     //~ if >= 26.2 'extractGui' -> 'extractRenderState'
@@ -36,8 +34,8 @@ public class Mixin_HudFrameState {
         HudFrameHooks.beginFrame(deltaTracker.getGameTimeDeltaPartialTick(false));
     }
     *///?} else {
-    /*@Inject(method = "render", at = @At("HEAD"))
-    private void oneconfig$beginHudFrame(float partialTicks, CallbackInfo ci) {
+    /*@Inject(method = "render(FJ)V", at = @At("HEAD"))
+    private void oneconfig$beginHudFrame(float partialTicks, long finishTime, CallbackInfo ci) {
         HudFrameHooks.beginFrame(partialTicks);
     }
     *///?}

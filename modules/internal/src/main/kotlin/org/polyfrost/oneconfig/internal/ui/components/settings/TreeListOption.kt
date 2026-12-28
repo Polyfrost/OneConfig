@@ -119,7 +119,7 @@ internal fun rememberTreeListChanges(lists: List<TreeList<*>>): Int {
         onDispose { lists.forEach { it.removeListener(listener) } }
     }
     LaunchedEffect(lists) {
-        while (true) withFrameNanos { lists.forEach { it.pollChanges() } }
+        while (true) withFrameNanos { _ -> lists.forEach { it.pollChanges() } }
     }
     return revision
 }

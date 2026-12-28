@@ -5,12 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,14 +25,15 @@ import org.polyfrost.oneconfig.internal.ui.components.Text
  */
 @Composable
 fun RangeOption(data: RangeOptionData) {
-    val initial = data.read()
-    var start by remember(data.prop) { mutableStateOf(initial?.first ?: data.min) }
-    var end by remember(data.prop) { mutableStateOf(initial?.second ?: data.max) }
+    fun stored() = data.read() ?: (data.min to data.max)
+
+    val field = remember(data.prop) { FieldValue(stored()) }
+    val watch = rememberPropertyWatch(data.prop) { field.changedElsewhere(stored()) }
+    val (start, end) = field.value
 
     fun update(newStart: Float, newEnd: Float) {
-        start = newStart
-        end = newEnd
-        data.write(minOf(newStart, newEnd), maxOf(newStart, newEnd))
+        field.edit(newStart to newEnd)
+        watch.writing { data.write(minOf(newStart, newEnd), maxOf(newStart, newEnd)) }
     }
 
     val step = spinnerStep(data.step, data.min, data.max)
@@ -55,10 +54,16 @@ fun RangeOption(data: RangeOptionData) {
                     .weight(1f, fill = false)
                     .width(LocalOptionWidth.current),
             )
-            RangeSpinners(start, end, ::update, data.min, data.max, step, width = 80.dp, format = data.format)
+            Row(
+                Modifier.onFocusChanged { field.focus(it.hasFocus) },
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RangeSpinners(start, end, ::update, data.min, data.max, step, width = 80.dp, format = data.format)
+            }
         }
         RangeOptionData.Style.Spinner -> Row(
-            modifier = Modifier.width(LocalOptionWidth.current),
+            modifier = Modifier.width(LocalOptionWidth.current).onFocusChanged { field.focus(it.hasFocus) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RangeSpinners(

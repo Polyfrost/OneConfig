@@ -11,6 +11,8 @@ import java.util.function.Consumer;
  * {@code fabric.mod.json}. The class is only loaded when OneConfig is installed, so this can be a
  * {@code compileOnly} dependency
  */
+// Java so that this module needs no Kotlin library: mods without one compile against it, and it runs on Java 8
+@SuppressWarnings("PreferKotlin")
 public interface ModToggle {
     String ENTRYPOINT = "oneconfig:toggle";
 

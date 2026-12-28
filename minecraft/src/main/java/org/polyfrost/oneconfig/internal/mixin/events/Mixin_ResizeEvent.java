@@ -21,13 +21,13 @@ public abstract class Mixin_ResizeEvent {
     public abstract Window getWindow();
     //~ if >= 26.1 'resizeDisplay' -> 'resizeGui'
     @Inject(method = "resizeGui", at = @At("TAIL"))
-    private void resizeCallback(CallbackInfo ci) {
+    private void oneconfig$resizeCallback(CallbackInfo ci) {
         Window window = getWindow();
         EventManager.INSTANCE.post(new ResizeEvent(window.getScreenWidth(), window.getScreenHeight()));
     }
     //?} else {
     /*@Inject(method = "resize", at = @At("TAIL"))
-    private void resizeCallback(int width, int height, CallbackInfo ci) {
+    private void oneconfig$resizeCallback(int width, int height, CallbackInfo ci) {
         EventManager.INSTANCE.post(new ResizeEvent(width, height));
     }
     *///?}
