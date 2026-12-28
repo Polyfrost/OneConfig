@@ -33,6 +33,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 //? if > 1.8.9
 import net.minecraft.client.MouseHandler
+import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import org.apache.logging.log4j.LogManager
@@ -90,6 +91,11 @@ open class ScreenPlatformImpl : ScreenPlatform {
     override fun display(screen: Any?, frames: Int) {
         if (!Minecraft.getInstance().isSameThread) {
             Minecraft.getInstance().schedule({ display(screen, frames) })
+            return
+        }
+        // chat runs a command before closing itself, which would replace a screen set right away
+        if (screen != null && frames < 1 && current<Any>() is ChatScreen) {
+            display(screen, 1)
             return
         }
         val unavailable = if (screen is ComposeScreen) ComposeSupport.unavailableReason() else null

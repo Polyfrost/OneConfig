@@ -108,9 +108,15 @@ fun DraggableListOption(data: DraggableListOptionData) {
     val stridePx = with(density) { (itemHeight + ListItemSpacing).toPx() }
     val contentHeight = itemHeight * items.size + ListItemSpacing * (items.size - 1).coerceAtLeast(0)
 
+    val accepted = remember(data.prop) { arrayOf(items to enabledIds) }
+
     fun save(list: List<ListEntry> = items) {
         val toSave = if (data.checkable) list.filter { it.id in enabledIds } else list
-        (data.prop as Property<Any>).set(toSave.map { it.value }.toTypedArray())
+        val rejected = (data.prop as Property<Any>).set(toSave.map { it.value }.toTypedArray())
+        if (rejected) {
+            items = accepted[0].first
+            enabledIds = accepted[0].second
+        } else accepted[0] = items to enabledIds
     }
 
     fun moveBy(id: Int, delta: Int): Boolean {

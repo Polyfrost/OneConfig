@@ -2,7 +2,6 @@ package org.polyfrost.oneconfig.internal.compat
 
 //? if stella_compat {
 import co.stellarskys.stella.Stella
-import co.stellarskys.stella.api.config.core.*
 import co.stellarskys.stella.api.config.core.Button
 import co.stellarskys.stella.api.config.core.ColorPicker
 import co.stellarskys.stella.api.config.core.ConfigElement

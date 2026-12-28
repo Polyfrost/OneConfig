@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -74,6 +75,9 @@ private enum class AddSource { File, Modrinth, Updates }
 @Composable
 fun HotwireAdd(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     val bridge = HotwireBridge.instance ?: return HotwireUnavailable()
+    // Forward still leads here from the Hotwire page, whose button for it is off while a search runs
+    val search = remember(HotwireBridge.revision) { bridge.brokenModSearch() }
+    if (search?.underWay == true) return HotwireUnavailable(searchRunning())
     // planning a change is refused until the prompt was shown, and this page can be reached without the Hotwire page
     // read again once Hotwire changed anything, as it may have been accepted in Hotwire's own screen
     var prompt by remember(HotwireBridge.revision) { mutableStateOf(bridge.openingPrompt()) }
@@ -173,7 +177,7 @@ fun HotwireAdd(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
             PlanCard(bridge, reading, plan, planIcon, tag, started, onStart = start, onBack = ::leavePreview)
         } else {
             when (source) {
-                AddSource.File -> FileSource { jar -> review("", { null }) { jar()?.let(bridge::planFor) } }
+                AddSource.File -> FileSource(bridge) { jar -> review("", { null }) { jar()?.let(bridge::planFor) } }
                 AddSource.Modrinth -> ModrinthSource(
                     bridge,
                     browse,
@@ -209,37 +213,73 @@ private fun AddCard(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** Picks a jar with the system file dialog, handing back a way to read its path */
+/** Picks a mod jar with the system file dialog, handing back a way to read its path, or a pack, which is copied in right away */
 @Composable
-private fun FileSource(onPick: (() -> Path?) -> Unit) {
+private fun FileSource(bridge: HotwireBridge, ioDispatcher: CoroutineDispatcher = Dispatchers.IO, onPick: (() -> Path?) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var picking by remember { mutableStateOf(false) }
+
+    fun addPack(kind: HotwireBridge.StoreKind, title: String) {
+        if (picking) return
+        picking = true
+        scope.launch {
+            // the file dialog holds its thread until it's closed
+            val file = try {
+                withContext(ioDispatcher) { pickFile(title, "*.zip", translated("oneconfig.page.hotwire.add.pack_filter", "Packs")) }
+            } finally {
+                picking = false
+            }
+            if (file == null) return@launch
+            val result = HotwireBridge.catching { bridge.addPack(kind, file).await() }
+                .getOrElse { HotwireBridge.Result(false, (it.cause ?: it).message.orEmpty()) }
+            // Hotwire's own words send the player to a switch that only its own screen has for a file
+            notifyHotwireResult(bridge, if (result.ok) HotwireBridge.Result(true, packAdded(kind, file.fileName.toString())) else result)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
+        FileCard(
+            translated("oneconfig.page.hotwire.add.title", "Add or update a mod"),
+            translated(
+                "oneconfig.page.hotwire.add.hint",
+                "Pick a mod jar. Hotwire shows what it would change before anything happens, and updates the mod if it's already installed.",
+            ),
+        ) {
+            val title = translated("oneconfig.page.hotwire.add.pick", "Choose a mod jar")
+            TextButton(title, "folder", { onPick { pickFile(title, "*.jar", translated("oneconfig.page.hotwire.add.pick_filter", "Mod jars")) } }, style = ControlStyle.Primary)
+        }
+        FileCard(
+            translated("oneconfig.page.hotwire.add.pack_title", "Add a resource pack or shader"),
+            translated("oneconfig.page.hotwire.add.pack_hint", "Pick its zip file. Hotwire copies it to where the game looks for it, and it stays off until you turn it on."),
+        ) {
+            val resourcePack = translated("oneconfig.page.hotwire.add.pick_resource_pack", "Choose a resource pack")
+            TextButton(resourcePack, "folder", { addPack(HotwireBridge.StoreKind.ResourcePack, resourcePack) }, enabled = !picking)
+            val shader = translated("oneconfig.page.hotwire.add.pick_shader", "Choose a shader")
+            TextButton(shader, "folder", { addPack(HotwireBridge.StoreKind.Shader, shader) }, enabled = !picking)
+        }
+    }
+}
+
+private fun packAdded(kind: HotwireBridge.StoreKind, name: String) = if (kind == HotwireBridge.StoreKind.Shader) {
+    translated("oneconfig.page.hotwire.add.shader_added", "%s is in your shaders folder. Turn it on in your shader mod's settings.", name)
+} else {
+    translated("oneconfig.page.hotwire.add.pack_added", "%s is in your resource packs folder. Turn it on in the game's options, under Resource Packs.", name)
+}
+
+private fun pickFile(title: String, pattern: String, filter: String): Path? = TinyFdApi.getInstance().openFileSelector(title, null, arrayOf(pattern), filter)
+
+@Composable
+private fun FileCard(title: String, hint: String, buttons: @Composable RowScope.() -> Unit) {
     val theme = LocalTheme.current
     AddCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Icon("plus", color = theme.textColor, modifier = Modifier.size(32.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(translated("oneconfig.page.hotwire.add.title", "Add or update a mod"), color = theme.textColor, fontSize = 18.sp)
-                Text(
-                    translated(
-                        "oneconfig.page.hotwire.add.hint",
-                        "Pick a mod jar. Hotwire shows what it would change before anything happens, and updates the mod if it's already installed.",
-                    ),
-                    color = theme.textColorSecondary,
-                    fontSize = 13.sp,
-                )
+                Text(title, color = theme.textColor, fontSize = 18.sp)
+                Text(hint, color = theme.textColorSecondary, fontSize = 13.sp)
             }
         }
-        Row {
-            TextButton(translated("oneconfig.page.hotwire.add.pick", "Choose a mod jar"), "folder", {
-                onPick {
-                    TinyFdApi.getInstance().openFileSelector(
-                        translated("oneconfig.page.hotwire.add.pick", "Choose a mod jar"),
-                        null,
-                        arrayOf("*.jar"),
-                        translated("oneconfig.page.hotwire.add.pick_filter", "Mod jars"),
-                    )
-                }
-            }, style = ControlStyle.Primary)
-        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = buttons)
     }
 }
 
@@ -251,6 +291,7 @@ private fun categoryLabel(tag: String, section: Boolean = false): String {
 
 /** What the Modrinth tab found and where it was, kept while a plan takes its place */
 private class ModrinthBrowse {
+    var kind by mutableStateOf(HotwireBridge.StoreKind.Mod)
     /** The name of the chosen group of categories, or null for the first */
     var group by mutableStateOf<String?>(null)
     var category by mutableStateOf("")
@@ -293,9 +334,9 @@ private fun ModrinthSource(
     }
 
     val query = pageSearchQuery().trim()
-    val categories = remember { bridge.storeCategories() }
+    val categories = remember(browse.kind) { bridge.storeCategories(browse.kind) }
     // what is installed decides what shows, so a change Hotwire made searches again
-    val search = listOf(query, browse.category, HotwireBridge.revision)
+    val search = listOf(query, browse.kind, browse.category, HotwireBridge.revision)
     LaunchedEffect(search, browse.offset, browse.retries) {
         when {
             // a new search starts the list over, which runs this again; both, so a search undone before it answered offers
@@ -307,7 +348,7 @@ private fun ModrinthSource(
             browse.searched != search -> {
                 // waits out typing so each keystroke doesn't hit Modrinth
                 delay(350)
-                val page = HotwireBridge.catching { bridge.searchStore(query, browse.category, 0).await() }
+                val page = HotwireBridge.catching { bridge.searchStore(browse.kind, query, browse.category, 0).await() }
                 browse.total = page.getOrNull()?.total ?: 0
                 browse.hits = page.map { it.hits.distinctBy { hit -> hit.projectId } }
                 browse.fetched = page.getOrNull()?.hits?.size ?: 0
@@ -319,7 +360,7 @@ private fun ModrinthSource(
             }
             browse.offset > browse.loadedFrom -> {
                 val earlier = browse.hits?.getOrNull().orEmpty()
-                HotwireBridge.catching { bridge.searchStore(query, browse.category, browse.offset).await() }.fold({ page ->
+                HotwireBridge.catching { bridge.searchStore(browse.kind, query, browse.category, browse.offset).await() }.fold({ page ->
                     browse.total = page.total
                     browse.hits = Result.success(HotwireBridge.appendPage(earlier, page.hits))
                     browse.fetched = browse.offset + page.hits.size
@@ -335,6 +376,21 @@ private fun ModrinthSource(
     }
     LaunchedEffect(HotwireBridge.revision) { HotwireUpdates.ensure() }
 
+    Row(Modifier.padding(horizontal = PageGutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        HotwireBridge.StoreKind.entries.forEach { kind ->
+            Chip(kind.label, browse.kind == kind, {
+                if (browse.kind != kind) {
+                    browse.kind = kind
+                    // each kind has categories of its own
+                    browse.group = null
+                    browse.category = ""
+                    // the rows' buttons act on this kind, so ones of another mustn't stay until the search answers
+                    browse.hits = null
+                    browse.searched = null
+                }
+            })
+        }
+    }
     val group = categories.firstOrNull { it.name == browse.group } ?: categories.firstOrNull()
     Row(Modifier.padding(horizontal = PageGutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         categories.forEach {
@@ -373,16 +429,26 @@ private fun ModrinthSource(
         }
         else -> {
             val updates = HotwireUpdates.found?.getOrNull().orEmpty()
-            val shown = remember(current, updates) {
+            val mods = browse.kind == HotwireBridge.StoreKind.Mod
+            val shown = remember(current, updates, mods) {
                 current.getOrThrow().mapNotNull { hit ->
-                    val update = updates.firstOrNull { it.projectId == hit.projectId }
-                    if (update == null && (hit.installed || hit.queued)) null else hit to update
+                    val update = updates.firstOrNull { it.projectId == hit.projectId }.takeIf { mods }
+                    // a pack that's there stays, as its row is where it's turned on and off
+                    if (mods && update == null && (hit.installed || hit.queued)) null else hit to update
                 }
             }
             val loaded = browse.fetched
             // what is already installed is left out, so a search can come back with nothing to show
             if (shown.isEmpty() && loaded >= browse.total) {
-                EmptyState(translated("oneconfig.page.hotwire.modrinth.none", "Nothing to add here. Mods you have or are adding at next launch are left out."), Modifier.fillMaxWidth(), icon = "search")
+                EmptyState(
+                    if (mods) {
+                        translated("oneconfig.page.hotwire.modrinth.none", "Nothing to add here. Mods you have or are adding at next launch are left out.")
+                    } else {
+                        translated("oneconfig.page.hotwire.no_match", "Nothing matches.")
+                    },
+                    Modifier.fillMaxWidth(),
+                    icon = "search",
+                )
                 return
             }
             val footer: @Composable () -> Unit = {
@@ -417,7 +483,9 @@ private fun ModrinthSource(
                     // off the game thread, which a browser launcher can hold for seconds
                     { CompletableFuture.runAsync { runCatching { NetworkUtils.browseLink("https://modrinth.com/project/${hit.projectId}") } } },
                 )
-                if (update != null) {
+                if (!mods) {
+                    PackButton(bridge, browse.kind, hit)
+                } else if (update != null) {
                     TextButton(
                         translated("oneconfig.page.hotwire.modrinth.update", "Update"),
                         { onUpdate(update, hit) },
@@ -436,6 +504,75 @@ private fun ModrinthSource(
         }
     }
 }
+
+private val HotwireBridge.StoreKind.label
+    get() = when (this) {
+        HotwireBridge.StoreKind.Mod -> translated("oneconfig.page.hotwire.kind.mod", "Mods")
+        HotwireBridge.StoreKind.ResourcePack -> translated("oneconfig.page.hotwire.kind.resource_pack", "Resource packs")
+        HotwireBridge.StoreKind.Shader -> translated("oneconfig.page.hotwire.kind.shader", "Shaders")
+        HotwireBridge.StoreKind.DataPack -> translated("oneconfig.page.hotwire.kind.data_pack", "Data packs")
+    }
+
+/** What can be done with a pack from the store where it is now, as Hotwire's own store offers */
+@Composable
+private fun PackButton(bridge: HotwireBridge, kind: HotwireBridge.StoreKind, hit: HotwireBridge.StoreHit) {
+    val theme = LocalTheme.current
+    var state by remember(kind, hit.projectId) { mutableStateOf<HotwireBridge.PackState?>(null) }
+    val busy = hit.projectId in workingPacks
+    // nothing tells the page when a download ends, another shader takes over, or Hotwire has read the folder
+    LaunchedEffect(kind, hit.projectId) {
+        while (true) {
+            state = bridge.packState(kind, hit.projectId)
+            delay(PACK_POLL_MILLIS)
+        }
+    }
+
+    fun run(action: () -> CompletableFuture<HotwireBridge.Result>) {
+        // a second click before the button is drawn again mustn't start it twice
+        if (!workingPacks.add(hit.projectId)) return
+        action().whenComplete { result, error ->
+            Platform.screen().runOnUiThread {
+                workingPacks -= hit.projectId
+                notifyHotwireResult(
+                    bridge,
+                    // Hotwire names a pack it couldn't get by the id it was asked for
+                    result?.let { HotwireBridge.Result(it.ok, it.message.replace(hit.projectId, hit.title), refused = it.refused) }
+                        ?: HotwireBridge.Result(false, (error?.cause ?: error)?.message.orEmpty()),
+                )
+            }
+        }
+    }
+
+    when (val now = state) {
+        null -> {}
+        HotwireBridge.PackState.Downloading -> Text(translated("oneconfig.page.hotwire.pack.downloading", "Downloading…"), color = theme.textColorSecondary, fontSize = 12.sp)
+        HotwireBridge.PackState.NeedsWorld -> Text(translated("oneconfig.page.hotwire.pack.needs_world", "Open a world"), color = theme.textColorSecondary, fontSize = 12.sp)
+        else -> {
+            val label = when {
+                busy -> translated("oneconfig.page.hotwire.pack.working", "Working on it…")
+                now == HotwireBridge.PackState.Missing -> translated("oneconfig.page.hotwire.pack.download", "Download")
+                now == HotwireBridge.PackState.Off -> translated("oneconfig.page.hotwire.pack.turn_on", "Turn on")
+                else -> translated("oneconfig.page.hotwire.pack.turn_off", "Turn off")
+            }
+            TextButton(
+                label,
+                {
+                    // a toggle turns over whatever the state is, so one that changed since it was shown only shows again
+                    state = bridge.packState(kind, hit.projectId)
+                    if (state == now) run { if (now == HotwireBridge.PackState.Missing) bridge.fetchPack(kind, hit.projectId) else bridge.togglePack(kind, hit.projectId) }
+                },
+                style = if (now == HotwireBridge.PackState.On) ControlStyle.Secondary else ControlStyle.Primary,
+                enabled = !busy,
+                contentDescription = "$label: ${hit.title}",
+            )
+        }
+    }
+}
+
+// the packs being downloaded or turned over, which outlive their rows, as those go while scrolled away
+private val workingPacks = mutableStateSetOf<String>()
+
+private const val PACK_POLL_MILLIS = 500L
 
 /** Updates Hotwire found on Modrinth for the installed mods, from the session's shared [HotwireUpdates] */
 @Composable
