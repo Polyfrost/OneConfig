@@ -105,6 +105,10 @@ public class CompatSnapshotStore {
         return snapshot
     }
 
+    /** Reads the snapshot without keeping it, as a kept one is written over the file later */
+    @Synchronized
+    internal fun peek(profile: String): Map<String, Map<String, Any>> = cache[profile] ?: readFromDisk(profile)
+
     private fun quarantine(profile: String, failure: IllegalStateException): MutableMap<String, MutableMap<String, Any>>? {
         if (failure !is MalformedSnapshotException) return null
         val file = ConfigManager.profileDir(profile).resolve(fileName)
@@ -174,13 +178,21 @@ public class CompatSnapshotStore {
     private fun flushScheduled(profile: String, expected: ScheduledFuture<*>?) {
         if (expected == null || !pendingFlush.remove(profile, expected)) return
         try {
-            val renderedBaseline = baseline?.render(BASELINE_BUCKET, false)
+            val renderedBaseline = renderBaseline()
             val rendered = render(profile, false) ?: return
             write(rendered)
-            if (renderedBaseline != null) baseline.write(renderedBaseline)
+            if (renderedBaseline != null) baseline?.write(renderedBaseline)
         } catch (e: Exception) {
             ConfigManager.LOGGER.error("Failed to write compat snapshot for profile '{}'", profile, e)
         }
+    }
+
+    private fun renderBaseline(): Rendered? = try {
+        baseline?.render(BASELINE_BUCKET, false)
+    } catch (e: Exception) {
+        // the snapshot is the only copy of the changed values, so it is written even without its baseline
+        ConfigManager.LOGGER.error("Failed to write the compat baseline", e)
+        null
     }
 
     @Synchronized
@@ -242,12 +254,15 @@ public class CompatSnapshotStore {
         if (profile.isEmpty()) Files.createDirectories(file.parent)
         val bytes: ByteArray
         try {
-            bytes = writer.writeToString(toConfig(snapshot)).toByteArray(StandardCharsets.UTF_8)
+            bytes = encode(snapshot)
         } catch (failure: Exception) {
             throw IOException("Failed to serialize compat snapshot for profile '" + profile + "'", failure)
         }
         return Rendered(profile, file, bytes, ++renders)
     }
+
+    @Synchronized
+    internal fun encode(snapshot: Map<String, *>): ByteArray = writer.writeToString(toConfig(snapshot)).toByteArray(StandardCharsets.UTF_8)
 
     @Throws(IOException::class)
     @Synchronized
@@ -374,6 +389,7 @@ public class CompatSnapshotStore {
     public companion object {
         internal const val FILE_NAME: String = "compat-snapshots.json"
         internal const val BASELINE_BUCKET: String = ""
+        internal const val BASELINE_FILE_NAME: String = "compat-baseline.json"
         internal const val MAX_QUARANTINED: Int = 3
         @JvmField internal val FILE_NAMES: MutableSet<String> = ConcurrentHashMap.newKeySet()
 

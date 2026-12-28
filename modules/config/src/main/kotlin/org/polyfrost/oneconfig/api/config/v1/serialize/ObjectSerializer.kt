@@ -278,8 +278,8 @@ public open class ObjectSerializer private constructor() {
         if (`in` == null) return null
         val clsName = `in`["class"] as String?
         if (clsName == null) {
-            LOGGER.error("Offending map: {}", `in`)
-            stderrMap(`in`)
+            // logs get shared and the values may be secret
+            LOGGER.error("Keys of the offending map: {}", `in`.keys)
             throw SerializationException("Cannot deserialize object: missing class field (internal error)!")
         }
         val cls = runningClass.apply(clsName)
@@ -320,7 +320,7 @@ public open class ObjectSerializer private constructor() {
         if (ad != null) {
             val value = `in`["value"] ?: `in`
             val out: Any? = ad.deserialize(richCast(value, ad.getOutputClass()))
-            if (out == null) throw SerializationException("Failed to deserialize " + value + ": adapter for it (" + cls + ") returned null")
+            if (out == null) throw SerializationException("Failed to deserialize object: adapter for " + cls + " returned null")
             return out
         }
         return deserializeFields(`in`, cls)
@@ -463,12 +463,6 @@ public open class ObjectSerializer private constructor() {
         @JvmStatic
         public fun fieldStream(cls: Class<*>): Stream<Field> = Arrays.stream(getAllFields(cls))
 
-        private fun stderrMap(map: Map<String, Any?>) {
-            for (e in map.entries) {
-                LOGGER.error("  {}: {}", e.key, e.value)
-            }
-        }
-
         // serialized config data is untyped, and each throw is a different reason to replace the value instead
         @Suppress("UNCHECKED_CAST", "ThrowsCount")
         @JvmStatic
@@ -532,6 +526,33 @@ public open class ObjectSerializer private constructor() {
             }
 
             return self
+        }
+
+        /** Remembers what [overwrite] can change in [value], or returns null if it can't change it */
+        @Suppress("UNCHECKED_CAST") // the elements come from the same collection or map
+        internal fun contentRestorer(value: Any): Runnable? = when {
+            value.javaClass.isArray -> {
+                val length = ReflectArray.getLength(value)
+                val copy = ReflectArray.newInstance(value.javaClass.componentType, length)
+                System.arraycopy(value, 0, copy, 0, length)
+                Runnable { System.arraycopy(copy, 0, value, 0, length) }
+            }
+            // unmodifiable ones still have their content
+            value is MutableCollection<*> -> ArrayList(value).let { copy ->
+                Runnable { if (ArrayList(value) != copy) (value as MutableCollection<Any?>).run { clear(); addAll(copy) } }
+            }
+            value is MutableMap<*, *> -> LinkedHashMap(value).let { copy ->
+                Runnable { if (value != copy) (value as MutableMap<Any?, Any?>).run { clear(); putAll(copy) } }
+            }
+            else -> try {
+                // also transient ones, which a merge can change
+                val fields = generateSequence<Class<*>>(value.javaClass) { it.superclass }.flatMap { it.declaredFields.asSequence() }
+                    .filterNot { Modifier.isStatic(it.modifiers) }
+                    .associateWith { it.setAccessible().get(value) }
+                Runnable { for ((field, content) in fields) if (field.get(value) !== content) field.set(value, content) }
+            } catch (_: Exception) {
+                null
+            }
         }
     }
 }

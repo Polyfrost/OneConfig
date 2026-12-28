@@ -15,6 +15,8 @@ fun TextListOption(data: TextListOptionData) {
 
     val state = rememberListEntries(data.prop, { data.strings() }) { values ->
         data.setElements(values.filter { it.isNotBlank() && isValid(it) })
+        // a value may be rejected until it is typed out, so the rows keep it
+        false
     }
 
     ListOptionContainer(

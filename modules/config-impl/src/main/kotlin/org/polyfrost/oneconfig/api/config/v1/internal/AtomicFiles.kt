@@ -27,14 +27,14 @@
 package org.polyfrost.oneconfig.api.config.v1.internal
 
 import org.jetbrains.annotations.ApiStatus
-import java.io.FileOutputStream
 import java.io.IOException
-import java.io.SyncFailedException
+import java.nio.channels.FileChannel
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 import java.util.concurrent.ThreadLocalRandom
 
 @ApiStatus.Internal
@@ -53,14 +53,8 @@ public object AtomicFiles {
         val suffix = java.lang.Long.toUnsignedString(ThreadLocalRandom.current().nextLong(), 36)
         val temporary = Files.createFile(parent.resolve("." + file.fileName + "." + suffix + ".tmp"))
         try {
-            FileOutputStream(temporary.toFile()).use { out ->
-                out.write(bytes)
-                try {
-                    out.fd.sync()
-                } catch (_: SyncFailedException) {
-                    // some network and virtual file systems can't flush, and the write itself is still good
-                }
-            }
+            Files.write(temporary, bytes)
+            flush(temporary)
             try {
                 Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             } catch (_: AtomicMoveNotSupportedException) {
@@ -80,6 +74,16 @@ public object AtomicFiles {
                 failure.addSuppressed(cleanupFailure)
             }
             throw failure
+        }
+    }
+
+    /** Makes the content of `file` survive a power loss, where the file system can do that. */
+    @JvmStatic
+    public fun flush(file: Path) {
+        try {
+            FileChannel.open(file, StandardOpenOption.WRITE).use { it.force(true) }
+        } catch (_: IOException) {
+            // some network and virtual file systems can't flush, and the write itself is still good
         }
     }
 

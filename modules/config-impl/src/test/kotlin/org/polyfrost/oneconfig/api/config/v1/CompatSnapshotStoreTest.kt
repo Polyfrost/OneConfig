@@ -140,6 +140,23 @@ class CompatSnapshotStoreTest {
     }
 
     @Test
+    fun aScheduledFlushWritesTheSnapshotWithoutAReadableBaseline() {
+        val baselineName = "test-unreadable-baseline.json"
+        val baselineFile = Files.createDirectories(ConfigManager.profileDir("").resolve(baselineName))
+        try {
+            val baseline = CompatSnapshotStore(baselineName)
+            assertTrue(baseline.hasLoadFailure(""))
+
+            CompatSnapshotStore(FILE_NAME, baseline).putValue(profile, "tree", "key", "value")
+
+            assertTrue(waitUntil { Files.isRegularFile(profileDirectory.resolve(FILE_NAME)) })
+            assertEquals("value", CompatSnapshotStore(FILE_NAME).getValue(profile, "tree", "key"))
+        } finally {
+            Files.deleteIfExists(baselineFile)
+        }
+    }
+
+    @Test
     fun flushOrThrowPropagatesWriteFailure() {
         val blockedParent = profileDirectory.resolve("blocked")
         Files.writeString(blockedParent, "not a directory", StandardCharsets.UTF_8)
