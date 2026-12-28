@@ -65,4 +65,17 @@ class HudHintPlacementTest {
         val slot = placement.findClear(emptyList())!!
         assertFalse(HudHintPlacement(IntSize(1280, 720), pill, 32f).canStay(slot, emptyList()))
     }
+
+    @Test
+    fun `the button moves only once a HUD reaches it`() {
+        val slots = HudHintSlots()
+        assertTrue(slots.placeButton(placement, emptyList()) { emptyList() })
+        val start = slots.button!!
+        val beside = Rect(0f, 980f, start.x - 10f, 1080f)
+        assertTrue(slots.placeButton(placement, listOf(beside)) { listOf(beside) })
+        assertEquals(start, slots.button)
+        val under = Rect(start.x, start.y, start.x + 10f, start.y + 10f)
+        assertTrue(slots.placeButton(placement, listOf(under)) { listOf(under) })
+        assertFalse(covers(slots.button!!, under))
+    }
 }

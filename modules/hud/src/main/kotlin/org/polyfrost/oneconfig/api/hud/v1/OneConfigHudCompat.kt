@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.api.hud.v1
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -10,7 +11,7 @@ import org.polyfrost.oneconfig.api.config.v1.Tree
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.BooleanSupplier
 
-private class OneConfigHudCompat(val wrapper: OneConfigHudWrapper) :
+internal class OneConfigHudCompat(val wrapper: OneConfigHudWrapper) :
     Hud(wrapper.id, wrapper.name, Category.COMPAT), LegacyHudMarker {
 
     @Composable
@@ -18,6 +19,18 @@ private class OneConfigHudCompat(val wrapper: OneConfigHudWrapper) :
     }
 
     private val hiddenRevision = mutableIntStateOf(0)
+
+    // the wrapper's values live in the other mod, where Compose can't see them change
+    private val geometryRevision = mutableIntStateOf(0)
+    private var polledGeometry = emptyList<Float>()
+
+    /** Tells Compose when the other mod moved or resized this HUD by itself */
+    fun pollGeometry() {
+        val geometry = Snapshot.withoutReadObservation { listOf(x, y, customScale, sizeW(), sizeH()) }
+        if (geometry == polledGeometry) return
+        polledGeometry = geometry
+        geometryRevision.intValue++
+    }
 
     @Volatile
     private var faulted = false
@@ -83,16 +96,24 @@ private class OneConfigHudCompat(val wrapper: OneConfigHudWrapper) :
     private var lastScale = 1f
 
     override var x: Float
-        get() = guard<Float?>("x", null) { wrapper.x }?.also { lastX = it } ?: lastX
+        get() {
+            geometryRevision.intValue
+            return guard<Float?>("x", null) { wrapper.x }?.also { lastX = it } ?: lastX
+        }
         set(value) {
             if (value == x) return
             guard("x", Unit) { wrapper.x = value; lastX = value }
+            geometryRevision.intValue++
         }
     override var y: Float
-        get() = guard<Float?>("y", null) { wrapper.y }?.also { lastY = it } ?: lastY
+        get() {
+            geometryRevision.intValue
+            return guard<Float?>("y", null) { wrapper.y }?.also { lastY = it } ?: lastY
+        }
         set(value) {
             if (value == y) return
             guard("y", Unit) { wrapper.y = value; lastY = value }
+            geometryRevision.intValue++
         }
     override var relativeX: Float
         get() = x
@@ -102,19 +123,27 @@ private class OneConfigHudCompat(val wrapper: OneConfigHudWrapper) :
         set(value) { y = value }
 
     override var customScale: Float
-        get() = guard<Float?>("scale", null) { wrapper.scale }?.also { lastScale = it } ?: lastScale
-        set(value) { keepPinned { guard("scale", Unit) { wrapper.scale = value; lastScale = value } } }
+        get() {
+            geometryRevision.intValue
+            return guard<Float?>("scale", null) { wrapper.scale }?.also { lastScale = it } ?: lastScale
+        }
+        set(value) {
+            keepPinned { guard("scale", Unit) { wrapper.scale = value; lastScale = value } }
+            geometryRevision.intValue++
+        }
 
     private var lastW = 0f
     private var lastH = 0f
 
     private fun sizeW(): Float {
+        geometryRevision.intValue
         val live = guard("scaledWidth", 0f) { wrapper.scaledWidth }
         if (live > 0f) lastW = live
         return if (live > 0f) live else lastW
     }
 
     private fun sizeH(): Float {
+        geometryRevision.intValue
         val live = guard("scaledHeight", 0f) { wrapper.scaledHeight }
         if (live > 0f) lastH = live
         return if (live > 0f) live else lastH
@@ -141,6 +170,7 @@ private class OneConfigHudCompat(val wrapper: OneConfigHudWrapper) :
 
     override fun applyEditorWidth(width: Float) {
         keepPinned { guard("scaledWidth", Unit) { wrapper.scaledWidth = width } }
+        geometryRevision.intValue++
     }
 
     // the size updates immediately so no deferred unpin is needed

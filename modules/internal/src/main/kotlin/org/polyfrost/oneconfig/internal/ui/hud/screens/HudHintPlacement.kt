@@ -69,3 +69,28 @@ internal class HudHintPlacement(root: IntSize, hint: IntSize, private val margin
             slot.y + h > o.top - gap + OVERLAP_SLOP && slot.y < o.bottom + gap - OVERLAP_SLOP
     }
 }
+
+/** Where the hint and the shortcuts button were last put, so each stays there for as long as its place is clear */
+internal class HudHintSlots {
+    var hint: Offset? = null
+        private set
+    var button: Offset? = null
+        private set
+
+    fun placeHint(placement: HudHintPlacement, buttonSize: IntSize, obstacles: List<Rect>) {
+        hint = button?.let { placement.centredOn(it, buttonSize) }?.takeIf { placement.canStay(it, obstacles) }
+            ?: hint?.takeIf { placement.canStay(it, obstacles) }
+            ?: placement.findClear(obstacles)
+            ?: placement.leastCovered(obstacles)
+    }
+
+    /** Returns whether there is a clear place for the button, preferably one that is clear of [withActionBars] too */
+    fun placeButton(placement: HudHintPlacement, obstacles: List<Rect>, withActionBars: () -> List<Rect>): Boolean {
+        val clear = button?.takeIf { placement.canStay(it, obstacles) }
+            ?: placement.findClear(withActionBars())
+            ?: placement.findClear(obstacles)
+            ?: return false
+        button = clear
+        return true
+    }
+}

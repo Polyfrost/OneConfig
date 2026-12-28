@@ -2056,6 +2056,13 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         }
     }
 
+    LaunchedEffect(visible) {
+        while (visible) {
+            if (HudManager.isEditorOpen) HudManager.pollCompatGeometry()
+            delay(50)
+        }
+    }
+
     val modNames = remember(providers) { libraryModIds(providers).associateWith { modNameFor(it) ?: it } }
     val searchHits = rememberHudSearchResults(providers, searchText)
     HudManager.instancesRevision.intValue
@@ -3924,17 +3931,16 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             else -> (hoveredHud ?: selectedHuds.singleOrNull())?.let(::mergeBlockerFor)
         }
         val shortcutsKey = hudShortcutsKeyName()
-        val marqueeDragged = marqueeActive && marqueeCurrent != marqueeStart
+        val marqueeDragged = marqueeActive &&
+            marqueeStart?.let { start -> marqueeCurrent?.let { (it - start).getDistance() > DRAG_SLOP_PX } } == true
         val shortcutPill = hintText == null && !shortcutsOpen && tourStep == null && !isResizing && !marqueeDragged &&
             anchorPickSources.isEmpty() && !isDragging && !controllerMode
         var lastHint by remember { mutableStateOf<String?>(null) }
         var hintSize by remember { mutableStateOf(IntSize.Zero) }
         var pillSize by remember { mutableStateOf(IntSize.Zero) }
-        var hintSlot by remember { mutableStateOf(Offset.Zero) }
-        var pillSlot by remember { mutableStateOf<Offset?>(null) }
-        var pillFits = false
+        val hintSlots = remember { HudHintSlots() }
         // no slide the first time round when the hint has nowhere to slide from
-        val hintPlaced = hintSlot != Offset.Zero
+        val hintPlaced = hintSlots.hint != null
         val hintMargin = with(densityObj) { 16.dp.toPx() }
         val shownSize = if (hintText != null) hintSize else pillSize
         val mcToScreen = Platform.screen().mcToScreenScale()
@@ -3959,28 +3965,20 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 obstacles + bars
             }
         }
-        if ((hintText != null || shortcutPill) && rootSize.width > 0 && shownSize.width > 0) {
+        val placing = (hintText != null || shortcutPill) && rootSize.width > 0 && shownSize.width > 0
+        val pillFits = remember(obstacles, rootSize, shownSize, hintMargin, placing, hintText != null) {
+            if (!placing) return@remember false
             val placement = HudHintPlacement(rootSize, shownSize, hintMargin)
-            if (hintText != null) {
-                val overPill = pillSlot?.let { placement.centredOn(it, pillSize) }
-                hintSlot = overPill?.takeIf { placement.canStay(it, obstacles) }
-                    ?: hintSlot.takeIf { hintPlaced && placement.canStay(it, obstacles) }
-                    ?: placement.findClear(obstacles)
-                    ?: placement.leastCovered(obstacles)
-            } else {
-                val clear = pillSlot?.takeIf { placement.canStay(it, obstacles) }
-                    ?: placement.findClear(withActionBars)
-                    ?: placement.findClear(obstacles)
-                if (clear != null) pillSlot = clear
-                pillFits = clear != null
-            }
+            if (hintText == null) return@remember hintSlots.placeButton(placement, obstacles) { withActionBars }
+            hintSlots.placeHint(placement, pillSize, obstacles)
+            false
         }
         val pillShown = shortcutPill && (pillFits || pillSize == IntSize.Zero)
         val hintShown = hintText != null || pillShown
         if (hintShown) lastHint = hintText
         if (!pillShown) shortcutPillRect = null
         val textPlaced = lastHint != null && hintSize.width > 0
-        val slot = if (textPlaced) hintSlot else pillSlot ?: Offset.Zero
+        val slot = (if (textPlaced) hintSlots.hint else hintSlots.button) ?: Offset.Zero
         val slotSize = if (textPlaced) hintSize else pillSize
         val hintSpec = tween<Float>(durationMillis = if (hintPlaced && lastHint != null) 160 else 0)
         val hintCenterX by Motion.animateFloatAsState(slot.x + slotSize.width / 2f, hintSpec, label = "hintCenterX")
