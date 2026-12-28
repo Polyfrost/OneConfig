@@ -8,12 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The Hotwire page has a Bug report button, which makes Hotwire's bug report and opens its folder or copies it
+- The Hotwire page lists what Hotwire does when the game closes, such as updates and mods turning off, and can undo each, or delete the earlier versions it set aside
+- The Hotwire page says when Hotwire needs an urgent update, with a button to update it
+- The Hotwire page shows a short tour the first time it's opened, ending in the two things Hotwire's own first-time screens ask, which then don't show
+- Adding mods through Hotwire can also find resource packs, shaders, and data packs on Modrinth, and download them or turn them on and off, or add a resource pack or shader from a file
+- The Hotwire page has Hotwire's profiles, which keep a set of mods on and can switch to one on joining a server. A profile's mods can be edited without switching to it. They're apart from OneConfig's own profiles
+- The Hotwire page's menu can find the broken mod, turning half the mods off each round until one is left
+- The Hotwire page's menu has Hotwire's settings and its Switch Cache, whose disk limit can be changed
+- The Hotwire page's menu shows what Hotwire switched lately, and how other players' mods differ from yours with a button to match them. Sharing your own mods can be turned off there
+- The Hotwire page can delete mods that are off, which moves their jar to the system's trash
+- Turning on a mod Anti-Crash turned off asks first, as it can crash again until a restart, and picking mods to turn off counts the mods that go off with them
 - HUDs can be moved in front of or behind each other and chat, from the "Order" menu when right-clicking one in the HUD editor. On Minecraft 1.21.1 and newer, chat still covers them while the chat screen is open
+- Stella compatibility on Minecraft 26.3 and 26.4
 - API: `Hud.zOrder` sets the drawing order of a HUD, and `Hud.isChatWindow` marks the HUD which stands for the vanilla chat
 - API: `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class fits the given type
+- API: Handlers of `ChatEvent.Send` can change the message before it is sent
 
 ### Changed
+- Marked as incompatible with Hotwire versions below 0.9.8.3-beta.5
+- The Hotwire page lists the mods Hotwire won't switch with a lock that says why, and picking a mod Hotwire can't switch right now says why instead of picking it
 - API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
+- API: `@PreviousNames` and `previousNames()` now take plain old IDs from the same config or accordion rather than category paths
 
 ### Removed
 - Removed custom config UI and mod toggle for wWaypoints, as wWaypoints 0.9.2 and above now handles this itself
@@ -22,6 +38,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
 - HUDs which belong over chat no longer end up behind it on 1.21.1
 - HUDs are no longer too big or off screen when a mod such as Precise GUI Scale sets a GUI scale that isn't a whole number
+- API: Event handlers with the same priority now run in registration order, as documented
+- API: Registering the same event handler twice no longer makes it run twice. `eventHandler { }` already registers its handler, so `eventHandler { }.register()` did that
+- Config files that can't be read now show a notification naming their backup instead of resetting their settings silently
+- External edits to config files are no longer ignored after OneConfig has saved them, or when made in editors that save by replacing the file, such as Vim or VS Code
+- HUD files from shared profiles can no longer run code from classes that aren't HUDs
+- Settings and keybind searches no longer briefly show "No settings match" or "No keybinds match" while the search is still running
+- Short searches no longer match unrelated words (such as "fov" matching "for"), while still tolerating swapped letters
+- HUDs cut in the HUD editor can be pasted back
+- API: `KeybindHelper.duration` now delays the keybind action until it has been held for that long, instead of being ignored
+- Mods that renamed an option no longer lose all of their saved settings on launch
+- API: `@PreviousNames` and `previousNames()` now carry saved values over to the renamed option
+- Error messages and deprecation warnings now name the mod that caused them
+- Settings screens opened by a chat command, such as `/crashpatch`, no longer close straight away
+- YACL configs: changes made in the mod's own config screen now show in OneConfig (#1588)
+- Live previews on config pages show at any frame rate instead of staying blank below about 4 FPS
+- Live previews are no longer far too small with VulkanMod on 1.21.11 and 26.1
+- Clicks on HUD elements, like the buttons of a media HUD, are no longer lost or sent to the wrong spot when the pointer moves quickly or the frame rate is low
+- HUD elements that aren't drawn, like after leaving a world, no longer take clicks from the screen in front of them
+- Solid colors keep their chroma speed after a restart, so turning chroma back on no longer resets it
+- The log no longer includes the query or login of a URL when a request fails, which could give away things like your location
+- An option that rejects a new keybind, list, or other object keeps its old one, instead of using or showing the rejected one
+- Menu ambience that could not be downloaded is tried again when the menu is opened, without a restart
+- A config preview that fails no longer keeps its texture in memory until its page closes
+- Exported profiles no longer include passwords and API keys of mods that aren't installed anymore, or that a mod saved in an older version. Settings of mods that aren't loaded are left out, and a notification lists them
+- Settings codes no longer include values that a mod saved in an older version but has no option for anymore, which could be secrets
+- The log no longer shows the values of secure options that could not be read
+- Exporting or cloning the Default profile now keeps the list of disabled mods and which config migrations already ran, so migrations no longer run twice
+- Switching to a profile without a value for an option, such as one that was added later, now uses the option's default instead of the value of the previous profile
+- Mods that save their config while it is still loading no longer overwrite its stored values
+- Creating a profile no longer makes the options of mods that save on every change disappear until a restart
+- Switching profiles no longer overwrites saved colors of mods that use other config libraries, such as YACL
 
 ## [1.13.0] - 2026-12-25
 
