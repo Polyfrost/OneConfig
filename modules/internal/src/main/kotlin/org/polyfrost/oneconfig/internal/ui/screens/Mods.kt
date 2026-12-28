@@ -55,6 +55,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutBoundsHolder
+import androidx.compose.ui.layout.layoutBounds
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -143,6 +145,7 @@ import org.polyfrost.oneconfig.internal.ui.components.scrollFade
 import org.polyfrost.oneconfig.internal.ui.components.settings.identitySet
 import org.polyfrost.oneconfig.internal.ui.components.settings.resetTree
 import org.polyfrost.oneconfig.internal.ui.components.translated
+import org.polyfrost.oneconfig.internal.ui.hud.components.LocalPreviewViewport
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.HotwireGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
@@ -333,6 +336,7 @@ fun ColumnScope.ModsGrid(category: ModCategory) {
     }
 
     val focusManager = LocalFocusManager.current
+    val viewport = remember { LayoutBoundsHolder() }
     ScrollContainer(
         gridState,
         gutter = PageGutter,
@@ -350,14 +354,14 @@ fun ColumnScope.ModsGrid(category: ModCategory) {
             .reorderContainer(reorderState)
             .reorderAutoScroll(reorderState),
     ) {
-        CompositionLocalProvider(LocalModEnabledStates provides enabledStates) {
+        CompositionLocalProvider(LocalModEnabledStates provides enabledStates, LocalPreviewViewport provides viewport) {
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Fixed(4),
             verticalArrangement = Arrangement.spacedBy(19.dp),
             horizontalArrangement = Arrangement.spacedBy(19.dp),
             contentPadding = PaddingValues(horizontal = PageGutter),
-            modifier = Modifier.fillMaxSize().scrollFade(gridState).onGloballyPositioned {
+            modifier = Modifier.fillMaxSize().layoutBounds(viewport).scrollFade(gridState).onGloballyPositioned {
                 animateItems = true
             },
         ) {

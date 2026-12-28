@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -15,26 +16,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutBoundsHolder
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.first
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.backend.drawPoly
-import org.polyfrost.compose.runtime.PolyComposeHost
+import org.polyfrost.compose.render.FontManager
+import org.polyfrost.compose.runtime.PolyComposeClock
 import org.polyfrost.compose.runtime.PolyComposeRuntime
 import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.oneconfig.api.event.v1.eventHandler
+import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.internal.ui.components.Text
@@ -43,30 +51,170 @@ import org.polyfrost.oneconfig.internal.ui.components.localizedValue
 private const val MAX_PREVIEW_SCALE = 2f
 
 private const val MEASURE_BOUNDS = 2000f
+
+private const val EMPTY_POLL_TICKS = 10
+
 private val LOGGER = LogManager.getLogger("OneConfig/HUD-Preview")
 
 private fun Throwable.isFatalPreviewFailure(): Boolean = this is VirtualMachineError
 
-private fun Hud.updateForPreview() {
-    try {
-        update()
-    } catch (failure: Throwable) {
-        if (failure.isFatalPreviewFailure()) throw failure
-        LOGGER.error("Failed to update HUD preview for $title", failure)
+private object ClientTicks {
+    var count = 0
+        private set
+
+    init {
+        eventHandler { _: TickEvent.End -> count++ }
     }
 }
 
-internal class HudPreviewState(val runtime: PolyComposeRuntime) {
+/** Previews without a size have no canvas that could show them, so they are only checked for content now and then */
+private object EmptyPreviews {
+    private class Entry(val state: HudPreviewState, val inEditor: Boolean)
+
+    private var entries = emptyList<Entry>()
+    private var ticks = 0
+
+    init {
+        eventHandler { _: TickEvent.End ->
+            if (++ticks % EMPTY_POLL_TICKS == 0 && HudManager.isEditing) {
+                for (entry in entries) if (entry.inEditor == HudManager.isEditorOpen) entry.state.poll()
+            }
+        }
+    }
+
+    suspend fun awaitContent(state: HudPreviewState, inEditor: Boolean) {
+        val entry = Entry(state, inEditor)
+        entries += entry
+        try {
+            snapshotFlow { state.ready }.first { it }
+        } finally {
+            entries -= entry
+        }
+    }
+
+    fun remove(state: HudPreviewState) {
+        entries = entries.filter { it.state !== state }
+    }
+}
+
+internal class HudPreviewState(private val hud: Hud) {
+    // a clock of its own, so that measuring one preview doesn't run a frame for all of them
+    private val clock = PolyComposeClock()
+    val runtime = PolyComposeRuntime(clock).also { rt -> rt.setContent { hud.Content() } }
+
     var naturalWidth by mutableFloatStateOf(0f)
-        internal set
+        private set
     var naturalHeight by mutableFloatStateOf(0f)
-        internal set
+        private set
     var measured by mutableStateOf(false)
-        internal set
+        private set
+    var revision by mutableIntStateOf(0)
+        private set
 
     val ready: Boolean get() = naturalWidth > 0f && naturalHeight > 0f
 
+    private val static: Boolean get() = hud.staticWidth && hud.staticW > 0f && hud.staticH > 0f
+    private val boundsWidth: Float get() = if (static) hud.staticW else MEASURE_BOUNDS
+    private val boundsHeight: Float get() = if (static) hud.staticH else MEASURE_BOUNDS
+
+    private var menuViewers = 0
+    private var editorViewers = 0
+    private var contentStamp = -1
+    private var polledTick = 0
+    private var laidOutWidth = 0f
+    private var laidOutHeight = 0f
+    private var laidOutFonts = 0
+    private var stale = true
+    private var failing = false
+    private var fittedStatic = false
+    private val onFrame: (Int) -> Unit = ::update
+
+    fun onShown(inEditor: Boolean) {
+        if ((if (inEditor) editorViewers++ else menuViewers++) > 0) return
+        stale = true
+        HudManager.showPreview(hud, inEditor, onFrame)
+    }
+
+    fun onHidden(inEditor: Boolean) {
+        if ((if (inEditor) --editorViewers else --menuViewers) == 0) HudManager.hidePreview(hud, inEditor, onFrame)
+    }
+
+    fun measure() {
+        runtime.frame(boundsWidth, boundsHeight)
+        fitContent()
+        // Zero-size previews still count as measured so they don't block shortcut navigation
+        measured = true
+    }
+
+    fun poll() {
+        HudManager.updateIfDue(hud)
+        try {
+            measure()
+            failing = false
+        } catch (failure: Throwable) {
+            layoutFailed(failure)
+        }
+    }
+
+    private fun update(stamp: Int) {
+        try {
+            if (clock.frame(notify = false)) stale = true
+            if (stamp != contentStamp) {
+                contentStamp = stamp
+                runtime.contentChanged()
+                stale = true
+            }
+            val width = boundsWidth
+            val height = boundsHeight
+            val fonts = FontManager.revision
+            // text can come from plain fields, which nothing reports as changed, so it is polled once a tick
+            val tick = ClientTicks.count
+            if (!stale && tick == polledTick && width == laidOutWidth && height == laidOutHeight && fonts == laidOutFonts) return
+            stale = false
+            polledTick = tick
+            laidOutWidth = width
+            laidOutHeight = height
+            laidOutFonts = fonts
+            if (!runtime.layoutIfChanged(width, height)) return
+            fitContent()
+            failing = false
+            revision++
+        } catch (failure: Throwable) {
+            layoutFailed(failure)
+        }
+    }
+
+    private fun layoutFailed(failure: Throwable) {
+        if (failure.isFatalPreviewFailure()) throw failure
+        if (!failing) LOGGER.error("Failed to lay out HUD preview for ${hud.title}", failure)
+        failing = true
+        // the runtime already counts the changes of the failed layout as laid out
+        runtime.invalidateLayout()
+    }
+
+    private fun fitContent() {
+        val width = runtime.root.width
+        val height = runtime.root.height
+        if (static) {
+            naturalWidth = hud.staticW
+            naturalHeight = hud.staticH
+            fittedStatic = true
+        } else if (fittedStatic && width > 0f && height > 0f) {
+            naturalWidth = width
+            naturalHeight = height
+            fittedStatic = false
+        } else {
+            // Values like FPS widen after the first measure. Never shrink, or the library reflows
+            // whenever a value flips between digit counts.
+            naturalWidth = maxOf(naturalWidth, width)
+            naturalHeight = maxOf(naturalHeight, height)
+        }
+    }
+
     fun dispose() {
+        HudManager.hidePreview(hud, false, onFrame)
+        HudManager.hidePreview(hud, true, onFrame)
+        EmptyPreviews.remove(this)
         runtime.dispose()
     }
 }
@@ -110,43 +258,18 @@ fun releaseHudPreviews() {
 }
 
 @Composable
-internal fun rememberHudPreview(hud: Hud): HudPreviewState {
+internal fun rememberHudPreview(hud: Hud, inEditor: Boolean = false): HudPreviewState {
     val revision = HudManager.revision
     val state = remember(hud, revision, released) {
         HudPreviewCache.get(hud, revision) {
-            hud.updateForPreview()
-            HudPreviewState(
-                PolyComposeRuntime(PolyComposeHost.previews).also { rt ->
-                    rt.setContent { hud.Content() }
-                }
-            )
+            HudManager.updateIfDue(hud)
+            HudPreviewState(hud)
         }
     }
     LaunchedEffect(state) {
-        val static = hud.staticWidth && hud.staticW > 0f && hud.staticH > 0f
-        if (!state.ready) {
-            hud.updateForPreview()
-            if (static) {
-                state.runtime.frame(hud.staticW, hud.staticH)
-                state.naturalWidth = hud.staticW
-                state.naturalHeight = hud.staticH
-            } else {
-                state.runtime.frame(MEASURE_BOUNDS, MEASURE_BOUNDS)
-                state.naturalWidth = state.runtime.root.width
-                state.naturalHeight = state.runtime.root.height
-            }
-            // Zero-size previews still count as measured so they don't block shortcut navigation
-            state.measured = true
-        }
-        // Values like FPS widen after the first measure. Never shrink, or the library reflows
-        // whenever a value flips between digit counts.
-        snapshotFlow { HudManager.previewRevision.intValue }.collect {
-            // text is read outside composition, so even fixed-size previews need a layout pass to pick up new values
-            if (static) return@collect state.runtime.layout(hud.staticW, hud.staticH)
-            state.runtime.layout(MEASURE_BOUNDS, MEASURE_BOUNDS)
-            state.naturalWidth = maxOf(state.naturalWidth, state.runtime.root.width)
-            state.naturalHeight = maxOf(state.naturalHeight, state.runtime.root.height)
-        }
+        if (state.ready) return@LaunchedEffect
+        state.measure()
+        if (!state.ready) EmptyPreviews.awaitContent(state, inEditor)
     }
     return state
 }
@@ -168,27 +291,39 @@ private fun rememberRedrawTick(alwaysRedraw: Boolean): State<Int> {
     return revision
 }
 
+/** Bounds of the list around a preview, which can clip it while it is still inside the window */
+internal val LocalPreviewViewport = staticCompositionLocalOf<LayoutBoundsHolder?> { null }
+
+@Composable
+private fun Modifier.updatesWhileVisible(states: List<HudPreviewState>, inEditor: Boolean): Modifier =
+    onVisibilityChanged(minFractionVisible = 0f, viewportBounds = LocalPreviewViewport.current) { visible ->
+        for (state in states) if (visible) state.onShown(inEditor) else state.onHidden(inEditor)
+    }
+
 @Composable
 internal fun HudPreviewCanvas(
     state: HudPreviewState,
     scale: Float,
     alwaysRedraw: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    inEditor: Boolean = false,
 ) {
     val tick = rememberRedrawTick(alwaysRedraw)
 
-    Canvas(modifier) {
-        HudManager.previewRevision.intValue
-        if (alwaysRedraw) tick.value
-        val w = size.width
-        val h = size.height
-        drawPoly { ctx ->
-            val r = ctx.renderer
-            r.save()
-            r.clipRect(0f, 0f, w, h)
-            r.scale(scale, scale)
-            Snapshot.withoutReadObservation { state.runtime.root.render(ctx) }
-            r.restore()
+    key(state) {
+        Canvas(modifier.updatesWhileVisible(listOf(state), inEditor)) {
+            state.revision
+            if (alwaysRedraw) tick.value
+            val w = size.width
+            val h = size.height
+            drawPoly { ctx ->
+                val r = ctx.renderer
+                r.save()
+                r.clipRect(0f, 0f, w, h)
+                r.scale(scale, scale)
+                Snapshot.withoutReadObservation { state.runtime.root.render(ctx) }
+                r.restore()
+            }
         }
     }
 }
@@ -200,28 +335,32 @@ internal fun HudPresetPreviewCanvas(
     parts: List<HudPresetPart>,
     scale: Float,
     alwaysRedraw: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    inEditor: Boolean = false,
 ) {
     val tick = rememberRedrawTick(alwaysRedraw)
+    val states = parts.map { it.state }.filter { it.ready }
 
-    Canvas(modifier) {
-        HudManager.previewRevision.intValue
-        if (alwaysRedraw) tick.value
-        val w = size.width
-        val h = size.height
-        drawPoly { ctx ->
-            val r = ctx.renderer
-            r.save()
-            r.clipRect(0f, 0f, w, h)
-            r.scale(scale, scale)
-            for (part in parts) {
+    key(states) {
+        Canvas(modifier.updatesWhileVisible(states, inEditor)) {
+            for (state in states) state.revision
+            if (alwaysRedraw) tick.value
+            val w = size.width
+            val h = size.height
+            drawPoly { ctx ->
+                val r = ctx.renderer
                 r.save()
-                r.translate(part.x, part.y)
-                r.scale(part.scale, part.scale)
-                Snapshot.withoutReadObservation { part.state.runtime.root.render(ctx) }
+                r.clipRect(0f, 0f, w, h)
+                r.scale(scale, scale)
+                for (part in parts) {
+                    r.save()
+                    r.translate(part.x, part.y)
+                    r.scale(part.scale, part.scale)
+                    Snapshot.withoutReadObservation { part.state.runtime.root.render(ctx) }
+                    r.restore()
+                }
                 r.restore()
             }
-            r.restore()
         }
     }
 }
