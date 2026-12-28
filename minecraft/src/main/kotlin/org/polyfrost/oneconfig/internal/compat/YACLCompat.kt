@@ -331,10 +331,10 @@ object YACLCompat {
      * they were built with. This moves the slots of [ctx] to the options of that screen.
      */
     private fun yaclScreen(ctx: Ctx): Any? {
-        val parent = Platform.screen().current<Any>()
         val screenClass = runCatching {
             Class.forName("dev.isxander.yacl3.gui.YACLScreen", false, ctx.yacl::class.java.classLoader)
         }.getOrNull() ?: return null
+        val parent = Platform.screen().current<Any>()
         val modId = ctx.modId
         if (modId != null && !ModGates.isMasked(modId)) {
             saveEdits(modId)
