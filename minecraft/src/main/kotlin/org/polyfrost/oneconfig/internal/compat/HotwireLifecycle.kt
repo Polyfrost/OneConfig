@@ -165,8 +165,8 @@ class HotwireLifecycle private constructor() : ModLifecycleListener {
         // by what is out of place rather than by which mods changed, as their objects only are if the profile changed, and
         // Hotwire may have switched other mods while OneConfig itself was off
         private fun sync(rebind: Boolean) {
-            val off = refreshMods()
             ConfigManager.active().treesChanged()
+            val off = refreshMods()
             if (rebind) ConfigManager.rebindDetached()
             HudManager.syncWithMods(off::contains)
             ConfigRegistry.loadFrom(ConfigManager.active(), ConfigSource.OC)
