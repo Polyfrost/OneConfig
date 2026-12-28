@@ -3946,6 +3946,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         val mcToScreen = Platform.screen().mcToScreenScale()
         val obstacles by remember(rootSize, mcToScreen, densityObj) {
             derivedStateOf {
+                HudManager.editorOpenRevision.intValue
                 val huds = HudManager.instancesRevision.intValue.let { HudManager.activeInstances }
                 buildList(huds.size + chromeRects.size + 1) {
                     huds.mapNotNullTo(this, ::hudScreenBox)

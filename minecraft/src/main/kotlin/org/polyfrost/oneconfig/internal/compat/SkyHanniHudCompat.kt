@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.internal.compat
 //? if skyblock {
 import java.lang.reflect.Field
 import java.lang.reflect.Method
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KClass
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import org.apache.logging.log4j.LogManager
@@ -287,10 +288,17 @@ object SkyHanniHudCompat {
         }
     }.getOrNull()
 
+    private val methodCache = ConcurrentHashMap<Triple<Class<*>, String, Int>, Method>()
+
     internal fun call(target: Any, name: String, vararg args: Any?): Any? {
-        val method = target.javaClass.methods.firstOrNull { it.name == name && it.parameterCount == args.size }
+        val key = Triple(target.javaClass, name, args.size)
+        val method = methodCache[key]
+            ?: key.first.methods.firstOrNull { it.name == name && it.parameterCount == args.size }
+                ?.also {
+                    it.isAccessible = true
+                    methodCache[key] = it
+                }
             ?: return null
-        method.isAccessible = true
         return method.invoke(target, *args)
     }
 }
