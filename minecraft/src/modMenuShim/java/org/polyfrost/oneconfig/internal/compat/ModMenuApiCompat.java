@@ -15,6 +15,7 @@ import org.polyfrost.oneconfig.api.config.v1.Tree;
 import org.polyfrost.oneconfig.api.config.v1.backend.Backend;
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo;
 import org.polyfrost.oneconfig.api.platform.v1.Platform;
+import org.polyfrost.oneconfig.api.platform.v1.internal.CompatibilityPlatformImpl;
 
 public final class ModMenuApiCompat {
     private static final Logger LOGGER = LogManager.getLogger("OneConfig/ModMenuApiCompat");
@@ -32,9 +33,12 @@ public final class ModMenuApiCompat {
     }
 
     private static void preloadFactories() {
+        CompatLoader.INSTANCE.setScreenFactory((modId, parent) -> {
+            ConfigScreenFactory<?> factory = collectFactories().get(modId);
+            return factory == null ? null : factory.create((Screen) parent);
+        });
         collectFactories().forEach((modId, factory) -> {
             if (MOD_ID.equals(modId)) return;
-            CompatLoader.INSTANCE.registerScreenFactory(modId, parent -> factory.create((Screen) parent));
             if (CompatLoader.INSTANCE.getNativeLoadedConfigs().contains(modId) || hasRegisteredTree(modId)) return;
             CompatLoader.INSTANCE.queueScreenWarmup(() -> {
                 if (CompatLoader.INSTANCE.getNativeLoadedConfigs().contains(modId) || hasRegisteredTree(modId)) {
@@ -87,6 +91,7 @@ public final class ModMenuApiCompat {
                 ownFactory = null;
             }
             String providerId = container.getProvider().getMetadata().getId();
+            providerId = CompatibilityPlatformImpl.liveCopies.getOrDefault(providerId, providerId);
             if (ownFactory != null && isLoadedMod(providerId)) {
                 ownFactories.put(providerId, ownFactory);
             }

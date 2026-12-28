@@ -59,6 +59,7 @@ object YACLCompat {
         val unsaved = LinkedHashSet<Slot>()
 
         var save: Runnable? = null
+        var fallbackScreen: Pair<Any?, Any>? = null
 
         var syncing = false
         var writing: Any? = null
@@ -188,6 +189,7 @@ object YACLCompat {
         val fresh = Ctx(yaclInstance, ctx.modId)
         parseYACLInstance(yaclInstance, null, fresh) ?: return
         ctx.yacl = yaclInstance
+        ctx.fallbackScreen = null
         ctx.save = fresh.save
         for ((id, slot) in fresh.slots) {
             // the property's reflected methods only fit options of the class they were taken from
@@ -343,9 +345,11 @@ object YACLCompat {
             if (ctx.yacl !== previous && screenClass.isInstance(screen)) return screen
             LOGGER.debug("The config screen of {} is not the one its buttons belong to", modId)
         }
+        ctx.fallbackScreen?.let { (screenParent, screen) -> if (screenParent === parent) return screen }
         return runCatching { screenClass.constructors.firstOrNull { it.parameterCount == 2 }?.newInstance(ctx.yacl, parent) }
             .onFailure { LOGGER.warn("Failed to create a YACL screen", it) }
             .getOrNull()
+            ?.also { ctx.fallbackScreen = parent to it }
     }
 
     private fun parseGroup(

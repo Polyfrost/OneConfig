@@ -5,7 +5,7 @@ import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.function.Function
+import java.util.function.BiFunction
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
@@ -146,25 +146,19 @@ object CompatLoader {
         }
     }
 
-    private val screenFactories = ConcurrentHashMap<String, Function<Any?, Any?>>()
-
-    fun registerScreenFactory(modId: String, factory: Function<Any?, Any?>) {
-        screenFactories[modId] = factory
-    }
+    @Volatile
+    var screenFactory: BiFunction<String, Any?, Any?> = BiFunction(::modMenuScreen)
 
     fun createOriginalScreen(modId: String, parent: Any?): Any? = runCatching {
-        val factory = screenFactories[modId] ?: modMenuFactory(modId)
         var screen: Any? = null
-        withForcedModId(modId) { screen = factory?.apply(parent) }
+        withForcedModId(modId) { screen = screenFactory.apply(modId, parent) }
         screen
     }.onFailure { LOGGER.warn("Failed to create the config screen of {}", modId, it) }.getOrNull()
 
-    private fun modMenuFactory(modId: String): Function<Any?, Any?>? {
-        val method = runCatching { Class.forName(MOD_MENU_CLASS) }.getOrNull()?.methods?.firstOrNull {
+    private fun modMenuScreen(modId: String, parent: Any?): Any? =
+        runCatching { Class.forName(MOD_MENU_CLASS) }.getOrNull()?.methods?.firstOrNull {
             it.name == "getConfigScreen" && it.parameterCount == 2
-        } ?: return null
-        return Function { parent -> method.invoke(null, menuId(modId), parent) }
-    }
+        }?.invoke(null, menuId(modId), parent)
 
     private val screenWarmups = ConcurrentLinkedDeque<() -> Unit>()
     private val screenWarmupScheduled = AtomicBoolean(false)
