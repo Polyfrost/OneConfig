@@ -26,6 +26,7 @@
 
 package org.polyfrost.oneconfig.internal.ui.hud
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateObserver
 import org.junit.jupiter.api.AfterEach
@@ -34,14 +35,13 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.hud.v1.OneConfigHudWrapper
 import org.polyfrost.oneconfig.api.hud.v1.TextHud
-import org.polyfrost.oneconfig.api.ui.v1.ModToggles
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
@@ -203,16 +203,24 @@ class HudModCardDataTest {
     }
 
     @Test
-    fun compatHudCardUsesTheOwnerModToggle() {
-        val armorHud = ArmorTestHud()
-        armorHud.configId = TOGGLE_OWNER_ID
-        val toggle = ModToggles.handle(TOGGLE_OWNER_ID)
-        ModToggles.register(TOGGLE_OWNER_ID, toggle)
-        HudManager.activeInstances.add(armorHud)
+    fun compatHudCardTogglesTheHud() {
+        val wrapper = ArmorTestWrapper()
+        wrapper.register()
+        val armorHud = HudManager.activeInstances.first { it.id == wrapper.id }
 
         try {
-            assertSame(toggle, generatedCardFor(ArmorTestHud::class.java).toggle)
+            val toggle = hudModCardConfigs().first { (it as HudModCardData).hud === armorHud }.toggle!!
+            val enabled = derivedStateOf { toggle.isEnabled() }
+            assertTrue(enabled.value)
+
+            armorHud.hidden = true
+            assertFalse(enabled.value)
+
+            toggle.setEnabled(true)
+            assertFalse(wrapper.hidden)
+            assertTrue(enabled.value)
         } finally {
+            HudManager.unregister(armorHud, false, false)
             HudManager.activeInstances.remove(armorHud)
         }
     }
@@ -265,9 +273,15 @@ class HudModCardDataTest {
         override fun getText(): String = "HUD"
     }
 
-    private class ArmorTestHud : TextHud("ukus_armor_hud", "Armor HUD Card Test", Hud.Category.COMPAT, "Test", "") {
-
-        override fun getText(): String = "HUD"
+    private class ArmorTestWrapper : OneConfigHudWrapper {
+        override var id = "ukus_armor_hud"
+        override var name = "Armor HUD Card Test"
+        override var x = 0f
+        override var y = 0f
+        override var scale = 1f
+        override var scaledWidth = 10f
+        override var scaledHeight = 10f
+        override var hidden = false
     }
 
     private class TestConfigData(override val id: String, override val title: Any, override val icon: String) : ConfigData {
@@ -288,7 +302,6 @@ class HudModCardDataTest {
          * Present in ConfigRegistry's hidden mod card list
          */
         private const val HIDDEN_OWNER_ID = "walksylib"
-        private const val TOGGLE_OWNER_ID = "hud-card-toggle"
         private const val HUD_ID = "hud-card-test-provider"
 
         private fun cardsFor(providerClass: Class<out Hud>): List<ConfigData> = hudModCardConfigs().stream()
