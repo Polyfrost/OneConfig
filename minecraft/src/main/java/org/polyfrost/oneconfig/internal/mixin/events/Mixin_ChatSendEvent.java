@@ -18,11 +18,14 @@ import org.spongepowered.asm.mixin.Shadow;
 //? if = 1.8.9 {
 /*import net.minecraft.SharedConstants;
 import net.minecraft.client.player.LocalPlayer;
-import org.polyfrost.oneconfig.internal.legacy.command.ClientCommandInternals;
 *///?}
 
-//~ if = 1.8.9 'ClientPacketListener' -> 'LocalPlayer'
+//? if > 1.8.9 {
 @Mixin(ClientPacketListener.class)
+//?} else {
+/*// Run before OSL, which cancels sendChat for client commands
+@Mixin(value = LocalPlayer.class, priority = 900)
+*///?}
 public abstract class Mixin_ChatSendEvent {
     //? if > 1.8.9 {
     @Shadow
@@ -67,11 +70,7 @@ public abstract class Mixin_ChatSendEvent {
         // a longer message can't be encoded, which disconnects the player
         sent.set(StringUtil.trimChatMessage(edited));
         //?} else {
-        /*if (edited.startsWith("/") && ClientCommandInternals.executeCommand(edited.substring(1))) {
-            ci.cancel();
-            return;
-        }
-        sent.set(edited);
+        /*sent.set(edited);
         *///?}
     }
 }
