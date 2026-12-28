@@ -2,6 +2,8 @@ package org.polyfrost.oneconfig.api.ui.v1.keybind
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.event.v1.EventManager
@@ -44,6 +46,16 @@ class KeybindManagerTest {
         key(KEY_G, KeyInputEvent.PRESSED)
         tick()
         assertEquals(listOf(true), fired)
+    }
+
+    @Test
+    fun aKeyOnlyTriggersWhileItsModifierIsHeld() {
+        bind.mods = KeyModifiers.SHIFT
+        key(KEY_G, KeyInputEvent.PRESSED)
+        assertFalse(KeybindManager.isTriggeredByKey(bind, KEY_G))
+        key(TestKeys.keyLeftShift, KeyInputEvent.PRESSED)
+        assertTrue(KeybindManager.isTriggeredByKey(bind, KEY_G))
+        assertFalse(KeybindManager.isTriggeredByKey(bind, TestKeys.keyLeftShift))
     }
 
     private fun key(code: Int, state: Int) = EventManager.INSTANCE.post(KeyInputEvent(code, 0.toChar(), state))

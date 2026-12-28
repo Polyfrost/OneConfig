@@ -14,6 +14,7 @@ import java.util.UUID
 
 @ExperimentalOneConfigUiApi
 @InternalOneConfigUiApi
+// keeps the deprecated PlayerSkinLayers API until mods move to McPlayerFaces
 @Suppress("DEPRECATION")
 public interface OneConfigUIPlayerHeadBridge {
     public val revision: Int

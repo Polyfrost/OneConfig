@@ -15,14 +15,15 @@ import org.spongepowered.asm.mixin.Final;
 @Mixin(Options.class)
 public class Mixin_OptionsLoadDetect {
     //? if = 1.8.9 {
-    /*@Shadow private File file;
+    /*@Shadow private File optionsFile;
     *///?} else {
-    @Shadow @Final private File optionsFile;
+    @Shadow
+    @Final
+    private File optionsFile;
     //?}
 
     @Inject(method = "load", at = @At("HEAD"))
     private void oneconfig$readSavedKeybinds(CallbackInfo ci) {
-        //~ if = 1.8.9 'optionsFile' -> 'file'
         KeybindConflicts.readSavedKeybinds(optionsFile);
     }
 }

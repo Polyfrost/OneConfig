@@ -10,7 +10,7 @@ import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
 import com.mojang.brigadier.tree.LiteralCommandNode
-import java.util.*
+import java.util.IdentityHashMap
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import org.apache.logging.log4j.LogManager
@@ -30,15 +30,14 @@ object CommandManager {
     private val factories: MutableSet<CommandFactory> = HashSet<CommandFactory>()
     private val argumentTypes: MutableMap<Class<*>, ArgumentType<*>> = IdentityHashMap<Class<*>, ArgumentType<*>>()
 
-
     init {
-        argumentTypes[Int::class.javaPrimitiveType!!] = IntegerArgumentType.integer()
+        argumentTypes[Int::class.java] = IntegerArgumentType.integer()
         argumentTypes[String::class.java] = StringArgumentType.string()
         argumentTypes[Array<String>::class.java] = StringArgumentType.greedyString()
-        argumentTypes[Boolean::class.javaPrimitiveType!!] = BoolArgumentType.bool()
-        argumentTypes[Float::class.javaPrimitiveType!!] = FloatArgumentType.floatArg()
-        argumentTypes[Double::class.javaPrimitiveType!!] = DoubleArgumentType.doubleArg()
-        argumentTypes[Long::class.javaPrimitiveType!!] = LongArgumentType.longArg()
+        argumentTypes[Boolean::class.java] = BoolArgumentType.bool()
+        argumentTypes[Float::class.java] = FloatArgumentType.floatArg()
+        argumentTypes[Double::class.java] = DoubleArgumentType.doubleArg()
+        argumentTypes[Long::class.java] = LongArgumentType.longArg()
         registerFactory(AnnotationCommandFactory())
 
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
@@ -81,7 +80,6 @@ object CommandManager {
 
     private val LOGGER: Logger = LogManager.getLogger("OneConfig/CommandManger")
 
-
     fun register(builder: LiteralArgumentBuilder<ClientCommandSource>) {
         register(builder.build())
     }
@@ -116,8 +114,8 @@ object CommandManager {
     }
 
     fun <T> getArgumentType(type: Class<T>): ArgumentType<T>? {
+        // argument types are registered under the class they parse
         @Suppress("UNCHECKED_CAST")
         return argumentTypes[WrappingUtils.getUnwrapped(type)] as ArgumentType<T>?
     }
-
 }

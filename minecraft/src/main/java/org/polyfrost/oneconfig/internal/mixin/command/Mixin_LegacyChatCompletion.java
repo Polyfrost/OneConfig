@@ -5,8 +5,7 @@ package org.polyfrost.oneconfig.internal.mixin.command;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.client.gui.components.EditBox;
 import org.objectweb.asm.Opcodes;
 import org.polyfrost.oneconfig.internal.legacy.command.ClientCommandInternals;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,62 +25,55 @@ public abstract class Mixin_LegacyChatCompletion {
     private boolean completed;
 
     @Shadow
-    protected TextFieldWidget chatField;
+    protected EditBox input;
 
     @Unique
-    @Nullable
-    private ArrayDeque<CompletableFuture<String[]>> ocfg$clientSuggestions;
+    private final ArrayDeque<CompletableFuture<String[]>> oneconfig$clientSuggestions = new ArrayDeque<>();
 
     @Unique
-    @Nullable
-    private ArrayDeque<String> ocfg$suggestionInputs;
+    private final ArrayDeque<String> oneconfig$suggestionInputs = new ArrayDeque<>();
 
     @Unique
-    @Nullable
-    private ArrayDeque<Integer> ocfg$suggestionRequests;
+    private final ArrayDeque<Integer> oneconfig$suggestionRequests = new ArrayDeque<>();
 
     @Unique
-    private int ocfg$suggestionRequest;
+    private int oneconfig$suggestionRequest;
 
     @Inject(
             method = "goThroughHistory(Ljava/lang/String;Ljava/lang/String;)V",
             at = @At(
                     value = "FIELD",
-                    target = "Lnet/minecraft/client/gui/screen/game/ChatScreen;completed:Z",
+                    target = "Lnet/minecraft/client/gui/screens/ChatScreen;completed:Z",
                     opcode = Opcodes.PUTFIELD
             )
     )
-    private void ocfg$prepareClientSuggestions(String text, String cursor, CallbackInfo ci) {
-        if (ocfg$clientSuggestions == null) {
-            ocfg$clientSuggestions = new ArrayDeque<>();
-            ocfg$suggestionInputs = new ArrayDeque<>();
-            ocfg$suggestionRequests = new ArrayDeque<>();
-        }
-
-        ocfg$suggestionRequest++;
-        ocfg$clientSuggestions.addLast(ClientCommandInternals.getCompletions(text));
-        ocfg$suggestionInputs.addLast(text);
-        ocfg$suggestionRequests.addLast(ocfg$suggestionRequest);
+    private void oneconfig$prepareClientSuggestions(String text, String cursor, CallbackInfo ci) {
+        oneconfig$suggestionRequest++;
+        oneconfig$clientSuggestions.addLast(ClientCommandInternals.getCompletions(text));
+        oneconfig$suggestionInputs.addLast(text);
+        oneconfig$suggestionRequests.addLast(oneconfig$suggestionRequest);
     }
 
     @WrapMethod(method = "setMessageHistory")
-    private void ocfg$addClientSuggestions(String[] serverSuggestions, Operation<Void> original) {
-        if (ocfg$clientSuggestions == null || ocfg$clientSuggestions.isEmpty()) {
+    // the callback only applies the suggestions, and the open screen must still be this instance
+    @SuppressWarnings({"FutureReturnValueIgnored", "ReferenceEquality"})
+    private void oneconfig$addClientSuggestions(String[] serverSuggestions, Operation<Void> original) {
+        if (oneconfig$clientSuggestions.isEmpty()) {
             original.call((Object) serverSuggestions);
             return;
         }
 
-        CompletableFuture<String[]> future = ocfg$clientSuggestions.removeFirst();
-        String input = ocfg$suggestionInputs.removeFirst();
-        int request = ocfg$suggestionRequests.removeFirst();
+        CompletableFuture<String[]> future = oneconfig$clientSuggestions.removeFirst();
+        String requested = oneconfig$suggestionInputs.removeFirst();
+        int request = oneconfig$suggestionRequests.removeFirst();
         future.whenCompleteAsync((clientSuggestions, throwable) -> {
             //noinspection ConstantValue
-            if (request != ocfg$suggestionRequest || !completed || Minecraft.getInstance().screen != (Object) this) return;
-            int cursor = chatField.getCursor();
-            if (cursor != input.length() || !chatField.getText().startsWith(input)) return;
+            if (request != oneconfig$suggestionRequest || !completed || Minecraft.getInstance().screen != (Object) this) return;
+            int cursor = input.getCursor();
+            if (cursor != requested.length() || !input.getValue().startsWith(requested)) return;
             if (throwable != null) clientSuggestions = new String[0];
             original.call((Object) ClientCommandInternals.mergeSuggestions(serverSuggestions, clientSuggestions));
-        }, Minecraft.getInstance()::executeTask);
+        }, Minecraft.getInstance());
     }
 }
 *///?}

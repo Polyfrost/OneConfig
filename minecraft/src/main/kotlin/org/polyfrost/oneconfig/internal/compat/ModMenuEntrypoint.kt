@@ -25,8 +25,8 @@ internal object ModMenuEntrypoint : ModMenuApi {
             val version = manager.treesVersion()
             cached?.let { if (it.manager === manager && it.version == version) return it.factories }
             manager.trees()
-                .filter { it.id != null }
-                .associate { it.id to ConfigScreenFactory { _ -> OneConfigUIScreen(initialTree = it) } }
+                .mapNotNull { tree -> tree.id?.let { id -> id to ConfigScreenFactory { _ -> OneConfigUIScreen(initialTree = tree) } } }
+                .toMap()
                 .also { cached = Cached(manager, version, it) }
         } catch (e: LinkageError) {
             reportUnlinkable(e)
@@ -51,6 +51,5 @@ internal object ModMenuEntrypoint : ModMenuApi {
     private val LOGGER = LogManager.getLogger("OneConfig/ModMenu")
 
     internal const val MOD_ID = "oneconfig"
-
 }
 //? }

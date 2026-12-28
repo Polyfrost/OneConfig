@@ -19,7 +19,6 @@ fun MultiSelectDropdownOption(data: MultiSelectDropdownOptionData) {
     MultiSelectDropdownOption(data, true)
 }
 
-@Suppress("UNCHECKED_CAST")
 @Composable
 fun MultiSelectDropdownOption(data: MultiSelectDropdownOptionData, enabled: Boolean) {
     val stamp = languageStamp()
@@ -32,12 +31,13 @@ fun MultiSelectDropdownOption(data: MultiSelectDropdownOptionData, enabled: Bool
 
     if (!data.checkable) {
         var selectedIdx by remember(data.prop) { mutableStateOf(data.prop.shown() as? Int ?: -1) }
+        val watch = rememberPropertyWatch(Property.recast<Any>(data.prop)) { selectedIdx = it as? Int ?: -1 }
         Select(
             selected = selectedIdx,
             options = labels.indices.toList(),
             onSelect = { index ->
                 selectedIdx = index
-                (data.prop as Property<Any>).set(index)
+                watch.set(index)
             },
             modifier = fieldModifier,
             label = { labels[it] },
@@ -48,14 +48,14 @@ fun MultiSelectDropdownOption(data: MultiSelectDropdownOptionData, enabled: Bool
         return
     }
 
-    var selectedFlags by remember(data.prop) {
-        val arr: BooleanArray = when (val v = data.prop.shown()) {
-            is BooleanArray -> v
-            is Array<*> -> BooleanArray(labels.size) { i -> v.getOrNull(i) == true }
-            else -> BooleanArray(labels.size)
-        }
-        mutableStateOf(arr.copyOf())
+    fun flags(value: Any?): BooleanArray = when (value) {
+        is BooleanArray -> value.copyOf()
+        is Array<*> -> BooleanArray(labels.size) { i -> value.getOrNull(i) == true }
+        else -> BooleanArray(labels.size)
     }
+
+    var selectedFlags by remember(data.prop) { mutableStateOf(flags(data.prop.shown())) }
+    val watch = rememberPropertyWatch(Property.recast<Any>(data.prop)) { selectedFlags = flags(it) }
     val selected = labels.indices.filterTo(mutableSetOf()) { selectedFlags.getOrElse(it) { false } }
 
     MultiSelect(
@@ -64,7 +64,7 @@ fun MultiSelectDropdownOption(data: MultiSelectDropdownOptionData, enabled: Bool
         onChange = { next ->
             val updated = BooleanArray(labels.size) { it in next }
             selectedFlags = updated
-            (data.prop as Property<Any>).set(updated)
+            watch.set(updated)
         },
         modifier = fieldModifier,
         label = { labels[it] },

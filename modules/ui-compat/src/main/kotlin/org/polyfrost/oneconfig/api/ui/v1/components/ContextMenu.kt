@@ -1,6 +1,7 @@
 @file:JvmMultifileClass
 @file:JvmName("MenuKt")
 @file:OptIn(ExperimentalOneConfigUiApi::class, InternalOneConfigUiApi::class, ExperimentalVersionOverloading::class)
+// keeps the deprecated UI kit working on top of design-ui
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.components
@@ -51,6 +52,7 @@ public fun ContextMenu(
 @ExperimentalOneConfigUiApi
 public class ContextMenuState private constructor(
     internal val kit: KitContextMenuState,
+    // the marker only tells this constructor apart from the public one
     @Suppress("UNUSED_PARAMETER") marker: Unit,
 ) {
     internal constructor(kit: KitContextMenuState) : this(kit, Unit)

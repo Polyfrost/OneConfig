@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.internal.ui.api
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -72,13 +73,13 @@ object ChangelogData {
     fun cached(source: ChangelogSource?): ChangelogView? =
         if (source == null) bundled else loaded?.takeIf { it.first === source }?.second
 
-    suspend fun load(source: ChangelogSource): ChangelogView {
+    suspend fun load(source: ChangelogSource, ioDispatcher: CoroutineDispatcher = Dispatchers.IO): ChangelogView {
         cached(source)?.let { return it }
         val view = try {
-            val future = withContext(Dispatchers.IO) { source.load() }
+            val future = withContext(ioDispatcher) { source.load() }
             val text = withTimeoutOrNull(LOAD_TIMEOUT) { future.copy().await() }
                 ?: error("Timed out after $LOAD_TIMEOUT")
-            withContext(Dispatchers.IO) { ChangelogView(parse(text), source.installedVersion()?.let(::cleanVersion)) }
+            withContext(ioDispatcher) { ChangelogView(parse(text), source.installedVersion()?.let(::cleanVersion)) }
         } catch (t: Throwable) {
             if (t is CancellationException) currentCoroutineContext().ensureActive()
             logger.error("Changelog source {} failed, showing the bundled changelog", source.javaClass.name, t)

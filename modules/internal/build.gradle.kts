@@ -25,6 +25,7 @@
  */
 
 plugins {
+    id("oneconfig-module")
     id("org.jetbrains.kotlin.plugin.compose")
     alias(libs.plugins.kotlin.serialization)
 }
@@ -49,7 +50,7 @@ kotlin {
 }
 
 tasks.processResources {
-    from(rootProject.file("CHANGELOG.md")) {
+    from(rootDir.resolve("CHANGELOG.md")) {
         into("assets/oneconfig")
     }
 }
