@@ -3966,8 +3966,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             }
         }
         val placing = (hintText != null || shortcutPill) && rootSize.width > 0 && shownSize.width > 0
-        val pillFits = remember(obstacles, rootSize, shownSize, hintMargin, placing, hintText != null) {
-            if (!placing) return@remember false
+        val pillFits = placing && remember(obstacles, rootSize, shownSize, hintMargin, hintText != null) {
             val placement = HudHintPlacement(rootSize, shownSize, hintMargin)
             if (hintText == null) return@remember hintSlots.placeButton(placement, obstacles) { withActionBars }
             hintSlots.placeHint(placement, pillSize, obstacles)
