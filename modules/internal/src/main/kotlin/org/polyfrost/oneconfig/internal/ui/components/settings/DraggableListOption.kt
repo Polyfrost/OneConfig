@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -64,12 +65,13 @@ import org.polyfrost.oneconfig.internal.ui.sound.UiSoundEvent
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds
 import kotlin.math.roundToInt
 
-private val ListContainerShape @Composable get() = LocalTheme.current.shapes.field
-private val ListItemShape @Composable get() = LocalTheme.current.shapes.field
+private val ListContainerShape @Composable @ReadOnlyComposable get() = LocalTheme.current.shapes.field
+private val ListItemShape @Composable @ReadOnlyComposable get() = LocalTheme.current.shapes.field
 private val PlainListItemHeight = 32.dp
 private val CheckableListItemHeight = 40.dp
 private val ListItemSpacing = 14.dp
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 @Composable
 fun DraggableListOption(data: DraggableListOptionData) {
@@ -106,9 +108,15 @@ fun DraggableListOption(data: DraggableListOptionData) {
     val stridePx = with(density) { (itemHeight + ListItemSpacing).toPx() }
     val contentHeight = itemHeight * items.size + ListItemSpacing * (items.size - 1).coerceAtLeast(0)
 
+    val accepted = remember(data.prop) { arrayOf(items to enabledIds) }
+
     fun save(list: List<ListEntry> = items) {
         val toSave = if (data.checkable) list.filter { it.id in enabledIds } else list
-        (data.prop as Property<Any>).set(toSave.map { it.value }.toTypedArray())
+        val rejected = (data.prop as Property<Any>).set(toSave.map { it.value }.toTypedArray())
+        if (rejected) {
+            items = accepted[0].first
+            enabledIds = accepted[0].second
+        } else accepted[0] = items to enabledIds
     }
 
     fun moveBy(id: Int, delta: Int): Boolean {

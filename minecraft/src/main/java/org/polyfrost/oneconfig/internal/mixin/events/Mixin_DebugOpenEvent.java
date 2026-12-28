@@ -29,7 +29,7 @@ public abstract class Mixin_DebugOpenEvent {
     @Inject(method = "toggleOverlay", at = @At("TAIL"))
     //?} else
     //@Inject(method = "tick", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Options;debugEnabled:Z", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER))
-    private void onDebugOpen(CallbackInfo ci) {
+    private void oneconfig$onDebugOpen(CallbackInfo ci) {
         if (OneConfig.isDebugScreenVisible()) {
             EventManager.INSTANCE.post(HudEvent.Debug.OPENED);
         } else EventManager.INSTANCE.post(HudEvent.Debug.CLOSED);
@@ -39,7 +39,7 @@ public abstract class Mixin_DebugOpenEvent {
 @Mixin(DebugScreenEntryList.class)
 public abstract class Mixin_DebugOpenEvent {
     @Inject(method = "toggleDebugOverlay", at = @At("TAIL"))
-    private void onDebugOpen(CallbackInfo ci) {
+    private void oneconfig$onDebugOpen(CallbackInfo ci) {
         if (OneConfig.isDebugScreenVisible()) {
             EventManager.INSTANCE.post(HudEvent.Debug.OPENED);
         } else EventManager.INSTANCE.post(HudEvent.Debug.CLOSED);

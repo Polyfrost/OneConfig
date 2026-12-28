@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -95,13 +95,13 @@ internal fun <T> FontSelect(
     onSelect: (T) -> Unit,
     label: (T) -> String,
     contentDescription: String,
-    onDropped: (String) -> Unit,
+    onDrop: (String) -> Unit,
 ) {
     Select(
         selected,
         options,
         onSelect,
-        Modifier.width(FontSelectWidth).fontFileDrop { installDroppedFonts(it, onDropped) },
+        Modifier.width(FontSelectWidth).fontFileDrop { installDroppedFonts(it, onDrop) },
         label = label,
         size = ControlSize.Compact,
         contentDescription = contentDescription,
@@ -125,7 +125,7 @@ internal fun FontProblems(slot: FontSlot) {
 @Composable
 internal fun FontSizeSlider(saved: Float, label: String, onCommit: (Float) -> Unit) {
     val theme = LocalTheme.current
-    var adjust by remember(saved) { mutableStateOf(saved) }
+    var adjust by remember(saved) { mutableFloatStateOf(saved) }
     Row(
         Modifier.height(FontRowHeight),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

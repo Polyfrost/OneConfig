@@ -105,7 +105,7 @@ object ModMenuCompat {
                     val foreignScreen = runCatching {
                         var screen: Screen? = null
                         CompatLoader.withForcedModId(ownId) {
-                            screen = ModMenu.getConfigScreen(mod.id, Platform.screen().current())
+                            screen = ModMenu.getConfigScreen(mod.id, currentParent())
                         }
                         screen
                     }.getOrNull()
@@ -129,7 +129,9 @@ object ModMenuCompat {
                     when {
                         showOc && ShellController.shared.navigation.isReady ->
                             ShellController.shared.navigation.navigate(ModConfigRoute(ownId))
+
                         showOc -> Platform.screen().display(OneConfigUIScreen(initialTreeId = ownId))
+
                         foreignScreen != null -> Platform.screen().display(foreignScreen)
                     }
                 }
@@ -144,12 +146,16 @@ object ModMenuCompat {
         scheduleWarmup(foundMods)
     }
 
+    // Mod Menu 22 marks the parent non-null, but config screens have always been handed null when no screen is open
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> currentParent(): T = Platform.screen().current<T>() as T
+
     private fun scheduleWarmup(mods: List<Mod>) {
         mods.forEach { mod ->
             CompatLoader.queueScreenWarmup {
                 CompatLoader.withForcedModId(mod.ownId) {
                     // the screen is thrown away because building it is what makes the compat mixins fire
-                    ModMenu.getConfigScreen(mod.id, Platform.screen().current())
+                    ModMenu.getConfigScreen(mod.id, currentParent())
                 }
             }
         }
@@ -167,7 +173,7 @@ object ModMenuCompat {
     // configs, so detect the native tree from the registry
     private fun hasNativeOcConfig(modId: String): Boolean = runCatching {
         ConfigManager.active().trees().any { tree ->
-            tree.id != null &&
+            ConfigRegistry.showsCard(tree) &&
                 tree.getMetadata<Boolean>(Backend.UI_ONLY_METADATA) != true &&
                 TreeConfigData(tree, ConfigSource.OC).modId == modId
         }
@@ -197,6 +203,5 @@ object ModMenuCompat {
             tree.addMetadata("mod_card_icon_path", iconPath)
         }
     }
-
 }
 //? }

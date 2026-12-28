@@ -45,7 +45,7 @@ import org.spongepowered.asm.mixin.Mutable;
 
 //? if = 1.8.9 {
 /*import net.ornithemc.osl.resource.loader.api.resource.ResourceType;
-import net.ornithemc.osl.resource.loader.api.resource.repository.ResourcePackRepository;
+import net.minecraft.server.packs.repository.RepositorySource;
 import net.ornithemc.osl.resource.loader.impl.resource.repository.SimpleResourcePackRepository;
 *///?}
 

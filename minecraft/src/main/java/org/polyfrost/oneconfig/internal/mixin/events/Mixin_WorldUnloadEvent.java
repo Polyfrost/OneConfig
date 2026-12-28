@@ -40,34 +40,33 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 public class Mixin_WorldUnloadEvent {
 
-    @Shadow public ClientLevel level;
+    @Shadow
+    public ClientLevel level;
 
     @Inject(
             //~ if = 1.8.9 'setLevel' -> 'setWorld(Lnet/minecraft/client/multiplayer/ClientLevel;Ljava/lang/String;)V'
             method = "setLevel"
             , at = @At("HEAD"))
-    private void onWorldUnloadCallback(CallbackInfo ci) {
+    private void oneconfig$onWorldUnloadCallback(CallbackInfo ci) {
         oneconfig$postWorldUnload();
     }
 
     //? if > 1.8.9 {
     //? if >= 1.21.11 {
     @Inject(
-            method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V"
-            , at = @At("HEAD"))
+            method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", at = @At("HEAD"))
     //?} else {
     /*@Inject(
             method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V"
             , at = @At("HEAD"))
     *///?}
-    private void onDisconnectCallback(CallbackInfo ci) {
+    private void oneconfig$onDisconnectCallback(CallbackInfo ci) {
         oneconfig$postWorldUnload();
     }
 
     @Inject(
-            method = "clearClientLevel"
-            , at = @At("HEAD"))
-    private void onClearClientLevelCallback(CallbackInfo ci) {
+            method = "clearClientLevel", at = @At("HEAD"))
+    private void oneconfig$onClearClientLevelCallback(CallbackInfo ci) {
         oneconfig$postWorldUnload();
     }
     //?}

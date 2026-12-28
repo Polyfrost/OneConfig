@@ -1,0 +1,3 @@
+[versions]
+minecraft = "26.4"
+minecraft-range = "~26.4"

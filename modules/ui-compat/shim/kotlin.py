@@ -11,7 +11,11 @@ def strip_comments(text):
         c = text[i]
         if text.startswith("//", i):
             j = text.find("\n", i)
-            i = n if j < 0 else j
+            end = n if j < 0 else j
+            # a comment on its own line that says why the next line suppresses a warning stays with it
+            if not text[text.rfind("\n", 0, i) + 1:i].strip() and "@Suppress" in text[end:text.find("\n", end + 1) if end < n else n]:
+                out.append(text[i:end])
+            i = end
             continue
         if text.startswith("/*", i):
             depth, i = 1, i + 2
@@ -177,6 +181,9 @@ def split_decls(body):
 def only_annotations(text):
     i = skip_ws(text, 0)
     while i < len(text):
+        if text.startswith("//", i):
+            i = skip_ws(text, text.find("\n", i) + 1 or len(text))
+            continue
         if text[i] != "@":
             return False
         try:
@@ -265,6 +272,9 @@ def parse_decl(d):
     i = skip_ws(t, 0)
     while True:
         i = skip_ws(t, i)
+        if t.startswith("//", i):
+            i = t.find("\n", i) + 1 or len(t)
+            continue
         if i < len(t) and t[i] == "@":
             a, i = read_annotation(t, i)
             d.annotations.append(a)
@@ -404,6 +414,9 @@ class Param:
         i = 0
         while True:
             i = skip_ws(t, i)
+            if t.startswith("//", i):
+                i = t.find("\n", i) + 1 or len(t)
+                continue
             if t[i] == "@":
                 a, i = read_annotation(t, i)
                 self.annotations.append(a)

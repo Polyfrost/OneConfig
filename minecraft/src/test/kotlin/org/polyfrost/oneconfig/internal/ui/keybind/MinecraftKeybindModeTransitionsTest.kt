@@ -274,11 +274,11 @@ class MinecraftKeybindModeTransitionsTest {
                 saveProfile = { profile ->
                     profileSaveCalls += profile
                     ownersSeenDuringProfileSave += transitions.liveOwner()
-                    if (profile == failProfileSave) throw IllegalStateException("profile save failed")
+                    if (profile == failProfileSave) error("profile save failed")
                     profiles[profile] = live
                 },
                 restoreProfile = { profile ->
-                    if (profile == failProfileRestore) throw IllegalStateException("profile restore failed")
+                    if (profile == failProfileRestore) error("profile restore failed")
                     val saved = profiles[profile]
                     if (saved != null) {
                         live = saved
@@ -286,7 +286,7 @@ class MinecraftKeybindModeTransitionsTest {
                     }
                 },
                 saveShared = {
-                    if (failSharedSave) throw IllegalStateException("shared save failed")
+                    if (failSharedSave) error("shared save failed")
                     shared = live
                 },
                 restoreShared = {

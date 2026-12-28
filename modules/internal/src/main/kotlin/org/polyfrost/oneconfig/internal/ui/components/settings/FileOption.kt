@@ -13,12 +13,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -37,15 +39,17 @@ fun FileOption(data: FileOptionData) {
 }
 
 @Composable
-fun FileOption(data: FileOptionData, enabled: Boolean) {
+fun FileOption(data: FileOptionData, enabled: Boolean, ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
     val theme = LocalTheme.current
     val scope = rememberCoroutineScope()
 
-    var text by remember(data.prop) { mutableStateOf(data.strProp.shown() ?: "") }
+    val field = remember(data.prop) { FieldValue(data.strProp.shown() ?: "") }
+    val watch = rememberPropertyWatch(data.strProp) { field.changedElsewhere(it ?: "") }
+    val text = field.value
 
     fun update(newText: String) {
-        text = newText
-        data.strProp.set(newText)
+        field.edit(newText)
+        watch.set(newText)
     }
 
     // clicks while the dialog is open are ignored rather than queueing up another one
@@ -56,8 +60,8 @@ fun FileOption(data: FileOptionData, enabled: Boolean) {
         dialogOpen = true
         scope.launch {
             try {
-                val current = text.takeIf { it.isNotBlank() }
-                val selected = withContext(Dispatchers.IO) {
+                val current = field.value.takeIf { it.isNotBlank() }
+                val selected = withContext(ioDispatcher) {
                     val tinyFd = TinyFdApi.getInstance()
                     if (data.directory) {
                         tinyFd.openFolderSelector(data.dialogTitle, current)
@@ -75,7 +79,7 @@ fun FileOption(data: FileOptionData, enabled: Boolean) {
     TextField(
         text,
         ::update,
-        Modifier.width(LocalOptionWidth.current).heightIn(min = OptionControlHeight),
+        Modifier.width(LocalOptionWidth.current).heightIn(min = OptionControlHeight).onFocusChanged { field.focus(it.hasFocus) },
         placeholder = data.placeholder,
         enabled = enabled,
         fontSize = theme.typography.body.fontSize,
@@ -110,6 +114,7 @@ fun FileOption(data: FileOptionData, enabled: Boolean) {
     )
 }
 
+// the text field in use still takes a VisualTransformation
 @Suppress("DEPRECATION")
 @Composable
 internal fun rememberPathTransformation(): VisualTransformation {
