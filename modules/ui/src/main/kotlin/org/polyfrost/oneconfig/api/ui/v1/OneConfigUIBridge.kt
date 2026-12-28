@@ -9,6 +9,9 @@ public interface OneConfigUIBridge {
     /** Creates the OneConfig UI screen opened on [route] or on the configured opening page when null */
     public fun createScreen(route: Any?): Any
 
+    @ExperimentalOneConfigUiApi
+    public fun createScreen(route: Any?, options: OneConfigScreenOptions): Any = createScreen(route)
+
     /** Shows the OneConfig UI on [route] navigating in place when it is already open */
     public fun open(route: Any?)
 

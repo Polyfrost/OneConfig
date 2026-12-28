@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils
 import java.util.ArrayDeque
 import java.util.IdentityHashMap
+import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.BiFunction
@@ -18,8 +19,8 @@ public class TreeList<T> private constructor(
     private val newEntry: Supplier<out T>,
     private val entryTree: BiFunction<in T, Int, Tree>,
     private val defaults: Supplier<out List<T>>?,
+    createProperty: (TreeList<T>) -> Property<List<T>>,
 ) {
-    private lateinit var prop: Property<List<T>>
     private var keys: List<Any?> = emptyList()
     private var trees: List<Tree> = emptyList()
     private val ids = AtomicInteger()
@@ -27,6 +28,7 @@ public class TreeList<T> private constructor(
     private val loaded = IdentityHashMap<Any?, Tree>()
     private val changeListeners = CopyOnWriteArrayList<Runnable>()
     private val entryClass: Class<*> by lazy { newEntry.get()?.javaClass ?: Any::class.java }
+    private val prop: Property<List<T>> = createProperty(this)
 
     public val property: Property<List<T>> get() = prop
 
@@ -136,7 +138,7 @@ public class TreeList<T> private constructor(
         if (key != null && i18n.hasTranslation(key)) return i18n.translateString(key, number)
         if (key == null && i18n.hasTranslation(DEFAULT_TITLE_KEY)) return i18n.translateString(DEFAULT_TITLE_KEY, number)
         val pattern = key ?: DEFAULT_TITLE
-        return runCatching { pattern.format(number) }.getOrDefault(pattern)
+        return runCatching { pattern.format(Locale.getDefault(Locale.Category.FORMAT), number) }.getOrDefault(pattern)
     }
 
     public fun toggleOf(entry: T): Property<Boolean>? = treeOf(entry)?.let(::entryToggle)
@@ -204,6 +206,7 @@ public class TreeList<T> private constructor(
      * read back by [coerce]
      */
     @ApiStatus.Internal
+    // the list holds entries of this TreeList's type
     @Suppress("UNCHECKED_CAST")
     public fun encode(entries: Any): Any? {
         val list = entries as? List<*> ?: return null
@@ -221,6 +224,7 @@ public class TreeList<T> private constructor(
      * those values the way any config loads, so the file never picks a class to create. Its tree keeps the defaults
      * [newEntry] made and is reused once the list holds the entry
      */
+    // serialized config data is untyped
     @Suppress("UNCHECKED_CAST")
     private fun coerce(value: List<T>?): List<T>? {
         if (value == null || value.none(::isFileData)) return value
@@ -266,6 +270,7 @@ public class TreeList<T> private constructor(
     }
 
     /** [saved] as a tree of plain properties for [live] to overwrite itself with, objects read as their setting's type */
+    // serialized config data is untyped
     @Suppress("UNCHECKED_CAST")
     private fun stored(live: Tree, saved: Map<*, *>): Tree {
         val out = Tree.tree(live.id)
@@ -276,7 +281,7 @@ public class TreeList<T> private constructor(
                 is Property<*> -> {
                     val type = WrappingUtils.getWrapped(node.type)
                     val value = if (raw !is Map<*, *> || of(node) != null || Map::class.java.isAssignableFrom(type)) raw else try {
-                        ObjectSerializer.INSTANCE.deserialize(raw as Map<String, Any?>, type)
+                        ObjectSerializer.INSTANCE.deserializeAs(raw as Map<String, Any?>, type)
                     } catch (t: Throwable) {
                         LOGGER.error("could not read setting {} of an entry of list {} as {}", key, prop.id, type.name, t)
                         continue
@@ -325,6 +330,7 @@ public class TreeList<T> private constructor(
          */
         @JvmStatic
         @JvmOverloads
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
         public fun <T> property(
             id: String,
@@ -336,11 +342,12 @@ public class TreeList<T> private constructor(
             entryTree: BiFunction<in T, Int, Tree>,
             defaults: Supplier<out List<T>>? = null,
         ): Property<List<T>> {
-            val list = TreeList(newEntry, entryTree, defaults)
             // a null still reaches the mod as before, the cast only widens the type
             val nullable = setter as Consumer<List<T>?>
-            val prop = Properties.functional(getter, { value -> nullable.accept(list.coerce(value)) }, id, title, description, List::class.java as Class<List<T>>)
-            list.prop = prop
+            val list = TreeList(newEntry, entryTree, defaults) { list ->
+                Properties.functional(getter, { value -> nullable.accept(list.coerce(value)) }, id, title, description, List::class.java as Class<List<T>>)
+            }
+            val prop = list.prop
             prop.addMetadata(KEY, list)
             prop[MetaKeys.VISUALIZER] = Visualizer.TreeListVisualizer::class.java
             prop.addCallback(Predicate { _ ->

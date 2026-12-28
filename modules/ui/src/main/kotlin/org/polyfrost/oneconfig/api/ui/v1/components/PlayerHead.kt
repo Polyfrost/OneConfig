@@ -82,11 +82,13 @@ public object PlayerHeads {
     public fun skinTexture(id: UUID): String? = runCatching { playerHeadBridge()?.skinTexture(id) }.getOrNull()
 
     @Deprecated(MOVED, ReplaceWith("McPlayerFaces.layers(id)", FACES))
+    // keeps the deprecated PlayerSkinLayers API until mods move to McPlayerFaces
     @Suppress("DEPRECATION")
     @JvmStatic
     public fun skinLayers(id: UUID): PlayerSkinLayers? = runCatching { playerHeadBridge()?.skinLayers(id) }.getOrNull()
 
     @Deprecated(MOVED, ReplaceWith("McPlayerFaces.layers(texture)", FACES))
+    // keeps the deprecated PlayerSkinLayers API until mods move to McPlayerFaces
     @Suppress("DEPRECATION")
     @JvmStatic
     public fun skinLayers(texture: String): PlayerSkinLayersResult =
@@ -94,6 +96,7 @@ public object PlayerHeads {
 }
 
 @Deprecated(MOVED, ReplaceWith("McSkinLayersResult", "org.polyfrost.compose.minecraft.mc.McSkinLayersResult"))
+// keeps the deprecated PlayerSkinLayers API until mods move to McPlayerFaces
 @Suppress("DEPRECATION")
 @ExperimentalOneConfigUiApi
 public sealed interface PlayerSkinLayersResult {
@@ -128,12 +131,13 @@ public fun PlayerHead(
     name: String? = null,
     shape: Shape = PolyTheme.shapes.small,
     contentDescription: String? = name,
-    preferLoadedSkin: Boolean = false,
+    // public parameter kept so existing callers still compile
+    @Suppress("UnusedParameter") preferLoadedSkin: Boolean = false,
     layered: Boolean = true,
     ring: Color? = null,
     ringWidth: Dp = 1.dp,
 ) {
-    HeadOrPlaceholder(playerId, false, size, modifier, name, shape, contentDescription, layered, ring, ringWidth)
+    HeadOrPlaceholder(playerId, false, size, name, shape, contentDescription, layered, ring, ringWidth, modifier)
 }
 
 /** [playerId] is who the placeholder stands for. A [local] head draws whoever is signed in, following account switches */
@@ -143,13 +147,13 @@ private fun HeadOrPlaceholder(
     playerId: UUID?,
     local: Boolean,
     size: Dp,
-    modifier: Modifier,
     name: String?,
     shape: Shape,
     contentDescription: String?,
     layered: Boolean,
     ring: Color?,
     ringWidth: Dp,
+    modifier: Modifier = Modifier,
 ) {
     val described = if (contentDescription == null) modifier else modifier.semantics {
         this.contentDescription = contentDescription
@@ -191,7 +195,7 @@ public fun PlayerHead(
 ) {
     // recomposes on PolyCompose's revision bump, so the ID and name follow account switches
     runCatching { playerHeadBridge()?.revision }
-    HeadOrPlaceholder(localId(), true, size, modifier, PlayerHeads.localPlayerName(), shape, contentDescription, layered, ring, ringWidth)
+    HeadOrPlaceholder(localId(), true, size, PlayerHeads.localPlayerName(), shape, contentDescription, layered, ring, ringWidth, modifier)
 }
 
 @ExperimentalOneConfigUiApi

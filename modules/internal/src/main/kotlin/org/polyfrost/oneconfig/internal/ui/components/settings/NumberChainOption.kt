@@ -21,8 +21,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -60,7 +63,7 @@ import org.polyfrost.oneconfig.internal.ui.sound.UiSoundEvent
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds
 import kotlin.math.roundToInt
 
-private val ChainShape @Composable get() = LocalTheme.current.shapes.field
+private val ChainShape @Composable @ReadOnlyComposable get() = LocalTheme.current.shapes.field
 
 /** One slot in the chain where [id] is stable across reorders so equal values stay distinct rows */
 private data class ChainEntry(val id: Int, val value: Float)
@@ -83,8 +86,8 @@ fun NumberChainOption(data: NumberChainOptionData) {
     var editingId by remember(data.prop) { mutableStateOf(-1) }
 
     var draggingIndex by remember { mutableStateOf(-1) }
-    var dragAccum by remember { mutableStateOf(0f) }
-    var rowHeightPx by remember { mutableStateOf(36) }
+    var dragAccum by remember { mutableFloatStateOf(0f) }
+    var rowHeightPx by remember { mutableIntStateOf(36) }
     val spacingPx = with(density) { 8.dp.roundToPx() }
     val stridePx = (rowHeightPx + spacingPx).toFloat()
     val locked = data.lockedLeading
@@ -262,8 +265,8 @@ private fun ChainValueEditor(
     min: Float,
     max: Float,
     unit: String?,
-    modifier: Modifier,
     onCommit: (Float) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
     var text by remember { mutableStateOf(formatSpinnerValue(initial)) }

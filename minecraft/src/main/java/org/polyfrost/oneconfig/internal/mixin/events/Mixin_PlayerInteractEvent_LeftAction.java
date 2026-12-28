@@ -1,5 +1,7 @@
 package org.polyfrost.oneconfig.internal.mixin.events;
 
+import org.jspecify.annotations.Nullable;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.HitResult;
@@ -17,50 +19,50 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Minecraft.class)
 public abstract class Mixin_PlayerInteractEvent_LeftAction {
 
-    @Shadow public HitResult hitResult;
-    @Shadow public LocalPlayer player;
+    @Shadow
+    public HitResult hitResult;
+    @Shadow
+    public LocalPlayer player;
 
-    @Unique private PlayerInteractEvent ocfg$lastAttackEvent;
+    @Unique
+    @Nullable
+    private PlayerInteractEvent oneconfig$lastAttackEvent;
 
     @Inject(
-            //~ if = 1.8.9 'startAttack' -> 'doAttack'
             method = "startAttack",
             at = @At("HEAD"),
             cancellable = true
     )
     //~ if = 1.8.9 'CallbackInfoReturnable<Boolean> cir' -> 'CallbackInfo ci'
-    private void onPlayerAttackCallback(CallbackInfoReturnable<Boolean> cir) {
+    private void oneconfig$onPlayerAttackCallback(CallbackInfoReturnable<Boolean> cir) {
         HitResult rayCastedObject = this.hitResult;
         PlayerInteractEvent.Type type = PlayerInteractEvent.Type.AIR;
         if (rayCastedObject != null) {
             switch (rayCastedObject.getType()) {
-                case BLOCK:
-                    type = PlayerInteractEvent.Type.BLOCK;
-                    break;
-                case ENTITY:
-                    type = PlayerInteractEvent.Type.ENTITY;
-                    break;
-                default:
-                    break;
+                case BLOCK -> type = PlayerInteractEvent.Type.BLOCK;
+                case ENTITY -> type = PlayerInteractEvent.Type.ENTITY;
+                default -> {
+                }
             }
         }
 
-        ocfg$lastAttackEvent = new PlayerInteractEvent(this.player, PlayerInteractEvent.Action.LEFT, type);
-        EventManager.INSTANCE.post(ocfg$lastAttackEvent);
-        if (ocfg$lastAttackEvent.cancelled) {
+        PlayerInteractEvent event = new PlayerInteractEvent(this.player, PlayerInteractEvent.Action.LEFT, type);
+        oneconfig$lastAttackEvent = event;
+        EventManager.INSTANCE.post(event);
+        if (event.cancelled) {
             //$ if > 1.8.9 'cir.cancel();' else 'ci.cancel();'
             cir.cancel();
         }
     }
 
     @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
-    private void onBlockClickPacketCallback(boolean leftClick, CallbackInfo ci) {
-        if (ocfg$lastAttackEvent != null && ocfg$lastAttackEvent.getAction() == PlayerInteractEvent.Action.LEFT && ocfg$lastAttackEvent.cancelled) {
+    private void oneconfig$onBlockClickPacketCallback(boolean leftClick, CallbackInfo ci) {
+        if (oneconfig$lastAttackEvent != null && oneconfig$lastAttackEvent.getAction() == PlayerInteractEvent.Action.LEFT && oneconfig$lastAttackEvent.cancelled) {
             ci.cancel();
         }
 
         if (!leftClick) {
-            ocfg$lastAttackEvent = null;
+            oneconfig$lastAttackEvent = null;
         }
     }
 

@@ -29,9 +29,11 @@ package org.polyfrost.oneconfig.api.config.v1;
 import kotlin.OverloadResolutionByLambdaReturnType;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.polyfrost.oneconfig.api.config.v1.backend.Backend;
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer;
+import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind;
+import org.polyfrost.oneconfig.utils.v1.OverwriteMergeable;
 import org.polyfrost.oneconfig.utils.v1.WrappingUtils;
 
 import java.lang.reflect.Array;
@@ -44,19 +46,28 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+// Kotlin mods reach both the protected field and the public getter as `tree`, which Kotlin can't declare side by side
+@SuppressWarnings("PreferKotlin")
 public abstract class Config {
+    // null until the config initializes, but Kotlin mods read it as non-null, which @Nullable would break
+    @SuppressWarnings("NullAway.Init")
     protected Tree tree;
     /** code-defined defaults captured at first initialization keyed by dot-separated property path */
-    private Map<String, Object> defaultSnapshot;
+    @Nullable
+    private Map<String, @Nullable Object> defaultSnapshot;
+    @Nullable
     private List<Runnable> deferredSetup;
     private boolean initializing;
 
-    public final String id, title, iconPath;
+    public final String id, title;
+    @Nullable
+    public final String iconPath;
     public final Category category;
 
     /**
@@ -64,7 +75,7 @@ public abstract class Config {
      */
     // only queues this for initialization, which runs after construction
     @SuppressWarnings("this-escape")
-    public Config(@NotNull String id, @Nullable String iconPath, @NotNull String title, @Nullable Category category) {
+    public Config(String id, @Nullable String iconPath, String title, @Nullable Category category) {
         this.title = title;
         this.id = id;
         this.iconPath = validateIconPath(iconPath);
@@ -72,7 +83,7 @@ public abstract class Config {
         addToInitQueue();
     }
 
-    public Config(@NotNull String id, @NotNull String title, @NotNull Category category) {
+    public Config(String id, String title, Category category) {
         this(id, null, title, category);
     }
 
@@ -114,6 +125,8 @@ public abstract class Config {
         };
     }
 
+    // null when nothing can collect this config, but Kotlin mods read it as non-null, which @Nullable would break
+    @SuppressWarnings("NullAway")
     protected Tree makeTree() {
         return ConfigManager.collect(this, id);
     }
@@ -221,7 +234,7 @@ public abstract class Config {
      * Storing the live reference would alias the working value and make a reset a no-op
      */
     public static void captureDefaults(Tree tree) {
-        captureDefaults(tree, null, null);
+        captureDefaults(tree, "", null);
     }
 
     public static void restoreCapturedDefaults(Tree tree) {
@@ -230,26 +243,84 @@ public abstract class Config {
 
     public static void restoreCapturedDefaults(Tree tree, boolean silent) {
         for (Node node : tree.map.values()) {
-            if (node instanceof Property) {
-                Property<?> property = (Property<?>) node;
-                Object value = property.getMetadata("default");
-                if (value == null) continue;
-                Object restored = copyDefault(property.type, value);
-                if (silent) property.setAsSilently(restored);
-                else property.setAsReferential(restored);
-            } else if (node instanceof Tree) {
-                restoreCapturedDefaults((Tree) node, silent);
+            if (node instanceof Property<?> property) {
+                if (!hasNoDefault(property)) restoreDefault(property, silent);
+            } else if (node instanceof Tree subtree) {
+                restoreCapturedDefaults(subtree, silent);
             }
         }
     }
 
-    private static void captureDefaults(Tree tree, String prefix, Map<String, Object> out) {
+    /**
+     * Set every option that {@code stored} has no value for to its default, as the tree still holds the values of the previous profile
+     */
+    static void restoreMissingDefaults(Tree tree, @Nullable Tree stored) {
+        for (Map.Entry<String, Node> entry : tree.map.entrySet()) {
+            Node saved = stored == null ? null : stored.get(entry.getKey());
+            if (entry.getValue() instanceof Tree subtree) {
+                restoreMissingDefaults(subtree, saved instanceof Tree savedTree ? savedTree : null);
+            } else if (entry.getValue() instanceof Property<?> property && !hasNoDefault(property)) {
+                Property<?> savedProperty = saved instanceof Property<?> p ? p : null;
+                // get() would build it, but only the option's type may decide what becomes of it
+                boolean isObject = savedProperty != null && savedProperty.getUnappliedStoredValue() != null;
+                // simple options reset themselves if they can't read an object, which their callbacks have to see
+                if (isObject && WrappingUtils.isSimpleClass(property.type)) continue;
+                // a keybind takes over what is stored
+                if (isObject && property.get() instanceof OverwriteMergeable) continue;
+                Object value = savedProperty == null || isObject ? null : savedProperty.get();
+                Class<?> type = WrappingUtils.getWrapped(property.type);
+                boolean fits = type.isInstance(value) || (value instanceof Number && Number.class.isAssignableFrom(type));
+                boolean isMissing = value == null && !isObject;
+                if (fits || (isMissing && holdsDefault(property))) continue;
+                // a value of another type may turn out to be unreadable, and otherwise its own callbacks follow
+                restoreDefault(property, !isMissing);
+            }
+        }
+    }
+
+    // null is a valid value for an option that is null by default
+    @SuppressWarnings("NullAway")
+    private static void restoreDefault(Property<?> property, boolean silent) {
+        // such as a constant, which can't be set
+        if (silent && holdsDefault(property)) return;
+        Object value = property.getMetadata("default");
+        Object restored = value == null ? null : copyDefault(property.type, value);
+        // it stays registered, so without a default it only loses its keys
+        if (restored == null && property.get() instanceof OneConfigKeybind) restored = new OneConfigKeybind(null, null, (byte) 0, 0L, pressed -> false);
+        // a keybind keeps its action
+        if (restored != null && property.get() instanceof OverwriteMergeable current) restored = current.mergeOverwrite(restored);
+        try {
+            if (silent) property.setAsSilently(restored);
+            else property.setAsReferential(restored);
+        } catch (RuntimeException e) {
+            ConfigManager.LOGGER.error("failed to reset option {} to its default", property.getID(), e);
+        }
+    }
+
+    private static boolean holdsDefault(Property<?> p) {
+        Object def = p.getMetadata("default");
+        boolean isSame = p.get() instanceof OneConfigKeybind bind ? isSameKeybind(bind, def) : Objects.deepEquals(p.get(), def);
+        return isSame && p.getUnappliedStoredValue() == null;
+    }
+
+    private static boolean isSameKeybind(OneConfigKeybind bind, @Nullable Object def) {
+        // only looks unbound, as it has inputs that this Minecraft version doesn't know
+        if (bind.getHasUnresolvedInputs()) return false;
+        if (!(def instanceof OneConfigKeybind other)) return !bind.isBound();
+        return bind.getDurationNanos() == other.getDurationNanos() && (bind.conflictsWith(other) || (!bind.isBound() && !other.isBound()));
+    }
+
+    private static boolean hasNoDefault(Property<?> p) {
+        return p.getMetadata("default") == null && p.getMetadata("defaultNull") == null;
+    }
+
+    private static void captureDefaults(Tree tree, String prefix, @Nullable Map<String, @Nullable Object> out) {
         for (Map.Entry<String, Node> entry : tree.map.entrySet()) {
             Node node = entry.getValue();
-            if (node instanceof Property) {
-                Property<?> p = (Property<?>) node;
+            if (node instanceof Property<?> p) {
                 if (hasNoValue(p)) continue;
-                Object value = p.get();
+                // one that is null by default may hold a value by the time its tree is registered on another profile
+                Object value = p.getMetadata("defaultNull") == null ? p.get() : null;
                 if (value == null) {
                     if (p.getMetadata("default") == null) p.addMetadata("defaultNull", true);
                     if (out != null) out.put(prefix + entry.getKey(), null);
@@ -257,8 +328,8 @@ public abstract class Config {
                 }
                 Object def = p.getOrPutMetadata("default", () -> copyDefault(p.type, value));
                 if (out != null) out.put(prefix + entry.getKey(), def);
-            } else if (node instanceof Tree) {
-                captureDefaults((Tree) node, out == null ? null : prefix + entry.getKey() + ".", out);
+            } else if (node instanceof Tree subtree) {
+                captureDefaults(subtree, out == null ? prefix : prefix + entry.getKey() + ".", out);
             }
         }
     }
@@ -266,8 +337,7 @@ public abstract class Config {
     private static void applyDefaultSnapshot(Tree tree, String prefix, Map<String, Object> snapshot) {
         for (Map.Entry<String, Node> entry : tree.map.entrySet()) {
             Node node = entry.getValue();
-            if (node instanceof Property) {
-                Property<?> p = (Property<?>) node;
+            if (node instanceof Property<?> p) {
                 if (hasNoValue(p)) continue;
                 String key = prefix + entry.getKey();
                 Object def = snapshot.get(key);
@@ -276,8 +346,8 @@ public abstract class Config {
                     continue;
                 }
                 p.addMetadata("default", copyDefault(p.type, def));
-            } else if (node instanceof Tree) {
-                applyDefaultSnapshot((Tree) node, prefix + entry.getKey() + ".", snapshot);
+            } else if (node instanceof Tree subtree) {
+                applyDefaultSnapshot(subtree, prefix + entry.getKey() + ".", snapshot);
             }
         }
     }
@@ -287,6 +357,7 @@ public abstract class Config {
     }
 
     @ApiStatus.Internal
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     public static Object copyDefault(Class<?> type, Object value) {
         if (WrappingUtils.isSimpleClass(type)) return value;
@@ -295,7 +366,7 @@ public abstract class Config {
         try {
             Object serialized = ObjectSerializer.INSTANCE.serialize(value, false, false);
             if (serialized instanceof Map) {
-                Object copy = ObjectSerializer.INSTANCE.deserialize((Map<String, Object>) serialized);
+                Object copy = ObjectSerializer.INSTANCE.deserializeAs((Map<String, Object>) serialized, value.getClass());
                 if (copy != null) return copy;
             }
         } catch (Throwable t) {
@@ -304,7 +375,8 @@ public abstract class Config {
         return value;
     }
 
-    @SuppressWarnings("unchecked")
+    // serialized config data is untyped, and an entry copied onto itself is skipped by identity
+    @SuppressWarnings({"unchecked", "ReferenceEquality"})
     private static @Nullable Object copyContainer(@Nullable Object value) {
         if (value == null) return null;
         Class<?> cls = value.getClass();
@@ -345,6 +417,7 @@ public abstract class Config {
         return null;
     }
 
+    // serialized config data is untyped
     @SuppressWarnings("unchecked")
     private static @Nullable Object shallowCopy(Object value, Class<?> cls) {
         try {
@@ -374,14 +447,30 @@ public abstract class Config {
         }
     }
 
+    // the tree has to be missing for runInitialize to build it again
+    @SuppressWarnings("NullAway")
     @ApiStatus.Internal
     void rebindToActiveProfile(boolean restoreDefaults) {
-        if (restoreDefaults) restoreDefaults();
+        boolean isStored = tree != null && savesToProfile(tree);
+        // one that keeps its tree is reset when it is loaded
+        if (restoreDefaults && (rebuildsTree() || !isStored)) restoreDefaults();
+        // before initialize(), as that may set options depending on what the profile has stored
+        if (isStored && rebuildsTree()) restoreCapturedDefaults(tree, true);
         tree = null;
         runInitialize(true);
     }
 
-    protected void addDependency(String option, String name, Supplier<Property.Display> condition) {
+    // one that its mod saves itself holds the same values on every profile
+    private static boolean savesToProfile(Tree tree) {
+        return !Boolean.TRUE.equals(tree.getMetadata(Backend.UI_ONLY_METADATA)) && tree.getMetadata("custom_save") == null;
+    }
+
+    // whether every profile switch builds a new tree, which has no callbacks yet when it is loaded
+    final boolean rebuildsTree() {
+        return !(this instanceof KtConfig);
+    }
+
+    protected void addDependency(String option, @Nullable String name, Supplier<Property.Display> condition) {
         whenInitialized(() -> {
             Property<?> opt = getProperty(option).addDisplayCondition(condition);
             if (name != null) opt.getOrPutMetadata("dependencyNames", () -> new ArrayList<String>(3)).add(name);
@@ -389,10 +478,12 @@ public abstract class Config {
         });
     }
 
+    // an option must not depend on itself
+    @SuppressWarnings("ReferenceEquality")
     private static void watchAll(Tree tree, Property<?> dependent) {
         tree.onAll((id, node) -> {
-            if (node instanceof Tree) watchAll((Tree) node, dependent);
-            else if (node instanceof Property && node != dependent) ((Property<?>) node).addDependent(dependent);
+            if (node instanceof Tree subtree) watchAll(subtree, dependent);
+            else if (node instanceof Property<?> prop && node != dependent) prop.addDependent(dependent);
         });
     }
 
@@ -409,6 +500,7 @@ public abstract class Config {
         getProperty(option).overwrite(getProperty(backup, option), true);
     }
 
+    @Nullable
     private Tree backupTree() {
         if (tree == null) {
             try {
@@ -443,6 +535,7 @@ public abstract class Config {
      * @param option    the option to add the dependency to
      * @param condition the <b>boolean option</b> which provides the dependency
      */
+    // the option's value type is only known at runtime
     @SuppressWarnings("unchecked")
     protected void addDependency(String option, String condition, boolean hide) {
         whenInitialized(() -> {
@@ -459,6 +552,7 @@ public abstract class Config {
      * <br>
      * Safe to call from the constructor
      */
+    // the option's value type is only known at runtime
     @SuppressWarnings("unchecked")
     protected void disableAllUnless(String toggleOption) {
         whenInitialized(() -> {
@@ -468,10 +562,12 @@ public abstract class Config {
         });
     }
 
+    // an option must not depend on itself
+    @SuppressWarnings("ReferenceEquality")
     private static void disableAllUnless(Tree tree, Property<Boolean> toggle) {
         tree.onAll((id, node) -> {
-            if (node instanceof Tree) disableAllUnless((Tree) node, toggle);
-            else if (node instanceof Property && node != toggle) ((Property<?>) node).addDisplayCondition(toggle, false);
+            if (node instanceof Tree subtree) disableAllUnless(subtree, toggle);
+            else if (node instanceof Property<?> prop && node != toggle) prop.addDisplayCondition(toggle, false);
         });
     }
 
@@ -480,6 +576,7 @@ public abstract class Config {
      * <br>
      * The name of the option should be the name of the field
      */
+    // the option's value type is only known at runtime
     @SuppressWarnings("unchecked")
     @OverloadResolutionByLambdaReturnType
     protected <T> void addCallback(String option, Predicate<T> callback) {
@@ -577,7 +674,8 @@ public abstract class Config {
         runInitialize(false);
     }
 
-    private static String validateIconPath(String path) {
+    @Nullable
+    private static String validateIconPath(@Nullable String path) {
         if (path == null || path.isEmpty()) {
             return null;
         }
@@ -599,6 +697,8 @@ public abstract class Config {
      * They are also subject to change at any time
      * </br>
      */
+    // categories are equal by name, which hashCode also uses
+    @SuppressWarnings("EqualsHashCode")
     public static final class Category {
         public static final Category COMBAT = new Category("oneconfig.combat", 1);
         public static final Category QOL = new Category("oneconfig.qol", 2);

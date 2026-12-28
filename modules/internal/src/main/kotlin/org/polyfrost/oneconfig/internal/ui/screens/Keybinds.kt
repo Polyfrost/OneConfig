@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.polyfrost.design.ui.components.EmptyState
@@ -104,8 +105,8 @@ fun Keybinds() {
                         when {
                             localSearchQuery.isBlank() ->
                                 EmptyState(translated("oneconfig.search.no_keybinds", "No keybinds available."), icon = "keyboard")
-                            // nothing to say until the first search comes back
-                            searchResults == null ->
+                            // nothing to say until the search for this query comes back
+                            search.query != localSearchQuery ->
                                 EmptyState(translated("oneconfig.search.searching", "Searching..."), state = LoadState.Loading)
                             else ->
                                 EmptyState(translated("oneconfig.search.no_keybinds_match", "No keybinds match \"%s\"", localSearchQuery), icon = "search")
@@ -143,12 +144,16 @@ private class KeybindOwner(val group: KeybindGroup, val entry: KeybindEntry)
 private class KeybindSearchResults(val groups: List<KeybindGroup>?, val query: String?)
 
 @Composable
-private fun rememberKeybindSearchResults(groups: List<KeybindGroup>, query: String): KeybindSearchResults {
+private fun rememberKeybindSearchResults(
+    groups: List<KeybindGroup>,
+    query: String,
+    defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
+): KeybindSearchResults {
     var results by remember { mutableStateOf<List<KeybindGroup>?>(null) }
     var searchedQuery by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(groups, query) {
         results = if (query.isBlank()) null
-        else withContext(Dispatchers.Default) { searchKeybindGroups(groups, query) }
+        else withContext(defaultDispatcher) { searchKeybindGroups(groups, query) }
         searchedQuery = query
     }
     return KeybindSearchResults(results, searchedQuery)

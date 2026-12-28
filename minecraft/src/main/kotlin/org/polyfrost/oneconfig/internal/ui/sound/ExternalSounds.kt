@@ -30,9 +30,12 @@ import com.google.gson.JsonObject
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
-import java.util.concurrent.atomic.AtomicBoolean
-import net.minecraft.client.Minecraft
+import java.util.Locale
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.utils.v1.JsonUtils
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import org.polyfrost.oneconfig.utils.v1.NetworkUtils
@@ -51,74 +54,92 @@ object ExternalSounds {
     /** Where downloaded oggs live inside the pack `<PACK_ROOT>/assets/oneconfig/sounds/<rel>` */
     private val assetsRoot: Path get() = OneConfigSoundPackSource.PACK_ROOT.resolve("assets/oneconfig/sounds")
 
-    private val started = AtomicBoolean(false)
-
-    fun ensureDownloaded() {
-        if (!started.compareAndSet(false, true)) return
-        try {
-            writePackMeta()
-        } catch (t: Throwable) {
-            LOGGER.warn("Failed to write sound pack metadata", t)
-        }
-        Multithreading.submit {
-            try {
-                val changed = download()
-                if (changed) {
-                    val mc = Minecraft.getInstance()
-                    mc.execute {
-                        try {
-                            mc.reloadResourcePacks()
-                        } catch (t: Throwable) {
-                            LOGGER.warn("Failed to reload resources after downloading sounds", t)
-                        }
-                    }
-                }
-            } catch (t: Throwable) {
-                LOGGER.warn("Failed to prepare downloaded sounds", t)
-            }
-        }
-    }
-
-    private fun download(): Boolean {
-        val manifest = javaClass.getResourceAsStream(MANIFEST)?.use {
+    private val manifest: JsonObject? by lazy {
+        javaClass.getResourceAsStream(MANIFEST)?.use {
             JsonUtils.parse(it.readBytes().toString(Charsets.UTF_8)).asJsonObject
         } ?: run {
             LOGGER.warn("Missing sound manifest $MANIFEST")
-            return false
+            null
         }
-
-        val baseUrl = manifest["baseUrl"].asString
-        val files = manifest.getAsJsonObject("files")
-        var changed = false
-
-        for ((rel, value) in files.entrySet()) {
-            val entry = value as JsonObject
-            val sha1 = entry["sha1"].asString
-            val target = assetsRoot.resolve(rel)
-
-            if (Files.exists(target) && sha1Of(target).equals(sha1, ignoreCase = true)) continue
-
-            Files.createDirectories(target.parent)
-            val url = baseUrl + rel
-            LOGGER.info("Downloading sound {} -> {}", url, target)
-            if (!NetworkUtils.downloadFile(url, target, NetworkUtils.DEF_AGENT, 30000, false)) {
-                LOGGER.warn("Failed to download sound from {}", url)
-                continue
-            }
-            if (!sha1Of(target).equals(sha1, ignoreCase = true)) {
-                LOGGER.warn("Hash mismatch for downloaded sound {}, discarding", rel)
-                runCatching { Files.deleteIfExists(target) }
-                continue
-            }
-            changed = true
-        }
-        return changed
     }
 
-    private fun writePackMeta() {
-        val meta = OneConfigSoundPackSource.PACK_ROOT.resolve("pack.mcmeta")
-        Files.createDirectories(meta.parent)
-        Files.write(meta, PACK_META.toByteArray(Charsets.UTF_8))
+    private val checks = ConcurrentHashMap<String, CompletableFuture<Boolean>>()
+
+    private val RETRY_NANOS = TimeUnit.SECONDS.toNanos(30L)
+
+    @Volatile
+    private var lastRetry = System.nanoTime() - RETRY_NANOS - 1
+
+    fun preparePack() {
+        try {
+            val meta = OneConfigSoundPackSource.PACK_ROOT.resolve("pack.mcmeta")
+            Files.createDirectories(meta.parent)
+            Files.write(meta, PACK_META.toByteArray(Charsets.UTF_8))
+            for (rel in manifest?.getAsJsonObject("files")?.keySet().orEmpty()) {
+                val target = assetsRoot.resolve(rel)
+                if (Files.exists(target)) continue
+                Files.createDirectories(target.parent)
+                Files.createFile(target)
+            }
+        } catch (t: Throwable) {
+            LOGGER.warn("Failed to prepare the sound pack", t)
+        }
+    }
+
+    fun isReady(rel: String): Boolean = checks[rel]?.getNow(false) == true
+
+    fun request(files: Collection<String>): CompletableFuture<Set<String>> {
+        val known = files.associateWith { rel -> checks.computeIfAbsent(rel, ::check) }
+        val failed = known.filterValues { it.isDone && !it.join() }.keys
+        // the volume slider requests them again with every step
+        val retry = failed.isNotEmpty() && System.nanoTime() - lastRetry > RETRY_NANOS
+        if (retry) lastRetry = System.nanoTime()
+        val pending = if (retry) known + failed.associateWith { rel -> check(rel).also { checks[rel] = it } } else known
+        // sounds that are there don't wait for the others
+        val ready = known.filterValues { it.getNow(false) }.keys
+        if (ready.isNotEmpty()) return CompletableFuture.completedFuture(ready)
+        return CompletableFuture.allOf(*pending.values.toTypedArray())
+            .thenApply { pending.filterValues { check -> check.join() }.keys }
+    }
+
+    private fun check(rel: String): CompletableFuture<Boolean> {
+        val result = CompletableFuture<Boolean>()
+        Multithreading.submit {
+            result.complete(
+                try {
+                    isPresent(rel) || OneConfigConfig.networkAllowed() && download(rel)
+                } catch (t: Throwable) {
+                    LOGGER.warn("Failed to prepare sound {}", rel, t)
+                    false
+                },
+            )
+        }
+        return result
+    }
+
+    private fun isPresent(rel: String): Boolean {
+        val entry = manifest?.getAsJsonObject("files")?.getAsJsonObject(rel) ?: return false
+        val target = assetsRoot.resolve(rel)
+        return Files.exists(target) &&
+            Files.size(target) == entry["size"].asLong &&
+            sha1Of(target).equals(entry["sha1"].asString, ignoreCase = true)
+    }
+
+    private fun download(rel: String): Boolean {
+        val url = (manifest ?: return false)["baseUrl"].asString + rel
+        val target = assetsRoot.resolve(rel)
+        Files.createDirectories(target.parent)
+        LOGGER.info("Downloading sound {} -> {}", url, target)
+        if (!NetworkUtils.downloadFile(url, target, NetworkUtils.DEF_AGENT, 30000, false)) {
+            LOGGER.warn("Failed to download sound from {}", url)
+            return false
+        }
+        if (!isPresent(rel)) {
+            LOGGER.warn("Hash mismatch for downloaded sound {}, discarding", rel)
+            Files.write(target, ByteArray(0))
+            return false
+        }
+        return true
     }
 
     private const val PACK_META =
@@ -137,6 +158,6 @@ object ExternalSounds {
                 digest.update(buf, 0, n)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return digest.digest().joinToString("") { "%02x".format(Locale.ROOT, it) }
     }
 }

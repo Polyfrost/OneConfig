@@ -1,8 +1,20 @@
 package org.polyfrost.oneconfig.internal.compat
 
 //? if stella_compat {
-/*import co.stellarskys.stella.Stella
-import co.stellarskys.stella.api.config.core.*
+import co.stellarskys.stella.Stella
+import co.stellarskys.stella.api.config.core.Button
+import co.stellarskys.stella.api.config.core.ColorPicker
+import co.stellarskys.stella.api.config.core.ConfigElement
+import co.stellarskys.stella.api.config.core.ConfigSubcategory
+import co.stellarskys.stella.api.config.core.Dropdown
+import co.stellarskys.stella.api.config.core.Keybind
+import co.stellarskys.stella.api.config.core.Slider
+import co.stellarskys.stella.api.config.core.StepSlider
+import co.stellarskys.stella.api.config.core.TextInput
+import co.stellarskys.stella.api.config.core.TextParagraph
+import co.stellarskys.stella.api.config.core.Toggle
+import co.stellarskys.stella.events.EventBus
+import co.stellarskys.stella.events.core.ConfigEvent
 import co.stellarskys.stella.hud.HUDElement
 import co.stellarskys.stella.hud.HUDManager
 import co.stellarskys.stella.hud.HUDManager.customRenderers
@@ -64,7 +76,7 @@ object StellaCompat {
             return
         }
 
-        config.registerListener { _, _ -> revaluateDisplays() }
+        EventBus.on<ConfigEvent.Update> { revaluateDisplays() }
 
         EventManager.register(HudEditorToggleEvent::class.java, Consumer { event ->
             HUDManager.shouldRenderHuds = !event.open
@@ -216,11 +228,12 @@ object StellaCompat {
                     id = key, name = name, description = desc, type = OneConfigKeybind::class.java,
                 ).apply { visualizer = Visualizer.KeybindVisualizer::class.java }
             }
+
             else -> null
         }
     }
 
-    private fun hookShouldShow (property: Property<*>, element: ConfigElement) {
+    private fun hookShouldShow(property: Property<*>, element: ConfigElement) {
         val shouldShow = element.showIf ?: return
         property.addDisplayCondition {
             if (shouldShow(config)) Property.Display.SHOWN else Property.Display.HIDDEN
@@ -228,7 +241,7 @@ object StellaCompat {
     }
 
     private class StellaHudWrapper(private val element: HUDElement): OneConfigHudWrapper {
-        private val confElement: ConfigElement? get() =  config.elementMap[element.configKey]
+        private val confElement: ConfigElement? get() = config.elementMap[element.configKey]
 
         override var id: String = "stella/${element.id}"
         override var name: String = confElement?.name ?: element.id
@@ -313,4 +326,4 @@ object StellaCompat {
         return property
     }
 }
-*///? }
+//? }

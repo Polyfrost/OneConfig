@@ -35,7 +35,7 @@ object ShellState {
         if (KeybindRecordingBus.isRecording) return false
         if (!pressed || !HudManager.isConfigUiOpen || HudManager.isEditorOpen) return false
         val shell = ShellController.shared
-        if (shell.layout.minimal) return false
+        if (shell.layout.minimal || !shell.layout.options.sidebar) return false
         shell.palette.toggle()
         return true
     }

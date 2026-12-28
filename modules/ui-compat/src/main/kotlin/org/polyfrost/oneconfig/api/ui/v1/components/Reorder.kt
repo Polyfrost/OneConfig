@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalOneConfigUiApi::class)
+// keeps the deprecated UI kit working on top of design-ui
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.components
@@ -26,6 +27,7 @@ public fun <T> List<T>.withItemMoved(
 @ExperimentalOneConfigUiApi
 public class ReorderState private constructor(
     internal val kit: KitReorderState,
+    // the marker only tells this constructor apart from the public one
     @Suppress("UNUSED_PARAMETER") marker: Unit,
 ) {
     internal constructor(kit: KitReorderState) : this(kit, Unit)

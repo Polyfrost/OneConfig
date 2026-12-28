@@ -27,12 +27,14 @@
 package org.polyfrost.oneconfig.api.config.v1
 
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
+import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.util.Comparator
@@ -42,6 +44,11 @@ class KtConfigProfileRebindTest {
         var enabled: Boolean by switch(false, "Enabled")
 
         val treeTitle: Any? get() = tree?.title
+    }
+
+    private class SavingConfig : KtConfig("kt_profile_saving.json", "Kt Saving", Category.OTHER) {
+        var enabled: Boolean by switch(false, "Enabled")
+        var bind: OneConfigKeybind by keybind("Bind")
     }
 
     @BeforeEach
@@ -88,6 +95,33 @@ class KtConfigProfileRebindTest {
         }
     }
 
+    @Test
+    fun `a config that saves on every change keeps its options in a new profile`() {
+        val config = SavingConfig()
+        config.initialize(false)
+        var saves = 0
+        config.getTree().getProp("enabled").addCallback { _ ->
+            config.save()
+            saves++
+            false
+        }
+        config.enabled = true
+        saves = 0
+        config.bind = OneConfigKeybind(intArrayOf(5), null, 0, 0L) { true }
+
+        ConfigManager.createProfile(PROFILE)
+        assertFalse(config.enabled)
+        assertFalse(config.bind.isBound)
+        assertTrue(saves > 0, "it saved while the profile was created")
+        config.enabled = true
+        ConfigManager.openProfile("")
+        assertArrayEquals(intArrayOf(5), config.bind.keyCodes)
+        config.enabled = false
+
+        ConfigManager.openProfile(PROFILE)
+        assertTrue(config.enabled)
+    }
+
     private fun cleanup() {
         val path = ConfigManager.PROFILES_DIR.resolve(PROFILE)
         if (Files.exists(path)) {
@@ -96,6 +130,7 @@ class KtConfigProfileRebindTest {
             }
         }
         Files.deleteIfExists(Paths.get("config").resolve("kt_profile_rebind.json"))
+        Files.deleteIfExists(Paths.get("config").resolve("kt_profile_saving.json"))
     }
 
     private companion object {
