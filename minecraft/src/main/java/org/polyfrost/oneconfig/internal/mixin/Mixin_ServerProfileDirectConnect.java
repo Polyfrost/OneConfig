@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class Mixin_ServerProfileDirectConnect {
     @Inject(method = "<init>(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/Minecraft;Ljava/lang/String;I)V", at = @At("RETURN"))
     private void oneconfig$recordAddress(Screen parent, Minecraft minecraft, String host, int port, CallbackInfo ci) {
-        OneConfig.directConnectAddress = host + ":" + port;
+        OneConfig.directConnectAddress = (host.contains(":") ? "[" + host + "]" : host) + ":" + port;
     }
 }
 *///?}

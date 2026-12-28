@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.internal.profiles
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 class ServerProfileRulesTest {
@@ -71,9 +72,11 @@ class ServerProfileRulesTest {
 
     private class FakeOps(var active: String, val existing: MutableSet<String>) : ProfileOps {
         val opened = mutableListOf<String>()
+        var busy = false
         override fun activeProfile() = active
         override fun exists(profile: String) = profile.isEmpty() || profile in existing
         override fun open(profile: String) {
+            check(!busy) { "busy" }
             opened += profile
             active = profile
         }
@@ -153,17 +156,51 @@ class ServerProfileRulesTest {
     }
 
     @Test
-    fun `a failed switch keeps no restore state`() {
+    fun `a failed switch changes nothing on leave`() {
+        val ops = FakeOps("main", mutableSetOf("main", "pvp")).apply { busy = true }
+        val switcher = ServerProfileSwitcher(ops, store)
+        assertThrows(IllegalStateException::class.java) { switcher.onJoin("minemen.club", servers) }
+        ops.busy = false
+        assertNull(switcher.onLeave())
+        assertEquals("main", ops.active)
+        assertNull(store.saved)
+    }
+
+    @Test
+    fun `a failed restore is kept for the next leave`() {
+        val ops = FakeOps("main", mutableSetOf("main", "pvp", "smp"))
+        val switcher = ServerProfileSwitcher(ops, store)
+        switcher.onJoin("minemen.club", servers)
+        ops.busy = true
+        assertThrows(IllegalStateException::class.java) { switcher.onLeave() }
+        assertEquals(PendingRestore("main", "pvp"), store.saved)
+        ops.busy = false
+        assertEquals("smp", switcher.onJoin("donutsmp.net", servers))
+        assertEquals("main", switcher.onLeave())
+        assertNull(store.saved)
+    }
+
+    @Test
+    fun `a failed switch after a failed restore keeps the first restore target`() {
+        val ops = FakeOps("main", mutableSetOf("main", "pvp", "smp"))
+        val switcher = ServerProfileSwitcher(ops, store)
+        switcher.onJoin("minemen.club", servers)
+        ops.busy = true
+        assertThrows(IllegalStateException::class.java) { switcher.onLeave() }
+        assertThrows(IllegalStateException::class.java) { switcher.onJoin("donutsmp.net", servers) }
+        assertEquals(PendingRestore("main", "pvp"), store.saved)
+        ops.busy = false
+        assertEquals("main", switcher.onLeave())
+    }
+
+    @Test
+    fun `the restore target is saved before the profile opens`() {
         val ops = object : ProfileOps {
             override fun activeProfile() = "main"
             override fun exists(profile: String) = true
-            override fun open(profile: String) = error("busy")
+            override fun open(profile: String) = assertEquals(PendingRestore("main", "pvp"), store.saved)
         }
-        val switcher = ServerProfileSwitcher(ops, store)
-        runCatching { switcher.onJoin("minemen.club", servers) }
-        assertNull(switcher.pending)
-        assertNull(store.saved)
-        assertNull(switcher.onLeave())
+        ServerProfileSwitcher(ops, store).onJoin("minemen.club", servers)
     }
 
     @Test

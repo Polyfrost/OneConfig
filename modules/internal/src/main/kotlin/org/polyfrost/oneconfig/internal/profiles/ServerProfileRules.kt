@@ -101,34 +101,33 @@ internal class ServerProfileSwitcher(private val ops: ProfileOps, private val st
         val target = ServerProfileRules.match(address, servers) ?: return null
         val active = ops.activeProfile()
         if (target == active || !ops.exists(target)) return null
-        ops.open(target)
-        track(PendingRestore(active, target))
+        val previous = pending
+        val restoreTo = previous?.takeIf { it.switchedTo == active }?.restoreTo ?: active
+        if (restoreTo != target) track(PendingRestore(restoreTo, target))
+        try {
+            ops.open(target)
+        } finally {
+            if (ops.activeProfile() != target) track(previous)
+        }
         return target
     }
 
     fun onLeave(): String? {
         joined = false
-        val restore = pending ?: return null
-        try {
-            return restore(restore)
-        } finally {
-            track(null)
-        }
+        return restorePending()
     }
 
     fun resume(): String? {
-        val restore = store.load() ?: return null
-        try {
-            return restore(restore)
-        } finally {
-            store.clear()
-        }
+        pending = store.load()
+        return restorePending()
     }
 
-    private fun restore(restore: PendingRestore): String? {
-        if (ops.activeProfile() != restore.switchedTo || !ops.exists(restore.restoreTo)) return null
-        ops.open(restore.restoreTo)
-        return restore.restoreTo
+    private fun restorePending(): String? {
+        val restore = pending ?: return null
+        val restorable = ops.activeProfile() == restore.switchedTo && ops.exists(restore.restoreTo)
+        if (restorable) ops.open(restore.restoreTo)
+        track(null)
+        return restore.restoreTo.takeIf { restorable }
     }
 
     fun onRenamed(oldProfile: String, newProfile: String) {

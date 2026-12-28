@@ -101,7 +101,7 @@ object ServerProfiles {
     private fun restoreFile(): Path = ConfigManager.internal().folder.resolve(RESTORE_FILE_NAME)
 
     @Synchronized
-    private fun loaded(): LinkedHashMap<String, String> {
+    private fun loaded(rethrow: Boolean = false): LinkedHashMap<String, String> {
         servers?.let { return it }
         val out = LinkedHashMap<String, String>()
         try {
@@ -116,6 +116,8 @@ object ServerProfiles {
             }
         } catch (e: Exception) {
             LOGGER.error("Failed to load profile servers", e)
+            if (rethrow) throw e
+            return out
         }
         servers = out
         return out
@@ -133,7 +135,7 @@ object ServerProfiles {
                 translated("oneconfig.profiles.servers.invalid", "\"%s\" is not a server address", it.trim())
             )
         }
-        val map = LinkedHashMap(loaded())
+        val map = LinkedHashMap(loaded(rethrow = true))
         map.values.removeAll { it == profile }
         normalized.forEach { map[it] = profile }
         persist(map, rethrow = true)
