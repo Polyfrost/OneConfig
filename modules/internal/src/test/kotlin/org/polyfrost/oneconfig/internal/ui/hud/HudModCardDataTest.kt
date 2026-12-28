@@ -37,7 +37,9 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.Config
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.OneConfigHudWrapper
@@ -222,6 +224,9 @@ class HudModCardDataTest {
         } finally {
             HudManager.unregister(armorHud, false, false)
             HudManager.activeInstances.remove(armorHud)
+            val treeId = armorHud.tree?.id
+            ConfigManager.active().unregister(treeId)
+            CompatSnapshots.untrack(treeId)
         }
     }
 
