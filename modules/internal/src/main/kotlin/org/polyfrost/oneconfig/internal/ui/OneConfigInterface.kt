@@ -46,6 +46,7 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ThemeConfig
+import org.polyfrost.oneconfig.internal.ui.components.ModToggleFlips
 import org.polyfrost.oneconfig.internal.ui.hud.screens.HudDragLayer
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
@@ -90,6 +91,7 @@ fun OneConfigInterface(
     }
 
     LaunchedEffect(initialRoute, openRevision) {
+        ModToggleFlips.count++
         shell.navigation.attach(navController)
         val alreadyThere = initialRoute == shell.navigation.currentRoute
         if (!restoring) shell.search.clear()

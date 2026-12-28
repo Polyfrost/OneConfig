@@ -9,9 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
-import org.polyfrost.oneconfig.api.event.v1.EventManager
-import org.polyfrost.oneconfig.api.hud.v1.events.HudEditorToggleEvent
 import org.polyfrost.oneconfig.api.toggle.v1.ModToggle
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
 import org.polyfrost.oneconfig.internal.ui.api.PropertyModToggle
@@ -63,11 +60,4 @@ private class ModEnabledState(toggle: ModToggle?) : MutableState<Boolean> {
 
 internal object ModToggleFlips {
     var count by mutableIntStateOf(0)
-
-    init {
-        // hiding a compat HUD in the editor can switch its mod off without ModToggles hearing of it
-        EventManager.register(HudEditorToggleEvent::class.java) { event ->
-            if (!event.open) Snapshot.global { count++ }
-        }
-    }
 }
