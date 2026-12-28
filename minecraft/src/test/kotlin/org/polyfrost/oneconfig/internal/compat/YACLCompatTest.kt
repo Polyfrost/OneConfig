@@ -167,8 +167,8 @@ class YACLCompatTest {
         val store = snapshots.getDeclaredField("store").also { it.isAccessible = true }.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
         val profile = ConfigManager.activeProfile()
         options<Boolean>().forEach { store.putValue(profile, MOD_ID, "path:${it.id}", true) }
-        snapshots.getDeclaredMethod("applyProfile", Tree::class.java, String::class.java)
-            .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree(), profile)
+        snapshots.getDeclaredMethod("applyProfile", Tree::class.java, String::class.java, Boolean::class.java)
+            .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree(), profile, true)
 
         assertEquals(listOf<Any>(true, true), listOf(master.saved, child.saved))
     }
