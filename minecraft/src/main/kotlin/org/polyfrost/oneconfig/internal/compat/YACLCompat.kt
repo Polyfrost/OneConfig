@@ -45,7 +45,7 @@ object YACLCompat {
         var property: Property<*>? = null
     }
 
-    private class Ctx(var yacl: Any) {
+    private class Ctx(var yacl: Any, val modId: String?) {
         val usedIds = HashSet<String>()
         val properties = ArrayList<Property<*>>()
         val slots = HashMap<String, Slot>()
@@ -55,7 +55,6 @@ object YACLCompat {
         val unsaved = LinkedHashSet<Slot>()
 
         var save: Runnable? = null
-        var cachedScreen: Any? = null
 
         var syncing = false
         var writing: Any? = null
@@ -142,7 +141,7 @@ object YACLCompat {
             val masked = ModGates.isMasked(mod?.id)
             CompatSnapshots.withLiveValues(mod?.id) {
                 if (masked) forgetPendingValues(yaclInstance)
-                val ctx = Ctx(yaclInstance)
+                val ctx = Ctx(yaclInstance, mod?.id)
                 val tree = parseYACLInstance(yaclInstance, mod, ctx)
                 if (tree != null) {
                     for (slot in ctx.slots.values) listenForExternalChanges(slot, ctx)
@@ -182,10 +181,9 @@ object YACLCompat {
     }
 
     private fun retarget(yaclInstance: Any, ctx: Ctx) {
-        val fresh = Ctx(yaclInstance)
+        val fresh = Ctx(yaclInstance, ctx.modId)
         parseYACLInstance(yaclInstance, null, fresh) ?: return
         ctx.yacl = yaclInstance
-        ctx.cachedScreen = null
         ctx.save = fresh.save
         for ((id, slot) in fresh.slots) {
             // the property's reflected methods only fit options of the class they were taken from
@@ -233,9 +231,7 @@ object YACLCompat {
                 tree.addMetadata(
                     CompatLoader.OPEN_ORIGINAL_SCREEN,
                     Runnable {
-                        // the new screen takes over saving, and may be built from what the mod saved last
-                        val configs = ConfigManager.active()
-                        if (configs.exists(id)) configs.save(id)
+                        saveEdits(id)
                         open.run()
                     }
                 )
@@ -249,6 +245,12 @@ object YACLCompat {
         ctx.revaluateDisplays()
 
         return tree
+    }
+
+    // a new screen takes over saving, and may be built from what the mod saved last
+    private fun saveEdits(modId: String) {
+        val configs = ConfigManager.active()
+        if (configs.exists(modId)) configs.save(modId)
     }
 
     private fun parseCategory(category: Any, root: Tree, ctx: Ctx) {
@@ -311,26 +313,35 @@ object YACLCompat {
     @Suppress("UNCHECKED_CAST")
     private fun openPlaceholderScreen(slot: Slot, ctx: Ctx) {
         runCatching {
-            val screenFactory = slot.option.call("screen") as BiFunction<Any?, Any?, Any?>
             val client = Minecraft.getInstance()
             val parent = yaclScreen(ctx) ?: Platform.screen().current<Any>()
+            val screenFactory = slot.option.call("screen") as BiFunction<Any?, Any?, Any?>
             val screen = screenFactory.apply(client, parent) ?: return@runCatching
             Platform.screen().display(screen)
         }.onFailure { LOGGER.warn("Failed to open YACL placeholder screen", it) }
     }
 
+    /**
+     * A screen that returns to the current one, built by the mod where possible since its buttons can keep the parent
+     * they were built with. This moves the slots of [ctx] to the options of that screen.
+     */
     private fun yaclScreen(ctx: Ctx): Any? {
-        ctx.cachedScreen?.let { return it }
+        val parent = Platform.screen().current<Any>()
+        val modId = ctx.modId
+        if (modId != null && !ModGates.isMasked(modId)) {
+            saveEdits(modId)
+            val previous = ctx.yacl
+            val screen = CompatLoader.createOriginalScreen(modId, parent)
+            if (screen != null && ctx.yacl !== previous) return screen
+        }
         return runCatching {
             val screenClass = Class.forName(
                 "dev.isxander.yacl3.gui.YACLScreen",
                 false,
                 ctx.yacl::class.java.classLoader,
             )
-            val constructor = screenClass.constructors.firstOrNull { it.parameterCount == 2 }
-                ?: return@runCatching null
-            constructor.newInstance(ctx.yacl, Platform.screen().current<Any>())
-        }.getOrNull()?.also { ctx.cachedScreen = it }
+            screenClass.constructors.firstOrNull { it.parameterCount == 2 }?.newInstance(ctx.yacl, parent)
+        }.getOrNull()
     }
 
     private fun parseGroup(
@@ -1182,10 +1193,11 @@ object YACLCompat {
                 "runnable",
                 Runnable {
                     runCatching {
+                        val newScreen = yaclScreen(ctx)
                         val target = slot.option
                         val (action, acceptMethod) = buttonAction(target) ?: return@runCatching
                         val paramTypes = acceptMethod.parameterTypes
-                        val screen = yaclScreen(ctx)?.takeIf { paramTypes[0].isInstance(it) }
+                        val screen = newScreen?.takeIf { paramTypes[0].isInstance(it) }
                         if (paramTypes.size == 2) {
                             acceptMethod.invoke(action, screen, target.takeIf { paramTypes[1].isInstance(it) })
                         } else {

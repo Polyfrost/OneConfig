@@ -5,6 +5,7 @@ import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.function.Function
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
@@ -129,28 +130,40 @@ object CompatLoader {
     // the tree metadata holding the opener from originalScreenOpener, read by the "open original" button
     const val OPEN_ORIGINAL_SCREEN = "open_original_screen"
 
+    // Mod Menu knows a copy that Hotwire runs in place of this mod by an id of its own
+    private fun menuId(modId: String): String =
+        CompatibilityPlatformImpl.liveCopies.entries.firstOrNull { it.value == modId }?.key ?: modId
+
     fun originalScreenOpener(modId: String): Runnable? {
-        // Mod Menu knows a copy that Hotwire runs in place of this mod by an id of its own
-        val menuId = CompatibilityPlatformImpl.liveCopies.entries.firstOrNull { it.value == modId }?.key ?: modId
         val hasScreen = runCatching {
             Class.forName(MOD_MENU_CLASS)
                 .getMethod("hasConfigScreen", String::class.java)
-                .invoke(null, menuId) as? Boolean
+                .invoke(null, menuId(modId)) as? Boolean
         }.getOrNull() ?: false
         if (!hasScreen) return null
         return Runnable {
-            runCatching {
-                val parent = Platform.screen().current<Any?>()
-                val method = Class.forName(MOD_MENU_CLASS).methods.firstOrNull {
-                    it.name == "getConfigScreen" && it.parameterCount == 2
-                } ?: return@runCatching
-                var screen: Any? = null
-                withForcedModId(modId) {
-                    screen = method.invoke(null, menuId, parent)
-                }
-                screen?.let { Platform.screen().display(it) }
-            }
+            createOriginalScreen(modId, Platform.screen().current<Any?>())?.let { Platform.screen().display(it) }
         }
+    }
+
+    private val screenFactories = ConcurrentHashMap<String, Function<Any?, Any?>>()
+
+    fun registerScreenFactory(modId: String, factory: Function<Any?, Any?>) {
+        screenFactories[modId] = factory
+    }
+
+    fun createOriginalScreen(modId: String, parent: Any?): Any? = runCatching {
+        val factory = screenFactories[modId] ?: modMenuFactory(modId)
+        var screen: Any? = null
+        withForcedModId(modId) { screen = factory?.apply(parent) }
+        screen
+    }.onFailure { LOGGER.warn("Failed to create the config screen of {}", modId, it) }.getOrNull()
+
+    private fun modMenuFactory(modId: String): Function<Any?, Any?>? {
+        val method = runCatching { Class.forName(MOD_MENU_CLASS) }.getOrNull()?.methods?.firstOrNull {
+            it.name == "getConfigScreen" && it.parameterCount == 2
+        } ?: return null
+        return Function { parent -> method.invoke(null, menuId(modId), parent) }
     }
 
     private val screenWarmups = ConcurrentLinkedDeque<() -> Unit>()
