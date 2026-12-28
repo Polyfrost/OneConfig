@@ -36,6 +36,8 @@ object YACLCompat {
 
     private const val FLAG_SETTLE_FRAMES = 20
 
+    private const val MAX_STALE_PASSES = 5
+
     private val contexts = HashMap<String, Ctx>()
 
     /**
@@ -43,6 +45,8 @@ object YACLCompat {
      */
     private class Slot(var option: Any) {
         var property: Property<*>? = null
+        var readLive: () -> Any? = { null }
+        var resetPending: (Any) -> Boolean = { false }
     }
 
     private class Ctx(var yacl: Any, val modId: String?) {
@@ -190,6 +194,7 @@ object YACLCompat {
             val held = ctx.slots[id]?.takeIf { it.option.javaClass == slot.option.javaClass } ?: continue
             if (held.option === slot.option) continue
             held.option = slot.option
+            ctx.unsaved -= held
             listenForExternalChanges(held, ctx)
         }
         ctx.revaluateDisplays()
@@ -327,21 +332,20 @@ object YACLCompat {
      */
     private fun yaclScreen(ctx: Ctx): Any? {
         val parent = Platform.screen().current<Any>()
+        val screenClass = runCatching {
+            Class.forName("dev.isxander.yacl3.gui.YACLScreen", false, ctx.yacl::class.java.classLoader)
+        }.getOrNull() ?: return null
         val modId = ctx.modId
         if (modId != null && !ModGates.isMasked(modId)) {
             saveEdits(modId)
             val previous = ctx.yacl
             val screen = CompatLoader.createOriginalScreen(modId, parent)
-            if (screen != null && ctx.yacl !== previous) return screen
+            if (ctx.yacl !== previous && screenClass.isInstance(screen)) return screen
+            LOGGER.debug("The config screen of {} is not the one its buttons belong to", modId)
         }
-        return runCatching {
-            val screenClass = Class.forName(
-                "dev.isxander.yacl3.gui.YACLScreen",
-                false,
-                ctx.yacl::class.java.classLoader,
-            )
-            screenClass.constructors.firstOrNull { it.parameterCount == 2 }?.newInstance(ctx.yacl, parent)
-        }.getOrNull()
+        return runCatching { screenClass.constructors.firstOrNull { it.parameterCount == 2 }?.newInstance(ctx.yacl, parent) }
+            .onFailure { LOGGER.warn("Failed to create a YACL screen", it) }
+            .getOrNull()
     }
 
     private fun parseGroup(
@@ -463,7 +467,19 @@ object YACLCompat {
         val baseSetter: (Any?) -> Boolean
 
         if (pendingMethod != null && requestSetMethod != null) {
-            getter = { pendingMethod.invoke(slot.option) }
+            val liveMethod = binding?.javaClass?.methods
+                ?.firstOrNull { it.name == "getValue" && it.parameterCount == 0 }?.apply { isAccessible = true }
+            slot.readLive = {
+                val live = if (bindingMethod == null || liveMethod == null) null
+                else runCatching { liveMethod.invoke(bindingMethod.invoke(slot.option)) }.getOrNull()
+                if (live is List<*>) live.toList() else live
+            }
+            slot.resetPending = { live ->
+                (live != pendingMethod.invoke(slot.option)).also { if (it) requestSetMethod.invoke(slot.option, live) }
+            }
+            getter = {
+                (if (ModGates.isMasked(ctx.modId)) null else slot.readLive()) ?: pendingMethod.invoke(slot.option)
+            }
             baseSetter = { value ->
                 requestSetMethod.invoke(slot.option, value)
                 applyValueMethod?.let { it.invoke(slot.option) as? Boolean } ?: true
@@ -485,16 +501,12 @@ object YACLCompat {
         val setter: (Any?) -> Unit = setter@{ value ->
             if (ctx.syncing) return@setter
             val target = slot.option
-            val outer = ctx.writing
-            ctx.writing = target
-            try {
+            writing(target, ctx) {
                 val changed = runCatching { baseSetter(value) }
                     .onFailure { LOGGER.warn("Failed to write YACL option '$name'", it) }
                     .getOrDefault(false)
                 if (changed) ctx.pendFlags(filterFlags(resolveFlags(target), target))
                 ctx.revaluateDisplays()
-            } finally {
-                ctx.writing = outer
             }
         }
 
@@ -896,15 +908,57 @@ object YACLCompat {
         val addListener = option::class.java.methods.firstOrNull {
             it.name == "addListener" && it.parameterCount == 1 && it.parameterTypes[0] == BiConsumer::class.java
         }?.apply { isAccessible = true } ?: return
+        val applyValue = option::class.java.methods
+            .firstOrNull { it.name == "applyValue" && it.parameterCount == 0 }?.apply { isAccessible = true }
         val listener = BiConsumer<Any?, Any?> { _, _ ->
-            if (slot.option !== option || ctx.syncing || ctx.writing === option) return@BiConsumer
+            if (slot.option !== option || ctx.syncing || ctx.writing === option || CompatSnapshots.isApplying()) return@BiConsumer
+            if (ctx.writing != null && applyValue != null) {
+                val changed = runCatching { applyValue.invoke(option) as? Boolean ?: true }
+                    .onFailure { LOGGER.debug("Failed to apply YACL option '${property.id}'", it) }
+                    .getOrDefault(false)
+                if (changed) ctx.pendFlags(resolveFlags(option))
+            }
             Platform.screen().runOnUiThread {
-                if (isYaclScreenOpen() && option.call("changed") == true) ctx.unsaved += slot else syncProperty(slot, ctx)
+                if (isYaclScreenOpen() && option.call("changed") == true) {
+                    ctx.unsaved += slot
+                } else {
+                    ctx.unsaved -= slot
+                    syncProperty(slot, ctx)
+                }
                 ctx.revaluateDisplays()
             }
         }
         runCatching { addListener.invoke(option, listener) }
             .onFailure { LOGGER.debug("Failed to listen to YACL option '${property.id}'", it) }
+    }
+
+    private fun writing(option: Any, ctx: Ctx, action: () -> Unit) {
+        val outer = ctx.writing
+        if (outer == null) forgetStaleValues(ctx)
+        ctx.writing = option
+        try {
+            action()
+        } finally {
+            ctx.writing = outer
+        }
+    }
+
+    private fun forgetStaleValues(ctx: Ctx) {
+        if (ModGates.isMasked(ctx.modId)) return
+        ctx.syncing = true
+        try {
+            val live = ctx.slots.values.filter { it !in ctx.unsaved }.mapNotNull { slot -> slot.readLive()?.let { slot to it } }
+            repeat(MAX_STALE_PASSES) {
+                val forgotten = live.count { (slot, value) ->
+                    runCatching { slot.resetPending(value) }
+                        .onFailure { LOGGER.debug("Failed to refresh YACL option '${slot.property?.id}'", it) }
+                        .getOrDefault(false)
+                }
+                if (forgotten == 0) return
+            }
+        } finally {
+            ctx.syncing = false
+        }
     }
 
     // the option's value type is only known at runtime
@@ -1198,10 +1252,12 @@ object YACLCompat {
                         val (action, acceptMethod) = buttonAction(target) ?: return@runCatching
                         val paramTypes = acceptMethod.parameterTypes
                         val screen = newScreen?.takeIf { paramTypes[0].isInstance(it) }
-                        if (paramTypes.size == 2) {
-                            acceptMethod.invoke(action, screen, target.takeIf { paramTypes[1].isInstance(it) })
-                        } else {
-                            acceptMethod.invoke(action, screen)
+                        writing(target, ctx) {
+                            if (paramTypes.size == 2) {
+                                acceptMethod.invoke(action, screen, target.takeIf { paramTypes[1].isInstance(it) })
+                            } else {
+                                acceptMethod.invoke(action, screen)
+                            }
                         }
                     }.onFailure { LOGGER.warn("Failed to run YACL button action", it) }
                 }
