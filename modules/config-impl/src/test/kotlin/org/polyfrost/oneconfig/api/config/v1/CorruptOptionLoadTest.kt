@@ -303,7 +303,8 @@ class CorruptOptionLoadTest {
 
     @Test
     fun aShareCodeLeavesOutWhatTheSenderCouldNotLoad() {
-        val sender = NightConfigSerializer.JSON.deserialize("""{ "style": { "class": "gone.Style", "value": "X" }, "flag": true }""")
+        val sender = Tree.tree("objects.json").put(Properties.simple("flag", null, null, false))
+        sender.overwrite(NightConfigSerializer.JSON.deserialize("""{ "style": { "class": "gone.Style", "value": "X" }, "flag": true }"""), true)
         val receiver = Tree.tree("objects.json").put(Properties.simple("style", null, null, "chosen"), Properties.simple("flag", null, null, false))
 
         receiver.applyShareCode(sender.toShareCode("OC"), "OC")
@@ -315,13 +316,26 @@ class CorruptOptionLoadTest {
     @Test
     fun anExportedProfileLeavesOutUnreadableDataThatMayHoldASecureValue() {
         val login = Tree.tree("login").put(Properties.simple("password", null, null, "").also { it.addMetadata("secure", true) })
-        val live = Tree.tree("objects.json").put(login, Tree.tree("other").put(Properties.simple("name", null, null, "")))
-        val saved = NightConfigSerializer.JSON.deserialize("""{ "login": { "class": "gone.Login", "password": "hunter2" }, "other": { "class": "gone.Other" } }""")
+        val live = Tree.tree("objects.json").put(login, Tree.tree("old").put(Properties.simple("name", null, null, "")), Properties.simple("other", null, null, null, Any::class.java))
+        val saved = NightConfigSerializer.JSON.deserialize("""{ "login": { "class": "gone.Login", "password": "hunter2" }, "old": { "class": "gone.Old", "password": "hunter2" }, "other": { "class": "gone.Other" } }""")
 
         stripSecure(live, saved)
 
         assertNull(saved["login"])
+        assertNull(saved["old"])
         assertTrue(NightConfigSerializer.JSON.serialize(saved).contains("gone.Other"))
+    }
+
+    @Test
+    fun anExportedObjectHasNoComments() {
+        val live = Tree.tree("objects.toml").put(Properties.simple("size", null, null, null, Any::class.java))
+        val saved = NightConfigSerializer.TOML.deserialize("[size]\n# password: hunter2\nclass = \"gone.Size\"\nwidth = 5 # hunter2\n[size.inner]\n# hunter2\nheight = 2\n")
+
+        stripSecure(live, saved)
+
+        val out = NightConfigSerializer.TOML.serialize(saved)
+        assertTrue(out.contains("gone.Size") && out.contains("height"), out)
+        assertFalse(out.contains("hunter2"), out)
     }
 
     @Test
@@ -364,6 +378,24 @@ class CorruptOptionLoadTest {
         val value = mapOf("class" to "Warrior")
         objectTree(h, false).overwrite(Tree.tree("objects.json").put(Properties.simple("any", null, null, value)), true)
         assertEquals(value, h.any)
+    }
+
+    @Test
+    fun anObjectThatCannotBeBuiltMovesToTheNewNameOfItsOption() {
+        val dir = Files.createTempDirectory("oc-missing-class")
+        Files.writeString(dir.resolve("objects.json"), """{ "oldMode": { "class": "gone.Mode", "value": "X" }, "flag": true }""")
+        val h = ObjectHolder()
+        val code = objectTree(h, false)
+        code.addMetadata("migrationMap", hashMapOf("oldMode" to "mode"))
+        val backend = backend(dir)
+        backend.register(code)
+        backend.save(code)
+
+        assertEquals(Mode.A, h.mode)
+        assertTrue(h.flag)
+        val file = JsonFormat.fancyInstance().createParser().parse(Files.readString(dir.resolve("objects.json")))
+        assertEquals("gone.Mode", file.get<Any>("mode.class"))
+        assertFalse(file.contains("oldMode"))
     }
 
     @Test
