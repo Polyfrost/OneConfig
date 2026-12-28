@@ -632,7 +632,7 @@ open class OneConfig : ClientModInitializer {
             //?} else {
             /*val direct = directConnectAddress
             directConnectAddress = null
-            return mc.currentServerEntry?.ip ?: direct
+            return mc.currentServer?.ip ?: direct
             *///?}
         }
 

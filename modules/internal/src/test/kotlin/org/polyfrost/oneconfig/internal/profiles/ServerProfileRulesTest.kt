@@ -157,7 +157,7 @@ class ServerProfileRulesTest {
         val ops = object : ProfileOps {
             override fun activeProfile() = "main"
             override fun exists(profile: String) = true
-            override fun open(profile: String) = throw IllegalStateException("busy")
+            override fun open(profile: String) = error("busy")
         }
         val switcher = ServerProfileSwitcher(ops, store)
         runCatching { switcher.onJoin("minemen.club", servers) }
