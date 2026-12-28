@@ -147,8 +147,8 @@ class CompatSnapshotsTest {
         val store = field.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
         val profile = ConfigManager.activeProfile()
         store.putValueWithoutScheduling(profile, treeId, "path:" + property.id, saved)
-        CompatSnapshots::class.java.getDeclaredMethod("applyProfile", Tree::class.java, String::class.java)
-            .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, Tree.tree(treeId).put(property), profile)
+        CompatSnapshots::class.java.getDeclaredMethod("applyProfile", Tree::class.java, String::class.java, Boolean::class.java)
+            .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, Tree.tree(treeId).put(property), profile, false)
         return store.load(profile)[treeId]?.get("path:" + property.id)
     }
 
