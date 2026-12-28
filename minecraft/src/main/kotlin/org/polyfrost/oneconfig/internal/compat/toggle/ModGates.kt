@@ -15,6 +15,7 @@ import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.toggle.v1.ModToggle
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
 import org.polyfrost.oneconfig.api.ui.v1.ReadOnlyModToggle
 //? if > 1.8.9
@@ -150,6 +151,7 @@ internal object ModGates {
         },
     )
 
+    @OptIn(ExperimentalOneConfigUiApi::class)
     private fun register(id: String, toggle: ModToggle) {
         val plain = toggle is PropertyModToggle || toggle is ReadOnlyModToggle
         ModToggles.register(id, if (plain) toggle else PageRefreshingToggle(id, toggle))
