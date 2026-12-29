@@ -1394,7 +1394,14 @@ public object HudManager {
             }
             hud.setVisible(visible)
         }
-        for (hud in activeInstances) hud.setCollapsed(!isEditing && hud !is LegacyHudMarker && hud !in frameDrawn && collapsesWhenNotShown(hud))
+        for (hud in activeInstances) {
+            hud.setCollapsed(!isEditing && hud !is LegacyHudMarker && hud !in frameDrawn && collapsesWhenNotShown(hud))
+            // it can hold large images, and the layer it was drawn in may not be rendered again
+            if (hud.lastDraw != null && frameDrawn[hud] != true) {
+                hud.lastDraw = null
+                drawReadObserver.clear(hud)
+            }
+        }
         val writes = hudStateWrites.get()
         val guiScale = prepareScale
         geometrySkip = geometryStable && !isEditing && writes == geometryWrites && drawnKey == geometryDrawn &&
@@ -1998,10 +2005,7 @@ public object HudManager {
         }
         for (i in previous.indices) {
             val hud = previous[i]
-            if (hud.lastDrawRender != renderId && hud.lastDrawLayer == layer) {
-                hud.lastDraw = null
-                drawReadObserver.clear(hud)
-            }
+            if (hud.lastDrawRender != renderId && hud.lastDrawLayer == layer) drawReadObserver.clear(hud)
         }
         layerSpareHuds[layer] = previous
         layerDrawnHuds[layer] = drawnHuds

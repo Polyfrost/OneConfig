@@ -195,8 +195,14 @@ class HudFrameCacheTest {
             assertNull(hud.lastDraw, "what a hidden HUD drew can hold large images")
 
             hud.hidden = false
-            HudManager.render(ctx, 960f, 540f)
+            hud.zOrder = -1
+            HudManager.render(ctx, 960f, 540f, layer = HudManager.LAYER_UNDER_CHAT)
             assertNotNull(hud.lastDraw)
+
+            // without HUDs behind chat, that layer isn't rendered anymore
+            hud.hidden = true
+            HudManager.render(ctx, 960f, 540f)
+            assertNull(hud.lastDraw, "the layer a HUD was drawn in is not always the one rendered without it")
         } finally {
             HudManager.activeInstances.remove(hud)
             HudManager.viewport = viewport
