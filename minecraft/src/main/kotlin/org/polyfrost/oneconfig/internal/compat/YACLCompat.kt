@@ -942,7 +942,11 @@ object YACLCompat {
         val addListener = option::class.java.methods.firstOrNull {
             it.name == "addListener" && it.parameterCount == 1 && it.parameterTypes[0] == BiConsumer::class.java
         }?.apply { isAccessible = true } ?: return
+        var lastValue = option.call("pendingValue")
         val listener = BiConsumer<Any?, Any?> { _, _ ->
+            val value = option.call("pendingValue")
+            val isNewValue = value != lastValue
+            lastValue = value
             if ((slot != null && slot.option !== option) || ctx.syncing || ctx.writing === option) return@BiConsumer
             // a profile saves the config itself, but does not know what the mod changes along with an option
             val applying = CompatSnapshots.isApplying()
@@ -952,8 +956,8 @@ object YACLCompat {
                 if (changed && edited) {
                     slot?.let { ctx.unsaved += it }
                 } else {
-                    if (changed) applyPending(option, ctx, applying)
-                    if (!applying && !edited) ctx.tree?.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true)
+                    if (changed && isNewValue) applyPending(option, ctx, applying)
+                    if (isNewValue && !applying && !edited) ctx.tree?.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true)
                     slot?.let { syncProperty(it, ctx) }
                 }
                 ctx.revaluateDisplays()

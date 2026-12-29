@@ -125,6 +125,16 @@ class YACLCompatTest {
     }
 
     @Test
+    fun anEventWithoutANewValueKeepsWhatTheModStored() {
+        val option = BoundOption(70)
+        open(FakeYacl("Settings", option, BoundOption(false, "Other")))
+
+        option.saved = 25
+        option.requestSet(70)
+        assertEquals(25, option.saved)
+    }
+
+    @Test
     fun anOptionInTwoPlacesIsRefreshedInBoth() {
         val option = BoundOption(false)
         open(FakeYacl("Settings", option, option))
