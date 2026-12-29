@@ -66,14 +66,19 @@ object YACLCompat {
         editingScreen = when {
             next == null || next is OneConfigUIScreen -> null
             inheritsFrom(next.javaClass, "YACLScreen") -> next
-            editing != null && next === parentOf(editing) -> null
+            editing != null && next === screenField(editing, "parent") -> null
             else -> editing
         }
     }
 
-    private fun parentOf(yaclScreen: Any): Any? = runCatching {
+    private fun isBeingEdited(option: Any): Boolean {
+        val config = editingScreen?.let { screenField(it, "config") } ?: return false
+        return optionsOf(config).any { it === option }
+    }
+
+    private fun screenField(yaclScreen: Any, name: String): Any? = runCatching {
         generateSequence<Class<*>>(yaclScreen.javaClass) { it.superclass }.first { it.simpleName == "YACLScreen" }
-            .getDeclaredField("parent").apply { isAccessible = true }.get(yaclScreen)
+            .getDeclaredField(name).apply { isAccessible = true }.get(yaclScreen)
     }.getOrNull()
 
     /**
@@ -939,10 +944,13 @@ object YACLCompat {
             val applying = CompatSnapshots.isApplying()
             Platform.screen().runOnUiThread {
                 val changed = option.call("changed") == true
-                if (changed && editingScreen != null) {
+                if (changed && isBeingEdited(option)) {
                     slot?.let { ctx.unsaved += it }
                 } else {
-                    if (changed && !applying) applyChange(option, ctx)
+                    if (!applying) {
+                        if (changed && option.call("applyValue") == true) ctx.pendFlags(resolveFlags(option))
+                        ctx.tree?.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true)
+                    }
                     slot?.let { syncProperty(it, ctx) }
                 }
                 ctx.revaluateDisplays()
@@ -950,12 +958,6 @@ object YACLCompat {
         }
         runCatching { addListener.invoke(option, listener) }
             .onFailure { LOGGER.debug("Failed to listen to a YACL option", it) }
-    }
-
-    private fun applyChange(option: Any, ctx: Ctx) {
-        if (option.call("applyValue") != true) return
-        ctx.tree?.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true)
-        ctx.pendFlags(resolveFlags(option))
     }
 
     // the option's value type is only known at runtime

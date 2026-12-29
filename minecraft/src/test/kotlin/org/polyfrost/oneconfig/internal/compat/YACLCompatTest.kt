@@ -122,16 +122,27 @@ class YACLCompatTest {
     fun editsUnderAScreenOnTopOfTheYaclScreenStayPending() {
         val option = BoundOption(false)
         val modMenu = Any()
-        open(FakeYacl("Settings", option))
+        val yacl = FakeYacl("Settings", option)
+        open(yacl)
 
-        show(YACLScreen(modMenu))
+        show(YACLScreen(yacl, modMenu))
         show(Any())
         option.requestSet(true)
         assertEquals(false, option.saved)
 
         option.requestSet(false)
-        show(YACLScreen(modMenu))
+        show(YACLScreen(yacl, modMenu))
         show(modMenu)
+        option.requestSet(true)
+        assertEquals(true, option.saved)
+    }
+
+    @Test
+    fun theYaclScreenOfAnotherConfigDoesNotHoldBackAValue() {
+        val option = BoundOption(false)
+        open(FakeYacl("Settings", option))
+
+        show(YACLScreen(FakeYacl("Other"), null))
         option.requestSet(true)
         assertEquals(true, option.saved)
     }
@@ -196,7 +207,7 @@ class YACLCompatTest {
         }
     }
 
-    class YACLScreen(private val parent: Any?) {
+    class YACLScreen(val config: Any, private val parent: Any?) {
         override fun toString() = "YACL screen over $parent"
     }
 
