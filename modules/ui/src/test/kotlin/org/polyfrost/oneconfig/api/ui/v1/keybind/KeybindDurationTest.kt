@@ -54,7 +54,17 @@ class KeybindDurationTest {
         assertEquals(emptyList<Boolean>(), fired)
     }
 
-    private fun mouse(state: Int) = EventManager.INSTANCE.post(MouseInputEvent(BUTTON, state))
+    @Test
+    fun aClickBeforeTheReleaseDoesNotProlongTheHold() {
+        mouse(MouseInputEvent.PRESSED)
+        tick()
+        mouse(MouseInputEvent.PRESSED, OTHER_BUTTON)
+        mouse(MouseInputEvent.RELEASED)
+        tick()
+        assertEquals(emptyList<Boolean>(), fired)
+    }
+
+    private fun mouse(state: Int, button: Int = BUTTON) = EventManager.INSTANCE.post(MouseInputEvent(button, state))
 
     private fun tick() = EventManager.INSTANCE.post(TickEvent.End.INSTANCE)
 
@@ -62,5 +72,6 @@ class KeybindDurationTest {
 
     private companion object {
         const val BUTTON = 3
+        const val OTHER_BUTTON = 4
     }
 }

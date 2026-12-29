@@ -72,42 +72,52 @@ class KeybindManagerTest {
 
     @Test
     fun quickTapsOnlyUseTheModifiersOfTheirOwnPress() {
-        val seen = ArrayList<Pair<Set<Int>, Byte>>()
-        val recorder = object : OneConfigKeybind(intArrayOf(KEY_G), null, KeyModifiers.NONE, 0L, { true }) {
-            override fun test(downKeys: Set<Int>, downMouse: Set<Int>, currentMods: Byte): Boolean {
-                seen += downKeys to currentMods
-                return super.test(downKeys, downMouse, currentMods)
-            }
-        }
-        KeybindManager.register(recorder)
-        try {
-            val ctrl = TestKeys.keyLeftControl
-            key(ctrl, KeyInputEvent.PRESSED)
-            tick()
-            seen.clear()
-            tap(KEY_G)
-            key(ctrl, KeyInputEvent.RELEASED)
-            tap(KEY_H)
-            tap(ctrl)
-            frame()
-            assertEquals(
-                listOf(setOf(ctrl, KEY_G) to KeyModifiers.CTRL, setOf(KEY_H) to KeyModifiers.NONE, setOf(ctrl) to KeyModifiers.CTRL),
-                seen,
-            )
-        } finally {
-            KeybindManager.unregister(recorder)
-        }
+        bind.mods = KeyModifiers.CTRL
+        val ctrl = TestKeys.keyLeftControl
+        key(ctrl, KeyInputEvent.PRESSED)
+        tick()
+        tap(KEY_H)
+        key(ctrl, KeyInputEvent.RELEASED)
+        tap(KEY_G)
+        tap(ctrl)
+        repeat(2) { tick() }
+        assertEquals(emptyList<Boolean>(), fired)
     }
 
     @Test
-    fun aBindHeldThroughOtherTapsFiresOnce() {
+    fun quickModifierTapDoesNotTriggerAKeyPressedBeforeIt() {
+        bind.mods = KeyModifiers.CTRL
         key(KEY_G, KeyInputEvent.PRESSED)
         tick()
-        tap(KEY_H)
-        tap(TestKeys.keyLeftControl)
+        key(TestKeys.keyLeftControl, KeyInputEvent.PRESSED)
         key(KEY_G, KeyInputEvent.RELEASED)
-        repeat(3) { tick() }
-        assertEquals(listOf(true, false), fired)
+        key(TestKeys.keyLeftControl, KeyInputEvent.RELEASED)
+        repeat(2) { tick() }
+        assertEquals(emptyList<Boolean>(), fired)
+    }
+
+    @Test
+    fun quickTapsNeitherInterruptNorProlongAHeldBind() {
+        val exact = object : OneConfigKeybind(intArrayOf(KEY_G), null, KeyModifiers.NONE, 0L, { fired += it; true }) {
+            override fun test(downKeys: Set<Int>, downMouse: Set<Int>, currentMods: Byte) =
+                currentMods == mods && super.test(downKeys, downMouse, currentMods)
+        }
+        KeybindManager.unregister(bind)
+        KeybindManager.register(exact)
+        try {
+            key(KEY_G, KeyInputEvent.PRESSED)
+            tick()
+            tap(TestKeys.keyLeftShift)
+            tap(KEY_H)
+            tick()
+            assertEquals(listOf(true), fired)
+            key(KEY_H, KeyInputEvent.PRESSED)
+            key(KEY_G, KeyInputEvent.RELEASED)
+            tick()
+            assertEquals(listOf(true, false), fired)
+        } finally {
+            KeybindManager.unregister(exact)
+        }
     }
 
     @Test
