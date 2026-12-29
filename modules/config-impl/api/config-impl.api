@@ -1,3 +1,15 @@
+public final class org/polyfrost/oneconfig/api/config/v1/CompatSnapshotStore$Companion {
+}
+
+public final class org/polyfrost/oneconfig/api/config/v1/CompatSnapshots$Companion {
+	public final fun capture (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)V
+	public final fun isApplying ()Z
+	public final fun register (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
+	public final fun setDispatcher (Ljava/util/function/Consumer;)V
+	public final fun track (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
+	public final fun untrack (Ljava/lang/String;)V
+}
+
 public abstract class org/polyfrost/oneconfig/api/config/v1/Config {
 	public final field category Lorg/polyfrost/oneconfig/api/config/v1/Config$Category;
 	public final field iconPath Ljava/lang/String;
@@ -51,8 +63,13 @@ public final class org/polyfrost/oneconfig/api/config/v1/Config$Category {
 }
 
 public abstract interface class org/polyfrost/oneconfig/api/config/v1/ConfigEntrypoint {
+	public static final field Companion Lorg/polyfrost/oneconfig/api/config/v1/ConfigEntrypoint$Companion;
 	public static final field ENTRYPOINT Ljava/lang/String;
 	public abstract fun registerConfigs (Lorg/polyfrost/oneconfig/api/config/v1/ConfigEntrypoint$Context;)V
+}
+
+public final class org/polyfrost/oneconfig/api/config/v1/ConfigEntrypoint$Companion {
+	public static final field ENTRYPOINT Ljava/lang/String;
 }
 
 public abstract interface class org/polyfrost/oneconfig/api/config/v1/ConfigEntrypoint$Context {
@@ -62,42 +79,76 @@ public abstract interface class org/polyfrost/oneconfig/api/config/v1/ConfigEntr
 }
 
 public final class org/polyfrost/oneconfig/api/config/v1/ConfigManager {
+	public static final field $stable I
+	public static final field Companion Lorg/polyfrost/oneconfig/api/config/v1/ConfigManager$Companion;
 	public static final field PROFILES_DIR Ljava/nio/file/Path;
 	public static final field PROFILE_LOCAL_METADATA Ljava/lang/String;
-	public static fun active ()Lorg/polyfrost/oneconfig/api/config/v1/ConfigManager;
-	public static fun activeProfile ()Ljava/lang/String;
-	public static fun addProfileChangeListener (Lorg/polyfrost/oneconfig/api/config/v1/ConfigManager$ProfileChangeListener;)V
-	public static fun cloneProfile (Ljava/lang/String;Ljava/lang/String;)V
-	public static fun createProfile (Ljava/lang/String;)V
-	public fun delete (Ljava/lang/String;)Z
-	public static fun deleteProfile (Ljava/lang/String;)V
-	public fun exists (Ljava/lang/String;)Z
-	public static fun exportProfile (Ljava/lang/String;Ljava/nio/file/Path;)V
-	public static fun favoriteProfiles ()Ljava/util/List;
-	public fun get (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
-	public fun getFolder ()Ljava/nio/file/Path;
-	public static fun internal ()Lorg/polyfrost/oneconfig/api/config/v1/ConfigManager;
-	public static fun isFavoriteProfile (Ljava/lang/String;)Z
-	public static fun isFirstRun ()Z
-	public fun load (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
-	public static fun openProfile (Ljava/lang/String;)V
-	public static fun profileDir (Ljava/lang/String;)Ljava/nio/file/Path;
-	public static fun profileIcon (Ljava/lang/String;)Ljava/lang/String;
-	public static fun profileIcons ()Ljava/util/Map;
-	public static fun profileSpecificControls ()Z
-	public static fun profiles ()Ljava/util/List;
-	public fun register (Ljava/lang/Object;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
-	public fun register (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Lorg/polyfrost/oneconfig/api/config/v1/backend/Backend$RegistrationResult;
-	public static fun registerCollector (Lorg/polyfrost/oneconfig/api/config/v1/collect/PropertyCollector;)V
-	public static fun removeProfileChangeListener (Lorg/polyfrost/oneconfig/api/config/v1/ConfigManager$ProfileChangeListener;)V
-	public static fun renameProfile (Ljava/lang/String;Ljava/lang/String;)V
-	public fun save (Ljava/lang/String;)Z
-	public fun save (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Z
-	public fun saveAll ()V
-	public static fun setFavoriteProfile (Ljava/lang/String;Z)V
-	public static fun setProfileIcon (Ljava/lang/String;Ljava/lang/String;)V
-	public static fun setProfileSpecificControls (Z)V
-	public fun trees ()Ljava/util/Collection;
+	public static final fun active ()Lorg/polyfrost/oneconfig/api/config/v1/ConfigManager;
+	public static final fun activeProfile ()Ljava/lang/String;
+	public static final fun addProfileChangeListener (Lorg/polyfrost/oneconfig/api/config/v1/ConfigManager$ProfileChangeListener;)V
+	public static final fun cloneProfile (Ljava/lang/String;Ljava/lang/String;)V
+	public static final fun createProfile (Ljava/lang/String;)V
+	public final fun delete (Ljava/lang/String;)Z
+	public static final fun deleteProfile (Ljava/lang/String;)V
+	public static final fun didInitializationFail (Lorg/polyfrost/oneconfig/api/config/v1/Config;)Z
+	public final fun exists (Ljava/lang/String;)Z
+	public static final fun exportProfile (Ljava/lang/String;Ljava/nio/file/Path;)V
+	public static final fun favoriteProfiles ()Ljava/util/List;
+	public final fun get (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
+	public final fun getFolder ()Ljava/nio/file/Path;
+	public static final fun internal ()Lorg/polyfrost/oneconfig/api/config/v1/ConfigManager;
+	public static final fun isFavoriteProfile (Ljava/lang/String;)Z
+	public static final fun isFirstRun ()Z
+	public static final fun isPendingInitialization (Lorg/polyfrost/oneconfig/api/config/v1/Config;)Z
+	public final fun load (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
+	public static final fun markInitialized (Lorg/polyfrost/oneconfig/api/config/v1/Config;)V
+	public static final fun notifyWriteFailed (Lorg/polyfrost/oneconfig/api/config/v1/Config;Ljava/lang/Throwable;)V
+	public static final fun openProfile (Ljava/lang/String;)V
+	public static final fun profileDir (Ljava/lang/String;)Ljava/nio/file/Path;
+	public static final fun profileIcon (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun profileIcons ()Ljava/util/Map;
+	public static final fun profileSpecificControls ()Z
+	public static final fun profiles ()Ljava/util/List;
+	public final fun register (Ljava/lang/Object;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
+	public final fun register (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Lorg/polyfrost/oneconfig/api/config/v1/backend/Backend$RegistrationResult;
+	public static final fun registerCollector (Lorg/polyfrost/oneconfig/api/config/v1/collect/PropertyCollector;)V
+	public static final fun removePendingInitialization (Lorg/polyfrost/oneconfig/api/config/v1/Config;)V
+	public static final fun removeProfileChangeListener (Lorg/polyfrost/oneconfig/api/config/v1/ConfigManager$ProfileChangeListener;)V
+	public static final fun renameProfile (Ljava/lang/String;Ljava/lang/String;)V
+	public static final fun reportResetOptions (Lorg/polyfrost/oneconfig/api/config/v1/Config;Ljava/util/List;)V
+	public final fun save (Ljava/lang/String;)Z
+	public final fun save (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Z
+	public final fun saveAll ()V
+	public static final fun setFavoriteProfile (Ljava/lang/String;Z)V
+	public static final fun setProfileIcon (Ljava/lang/String;Ljava/lang/String;)V
+	public static final fun setProfileSpecificControls (Z)V
+	public final fun trees ()Ljava/util/Collection;
+}
+
+public final class org/polyfrost/oneconfig/api/config/v1/ConfigManager$Companion {
+	public final fun active ()Lorg/polyfrost/oneconfig/api/config/v1/ConfigManager;
+	public final fun activeProfile ()Ljava/lang/String;
+	public final fun addProfileChangeListener (Lorg/polyfrost/oneconfig/api/config/v1/ConfigManager$ProfileChangeListener;)V
+	public final fun cloneProfile (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun createProfile (Ljava/lang/String;)V
+	public final fun deleteProfile (Ljava/lang/String;)V
+	public final fun exportProfile (Ljava/lang/String;Ljava/nio/file/Path;)V
+	public final fun favoriteProfiles ()Ljava/util/List;
+	public final fun internal ()Lorg/polyfrost/oneconfig/api/config/v1/ConfigManager;
+	public final fun isFavoriteProfile (Ljava/lang/String;)Z
+	public final fun isFirstRun ()Z
+	public final fun openProfile (Ljava/lang/String;)V
+	public final fun profileDir (Ljava/lang/String;)Ljava/nio/file/Path;
+	public final fun profileIcon (Ljava/lang/String;)Ljava/lang/String;
+	public final fun profileIcons ()Ljava/util/Map;
+	public final fun profileSpecificControls ()Z
+	public final fun profiles ()Ljava/util/List;
+	public final fun registerCollector (Lorg/polyfrost/oneconfig/api/config/v1/collect/PropertyCollector;)V
+	public final fun removeProfileChangeListener (Lorg/polyfrost/oneconfig/api/config/v1/ConfigManager$ProfileChangeListener;)V
+	public final fun renameProfile (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun setFavoriteProfile (Ljava/lang/String;Z)V
+	public final fun setProfileIcon (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun setProfileSpecificControls (Z)V
 }
 
 public abstract interface class org/polyfrost/oneconfig/api/config/v1/ConfigManager$ProfileChangeListener {
@@ -225,9 +276,11 @@ public class org/polyfrost/oneconfig/api/config/v1/KtConfig : org/polyfrost/onec
 	protected final synthetic fun text (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/KtConfig$Provider;
 	protected final synthetic fun text (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/KtConfig$Provider;
 	protected final synthetic fun text (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/KtConfig$Provider;
+	protected final synthetic fun text (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/KtConfig$Provider;
 	public static synthetic fun text$default (Lorg/polyfrost/oneconfig/api/config/v1/KtConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/config/v1/KtConfig$Provider;
 	public static synthetic fun text$default (Lorg/polyfrost/oneconfig/api/config/v1/KtConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/config/v1/KtConfig$Provider;
 	public static synthetic fun text$default (Lorg/polyfrost/oneconfig/api/config/v1/KtConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/config/v1/KtConfig$Provider;
+	public static synthetic fun text$default (Lorg/polyfrost/oneconfig/api/config/v1/KtConfig;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/String;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/config/v1/KtConfig$Provider;
 	protected final synthetic fun textList (Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/KtConfig$Provider;
 	public static synthetic fun textList$default (Lorg/polyfrost/oneconfig/api/config/v1/KtConfig;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/config/v1/KtConfig$Provider;
 	public final fun transformed (Lkotlin/properties/PropertyDelegateProvider;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lkotlin/properties/PropertyDelegateProvider;
@@ -385,7 +438,52 @@ public final class org/polyfrost/oneconfig/api/config/v1/TreeBuilders {
 	public static final fun text (Lorg/polyfrost/oneconfig/api/config/v1/Tree;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
 	public static final fun text (Lorg/polyfrost/oneconfig/api/config/v1/Tree;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
 	public static final fun text (Lorg/polyfrost/oneconfig/api/config/v1/Tree;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
-	public static synthetic fun text$default (Lorg/polyfrost/oneconfig/api/config/v1/Tree;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
+	public static final fun text (Lorg/polyfrost/oneconfig/api/config/v1/Tree;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Lorg/polyfrost/oneconfig/api/config/v1/Property;
+	public static final fun text (Lorg/polyfrost/oneconfig/api/config/v1/Tree;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZI)Lorg/polyfrost/oneconfig/api/config/v1/Property;
+	public static final fun text (Lorg/polyfrost/oneconfig/api/config/v1/Tree;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
+	public static synthetic fun text$default (Lorg/polyfrost/oneconfig/api/config/v1/Tree;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/String;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
+}
+
+public final class org/polyfrost/oneconfig/api/config/v1/TreeList {
+	public static final field $stable I
+	public static final field Companion Lorg/polyfrost/oneconfig/api/config/v1/TreeList$Companion;
+	public static final field ENTRY_TITLE Ljava/lang/String;
+	public static final field ENTRY_TOGGLE Ljava/lang/String;
+	public static final field KEY Ljava/lang/String;
+	public final fun add ()Z
+	public final fun addListener (Ljava/lang/Runnable;)V
+	public final fun entries ()Ljava/util/List;
+	public final fun entryToggle (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
+	public final fun getCanReset ()Z
+	public final fun getMaxEntries ()I
+	public final fun getMinEntries ()I
+	public final fun getProperty ()Lorg/polyfrost/oneconfig/api/config/v1/Property;
+	public final fun getSize ()I
+	public final fun indexOf (Ljava/lang/Object;)I
+	public final fun move (II)Z
+	public final fun newEntry ()Ljava/lang/Object;
+	public static final fun of (Lorg/polyfrost/oneconfig/api/config/v1/Property;)Lorg/polyfrost/oneconfig/api/config/v1/TreeList;
+	public static final fun ofEntry (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Lorg/polyfrost/oneconfig/api/config/v1/TreeList;
+	public final fun pollChanges ()Z
+	public static final fun property (Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/util/function/Supplier;Ljava/util/function/Consumer;Ljava/util/function/Supplier;Ljava/util/function/BiFunction;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
+	public static final fun property (Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/util/function/Supplier;Ljava/util/function/Consumer;Ljava/util/function/Supplier;Ljava/util/function/BiFunction;Ljava/util/function/Supplier;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
+	public final fun remove (I)Z
+	public final fun removeListener (Ljava/lang/Runnable;)V
+	public final fun replace (Ljava/util/List;)Z
+	public final fun reset ()Z
+	public final fun title (I)Ljava/lang/String;
+	public final fun toggleOf (Ljava/lang/Object;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
+	public final fun tree (I)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
+	public final fun treeOf (Ljava/lang/Object;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
+	public final fun trees ()Ljava/util/List;
+}
+
+public final class org/polyfrost/oneconfig/api/config/v1/TreeList$Companion {
+	public final fun of (Lorg/polyfrost/oneconfig/api/config/v1/Property;)Lorg/polyfrost/oneconfig/api/config/v1/TreeList;
+	public final fun ofEntry (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Lorg/polyfrost/oneconfig/api/config/v1/TreeList;
+	public final fun property (Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/util/function/Supplier;Ljava/util/function/Consumer;Ljava/util/function/Supplier;Ljava/util/function/BiFunction;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
+	public final fun property (Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/util/function/Supplier;Ljava/util/function/Consumer;Ljava/util/function/Supplier;Ljava/util/function/BiFunction;Ljava/util/function/Supplier;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
+	public static synthetic fun property$default (Lorg/polyfrost/oneconfig/api/config/v1/TreeList$Companion;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;Ljava/util/function/Supplier;Ljava/util/function/Consumer;Ljava/util/function/Supplier;Ljava/util/function/BiFunction;Ljava/util/function/Supplier;ILjava/lang/Object;)Lorg/polyfrost/oneconfig/api/config/v1/Property;
 }
 
 public final class org/polyfrost/oneconfig/api/config/v1/TreeObjects {
@@ -575,6 +673,12 @@ public final class org/polyfrost/oneconfig/api/config/v1/Visualizer$TextListVisu
 }
 
 public final class org/polyfrost/oneconfig/api/config/v1/Visualizer$TextVisualizer : org/polyfrost/oneconfig/api/config/v1/Visualizer {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun visualize (Lorg/polyfrost/oneconfig/api/config/v1/Property;Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class org/polyfrost/oneconfig/api/config/v1/Visualizer$TreeListVisualizer : org/polyfrost/oneconfig/api/config/v1/Visualizer {
 	public static final field $stable I
 	public fun <init> ()V
 	public fun visualize (Lorg/polyfrost/oneconfig/api/config/v1/Property;Landroidx/compose/runtime/Composer;I)V
@@ -1061,6 +1165,9 @@ public abstract interface annotation class org/polyfrost/oneconfig/api/config/v1
 	public abstract fun placeholderKey ()Ljava/lang/String;
 	public abstract fun placeholderTranslation ()Z
 	public abstract fun regex ()Ljava/lang/String;
+	public abstract fun secure ()Z
+	public abstract fun secureShowChars ()Ljava/lang/String;
+	public abstract fun secureShowLast ()I
 	public abstract fun subcategory ()Ljava/lang/String;
 	public abstract fun subcategoryKey ()Ljava/lang/String;
 	public abstract fun title ()Ljava/lang/String;
@@ -1093,6 +1200,8 @@ public abstract interface annotation class org/polyfrost/oneconfig/api/config/v1
 }
 
 public class org/polyfrost/oneconfig/api/config/v1/backend/impl/FileBackend : org/polyfrost/oneconfig/api/config/v1/backend/Backend {
+	public static final field $stable I
+	public static final field Companion Lorg/polyfrost/oneconfig/api/config/v1/backend/impl/FileBackend$Companion;
 	public final field folder Ljava/nio/file/Path;
 	public fun <init> (Ljava/nio/file/Path;[Lorg/polyfrost/oneconfig/api/config/v1/serialize/impl/FileSerializer;)V
 	public fun addSerializer (Lorg/polyfrost/oneconfig/api/config/v1/serialize/impl/FileSerializer;)V
@@ -1108,13 +1217,17 @@ public class org/polyfrost/oneconfig/api/config/v1/backend/impl/FileBackend : or
 	public fun hasWatcher ()Z
 	protected fun load0 (Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
 	public fun load0 (Ljava/nio/file/Path;Ljava/lang/String;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
-	protected static fun mkdirs (Ljava/nio/file/Path;)Ljava/nio/file/Path;
-	protected static fun read (Ljava/nio/file/Path;)Ljava/lang/String;
+	protected static final fun mkdirs (Ljava/nio/file/Path;)Ljava/nio/file/Path;
+	protected static final fun read (Ljava/nio/file/Path;)Ljava/lang/String;
 	public fun save0 (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Z
-	protected static fun write (Ljava/nio/file/Path;Ljava/lang/String;)V
+	protected static final fun write (Ljava/nio/file/Path;Ljava/lang/String;)V
+}
+
+public final class org/polyfrost/oneconfig/api/config/v1/backend/impl/FileBackend$Companion {
 }
 
 public class org/polyfrost/oneconfig/api/config/v1/collect/impl/OneConfigCollector : org/polyfrost/oneconfig/api/config/v1/collect/impl/ReflectiveCollector {
+	public static final field $stable I
 	public fun <init> ()V
 	public fun collect (Ljava/lang/Object;)Lorg/polyfrost/oneconfig/api/config/v1/Tree;
 	protected fun handleField (Ljava/lang/reflect/Field;Ljava/lang/Object;Lorg/polyfrost/oneconfig/api/config/v1/Tree;)V
@@ -1124,6 +1237,8 @@ public class org/polyfrost/oneconfig/api/config/v1/collect/impl/OneConfigCollect
 }
 
 public abstract class org/polyfrost/oneconfig/api/config/v1/collect/impl/ReflectiveCollector : org/polyfrost/oneconfig/api/config/v1/collect/PropertyCollector {
+	public static final field $stable I
+	public static final field Companion Lorg/polyfrost/oneconfig/api/config/v1/collect/impl/ReflectiveCollector$Companion;
 	protected static final field LOGGER Lorg/apache/logging/log4j/Logger;
 	protected final field maxDepth I
 	public fun <init> (I)V
@@ -1132,6 +1247,9 @@ public abstract class org/polyfrost/oneconfig/api/config/v1/collect/impl/Reflect
 	protected abstract fun handleField (Ljava/lang/reflect/Field;Ljava/lang/Object;Lorg/polyfrost/oneconfig/api/config/v1/Tree;)V
 	protected abstract fun handleInnerClass (Ljava/lang/Class;Ljava/lang/Object;ILorg/polyfrost/oneconfig/api/config/v1/Tree;)V
 	protected abstract fun handleMethod (Ljava/lang/reflect/Method;Ljava/lang/Object;Lorg/polyfrost/oneconfig/api/config/v1/Tree;)V
+}
+
+public final class org/polyfrost/oneconfig/api/config/v1/collect/impl/ReflectiveCollector$Companion {
 }
 
 public final class org/polyfrost/oneconfig/api/config/v1/dsl/ConfigDSL {
@@ -1394,10 +1512,16 @@ public final class org/polyfrost/oneconfig/api/config/v1/dsl/ConfigDSL$TextProp 
 	public final fun getPlaceholder ()Ljava/lang/String;
 	public final fun getPlaceholderKey ()Ljava/lang/String;
 	public final fun getRegex ()Ljava/lang/String;
+	public final fun getSecure ()Z
+	public final fun getSecureShowChars ()Ljava/lang/String;
+	public final fun getSecureShowLast ()I
 	public final fun setMultiline (Z)V
 	public final fun setPlaceholder (Ljava/lang/String;)V
 	public final fun setPlaceholderKey (Ljava/lang/String;)V
 	public final fun setRegex (Ljava/lang/String;)V
+	public final fun setSecure (Z)V
+	public final fun setSecureShowChars (Ljava/lang/String;)V
+	public final fun setSecureShowLast (I)V
 }
 
 public final class org/polyfrost/oneconfig/api/config/v1/dsl/Tree_extensionsKt {
@@ -1450,6 +1574,7 @@ public final class org/polyfrost/oneconfig/api/config/v1/migrate/MigrationScope 
 }
 
 public final class org/polyfrost/oneconfig/api/config/v1/serialize/adapter/impl/OneConfigKeybindAdapter : org/polyfrost/oneconfig/api/config/v1/serialize/adapter/Adapter {
+	public static final field $stable I
 	public fun <init> ()V
 	public fun <init> (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/internal/KeybindCodec;)V
 	public synthetic fun deserialize (Ljava/lang/Object;)Ljava/lang/Object;
@@ -1461,6 +1586,7 @@ public final class org/polyfrost/oneconfig/api/config/v1/serialize/adapter/impl/
 }
 
 public class org/polyfrost/oneconfig/api/config/v1/serialize/adapter/impl/PolyColorAdapter : org/polyfrost/oneconfig/api/config/v1/serialize/adapter/Adapter {
+	public static final field $stable I
 	public fun <init> ()V
 	public synthetic fun deserialize (Ljava/lang/Object;)Ljava/lang/Object;
 	public fun deserialize (Ljava/lang/Object;)Lorg/polyfrost/compose/render/PolyColor;
@@ -1475,7 +1601,9 @@ public abstract interface class org/polyfrost/oneconfig/api/config/v1/serialize/
 }
 
 public class org/polyfrost/oneconfig/api/config/v1/serialize/impl/NightConfigSerializer : org/polyfrost/oneconfig/api/config/v1/serialize/impl/FileSerializer {
+	public static final field $stable I
 	public static final field ALL [Lorg/polyfrost/oneconfig/api/config/v1/serialize/impl/FileSerializer;
+	public static final field Companion Lorg/polyfrost/oneconfig/api/config/v1/serialize/impl/NightConfigSerializer$Companion;
 	public static final field JSON Lorg/polyfrost/oneconfig/api/config/v1/serialize/impl/FileSerializer;
 	public static final field TOML Lorg/polyfrost/oneconfig/api/config/v1/serialize/impl/FileSerializer;
 	public static final field YAML Lorg/polyfrost/oneconfig/api/config/v1/serialize/impl/FileSerializer;
@@ -1485,5 +1613,8 @@ public class org/polyfrost/oneconfig/api/config/v1/serialize/impl/NightConfigSer
 	public fun getExtensions ()[Ljava/lang/String;
 	public synthetic fun serialize (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Ljava/lang/Object;
 	public fun serialize (Lorg/polyfrost/oneconfig/api/config/v1/Tree;)Ljava/lang/String;
+}
+
+public final class org/polyfrost/oneconfig/api/config/v1/serialize/impl/NightConfigSerializer$Companion {
 }
 

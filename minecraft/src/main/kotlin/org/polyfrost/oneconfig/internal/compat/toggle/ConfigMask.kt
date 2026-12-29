@@ -5,6 +5,7 @@ import java.lang.reflect.Array as ReflectArray
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import org.apache.logging.log4j.LogManager
+import org.apache.logging.log4j.Logger
 import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
@@ -238,6 +239,7 @@ internal class ConfigMask(
 
         val originals = ArrayList<Pair<Property<Any?>, Any?>>()
         for ((name, value) in values) {
+            // the option's value type is only known at runtime
             @Suppress("UNCHECKED_CAST")
             val prop = tree.getProp(*name.split('.').toTypedArray()) as? Property<Any?> ?: continue
             try {
@@ -273,10 +275,13 @@ internal class ConfigMask(
         return try {
             when {
                 value is PolyColor -> PolyColor(value.rawArgb, value.chroma, value.chromaSpeed)
+
                 type.isArray -> ReflectArray.getLength(value).let { length ->
                     ReflectArray.newInstance(type.componentType, length).also { System.arraycopy(value, 0, it, 0, length) }
                 }
+
                 value is List<*> -> ArrayList(value)
+
                 else -> ObjectSerializer.overwrite(type.getDeclaredConstructor().also { it.isAccessible = true }.newInstance(), value)
             }
         } catch (t: Throwable) {
@@ -353,18 +358,24 @@ internal class ConfigMask(
 
     /** YACL keeps the config in a static `ConfigClassHandler` rather than a singleton */
     private fun yaclHandler(type: Class<*>): Any? =
-        type.declaredFields.firstOrNull(::isYaclHandler)?.let { it.isAccessible = true; it.get(null) }
+        type.declaredFields.firstOrNull(::isYaclHandler)?.let {
+            it.isAccessible = true
+            it.get(null)
+        }
 
     private fun singleton(type: Class<*>): Any? =
         type.declaredFields.firstOrNull {
             Modifier.isStatic(it.modifiers) && it.type == type && it.name in SINGLETON_FIELDS
-        }?.let { it.isAccessible = true; it.get(null) }
+        }?.let {
+            it.isAccessible = true
+            it.get(null)
+        }
 
     private fun Tree.isNative(): Boolean =
         getMetadata<Any>(Backend.UI_ONLY_METADATA) != true && getMetadata<Any>(CompatSnapshots.SNAPSHOT_METADATA) != true
 
     private companion object {
-        val LOGGER = LogManager.getLogger("OneConfig/ModToggles")
+        val LOGGER: Logger = LogManager.getLogger("OneConfig/ModToggles")
         const val CUSTOM_SAVE = "custom_save"
         const val YACL_HANDLER = "dev.isxander.yacl3.config.v2.api.ConfigClassHandler"
         val NO_SAVE = Runnable { }

@@ -41,9 +41,10 @@ import androidx.compose.runtime.Composable
  *
  * There is no distinction between built-in and third-party visualizers because both use the same API
  */
-@Suppress("UNCHECKED_CAST")
 public fun interface Visualizer {
 
+    // public API that mods already use, so it keeps its shape
+    @Suppress("ComposableNaming")
     @Composable
     public fun visualize(prop: Property<*>)
 
@@ -206,6 +207,10 @@ public fun interface Visualizer {
 
     public class SliderListVisualizer : Visualizer {
         @Composable override fun visualize(prop: Property<*>) { Visualizer[SliderListVisualizer::class.java]?.visualize(prop) }
+    }
+
+    public class TreeListVisualizer : Visualizer {
+        @Composable override fun visualize(prop: Property<*>) { Visualizer[TreeListVisualizer::class.java]?.visualize(prop) }
     }
 
     public companion object {

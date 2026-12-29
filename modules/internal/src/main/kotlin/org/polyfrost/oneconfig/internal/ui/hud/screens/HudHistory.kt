@@ -116,6 +116,7 @@ private fun capture(): Layout {
     return Layout(ConfigManager.active(), huds)
 }
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 private fun write(hud: Hud, entry: Entry): Boolean {
     val options = HashMap<String, Property<*>>()
@@ -201,6 +202,7 @@ internal class HudHistory {
         recorded = now
         settling = null
         pending = null
+        wasBusy = false
     }
 
     private fun record(now: Layout) {
@@ -239,6 +241,15 @@ internal class HudHistory {
         pending = now
         val previous = settling
         if (previous != null && sameLayout(previous, now)) record(now) else settling = now
+    }
+
+    fun begin() {
+        reset(capture())
+    }
+
+    fun settle() {
+        checkpoint()
+        wasBusy = false
     }
 
     fun checkpoint() {

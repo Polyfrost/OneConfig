@@ -12,12 +12,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class Mixin_TickEvent {
 
     @Inject(method = "tick", at = @At("HEAD"))
-    private void tickStartCallback(CallbackInfo ci) {
+    private void oneconfig$tickStartCallback(CallbackInfo ci) {
         EventManager.INSTANCE.post(TickEvent.Start.INSTANCE);
     }
 
     @Inject(method = "tick", at = @At("TAIL"))
-    private void tickEndCallback(CallbackInfo ci) {
+    private void oneconfig$tickEndCallback(CallbackInfo ci) {
         EventManager.INSTANCE.post(TickEvent.End.INSTANCE);
     }
 

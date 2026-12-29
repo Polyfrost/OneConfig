@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalVersionOverloading::class)
+// keeps the deprecated UI kit working on top of design-ui
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.components
@@ -198,6 +199,30 @@ public fun ModalDialog(onDismiss: () -> Unit, width: Dp, dismissOnScrim: Boolean
 @Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
 @ExperimentalOneConfigUiApi
 @Composable
+public fun ModalDialog(
+    onDismiss: () -> Unit,
+    width: Dp,
+    height: Dp,
+    padding: PaddingValues,
+    spacing: Dp,
+    dismissOnScrim: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    ModalDialog(
+        onDismiss,
+        if (height.isSpecified) Modifier.height(height) else Modifier,
+        width,
+        dismissOnScrim = dismissOnScrim,
+        padding = padding,
+        spacing = spacing,
+        scrollBody = false,
+        content = content,
+    )
+}
+
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+@ExperimentalOneConfigUiApi
+@Composable
 public fun ModalPanel(width: Dp, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     ModalPanel(modifier, width, content = content)
 }
@@ -231,28 +256,4 @@ public fun ConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     ConfirmDialog(title, text, confirmLabel, onConfirm, onDismiss, Modifier, dismissLabel, ControlStyle.Primary, danger, icon, confirmEnabled)
-}
-
-@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
-@ExperimentalOneConfigUiApi
-@Composable
-public fun ModalDialog(
-    onDismiss: () -> Unit,
-    width: Dp,
-    height: Dp,
-    padding: PaddingValues,
-    spacing: Dp,
-    dismissOnScrim: Boolean,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    ModalDialog(
-        onDismiss,
-        if (height.isSpecified) Modifier.height(height) else Modifier,
-        width,
-        dismissOnScrim = dismissOnScrim,
-        padding = padding,
-        spacing = spacing,
-        scrollBody = false,
-        content = content,
-    )
 }

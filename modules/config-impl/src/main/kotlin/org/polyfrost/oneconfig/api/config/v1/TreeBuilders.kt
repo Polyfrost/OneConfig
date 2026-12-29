@@ -128,13 +128,21 @@ public fun Tree.text(
     description: String = "",
     category: String? = null,
     subcategory: String? = null,
-): Property<String> =
-    option(Properties.simple(id, title, description, default, String::class.java), Visualizer.TextVisualizer::class.java, category, subcategory) {
+    secure: Boolean = false,
+    secureShowLast: Int = 0,
+    secureShowChars: String = "",
+): Property<String> {
+    require(secureShowLast >= 0) { "text '$id' has a negative secureShowLast ($secureShowLast)" }
+    return option(Properties.simple(id, title, description, default, String::class.java), Visualizer.TextVisualizer::class.java, category, subcategory) {
         addMetadata("placeholder", placeholder)
         if (placeholder.isNullOrEmpty()) addMetadata("placeholderKey", TEXT_PLACEHOLDER_KEY)
         addMetadata("multiline", multiline)
         addMetadata("regex", regex)
+        addMetadata("secure", secure)
+        addMetadata("secureShowLast", secureShowLast)
+        if (secureShowChars.isNotEmpty()) addMetadata("secureShowChars", secureShowChars)
     }
+}
 
 @ApiStatus.Experimental
 @JvmOverloads
@@ -151,6 +159,7 @@ public fun Tree.keybind(
 @ApiStatus.Experimental
 public fun <T : Any> Tree.hidden(id: String, default: T): Property<T> {
     val cls = default.javaClass
+    // the class is T itself or the enum it belongs to
     @Suppress("UNCHECKED_CAST")
     val type = (if (!cls.isEnum && cls.superclass?.isEnum == true) cls.superclass else cls) as Class<T>
     return option(Properties.simple(id, null, null, default, type), null, null, null) {

@@ -17,6 +17,7 @@ public class Mixin_WalksyLib_ModEntryPointList {
         try {
             WalksyLibCompat.onLoad(this);
         } catch (Throwable ignored) {
+            // a broken compat layer must not break the mod it hooks into
         }
     }
 }

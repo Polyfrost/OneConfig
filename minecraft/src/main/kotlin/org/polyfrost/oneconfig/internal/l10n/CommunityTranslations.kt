@@ -4,6 +4,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.TranslationCredits
 import org.polyfrost.oneconfig.utils.v1.JsonUtils
 import org.polyfrost.oneconfig.utils.v1.Multithreading
@@ -15,6 +16,7 @@ import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import java.util.function.BiConsumer
 import java.util.function.Function
 
@@ -35,6 +37,8 @@ object CommunityTranslations {
 
     @Volatile
     private var lastFailure = 0L
+
+    private val pending = AtomicReference<Pair<List<String>, Set<String>>?>()
 
     private class Manifest(val timestamp: Long, val files: Map<String, Map<String, String>>)
 
@@ -62,11 +66,23 @@ object CommunityTranslations {
             }
             TranslationCredits.namespaces = applied
             if (!isUpToDate(manifest, wanted, present) && System.currentTimeMillis() - lastFailure >= RETRY_DELAY) {
-                Multithreading.submit {
-                    if (synchronized(refreshLock) { refresh(wanted, present) }) reloadLanguages()
-                }
+                scheduleRefresh(wanted, present)
             }
         }.onFailure { LOGGER.warn("Failed to apply community translations", it) }
+    }
+
+    @JvmStatic
+    fun retryPending() {
+        if (!OneConfigConfig.networkAllowed()) return
+        val (languages, namespaces) = pending.getAndSet(null) ?: return
+        Multithreading.submit {
+            if (synchronized(refreshLock) { refresh(languages, namespaces) }) reloadLanguages()
+        }
+    }
+
+    private fun scheduleRefresh(languages: List<String>, namespaces: Set<String>) {
+        pending.set(languages to namespaces)
+        retryPending()
     }
 
     private fun isUpToDate(manifest: Manifest?, languages: List<String>, namespaces: Set<String>): Boolean {
@@ -77,6 +93,10 @@ object CommunityTranslations {
     }
 
     private fun refresh(languages: List<String>, namespaces: Set<String>): Boolean {
+        if (!OneConfigConfig.networkAllowed()) {
+            pending.set(languages to namespaces)
+            return false
+        }
         val previous = readManifest()
         if (isUpToDate(previous, languages, namespaces)) return false
         var manifest = previous
@@ -111,10 +131,8 @@ object CommunityTranslations {
 
     private fun reloadLanguages() {
         val mc = Minecraft.getInstance()
-        //? if > 1.8.9 {
+        //~ if = 1.8.9 'onResourceManagerReload' -> 'reload'
         mc.execute { mc.languageManager.onResourceManagerReload(mc.resourceManager) }
-        //?} else
-        //mc.executeTask(Runnable { mc.languageManager.reload(mc.resourceManager) })
     }
 
     private fun parseManifest(text: String): Manifest? {

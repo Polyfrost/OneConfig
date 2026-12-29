@@ -8,6 +8,8 @@ import androidx.compose.runtime.snapshots.Snapshot
 import org.apache.logging.log4j.LogManager
 
 @ExperimentalOneConfigUiApi
+// an abstract class can gain members without breaking mods that extend it
+@Suppress("AbstractClassCanBeInterface")
 public abstract class ModsPageDecorator {
     @Composable
     public abstract fun Decorate(content: @Composable () -> Unit)

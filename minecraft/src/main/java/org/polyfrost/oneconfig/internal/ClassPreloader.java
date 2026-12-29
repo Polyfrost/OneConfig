@@ -51,6 +51,8 @@ import java.nio.file.Paths;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+// StbFonts is internal in PolyCompose, which only Java can still reach
+@SuppressWarnings("PreferKotlin")
 public final class ClassPreloader {
     private static final Logger LOGGER = LogManager.getLogger("OneConfig/ClassPreloader");
     private static final String LIST = "/assets/oneconfig/open-classes.txt";
@@ -64,6 +66,8 @@ public final class ClassPreloader {
     private ClassPreloader() {
     }
 
+    // warming classes up must not take CPU from the game
+    @SuppressWarnings("ThreadPriorityCheck")
     public static void init() {
         if (RECORD != null || Boolean.getBoolean("oneconfig.debug.noPreload")) {
             OneConfigUIScreen.stopWarmUp();
@@ -80,6 +84,8 @@ public final class ClassPreloader {
         }).register());
     }
 
+    // getDeclaredMethods() is only called to load and link each class
+    @SuppressWarnings("ReturnValueIgnored")
     private static void preload() {
         long start = System.nanoTime();
         ClassLoader loader = ClassPreloader.class.getClassLoader();
