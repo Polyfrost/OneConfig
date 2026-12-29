@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - HUD elements that aren't drawn, like after leaving a world, no longer take clicks from the screen in front of them
 - Solid colors keep their chroma speed after a restart, so turning chroma back on no longer resets it
 - The log no longer includes the query or login of a URL when a request fails, which could give away things like your location
+- Quick key combos no longer trigger the keybind of the plain key instead when the modifier is released first, and keys tapped right after each other no longer count as a combo
 - An option that rejects a new keybind, list, or other object keeps its old one, instead of using or showing the rejected one
 - Menu ambience that could not be downloaded is tried again when the menu is opened, without a restart
 - A config preview that fails no longer keeps its texture in memory until its page closes
