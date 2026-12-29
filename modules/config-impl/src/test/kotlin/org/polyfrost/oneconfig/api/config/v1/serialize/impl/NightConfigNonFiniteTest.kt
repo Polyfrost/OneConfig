@@ -33,6 +33,12 @@ import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Tree
 
 class NightConfigNonFiniteTest {
+    class Box {
+        var width: Float = 2f
+        var name: String = "box"
+        var points: List<Double> = listOf(1.0)
+    }
+
     private fun roundTrip(serializer: FileSerializer<String>): Tree = serializer.deserialize(
         serializer.serialize(
             Tree.tree("test").put(
@@ -56,6 +62,22 @@ class NightConfigNonFiniteTest {
         assertEquals(12.5, read.getProp("y")?.get())
         assertNull(read.getChild("nested")?.getProp("scale"))
         assertEquals("hud", read.getChild("nested")?.getProp("name")?.get())
+    }
+
+    @Test
+    fun jsonKeepsTheRestOfAnObject() {
+        val box = Box().apply { width = Float.NaN; name = "hud"; points = listOf(3.0, Double.NaN) }
+        val tree = Tree.tree("test").put(Properties.simple("box", null, null, box), Properties.simple("boxes", null, null, listOf(box, Box())))
+        val live = Properties.simple("box", null, null, Box())
+        val read = NightConfigSerializer.JSON.deserialize(NightConfigSerializer.JSON.serialize(tree))
+        Tree.tree("test").put(live).overwrite(read, true, false, null)
+        assertEquals("hud", live.get()?.name)
+        assertEquals(2f, live.get()?.width)
+        assertEquals(listOf(1.0), live.get()?.points)
+
+        val boxes = read.getProp("boxes")?.get() as List<*>
+        assertEquals(listOf("hud", "box"), boxes.map { (it as Map<*, *>)["name"] })
+        assertEquals(false, "width" in (boxes[0] as Map<*, *>))
     }
 
     @Test

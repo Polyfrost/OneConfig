@@ -174,6 +174,23 @@ class CompatSnapshotsTest {
     }
 
     @Test
+    fun nonFiniteValuesAreNotCaptured() {
+        val treeId = "compat_non_finite_test$run"
+        val tree = Tree.tree(treeId).put(
+            Properties.simple("x", null, null, Float.NaN),
+            Properties.simple("max", null, null, Double.POSITIVE_INFINITY),
+            Properties.simple("range", null, null, floatArrayOf(1f, Float.NEGATIVE_INFINITY)),
+            Properties.simple("y", null, null, 12.5),
+        )
+        val field = CompatSnapshots::class.java.getDeclaredField("store").also { it.isAccessible = true }
+        val store = field.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
+        val profile = ConfigManager.activeProfile()
+        CompatSnapshots::class.java.getDeclaredMethod("captureAll", Tree::class.java, String::class.java, Boolean::class.java)
+            .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree, profile, false)
+        assertEquals(mapOf<String, Any>("path:y" to 12.5), store.load(profile)[treeId])
+    }
+
+    @Test
     fun legacyIndexKeysSurviveARowInsertedAheadOfThem() {
         val profile = "legacy-key-migration-test"
         val treeId = "compat_legacy_key_test"

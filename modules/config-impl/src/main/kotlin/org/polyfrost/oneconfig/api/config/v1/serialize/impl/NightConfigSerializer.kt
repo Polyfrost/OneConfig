@@ -57,7 +57,6 @@ public open class NightConfigSerializer public constructor(
 ) : FileSerializer<String> {
     private val formats: Array<String> = arrayOf(*formats)
 
-    // JSON has no NaN or infinity, and a file with one can't be read back at all
     private val finiteOnly = ".json" in formats
 
     override fun getExtensions(): Array<String> = formats
@@ -163,8 +162,8 @@ public open class NightConfigSerializer public constructor(
                         toConfigValue(ObjectSerializer.INSTANCE.serialize(o, true))
                     } else o
                     if (finiteOnly && hasNonFinite(value)) {
-                        ConfigManager.LOGGER.warn("Not saving option {} as it holds NaN or infinity", n.id)
-                        continue
+                        ConfigManager.LOGGER.warn("Leaving NaN or infinity out of saved option {}", n.id)
+                        if (!removeNonFinite(value)) continue
                     }
                     cfg.add(n.id, value)
                 } else {
@@ -185,6 +184,16 @@ public open class NightConfigSerializer public constructor(
             is Collection<*> -> value.any(::hasNonFinite)
             is Config -> value.entrySet().any { hasNonFinite(it.getRawValue<Any>()) }
             else -> false
+        }
+
+        private fun removeNonFinite(value: Any?): Boolean = when (value) {
+            is Config -> {
+                val broken = value.entrySet().filter { !removeNonFinite(it.getRawValue<Any>()) }.map { it.key }
+                for (key in broken) value.remove<Any?>(listOf(key))
+                true
+            }
+            is Collection<*> -> value.all(::removeNonFinite)
+            else -> !hasNonFinite(value)
         }
 
         // NightConfig marks null values with its NULL_OBJECT singleton

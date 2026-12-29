@@ -121,6 +121,19 @@ class TreeListTest {
     }
 
     @Test
+    fun aNonFiniteSettingOnlyLosesItselfInJson() {
+        shapes.add(Shape().apply { width = Float.NaN; color = Color(10, 20, 30, 40) })
+        shapes.add(Shape().apply { width = 5f; color = Color(50, 60, 70, 80) })
+        val prop = shapesProperty()
+        val file = NightConfigSerializer.JSON.serialize(Tree.tree("test.json").put(prop))
+
+        shapes = ArrayList<TreeListTest.Shape>()
+        prop.setAs(NightConfigSerializer.JSON.deserialize(file).getProp("shapes")?.get())
+        assertEquals(listOf(2f, 5f), shapes.map { it.width })
+        assertEquals(listOf(Color(10, 20, 30, 40), Color(50, 60, 70, 80)), shapes.map { it.color })
+    }
+
+    @Test
     fun entriesSurviveAShareCodeIntoAnEmptyList() {
         val shape = Shape()
         shape.width = 0f
