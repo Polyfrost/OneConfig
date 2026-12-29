@@ -205,6 +205,7 @@ class HudFrameCacheTest {
             assertNull(hud.lastDraw, "the layer a HUD was drawn in is not always the one rendered without it")
         } finally {
             HudManager.activeInstances.remove(hud)
+            hud.runtimeOrNull?.dispose()
             HudManager.viewport = viewport
         }
     }
