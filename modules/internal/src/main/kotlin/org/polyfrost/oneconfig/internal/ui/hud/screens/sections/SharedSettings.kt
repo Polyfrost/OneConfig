@@ -136,8 +136,8 @@ private fun PositionAndScale(huds: List<Hud>, query: String, group: HudGroup?) {
             if (scalable) {
                 LabeledControl("Scale") {
                     NumberField(
-                        HudGroups.scaleOf(movable), { HudGroups.setScale(movable, it) },
-                        range = HudGroups.scaleRange(movable).let { it.start..it.endInclusive }, step = 0.25f, roundToDecimals = false, fractionDigits = 2,
+                        shownScale(movable), { setShownScale(movable, it) },
+                        range = shownScaleRange(movable), step = 0.25f, roundToDecimals = false, fractionDigits = 2,
                         width = GridCol3, unit = "x", enabled = !locked, fontSize = 13.sp,
                     )
                 }
@@ -154,9 +154,9 @@ private fun PositionAndScale(huds: List<Hud>, query: String, group: HudGroup?) {
             )
         }
         if (scalable && !locked) {
-            val scale = HudGroups.scaleOf(movable)
-            if (!HudGroups.hasUniformScale(movable)) {
-                GroupRow("Set every HUD to %.2fx".format(Locale.getDefault(Locale.Category.FORMAT), scale), "align") { HudGroups.matchScale(movable, scale) }
+            val scale = shownScale(movable)
+            if (!matchesShownScale(movable, scale)) {
+                GroupRow("Set every HUD to %.2fx".format(Locale.getDefault(Locale.Category.FORMAT), scale), "align") { matchShownScale(movable, scale) }
             }
         }
     }
