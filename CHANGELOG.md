@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - Removed custom config UI and mod toggle for wWaypoints, as wWaypoints 0.9.2 and above now handles this itself
+- Removed the HUD drag opacity option. The menu still dims while a HUD behind it is dragged
 
 ### Fixed
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option

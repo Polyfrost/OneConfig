@@ -72,9 +72,6 @@
   "oneconfig.preferences.reduced_motion.title": "Reduced Motion",
   "oneconfig.preferences.reduced_motion.description": "Replaces sliding, scaling and bouncing animations with quick fades, in OneConfig and in mods built on its UI components.",
 
-  "oneconfig.preferences.hud_drag_ui_opacity.title": "HUD Drag Opacity",
-  "oneconfig.preferences.hud_drag_ui_opacity.description": "How visible the OneConfig menu stays while you drag a HUD. 0 hides it and 100 keeps it fully visible.",
-
   "oneconfig.preferences.page_opacity.title": "Page Opacity",
   "oneconfig.preferences.page_opacity.description": "How opaque the OneConfig content panel background is. 0 = fully transparent, 100 = fully opaque.",
 
