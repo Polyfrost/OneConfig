@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
+import org.polyfrost.oneconfig.api.event.v1.events.KeyInputEvent
 import org.polyfrost.oneconfig.api.event.v1.events.MouseInputEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.event.v1.events.WindowFocusEvent
@@ -63,6 +64,21 @@ class KeybindDurationTest {
         tick()
         assertEquals(emptyList<Boolean>(), fired)
     }
+
+    @Test
+    fun aQuickClickDoesNotCompleteTheHold() {
+        bind.mods = KeyModifiers.CTRL
+        key(KeyInputEvent.PRESSED)
+        mouse(MouseInputEvent.PRESSED)
+        tick()
+        mouse(MouseInputEvent.RELEASED)
+        mouse(MouseInputEvent.PRESSED)
+        key(KeyInputEvent.RELEASED)
+        tick()
+        assertEquals(emptyList<Boolean>(), fired)
+    }
+
+    private fun key(state: Int) = EventManager.INSTANCE.post(KeyInputEvent(TestKeys.keyLeftControl, 0.toChar(), state))
 
     private fun mouse(state: Int, button: Int = BUTTON) = EventManager.INSTANCE.post(MouseInputEvent(button, state))
 

@@ -41,10 +41,8 @@ public object KeybindManager {
 
     private val downKeys = HashSet<Int>()
     private val downMouse = HashSet<Int>()
-    // presses since the last check or release
-    private val tappedKeys = HashSet<Int>()
-    private val tappedMouse = HashSet<Int>()
-    private val missedPresses = ArrayList<MissedPress>()
+    // presses since the last check, so a tap released within one frame still fires, and with the modifiers held for it
+    private val newPresses = ArrayList<Press>()
     private var inputChanged = false
 
     init {
@@ -55,10 +53,10 @@ public object KeybindManager {
             if (state == KeyInputEvent.REPEAT) return@eventHandler
             if (state == KeyInputEvent.PRESSED) {
                 downKeys += key
-                tappedKeys += key
+                recordPress(key, isMouse = false)
             } else {
-                keepMissedPress()
                 downKeys -= key
+                recordRelease(key, isMouse = false)
             }
             inputChanged = true
         }
@@ -66,10 +64,10 @@ public object KeybindManager {
         eventHandler { (btn, state): MouseInputEvent ->
             if (state == 1) {
                 downMouse += btn
-                tappedMouse += btn
+                recordPress(btn, isMouse = true)
             } else {
-                keepMissedPress()
                 downMouse -= btn
+                recordRelease(btn, isMouse = true)
             }
             inputChanged = true
         }
@@ -260,11 +258,17 @@ public object KeybindManager {
 
     private fun modsOf(keys: Set<Int>) = keys.fold(KeyModifiers.NONE) { acc, key -> acc or KeyModifiers.of(key) }
 
-    private fun keepMissedPress() {
-        if (tappedKeys.isEmpty() && tappedMouse.isEmpty()) return
-        missedPresses += MissedPress(tappedKeys.toSet(), tappedMouse.toSet(), downKeys.toSet(), downMouse.toSet())
-        tappedKeys.clear()
-        tappedMouse.clear()
+    private fun recordPress(code: Int, isMouse: Boolean) {
+        newPresses += Press(code, isMouse)
+        for (press in newPresses) {
+            if (!press.held) continue
+            press.keys += downKeys
+            press.mouse += downMouse
+        }
+    }
+
+    private fun recordRelease(code: Int, isMouse: Boolean) {
+        for (press in newPresses) if (press.code == code && press.isMouse == isMouse) press.held = false
     }
 
     @OptIn(ExperimentalOneConfigUiApi::class)
@@ -273,19 +277,19 @@ public object KeybindManager {
         val keys = downKeys.toSet()
         val mouse = downMouse.toSet()
         val mods = modsOf(keys)
-        val missed = missedPresses.toList()
-        missedPresses.clear()
-        tappedKeys.clear()
-        tappedMouse.clear()
+        val presses = newPresses.toList()
+        newPresses.clear()
         val typing = TextInputFocus.isTyping
         val captured = isInputCaptured()
         for (bind in binds) {
             // action is @Transient, so deserializers that skip the constructor (e.g. Gson) leave it null
             @Suppress("SENSELESS_COMPARISON")
             if (bind.action == null) continue
-            val triggered = !captured && (!typing || bind.firesWhileTyping) &&
-                (missed.any { it.triggers(bind) } || bind.test(keys, mouse, mods))
             val wasActive = bind in activeBinds
+            // a quick press can only start a keybind, holding it takes the keys that are really down
+            val pressed = !wasActive && bind.durationNanos <= 0L && presses.any { it.isPartOf(bind) }
+            val triggered = !captured && (!typing || bind.firesWhileTyping) &&
+                if (pressed) presses.any { it.isPartOf(bind) && it.triggers(bind) } else bind.test(keys, mouse, mods)
             if (!triggered) heldNanos.remove(bind)
             try {
                 if (triggered && !wasActive) {
@@ -315,26 +319,17 @@ public object KeybindManager {
         heldNanos.clear()
         downKeys.clear()
         downMouse.clear()
-        tappedKeys.clear()
-        tappedMouse.clear()
-        missedPresses.clear()
+        newPresses.clear()
     }
 
-    /**
-     * What was held when [pressedKeys] and [pressedMouse] were down, kept because something was released before the
-     * next check, so quick taps still fire and with the modifiers they were pressed with.
-     */
-    private class MissedPress(
-        private val pressedKeys: Set<Int>,
-        private val pressedMouse: Set<Int>,
-        private val keys: Set<Int>,
-        private val mouse: Set<Int>,
-    ) {
-        private val mods = modsOf(keys)
+    private class Press(val code: Int, val isMouse: Boolean) {
+        // everything held together with this press at some point before its release
+        val keys = HashSet<Int>()
+        val mouse = HashSet<Int>()
+        var held = true
 
-        fun triggers(bind: OneConfigKeybind): Boolean {
-            val pressed = bind.keyCodes?.any { it in pressedKeys } == true || bind.mouseBtns?.any { it in pressedMouse } == true
-            return pressed && bind.test(keys, mouse, mods)
-        }
+        fun isPartOf(bind: OneConfigKeybind) = (if (isMouse) bind.mouseBtns else bind.keyCodes)?.contains(code) == true
+
+        fun triggers(bind: OneConfigKeybind) = bind.test(keys, mouse, modsOf(keys))
     }
 }

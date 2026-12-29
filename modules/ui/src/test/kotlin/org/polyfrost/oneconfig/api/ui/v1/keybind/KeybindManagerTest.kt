@@ -98,13 +98,7 @@ class KeybindManagerTest {
 
     @Test
     fun quickTapsNeitherInterruptNorProlongAHeldBind() {
-        val exact = object : OneConfigKeybind(intArrayOf(KEY_G), null, KeyModifiers.NONE, 0L, { fired += it; true }) {
-            override fun test(downKeys: Set<Int>, downMouse: Set<Int>, currentMods: Byte) =
-                currentMods == mods && super.test(downKeys, downMouse, currentMods)
-        }
-        KeybindManager.unregister(bind)
-        KeybindManager.register(exact)
-        try {
+        withExactBind(KeyModifiers.NONE) {
             key(KEY_G, KeyInputEvent.PRESSED)
             tick()
             tap(TestKeys.keyLeftShift)
@@ -115,9 +109,45 @@ class KeybindManagerTest {
             key(KEY_G, KeyInputEvent.RELEASED)
             tick()
             assertEquals(listOf(true, false), fired)
-        } finally {
-            KeybindManager.unregister(exact)
         }
+    }
+
+    @Test
+    fun aPressIsNotCheckedAgainWithoutAModifierReleasedAfterIt() {
+        withExactBind(KeyModifiers.CTRL) {
+            key(TestKeys.keyLeftControl, KeyInputEvent.PRESSED)
+            tick()
+            key(TestKeys.keyLeftShift, KeyInputEvent.PRESSED)
+            key(KEY_G, KeyInputEvent.PRESSED)
+            key(TestKeys.keyLeftShift, KeyInputEvent.RELEASED)
+            frame()
+            assertEquals(emptyList<Boolean>(), fired)
+        }
+    }
+
+    @Test
+    fun anUnrelatedReleaseDoesNotBreakACombo() {
+        bind.mods = KeyModifiers.CTRL
+        key(KEY_H, KeyInputEvent.PRESSED)
+        tick()
+        key(KEY_G, KeyInputEvent.PRESSED)
+        key(KEY_H, KeyInputEvent.RELEASED)
+        key(TestKeys.keyLeftControl, KeyInputEvent.PRESSED)
+        key(KEY_G, KeyInputEvent.RELEASED)
+        tick()
+        assertEquals(listOf(true), fired)
+    }
+
+    @Test
+    fun aKeyPressedAfterTheModifierWasReleasedIsNotPartOfTheCombo() {
+        bind.mods = KeyModifiers.CTRL
+        key(TestKeys.keyLeftControl, KeyInputEvent.PRESSED)
+        tick()
+        key(KEY_H, KeyInputEvent.PRESSED)
+        key(TestKeys.keyLeftControl, KeyInputEvent.RELEASED)
+        key(KEY_G, KeyInputEvent.PRESSED)
+        tick()
+        assertEquals(emptyList<Boolean>(), fired)
     }
 
     @Test
@@ -142,6 +172,20 @@ class KeybindManagerTest {
     }
 
     private fun key(code: Int, state: Int) = EventManager.INSTANCE.post(KeyInputEvent(code, 0.toChar(), state))
+
+    private fun withExactBind(mods: Byte, block: () -> Unit) {
+        val exact = object : OneConfigKeybind(intArrayOf(KEY_G), null, mods, 0L, { fired += it; true }) {
+            override fun test(downKeys: Set<Int>, downMouse: Set<Int>, currentMods: Byte) =
+                currentMods == mods && super.test(downKeys, downMouse, currentMods)
+        }
+        KeybindManager.unregister(bind)
+        KeybindManager.register(exact)
+        try {
+            block()
+        } finally {
+            KeybindManager.unregister(exact)
+        }
+    }
 
     private fun tap(code: Int) {
         key(code, KeyInputEvent.PRESSED)
