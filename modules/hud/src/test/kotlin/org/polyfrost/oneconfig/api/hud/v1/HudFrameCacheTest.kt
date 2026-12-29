@@ -1,15 +1,22 @@
 package org.polyfrost.oneconfig.api.hud.v1
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.Snapshot
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.polyfrost.compose.render.CapturingRenderer
+import org.polyfrost.compose.render.PolyRenderer
+import org.polyfrost.compose.render.RenderContext
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import java.lang.reflect.Proxy
 import java.util.Arrays
 
 class HudFrameCacheTest {
@@ -54,6 +61,13 @@ class HudFrameCacheTest {
             set(value) {
                 super.staticW = value
             }
+    }
+
+    class EmptyHud : Hud("empty-hud", "Empty Hud", Category.INFO) {
+        @Composable
+        override fun Content() {}
+        override fun update(): Boolean = true
+        override fun shouldShow(): Boolean = true
     }
 
     private var savedWidth: Float = 0f
@@ -162,6 +176,44 @@ class HudFrameCacheTest {
         HudManager.isConfigUiOpen = true
         assertEquals(-1, hud.geometryStamp, "editing turns the cache off")
     }
+
+    @Test
+    fun hudWhichIsNoLongerDrawnDropsItsLastDraw() {
+        ConfigManager.active()
+        val viewport = HudManager.viewport
+        HudManager.viewport = HudViewport(0f, 0f, 960f, 540f, 1f)
+        HudManager.isGuiScreenOpen = false
+        val hud = EmptyHud()
+        HudManager.activeInstances.add(hud)
+        try {
+            val ctx = RenderContext(capturingRenderer())
+            HudManager.render(ctx, 960f, 540f)
+            assertNotNull(hud.lastDraw, "setup: a drawn HUD keeps what it drew for the next frame")
+
+            hud.hidden = true
+            HudManager.render(ctx, 960f, 540f)
+            assertNull(hud.lastDraw, "what a hidden HUD drew can hold large images")
+
+            hud.hidden = false
+            HudManager.render(ctx, 960f, 540f)
+            assertNotNull(hud.lastDraw)
+        } finally {
+            HudManager.activeInstances.remove(hud)
+            HudManager.viewport = viewport
+        }
+    }
+
+    // draws nothing, and accepts whatever it captured before
+    private fun capturingRenderer(): PolyRenderer = Proxy.newProxyInstance(
+        javaClass.classLoader,
+        arrayOf(PolyRenderer::class.java, CapturingRenderer::class.java),
+    ) { _, method, _ ->
+        when (method.returnType) {
+            Boolean::class.javaPrimitiveType -> true
+            Any::class.java -> "captured"
+            else -> null
+        }
+    } as PolyRenderer
 
     @Test
     fun overriddenGeometryIsReadLive() {

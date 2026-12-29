@@ -1998,7 +1998,10 @@ public object HudManager {
         }
         for (i in previous.indices) {
             val hud = previous[i]
-            if (hud.lastDrawRender != renderId && hud.lastDrawLayer == layer) drawReadObserver.clear(hud)
+            if (hud.lastDrawRender != renderId && hud.lastDrawLayer == layer) {
+                hud.lastDraw = null
+                drawReadObserver.clear(hud)
+            }
         }
         layerSpareHuds[layer] = previous
         layerDrawnHuds[layer] = drawnHuds
