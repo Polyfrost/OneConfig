@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.net.URLClassLoader
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.function.BooleanSupplier
@@ -24,15 +25,16 @@ class HudInitDeadlockTest {
                         state.intValue++
                         wrote.countDown()
                     }
-                    wrote.await(5, TimeUnit.SECONDS)
+                    wrote.await()
                 }
             }
             state.intValue++
-            val initThread = thread(isDaemon = true, name = INIT_THREAD) {
+            val init = FutureTask {
                 Class.forName("org.polyfrost.oneconfig.api.hud.v1.Hud", true, javaClass.classLoader)
             }
-            initThread.join(TimeUnit.SECONDS.toMillis(20))
-            return started.get() && wrote.count == 0L && !initThread.isAlive
+            thread(isDaemon = true, name = INIT_THREAD) { init.run() }
+            init.get(20, TimeUnit.SECONDS)
+            return started.get()
         }
     }
 
