@@ -948,7 +948,7 @@ object YACLCompat {
                     slot?.let { ctx.unsaved += it }
                 } else {
                     if (!applying) {
-                        if (changed && option.call("applyValue") == true) ctx.pendFlags(resolveFlags(option))
+                        if (changed) applyPending(option, ctx)
                         ctx.tree?.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true)
                     }
                     slot?.let { syncProperty(it, ctx) }
@@ -958,6 +958,17 @@ object YACLCompat {
         }
         runCatching { addListener.invoke(option, listener) }
             .onFailure { LOGGER.debug("Failed to listen to a YACL option", it) }
+    }
+
+    private fun applyPending(option: Any, ctx: Ctx) {
+        val outer = ctx.writing
+        ctx.writing = option
+        try {
+            if (option.call("applyValue") == true) ctx.pendFlags(resolveFlags(option))
+            if (option.call("changed") == true) option.call("forgetPendingValue")
+        } finally {
+            ctx.writing = outer
+        }
     }
 
     // the option's value type is only known at runtime

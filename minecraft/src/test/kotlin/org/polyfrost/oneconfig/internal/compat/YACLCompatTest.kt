@@ -108,6 +108,15 @@ class YACLCompatTest {
     }
 
     @Test
+    fun aValueTheModLimitsShowsWhatItKept() {
+        val option = BoundOption(50, limit = { (it as Int).coerceAtMost(100) })
+        open(FakeYacl("Settings", option))
+
+        option.requestSet(120)
+        assertEquals(listOf<Any?>(100, 100), listOf(option.saved, option<Int>().get()))
+    }
+
+    @Test
     fun anOptionOneConfigCannotShowIsAppliedAndSaved() {
         val hidden = BoundOption(Any())
         val value = Any()
@@ -198,13 +207,14 @@ class YACLCompatTest {
         }
     }
 
-    class BoundOption(var saved: Any, name: String = "Enabled") : FakeOption(saved, name) {
+    class BoundOption(var saved: Any, name: String = "Enabled", private val limit: (Any) -> Any = { it }) : FakeOption(saved, name) {
         fun changed() = pendingValue() != saved
         fun applyValue(): Boolean {
             if (!changed()) return false
-            saved = pendingValue()
+            saved = limit(pendingValue())
             return true
         }
+        fun forgetPendingValue() = requestSet(saved)
     }
 
     class YACLScreen(val config: Any, private val parent: Any?) {
