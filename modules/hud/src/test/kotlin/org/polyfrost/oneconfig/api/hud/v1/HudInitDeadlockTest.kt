@@ -18,9 +18,8 @@ class HudInitDeadlockTest {
             val state = mutableIntStateOf(0)
             val wrote = CountDownLatch(1)
             val started = AtomicBoolean()
-            lateinit var initThread: Thread
             Snapshot.registerApplyObserver { _, _ ->
-                if (Thread.currentThread() === initThread && started.compareAndSet(false, true)) {
+                if (Thread.currentThread().name == INIT_THREAD && started.compareAndSet(false, true)) {
                     thread(isDaemon = true) {
                         state.intValue++
                         wrote.countDown()
@@ -29,10 +28,9 @@ class HudInitDeadlockTest {
                 }
             }
             state.intValue++
-            initThread = thread(isDaemon = true, start = false) {
+            val initThread = thread(isDaemon = true, name = INIT_THREAD) {
                 Class.forName("org.polyfrost.oneconfig.api.hud.v1.Hud", true, javaClass.classLoader)
             }
-            initThread.start()
             initThread.join(TimeUnit.SECONDS.toMillis(20))
             return started.get() && wrote.count == 0L && !initThread.isAlive
         }
@@ -46,5 +44,9 @@ class HudInitDeadlockTest {
         val scenario = loader.loadClass(WriteDuringHudInit::class.java.name)
             .getDeclaredConstructor().newInstance() as BooleanSupplier
         assertTrue(scenario.asBoolean)
+    }
+
+    private companion object {
+        const val INIT_THREAD = "hud-init"
     }
 }
