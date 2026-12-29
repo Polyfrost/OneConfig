@@ -41,9 +41,10 @@ public object KeybindManager {
 
     private val downKeys = HashSet<Int>()
     private val downMouse = HashSet<Int>()
-    // presses since the last check, so a tap released within one frame still fires
-    private val tappedKeys = HashSet<Int>()
-    private val tappedMouse = HashSet<Int>()
+    // keys and buttons as they were before a release that came sooner than the check of the latest press,
+    // so quick taps still fire, and with the modifiers they were pressed with
+    private val missedInputs = ArrayDeque<Pair<Set<Int>, Set<Int>>>()
+    private var pressUnchecked = false
     private var inputChanged = false
 
     init {
@@ -54,8 +55,9 @@ public object KeybindManager {
             if (state == KeyInputEvent.REPEAT) return@eventHandler
             if (state == KeyInputEvent.PRESSED) {
                 downKeys += key
-                tappedKeys += key
+                pressUnchecked = true
             } else {
+                keepUncheckedPress()
                 downKeys -= key
             }
             inputChanged = true
@@ -64,19 +66,20 @@ public object KeybindManager {
         eventHandler { (btn, state): MouseInputEvent ->
             if (state == 1) {
                 downMouse += btn
-                tappedMouse += btn
+                pressUnchecked = true
             } else {
+                keepUncheckedPress()
                 downMouse -= btn
             }
             inputChanged = true
         }
 
         eventHandler { _: TickEvent.End ->
-            checkBinds(TICK_NANOS)
+            checkInputs(TICK_NANOS)
         }
 
         eventHandler { _: FramebufferRenderEvent.End ->
-            if (inputChanged) checkBinds(0L)
+            if (inputChanged) checkInputs(0L)
         }
 
         eventHandler { (screen): ScreenOpenEvent ->
@@ -257,14 +260,29 @@ public object KeybindManager {
 
     private fun modsOf(keys: Set<Int>) = keys.fold(KeyModifiers.NONE) { acc, key -> acc or KeyModifiers.of(key) }
 
-    @OptIn(ExperimentalOneConfigUiApi::class)
-    private fun checkBinds(elapsedNanos: Long) {
+    private fun keepUncheckedPress() {
+        if (!pressUnchecked) return
+        missedInputs.addLast(downKeys.toSet() to downMouse.toSet())
+        pressUnchecked = false
+    }
+
+    private fun checkInputs(elapsedNanos: Long) {
         inputChanged = false
-        val keys = downKeys + tappedKeys
-        val mouse = downMouse + tappedMouse
+        if (missedInputs.isEmpty()) {
+            pressUnchecked = false
+            checkBinds(downKeys.toSet(), downMouse.toSet(), elapsedNanos)
+            return
+        }
+        keepUncheckedPress()
+        while (missedInputs.isNotEmpty()) {
+            val (keys, mouse) = missedInputs.removeFirst()
+            checkBinds(keys, mouse, if (missedInputs.isEmpty()) elapsedNanos else 0L)
+        }
+    }
+
+    @OptIn(ExperimentalOneConfigUiApi::class)
+    private fun checkBinds(keys: Set<Int>, mouse: Set<Int>, elapsedNanos: Long) {
         val mods = modsOf(keys)
-        tappedKeys.clear()
-        tappedMouse.clear()
         val typing = TextInputFocus.isTyping
         val captured = isInputCaptured()
         for (bind in binds) {
@@ -302,7 +320,7 @@ public object KeybindManager {
         heldNanos.clear()
         downKeys.clear()
         downMouse.clear()
-        tappedKeys.clear()
-        tappedMouse.clear()
+        missedInputs.clear()
+        pressUnchecked = false
     }
 }
