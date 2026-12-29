@@ -4,6 +4,7 @@ package org.polyfrost.oneconfig.internal.compat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -105,6 +106,22 @@ class YACLCompatTest {
         val property = tree().map.values.single { (it as? Property<*>)?.title == "Parent" } as Property<Boolean>
         property.setAsReferential(true)
         assertEquals(listOf<Any>(true, true), listOf(parent.saved, child.saved))
+    }
+
+    @Test
+    fun anOptionSetByAnotherIsAppliedWithAProfile() {
+        val child = BoundOption(false, "Child")
+        val parent = BoundOption(false, "Parent")
+        parent.addListener { _, value -> child.requestSet(checkNotNull(value)) }
+        open(FakeYacl("Settings", parent, child))
+        parent.requestSet(true)
+        assertEquals(listOf<Any>(true, true), listOf(parent.saved, child.saved))
+
+        val profile = ConfigManager.activeProfile()
+        CompatSnapshots.INSTANCE.onProfileChanged("yacl-test")
+        val inOther = listOf(parent.saved, child.saved)
+        CompatSnapshots.INSTANCE.onProfileChanged(profile)
+        assertEquals(listOf(listOf<Any>(false, false), listOf(true, true)), listOf(inOther, listOf(parent.saved, child.saved)))
     }
 
     @Test
