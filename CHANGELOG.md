@@ -28,7 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Marked as incompatible with Hotwire versions below 0.9.8.3-beta.5
 - The Hotwire page lists the mods Hotwire won't switch with a lock that says why, and picking a mod Hotwire can't switch right now says why instead of picking it
+- The HUD editor is faster with SkyHanni
 - API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
+- API: `ClipboardHelper.setImage` can be called from any thread on macOS, where only the clipboard access itself now runs on the render thread
 - API: `@PreviousNames` and `previousNames()` now take plain old IDs from the same config or accordion rather than category paths
 
 ### Removed
@@ -63,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exported profiles no longer include passwords and API keys of mods that aren't installed anymore, or that a mod saved in an older version. Settings of mods that aren't loaded are left out, and a notification lists them
 - Settings codes no longer include values that a mod saved in an older version but has no option for anymore, which could be secrets
 - The log no longer shows the values of secure options that could not be read
+- HUDs that are no longer shown don't keep what they last drew in memory, such as an album cover
 - Exporting or cloning the Default profile now keeps the list of disabled mods and which config migrations already ran, so migrations no longer run twice
 - Switching to a profile without a value for an option, such as one that was added later, now uses the option's default instead of the value of the previous profile
 - Mods that save their config while it is still loading no longer overwrite its stored values
