@@ -108,6 +108,22 @@ class YACLCompatTest {
     }
 
     @Test
+    fun anOptionInTwoPlacesIsRefreshedInBoth() {
+        val option = BoundOption(false)
+        open(FakeYacl("Settings", option, option))
+        val refreshed = ArrayList<String?>()
+        for (property in tree().map.values.filterIsInstance<Property<*>>()) {
+            property.addCallback { _ ->
+                refreshed.add(property.id)
+                false
+            }
+        }
+
+        option.requestSet(true)
+        assertEquals(2, refreshed.distinct().size)
+    }
+
+    @Test
     fun aValueTheModLimitsShowsWhatItKept() {
         val option = BoundOption(50, limit = { (it as Int).coerceAtMost(100) })
         open(FakeYacl("Settings", option))

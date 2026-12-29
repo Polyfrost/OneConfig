@@ -189,7 +189,8 @@ object YACLCompat {
                 val ctx = Ctx(yaclInstance)
                 val tree = parseYACLInstance(yaclInstance, mod, ctx)
                 if (tree != null) {
-                    for (option in optionsOf(yaclInstance)) listenForExternalChanges(option, ctx.slotOf[option], ctx)
+                    for (slot in ctx.slots.values) listenForExternalChanges(slot.option, slot, ctx)
+                    listenToHiddenOptions(ctx, emptyList())
                     ctx.tree = CompatSnapshots.register(tree)
                     CompatLoader.markFirstModAsSkip()
                     if (key != null) contexts[key] = ctx
@@ -233,7 +234,6 @@ object YACLCompat {
         val fresh = Ctx(yaclInstance)
         parseYACLInstance(yaclInstance, null, fresh) ?: return
         val listening = optionsOf(ctx.yacl)
-        val heldBy = IdentityHashMap<Any, Slot>()
         ctx.yacl = yaclInstance
         ctx.cachedScreen = null
         ctx.save = fresh.save
@@ -242,13 +242,17 @@ object YACLCompat {
             val held = ctx.slots[id]?.takeIf { it.option.javaClass == slot.option.javaClass } ?: continue
             if (held.option === slot.option) continue
             held.option = slot.option
-            heldBy[slot.option] = held
+            listenForExternalChanges(held.option, held, ctx)
         }
-        for (option in optionsOf(yaclInstance)) {
-            val held = heldBy[option]
-            if (held != null || listening.none { it === option }) listenForExternalChanges(option, held, ctx)
-        }
+        listenToHiddenOptions(ctx, listening)
         ctx.revaluateDisplays()
+    }
+
+    private fun listenToHiddenOptions(ctx: Ctx, listening: List<Any>) {
+        for (option in optionsOf(ctx.yacl)) {
+            if (listening.any { it === option } || ctx.slots.values.any { it.option === option }) continue
+            listenForExternalChanges(option, null, ctx)
+        }
     }
 
     private fun parseYACLInstance(yaclInstance: Any, mod: ModInfo?, ctx: Ctx): Tree? {
