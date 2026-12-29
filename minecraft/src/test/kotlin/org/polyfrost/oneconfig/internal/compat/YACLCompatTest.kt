@@ -156,11 +156,22 @@ class YACLCompatTest {
         assertEquals(true, option.saved)
     }
 
+    @Test
+    fun eventsOnTheYaclScreenDoNotAskForASave() {
+        val hidden = BoundOption(Any())
+        val yacl = FakeYacl("Settings", hidden, BoundOption(false))
+        open(yacl)
+
+        show(YACLScreen(yacl, null))
+        hidden.requestSet(hidden.saved)
+        assertEquals(null, needsSaving())
+    }
+
     private fun show(screen: Any?) = EventManager.INSTANCE.post(ScreenOpenEvent(screen))
 
     private fun pressButton() = tree().map.values.firstNotNullOf { it.getMetadata<Runnable>("runnable") }.run()
 
-    private fun needsSaving() = tree().getMetadata<Boolean>(Backend.CUSTOM_SAVE_DIRTY_METADATA)
+    private fun needsSaving(): Boolean? = tree().getMetadata<Boolean>(Backend.CUSTOM_SAVE_DIRTY_METADATA)
 
     private fun open(yacl: FakeYacl) = CompatLoader.withForcedModId(MOD_ID) { YACLCompat.parseYACL(yacl) }
 

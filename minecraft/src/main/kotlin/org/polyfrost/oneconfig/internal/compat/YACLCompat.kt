@@ -944,10 +944,11 @@ object YACLCompat {
             val applying = CompatSnapshots.isApplying()
             Platform.screen().runOnUiThread {
                 val changed = option.call("changed") == true
-                if (changed && isBeingEdited(option)) {
+                val edited = isBeingEdited(option)
+                if (changed && edited) {
                     slot?.let { ctx.unsaved += it }
                 } else {
-                    if (!applying) {
+                    if (!applying && !edited) {
                         if (changed) applyPending(option, ctx)
                         ctx.tree?.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true)
                     }
