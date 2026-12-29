@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `ClipboardHelper.setImage` can be called from any thread on macOS, where only the clipboard access itself now runs on the render thread
 - API: `@PreviousNames` and `previousNames()` now take plain old IDs from the same config or accordion rather than category paths
 - Switched to OSL commands API on 1.8.9, OSL 0.29.0 or newer is required
+- The HUD editor grays out the text weights a HUD's font doesn't have, and says so when hovering them
 
 ### Removed
 - Removed custom config UI and mod toggle for wWaypoints, as wWaypoints 0.9.2 and above now handles this itself

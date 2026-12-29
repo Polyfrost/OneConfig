@@ -30,12 +30,15 @@ import org.polyfrost.oneconfig.api.config.v1.internal.ConfigVisualizer
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudGroup
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
+import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.settings.Dropdown
+import org.polyfrost.oneconfig.internal.ui.components.settings.LimitedDropdown
 import org.polyfrost.oneconfig.internal.ui.fonts.fontFileDrop
 import org.polyfrost.oneconfig.internal.ui.hud.HudSettingsContent
 import org.polyfrost.oneconfig.internal.ui.hud.repairHudStaticSize
 import org.polyfrost.oneconfig.internal.ui.hud.screens.draggableHuds
+import org.polyfrost.oneconfig.internal.ui.hud.weightUnavailableReason
 import org.polyfrost.oneconfig.internal.ui.screens.ConfigListRow
 import org.polyfrost.oneconfig.internal.ui.screens.HudCategoryList
 import org.polyfrost.oneconfig.internal.ui.screens.HudOptionRow
@@ -385,6 +388,8 @@ private fun <E : Any> SharedChoiceControl(option: SharedChoice<E>, huds: List<Hu
             ) {
                 Dropdown(values.map(option.name), selected, onSelect, width, mixed = mixed)
             }
+        } else if (option is SharedWeightChoice) {
+            LimitedDropdown(values.map(option.name), selected, onSelect, { weightUnavailableReason(huds, Weight.entries[it]) }, width, mixed)
         } else {
             Dropdown(values.map(option.name), selected, onSelect, width, mixed = mixed)
         }
