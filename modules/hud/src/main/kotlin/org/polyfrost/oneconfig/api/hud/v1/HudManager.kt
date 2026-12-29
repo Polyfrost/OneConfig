@@ -1396,11 +1396,7 @@ public object HudManager {
         }
         for (hud in activeInstances) {
             hud.setCollapsed(!isEditing && hud !is LegacyHudMarker && hud !in frameDrawn && collapsesWhenNotShown(hud))
-            // it can hold large images, and the layer it was drawn in may not be rendered again
-            if (hud.lastDraw != null && frameDrawn[hud] != true) {
-                hud.lastDraw = null
-                drawReadObserver.clear(hud)
-            }
+            if (hud.lastDraw != null) dropUnusedDraw(hud)
         }
         val writes = hudStateWrites.get()
         val guiScale = prepareScale
@@ -1430,6 +1426,13 @@ public object HudManager {
         for (i in backgroundOnly.indices) layoutOrder.add(backgroundOnly[i])
         backgroundOnly.clear()
         return volatileContent
+    }
+
+    // a draw can hold large images, and the layer it was made for may not be rendered again
+    private fun dropUnusedDraw(hud: Hud) {
+        if (frameDrawn[hud] == true) return
+        hud.lastDraw = null
+        drawReadObserver.clear(hud)
     }
 
     private fun shouldShow(hud: Hud): Boolean = try {
