@@ -299,11 +299,11 @@ private fun handleRecordingKey(
     }
 }
 
-private fun splitModifiers(codes: List<Int>): Pair<Byte, IntArray> {
+internal fun splitModifiers(codes: List<Int>): Pair<Byte, IntArray> {
     var mods = KeyModifiers.NONE
     val keys = ArrayList<Int>(codes.size)
     for (code in codes) {
-        val bit = KeyModifiers.of(code)
+        val bit = KeyModifiers.forRecording(code)
         if (bit != KeyModifiers.NONE) mods = (mods.toInt() or bit.toInt()).toByte() else keys += code
     }
     return mods to keys.toIntArray()

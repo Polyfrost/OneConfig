@@ -4,7 +4,6 @@ import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.utils.v1.OverwriteMergeable
-import kotlin.experimental.and
 
 public open class OneConfigKeybind(
     public var keyCodes: IntArray?,
@@ -129,7 +128,7 @@ public open class OneConfigKeybind(
 
     public open fun test(downKeys: Set<Int>, downMouse: Set<Int>, currentMods: Byte): Boolean {
         if (!isBound) return false
-        if (mods != KeyModifiers.NONE && (currentMods and mods) != mods) return false
+        if (mods != KeyModifiers.NONE && !KeyModifiers.matches(mods, currentMods, downKeys)) return false
         val keysHeld = keyCodes?.all { it in downKeys } ?: true
         val mouseHeld = mouseBtns?.all { it in downMouse } ?: true
         return keysHeld && mouseHeld
@@ -170,7 +169,7 @@ public open class OneConfigKeybind(
         public fun keyName(key: Int): String = Platform.compatibility().keys().keyName(key)
 
         private fun modifierNames(mods: Byte): List<String> = buildList {
-            if (KeyModifiers.has(mods, KeyModifiers.CTRL)) add("Ctrl")
+            if (KeyModifiers.has(mods, KeyModifiers.CTRL)) add(KeyModifiers.controlName(mods))
             if (KeyModifiers.has(mods, KeyModifiers.SHIFT)) add("Shift")
             if (KeyModifiers.has(mods, KeyModifiers.ALT)) add("Alt")
             if (KeyModifiers.has(mods, KeyModifiers.META)) add(if (DesktopHelper.isMac) "Cmd" else "Win")

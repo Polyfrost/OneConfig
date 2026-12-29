@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed custom config UI and mod toggle for wWaypoints, as wWaypoints 0.9.2 and above now handles this itself
 
 ### Fixed
+- Newly recorded Ctrl shortcuts distinguish Left Ctrl from Right Ctrl. Rebind an existing shortcut to make it use a specific side
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
 - HUDs which belong over chat no longer end up behind it on 1.21.1
 - API: Event handlers with the same priority now run in registration order, as documented
