@@ -35,6 +35,7 @@ import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.function.BooleanSupplier
 import java.util.function.Function
 
@@ -46,6 +47,7 @@ import java.util.function.Function
 public abstract class Backend {
     private val tracked = ConcurrentHashMap<String, Tree>()
     private val saveGenerations = ConcurrentHashMap<String, Long>()
+    private val treesVersionCounter = AtomicInteger()
     private val loading = ThreadLocal<Loading?>()
 
     /**
@@ -73,7 +75,7 @@ public abstract class Backend {
 
             if (isUiOnly(current) && isUiOnly(`in`)) {
                 if (isUiPlaceholder(current) && !isUiPlaceholder(`in`)) {
-                    tracked.remove(id)
+                    removeTree(id)
                     putSafe(`in`)
                     return RegistrationResult(`in`, RegistrationResult.NEW)
                 }
@@ -81,7 +83,7 @@ public abstract class Backend {
                 return RegistrationResult(current, RegistrationResult.MERGED)
             }
             if (isUiOnly(current)) {
-                tracked.remove(id)
+                removeTree(id)
                 if (load(`in`)) {
                     return RegistrationResult(`in`, RegistrationResult.LOADED)
                 }
@@ -271,7 +273,7 @@ public abstract class Backend {
      */
     public fun delete(id: String?): Boolean {
         if (id == null) throw NullPointerException("id cannot be null")
-        val tree = tracked.remove(id) ?: return false
+        val tree = removeTree(id) ?: return false
         requireNotNull(tree.id) { "tree must be master (have a valid ID)" }
         try {
             return delete0(tree)
@@ -287,7 +289,7 @@ public abstract class Backend {
     @ApiStatus.Internal
     public fun unregister(id: String?): Tree? {
         if (id == null) throw NullPointerException("id cannot be null")
-        return tracked.remove(id)
+        return removeTree(id)
     }
 
     public open fun exists(id: String?): Boolean {
@@ -297,14 +299,33 @@ public abstract class Backend {
 
     public operator fun get(id: String?): Tree? {
         if (id == null) return null
-        val loader = Function<String, Tree?> { key -> load(key)?.also { if (it.id == null) it.setID(key) } }
+        var inserted = false
+        val loader = Function<String, Tree?> { key ->
+            load(key)?.also {
+                if (it.id == null) it.setID(key)
+                inserted = true
+            }
+        }
         // returning null leaves the ID untracked, which the signature doesn't mention
         @Suppress("UNCHECKED_CAST")
-        return tracked.computeIfAbsent(id, loader as Function<String, Tree>)
+        val tree: Tree? = tracked.computeIfAbsent(id, loader as Function<String, Tree>)
+        if (inserted) treesChanged()
+        return tree
     }
 
     public val trees: @UnmodifiableView Collection<Tree>
         get() = Collections.unmodifiableCollection(tracked.values)
+
+    @get:ApiStatus.Internal
+    public val treesVersion: Int
+        get() = treesVersionCounter.get()
+
+    @ApiStatus.Internal
+    public fun treesChanged() {
+        treesVersionCounter.incrementAndGet()
+    }
+
+    private fun removeTree(id: String): Tree? = tracked.remove(id)?.also { treesChanged() }
 
     protected fun canUpdate(id: String?): Boolean {
         val tree = if (id == null) null else tracked[id]
@@ -348,7 +369,7 @@ public abstract class Backend {
      */
     @ApiStatus.Experimental
     public fun corrupt(id: String): Boolean {
-        val t = tracked.remove(id) ?: return false
+        val t = removeTree(id) ?: return false
         return corrupt0(t)
     }
 
@@ -359,8 +380,10 @@ public abstract class Backend {
         // the tree must either be new or be the exact same instance as the one already stored
         // anything else means the backend has desynced
         val id = `in`.id ?: throw NullPointerException("tree must have an ID")
-        val out = tracked.put(id, `in`) ?: return
-        check(out === `in`) { "Backend desync detected for tree " + `in`.id }
+        val out = tracked.put(id, `in`)
+        if (out === `in`) return
+        treesChanged()
+        check(out == null) { "Backend desync detected for tree " + `in`.id }
     }
 
     private class Loading(val tree: Tree) {

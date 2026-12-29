@@ -29,6 +29,7 @@ package org.polyfrost.oneconfig.api.config.v1
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -57,6 +58,21 @@ class DetachedRebindTest {
     fun tearDown() {
         ConfigManager.openProfile("")
         cleanup()
+    }
+
+    @Test
+    fun treesVersionChangesOnlyWhenTreesComeOrGo() {
+        val manager = ConfigManager.active()
+        val tree = Tree.tree(OWN_SAVE).put(Properties.simple("value", "Value", "", 1))
+        tree.addMetadata("custom_save", Runnable { })
+        val before = manager.treesVersion()
+        manager.register(tree)
+        val added = manager.treesVersion()
+        assertNotEquals(before, added)
+        manager.save(tree)
+        assertEquals(added, manager.treesVersion())
+        manager.unregister(OWN_SAVE)
+        assertNotEquals(added, manager.treesVersion())
     }
 
     @Test

@@ -156,6 +156,14 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
 
     public fun trees(): @UnmodifiableView Collection<Tree> = backend.trees
 
+    @ApiStatus.Internal
+    public fun treesVersion(): Int = backend.treesVersion
+
+    @ApiStatus.Internal
+    public fun treesChanged() {
+        backend.treesChanged()
+    }
+
     public fun load(id: String): Tree? {
         runPendingMigrations()
         return backend.load(id)
