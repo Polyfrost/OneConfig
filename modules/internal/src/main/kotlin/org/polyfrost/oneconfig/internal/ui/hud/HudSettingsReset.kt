@@ -36,7 +36,6 @@ import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
-import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.OneConfigConfig
@@ -51,6 +50,7 @@ import org.polyfrost.oneconfig.internal.ui.components.settings.resetOption
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.hud.screens.HudAlign
 import org.polyfrost.oneconfig.internal.ui.hud.screens.alignHuds
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.mergesBackground
 import org.polyfrost.oneconfig.internal.ui.hud.screens.tourString
 import kotlin.math.abs
 
@@ -481,7 +481,7 @@ private fun buildHudCanvasMenuEntries(
             icon = "x-circle",
         )
     }
-    val mergeable = actionTargets.filter { it !is LegacyHudMarker && it.canMergeBackground() }
+    val mergeable = actionTargets.filter(::mergesBackground)
     if (mergeable.any { it.mergeBackground && it.bgFused }) {
         entries += MenuAction(
             translated("oneconfig.hud.menu.detach", "Detach from group"),

@@ -66,6 +66,8 @@ internal fun hudSearchMatches(query: String, vararg labels: String) =
  *
  * Without [checked], a non-null [collapsedByDefault] still gives the header an arrow and picks whether the card starts folded
  *
+ * Nothing is drawn while [shown] is off
+ *
  * [onReset] adds a reset button after the title, shown while [canReset]. [content] is laid out in the panel grid and
  * given the first column's width
  */
@@ -74,6 +76,7 @@ internal fun CardSection(
     title: String,
     query: String,
     vararg labels: String,
+    shown: Boolean = true,
     checked: Boolean? = null,
     onCheckedChange: (Boolean) -> Unit = {},
     mixed: Boolean = false,
@@ -82,7 +85,7 @@ internal fun CardSection(
     collapsedByDefault: Boolean? = null,
     content: @Composable (col1: Dp) -> Unit,
 ) {
-    if (!hudSearchMatches(query, title, *labels)) return
+    if (!shown || !hudSearchMatches(query, title, *labels)) return
     val foldable = checked != null || collapsedByDefault != null
     var expanded by remember { mutableStateOf(checked == true || mixed || (checked == null && collapsedByDefault != true)) }
     Accordion(

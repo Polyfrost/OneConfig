@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
+import org.polyfrost.oneconfig.api.hud.v1.HudStyleOption
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
 import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.internal.ui.hud.HudFontChoice
@@ -184,10 +185,25 @@ internal fun drawsAppearance(hud: Hud): Boolean = hud !is LegacyHudMarker
 internal fun onGroupBackground(hud: Hud): Boolean =
     hud.groupBackground.isNotEmpty() && hud.groupBackground in hud.groupPath.split(HudGroups.SEPARATOR)
 
-internal fun mergesBackground(hud: Hud): Boolean = hud !is LegacyHudMarker && hud.canMergeBackground()
+/** Whether [hud] uses [option], which for one that is part of another also needs that one */
+internal fun usesStyle(hud: Hud, option: HudStyleOption): Boolean = drawsAppearance(hud) && option in hud.styleOptions && when (option) {
+    HudStyleOption.Shadow -> HudStyleOption.Text in hud.styleOptions
+    HudStyleOption.Border -> HudStyleOption.Background in hud.styleOptions
+    else -> true
+}
 
-private fun hasBorderOptions(hud: Hud): Boolean =
-    hud !is LegacyHudMarker && hud.hasBuiltInBorderOptions && hud.tree?.getProp("borderEnabled") != null
+private fun usesPadding(hud: Hud): Boolean = usesStyle(hud, HudStyleOption.Padding)
+
+private fun usesText(hud: Hud): Boolean = usesStyle(hud, HudStyleOption.Text)
+
+private fun usesShadow(hud: Hud): Boolean = usesStyle(hud, HudStyleOption.Shadow)
+
+private fun usesBackground(hud: Hud): Boolean = usesStyle(hud, HudStyleOption.Background)
+
+internal fun mergesBackground(hud: Hud): Boolean = usesBackground(hud) && hud.canMergeBackground()
+
+internal fun hasBorderOptions(hud: Hud): Boolean =
+    usesStyle(hud, HudStyleOption.Border) && hud.hasBuiltInBorderOptions && hud.tree?.getProp("borderEnabled") != null
 
 private inline fun <reified E : Enum<E>> enumChoice(
     id: String,
@@ -196,10 +212,11 @@ private inline fun <reified E : Enum<E>> enumChoice(
     noinline icon: ((E) -> String)? = null,
     noinline read: (Hud) -> E,
     noinline write: (Hud, E) -> Unit,
-): SharedChoice<E> = SharedChoice(id, label, section, enumValues<E>().toList(), { it.name }, icon, read, write)
+    noinline appliesTo: (Hud) -> Boolean,
+): SharedChoice<E> = SharedChoice(id, label, section, enumValues<E>().toList(), { it.name }, icon, read, write, appliesTo = appliesTo)
 
 internal class SharedFontChoice : SharedChoice<HudFontChoice>(
-    "font", "Font", SharedSection.Text, emptyList(), ::hudFontLabel, null, ::hudFontChoice, ::applyHudFontChoice,
+    "font", "Font", SharedSection.Text, emptyList(), ::hudFontLabel, null, ::hudFontChoice, ::applyHudFontChoice, appliesTo = ::usesText,
 ) {
     override val values: List<HudFontChoice> get() = hudFontChoices(UiFonts.families)
 
@@ -213,14 +230,14 @@ internal object SharedOptions {
     /** The options in the order they are drawn */
     @JvmField
     val all: List<SharedOption> = listOf(
-        SharedAmount("padLeft", "Left", SharedSection.Padding, 0f, 100f, 1f, { it.padLeft }, { h, v -> h.padLeft = v }),
-        SharedAmount("padRight", "Right", SharedSection.Padding, 0f, 100f, 1f, { it.padRight }, { h, v -> h.padRight = v }),
-        SharedAmount("padTop", "Top", SharedSection.Padding, 0f, 100f, 1f, { it.padTop }, { h, v -> h.padTop = v }),
-        SharedAmount("padBottom", "Bottom", SharedSection.Padding, 0f, 100f, 1f, { it.padBottom }, { h, v -> h.padBottom = v }),
+        SharedAmount("padLeft", "Left", SharedSection.Padding, 0f, 100f, 1f, { it.padLeft }, { h, v -> h.padLeft = v }, appliesTo = ::usesPadding),
+        SharedAmount("padRight", "Right", SharedSection.Padding, 0f, 100f, 1f, { it.padRight }, { h, v -> h.padRight = v }, appliesTo = ::usesPadding),
+        SharedAmount("padTop", "Top", SharedSection.Padding, 0f, 100f, 1f, { it.padTop }, { h, v -> h.padTop = v }, appliesTo = ::usesPadding),
+        SharedAmount("padBottom", "Bottom", SharedSection.Padding, 0f, 100f, 1f, { it.padBottom }, { h, v -> h.padBottom = v }, appliesTo = ::usesPadding),
         SharedFontChoice(),
         SharedAmount(
             "textScale", "Size", SharedSection.Text, 25f, 500f, 5f,
-            { it.textScale * 100f }, { h, v -> h.textScale = v / 100f }, unit = "%",
+            { it.textScale * 100f }, { h, v -> h.textScale = v / 100f }, unit = "%", appliesTo = ::usesText,
         ),
         SharedModifiers(
             "modifiers", "Modifiers", SharedSection.Text,
@@ -229,18 +246,21 @@ internal object SharedOptions {
                 SharedFlag("Italic", "italic", { it.textItalic }, { h, v -> h.textItalic = v }),
                 SharedFlag("Underline", "underline", { it.textUnderline }, { h, v -> h.textUnderline = v }),
             ),
+            appliesTo = ::usesText,
         ),
-        enumChoice<Weight>("textWeight", "Weight", SharedSection.Text, read = { it.textWeight }, write = { h, v -> h.textWeight = v }),
+        enumChoice<Weight>("textWeight", "Weight", SharedSection.Text, read = { it.textWeight }, write = { h, v -> h.textWeight = v }, appliesTo = ::usesText),
         enumChoice<CaseType>(
             "caseType", "Case", SharedSection.Text, { it.icon },
             read = { CaseType.entries[it.caseType.coerceIn(0, CaseType.entries.lastIndex)] },
             write = { h, v -> h.caseType = v.ordinal },
+            appliesTo = ::usesText,
         ),
         SharedColor(
             "textColor", "Text color", SharedSection.Text,
             { it.textColor }, { h, v -> h.textColor = v },
             { it.textChroma }, { h, v -> h.textChroma = v },
             { it.textChromaSpeed }, { h, v -> h.textChromaSpeed = v },
+            appliesTo = ::usesText,
         ),
         SharedChoice(
             "shadow", "Shadow", SharedSection.Text, ShadowMode.entries, { it.title }, null,
@@ -249,27 +269,27 @@ internal object SharedOptions {
                 h.showShadow = v != ShadowMode.Off
                 if (h.showShadow) h.fullShadow = v == ShadowMode.Full
             },
-            segmented = true,
+            segmented = true, appliesTo = ::usesShadow,
         ),
         SharedColor(
             "shadowColor", "Shadow color", SharedSection.Text,
             { it.shadowColor }, { h, v -> h.shadowColor = v },
             { it.shadowChroma }, { h, v -> h.shadowChroma = v },
             { it.shadowChromaSpeed }, { h, v -> h.shadowChromaSpeed = v },
-            shownWhen = { it.showShadow },
+            appliesTo = ::usesShadow, shownWhen = { it.showShadow },
         ),
-        SharedToggle("showBackground", "Show background", SharedSection.Background, { it.showBackground }, { h, v -> h.showBackground = v }),
+        SharedToggle("showBackground", "Show background", SharedSection.Background, { it.showBackground }, { h, v -> h.showBackground = v }, appliesTo = ::usesBackground),
         SharedAmount(
             "bgRadius", "Radius", SharedSection.Background, 0f, 32f, 1f,
             { it.bgRadius }, { h, v -> h.bgRadius = v },
-            shownWhen = { it.showBackground },
+            appliesTo = ::usesBackground, shownWhen = { it.showBackground },
         ),
         SharedColor(
             "bgColor", "Color", SharedSection.Background,
             { it.bgColor }, { h, v -> h.bgColor = v },
             { it.bgChroma }, { h, v -> h.bgChroma = v },
             { it.bgChromaSpeed }, { h, v -> h.bgChromaSpeed = v },
-            shownWhen = { it.showBackground },
+            appliesTo = ::usesBackground, shownWhen = { it.showBackground },
         ),
         SharedChoice(
             "merge", "Merge with neighbours", SharedSection.Background, MergeMode.entries, { it.title }, null,
