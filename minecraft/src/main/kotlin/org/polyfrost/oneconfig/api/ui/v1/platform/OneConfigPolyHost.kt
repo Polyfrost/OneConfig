@@ -153,6 +153,12 @@ object OneConfigPolyHost : PolyHost {
     }
 }
 
+/** Ignores input captures while [screen] is not showing, as a menu that keeps its scene when removed never drops focus */
+internal class ScreenPolyHost(private val screen: Any) : PolyHost by OneConfigPolyHost {
+    override fun addInputCapture(capture: BooleanSupplier): AutoCloseable =
+        OneConfigPolyHost.addInputCapture { screenKey() === screen && capture.asBoolean }
+}
+
 private fun StatusTone.notificationType(): NotificationType = when (this) {
     StatusTone.Info -> NotificationType.INFO
     StatusTone.Success -> NotificationType.SUCCESS
