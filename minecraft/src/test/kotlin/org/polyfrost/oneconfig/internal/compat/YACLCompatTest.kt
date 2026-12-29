@@ -8,6 +8,8 @@ import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.backend.Backend
+import org.polyfrost.oneconfig.api.event.v1.EventManager
+import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent
 import java.util.function.BiConsumer
 
 class YACLCompatTest {
@@ -15,6 +17,7 @@ class YACLCompatTest {
     @AfterEach
     fun forgetMod() {
         CompatLoader.nativeLoadedConfigs.remove(MOD_ID)
+        show(null)
     }
 
     @Test
@@ -71,13 +74,73 @@ class YACLCompatTest {
         val option = BoundOption(false)
         val edited = BoundOption(false).apply { requestSet(true) }
         open(FakeYacl("Settings", option, edited, PresetButton { option.requestSet(true) }))
-        val button = tree().map.values.single { it.getMetadata<Runnable>("runnable") != null }
 
-        checkNotNull(button.getMetadata<Runnable>("runnable")).run()
+        pressButton()
         assertEquals(true, option.saved)
         assertEquals(false, edited.saved)
-        assertEquals(true, tree().getMetadata<Boolean>(Backend.CUSTOM_SAVE_DIRTY_METADATA))
+        assertEquals(true, needsSaving())
     }
+
+    @Test
+    fun aValueSetAfterAButtonReturnsIsApplied() {
+        val option = BoundOption(false)
+        var confirm = {}
+        open(FakeYacl("Settings", option, PresetButton { confirm = { option.requestSet(true) } }))
+
+        pressButton()
+        show(Any())
+        confirm()
+        assertEquals(true, option.saved)
+        assertEquals(true, needsSaving())
+    }
+
+    @Test
+    fun anOptionSetByAnotherIsApplied() {
+        val child = BoundOption(false, "Child")
+        val parent = BoundOption(false, "Parent")
+        parent.addListener { _, value -> child.requestSet(checkNotNull(value)) }
+        open(FakeYacl("Settings", parent, child))
+
+        @Suppress("UNCHECKED_CAST") // both options hold a boolean
+        val property = tree().map.values.single { (it as? Property<*>)?.title == "Parent" } as Property<Boolean>
+        property.setAsReferential(true)
+        assertEquals(listOf<Any>(true, true), listOf(parent.saved, child.saved))
+    }
+
+    @Test
+    fun anOptionOneConfigCannotShowIsAppliedAndSaved() {
+        val hidden = BoundOption(Any())
+        val value = Any()
+        open(FakeYacl("Settings", hidden, PresetButton { hidden.requestSet(value) }))
+
+        pressButton()
+        assertEquals(value, hidden.saved)
+        assertEquals(true, needsSaving())
+    }
+
+    @Test
+    fun editsUnderAScreenOnTopOfTheYaclScreenStayPending() {
+        val option = BoundOption(false)
+        val modMenu = Any()
+        open(FakeYacl("Settings", option))
+
+        show(YACLScreen(modMenu))
+        show(Any())
+        option.requestSet(true)
+        assertEquals(false, option.saved)
+
+        option.requestSet(false)
+        show(YACLScreen(modMenu))
+        show(modMenu)
+        option.requestSet(true)
+        assertEquals(true, option.saved)
+    }
+
+    private fun show(screen: Any?) = EventManager.INSTANCE.post(ScreenOpenEvent(screen))
+
+    private fun pressButton() = tree().map.values.firstNotNullOf { it.getMetadata<Runnable>("runnable") }.run()
+
+    private fun needsSaving() = tree().getMetadata<Boolean>(Backend.CUSTOM_SAVE_DIRTY_METADATA)
 
     private fun open(yacl: FakeYacl) = CompatLoader.withForcedModId(MOD_ID) { YACLCompat.parseYACL(yacl) }
 
@@ -111,7 +174,7 @@ class YACLCompatTest {
         fun options() = options
     }
 
-    open class FakeOption(private var value: Any) : Named("Enabled") {
+    open class FakeOption(private var value: Any, name: String = "Enabled") : Named(name) {
         private val listeners = ArrayList<BiConsumer<Any?, Any?>>()
 
         fun pendingValue() = value
@@ -124,13 +187,17 @@ class YACLCompatTest {
         }
     }
 
-    class BoundOption(var saved: Any) : FakeOption(saved) {
+    class BoundOption(var saved: Any, name: String = "Enabled") : FakeOption(saved, name) {
         fun changed() = pendingValue() != saved
         fun applyValue(): Boolean {
             if (!changed()) return false
             saved = pendingValue()
             return true
         }
+    }
+
+    class YACLScreen(private val parent: Any?) {
+        override fun toString() = "YACL screen over $parent"
     }
 
     interface ButtonOption
