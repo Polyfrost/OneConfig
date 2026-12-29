@@ -36,6 +36,8 @@ internal object HudFonts {
         else -> 400
     }
 
+    fun regularOf(hud: Hud): String? = resolve(hud.fontFamily, weightOf(hud), hud.textItalic)
+
     fun keysOf(hud: Hud): HudFontKeys? {
         val family = hud.fontFamily
         if (family.isEmpty()) return null

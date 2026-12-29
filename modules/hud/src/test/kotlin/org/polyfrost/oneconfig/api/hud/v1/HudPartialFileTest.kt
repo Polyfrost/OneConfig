@@ -86,6 +86,20 @@ class HudPartialFileTest {
         assertEquals(emptyList<Any>(), errors)
     }
 
+    @Test
+    fun savedFontFamilyIsNotLeftOnTheMinecraftFont() {
+        val file = ConfigManager.active().folder.resolve(ID)
+        Files.createDirectories(file.parent)
+        Files.write(file, "{\"font\": \"Minecraft\", \"fontFamily\": \"Nunito\"}".toByteArray(StandardCharsets.UTF_8))
+        HudManager.register(PartialHud())
+
+        HudManager.initialize()
+
+        val hud = HudManager.getHudsOfType(PartialHud::class.java).single()
+        assertEquals("Nunito", hud.fontFamily)
+        assertEquals(Font.Poppins, hud.font)
+    }
+
     class PartialHud : TextHud("test-partial.json", "Test Partial HUD", Hud.Category.INFO, "", "") {
 
         override fun defaultPosition(): Pair<Float, Float> = Pair<Float, Float>(10f, 10f)

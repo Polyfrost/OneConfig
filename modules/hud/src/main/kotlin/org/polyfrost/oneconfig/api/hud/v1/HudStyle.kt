@@ -178,7 +178,7 @@ public object HudStyles {
         val from = previous ?: builtInStyles[hud.javaClass] ?: HudStyle()
         fun <T> kept(current: T, pick: (HudStyle) -> T): Boolean = current == pick(from)
         fun keptColor(current: PolyColor, pick: (HudStyle) -> PolyColor): Boolean = current.sameAs(pick(from))
-        if (kept(hud.font) { it.font } && kept(hud.fontFamily) { it.fontFamily }) {
+        if (kept(hud.fontFamily) { it.fontFamily } && (hud.fontFamily.isNotEmpty() || kept(hud.font) { it.font })) {
             hud.font = to.font
             hud.fontFamily = to.fontFamily
         }

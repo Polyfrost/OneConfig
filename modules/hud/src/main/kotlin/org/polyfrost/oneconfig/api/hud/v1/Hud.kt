@@ -1512,7 +1512,9 @@ public abstract class Hud(
     public open var staticH: Float get() = _staticH.value; set(v) { _staticH.put(v) }
 
     private var _font: MutableState<Font> = mutableStateOf(Font.Minecraft)
-    public var font: Font get() = _font.value; set(v) { _font.value = v }
+    public var font: Font
+        get() = if (_fontFamily.value.isEmpty()) _font.value else Font.Poppins
+        set(v) { _font.value = v }
 
     private var _fontFamily: MutableState<String> = mutableStateOf("")
     public var fontFamily: String get() = _fontFamily.value; set(v) { _fontFamily.value = v }
@@ -1560,6 +1562,7 @@ public abstract class Hud(
     }
 
     public fun getPoppinsFontName(): String {
+        HudFonts.regularOf(this)?.let { return it }
         val base = when {
             textBold || textWeight == Weight.Bold -> "poppins-bold"
             textWeight == Weight.Thin -> "poppins-thin"

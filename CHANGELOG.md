@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Live previews are no longer far too small with VulkanMod on 1.21.11 and 26.1
 - Clicks on HUD elements, like the buttons of a media HUD, are no longer lost or sent to the wrong spot when the pointer moves quickly or the frame rate is low
 - HUD elements that aren't drawn, like after leaving a world, no longer take clicks from the screen in front of them
+- Custom fonts now apply to HUDs that draw their own text, like EvergreenHUD's Keystrokes, instead of leaving them on the Minecraft font
 - Solid colors keep their chroma speed after a restart, so turning chroma back on no longer resets it
 - The log no longer includes the query or login of a URL when a request fails, which could give away things like your location
 - Quick key combos no longer trigger the keybind of the plain key instead when the modifier is released first, and keys tapped right after each other no longer count as a combo

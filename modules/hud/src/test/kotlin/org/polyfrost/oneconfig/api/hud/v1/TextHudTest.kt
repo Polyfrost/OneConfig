@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.hud.v1.internal.HudFontResolver
 
 class TextHudTest {
     @Test
@@ -114,6 +115,21 @@ class TextHudTest {
     private class TestDateTimeHud(template: String) : TextHud.DateTime("Date:", template, "") {
 
         fun text(): String? = getText()
+    }
+
+    @Test
+    fun fontNameFollowsTheFontFamily() {
+        val hud = TestMutableTextHud("Font")
+        HudFonts.override = HudFontResolver { family, weight, _ -> "$family-$weight".takeIf { family == "Nunito" } }
+        try {
+            assertEquals("poppins", hud.getPoppinsFontName())
+            hud.fontFamily = "Nunito"
+            assertEquals("Nunito-400", hud.getPoppinsFontName())
+            hud.fontFamily = "Missing"
+            assertEquals("poppins", hud.getPoppinsFontName())
+        } finally {
+            HudFonts.override = null
+        }
     }
 
     private class TestMutableTextHud(private var value: String) : TextHud("test_text_hud.yml", "Test Text Hud", Hud.Category.INFO, "Label", "") {
