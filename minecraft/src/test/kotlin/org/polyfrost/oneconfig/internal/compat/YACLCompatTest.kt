@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import java.util.function.BiConsumer
 
 class YACLCompatTest {
@@ -65,6 +66,19 @@ class YACLCompatTest {
         assertEquals(listOf<Any?>(0), reported)
     }
 
+    @Test
+    fun valuesAButtonSetsAreApplied() {
+        val option = BoundOption(false)
+        val edited = BoundOption(false).apply { requestSet(true) }
+        open(FakeYacl("Settings", option, edited, PresetButton { option.requestSet(true) }))
+        val button = tree().map.values.single { it.getMetadata<Runnable>("runnable") != null }
+
+        checkNotNull(button.getMetadata<Runnable>("runnable")).run()
+        assertEquals(true, option.saved)
+        assertEquals(false, edited.saved)
+        assertEquals(true, tree().getMetadata<Boolean>(Backend.CUSTOM_SAVE_DIRTY_METADATA))
+    }
+
     private fun open(yacl: FakeYacl) = CompatLoader.withForcedModId(MOD_ID) { YACLCompat.parseYACL(yacl) }
 
     private fun tree(): Tree = checkNotNull(ConfigManager.active().get(MOD_ID))
@@ -77,11 +91,11 @@ class YACLCompatTest {
     /**
      * Has the methods that OneConfig calls by name on YACL's own classes.
      */
-    class FakeYacl(private val title: String, val option: FakeOption = FakeOption(false)) {
+    class FakeYacl(private val title: String, val option: FakeOption = FakeOption(false), private vararg val others: Named) {
         var saves = 0
 
         fun title() = title
-        fun categories() = listOf(FakeCategory(option))
+        fun categories() = listOf(FakeCategory(listOf(option, *others)))
         fun saveFunction() = Runnable { saves++ }
     }
 
@@ -89,12 +103,12 @@ class YACLCompatTest {
         fun name() = name
     }
 
-    class FakeCategory(private val option: FakeOption) : Named("General") {
-        fun groups() = listOf(FakeGroup(option))
+    class FakeCategory(private val options: List<Named>) : Named("General") {
+        fun groups() = listOf(FakeGroup(options))
     }
 
-    class FakeGroup(private val option: FakeOption) : Named("Group") {
-        fun options() = listOf(option)
+    class FakeGroup(private val options: List<Named>) : Named("Group") {
+        fun options() = options
     }
 
     open class FakeOption(private var value: Any) : Named("Enabled") {
@@ -108,6 +122,21 @@ class YACLCompatTest {
         fun addListener(listener: BiConsumer<Any?, Any?>) {
             listeners.add(listener)
         }
+    }
+
+    class BoundOption(var saved: Any) : FakeOption(saved) {
+        fun changed() = pendingValue() != saved
+        fun applyValue(): Boolean {
+            if (!changed()) return false
+            saved = pendingValue()
+            return true
+        }
+    }
+
+    interface ButtonOption
+
+    class PresetButton(private val onClick: () -> Unit) : Named("Preset"), ButtonOption {
+        fun action() = BiConsumer<Any?, Any?> { _, _ -> onClick() }
     }
 
     class CyclingOption(value: Any, private val values: List<Any>) : FakeOption(value) {

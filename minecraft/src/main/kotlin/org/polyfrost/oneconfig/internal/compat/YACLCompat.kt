@@ -170,12 +170,16 @@ object YACLCompat {
     }
 
     private fun forgetPendingValues(yaclInstance: Any) {
-        for (category in yaclInstance.call("categories") as? Collection<*> ?: return) {
+        for (option in optionsOf(yaclInstance)) option.call("forgetPendingValue")
+    }
+
+    private fun optionsOf(yaclInstance: Any): List<Any> = buildList {
+        for (category in yaclInstance.call("categories") as? Collection<*> ?: return@buildList) {
             for (group in category?.call("groups") as? Collection<*> ?: continue) {
                 // a list is a group that is an option itself
-                group?.call("forgetPendingValue")
+                if (group != null) add(group)
                 for (option in group?.call("options") as? Collection<*> ?: continue) {
-                    option?.call("forgetPendingValue")
+                    if (option != null) add(option)
                 }
             }
         }
@@ -1186,10 +1190,12 @@ object YACLCompat {
                         val (action, acceptMethod) = buttonAction(target) ?: return@runCatching
                         val paramTypes = acceptMethod.parameterTypes
                         val screen = yaclScreen(ctx)?.takeIf { paramTypes[0].isInstance(it) }
-                        if (paramTypes.size == 2) {
-                            acceptMethod.invoke(action, screen, target.takeIf { paramTypes[1].isInstance(it) })
-                        } else {
-                            acceptMethod.invoke(action, screen)
+                        applyingChanges(ctx) {
+                            if (paramTypes.size == 2) {
+                                acceptMethod.invoke(action, screen, target.takeIf { paramTypes[1].isInstance(it) })
+                            } else {
+                                acceptMethod.invoke(action, screen)
+                            }
                         }
                     }.onFailure { LOGGER.warn("Failed to run YACL button action", it) }
                 }
@@ -1198,6 +1204,22 @@ object YACLCompat {
 
         registerProperty(property, option, ctx)
         root.put(property)
+    }
+
+    private inline fun applyingChanges(ctx: Ctx, action: () -> Unit) {
+        val before = IdentityHashMap<Any, Any?>()
+        for (option in optionsOf(ctx.yacl)) before[option] = option.call("pendingValue")
+        try {
+            action()
+        } finally {
+            if (!isYaclScreenOpen()) {
+                for (option in optionsOf(ctx.yacl)) {
+                    if (option.call("changed") != true || option.call("pendingValue") == before[option]) continue
+                    if (option.call("applyValue") == true) ctx.pendFlags(filterFlags(resolveFlags(option), option))
+                }
+                ctx.revaluateDisplays()
+            }
+        }
     }
 
     private fun buttonAction(option: Any): Pair<Any, Method>? {
