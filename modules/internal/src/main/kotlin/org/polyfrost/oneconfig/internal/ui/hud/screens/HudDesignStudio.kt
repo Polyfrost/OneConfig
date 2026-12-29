@@ -1363,7 +1363,7 @@ private fun HudActionBar(
     densityFloat: Float,
     actionIconPx: Float,
     actionBarGapPx: Float,
-    chromeAlpha: Float,
+    alpha: () -> Float,
     onDelete: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1383,7 +1383,7 @@ private fun HudActionBar(
     Row(
         modifier = Modifier
             .padding(start = barX.dp, top = barY.dp)
-            .graphicsLayer { alpha = chromeAlpha }
+            .hudToolbarAlpha(alpha)
             .then(if (theme.shadowEnabled) Modifier.shadow(12.dp, shape, clip = false, ambientColor = theme.shadowColor, spotColor = theme.shadowColor) else Modifier)
             .popupSurface(shape)
             .padding(barPadding)
@@ -1554,6 +1554,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     var resizeCorner by remember { mutableStateOf<ResizeCorner?>(null) }
     var resizeStartBounds by remember { mutableStateOf<HudBounds?>(null) }
     var resizeStartScale by remember { mutableFloatStateOf(1f) }
+    var resizePress by remember { mutableStateOf(Offset.Zero) }
+    var resizeMoved by remember { mutableStateOf(false) }
     var groupScaling by remember { mutableStateOf<HudGroups.Scaling?>(null) }
     var enteredGroup by remember { mutableStateOf<HudGroup?>(null) }
     var lastClickHud by remember { mutableStateOf<Hud?>(null) }
@@ -2201,9 +2203,15 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         return launcherBounds.any { it != null && it.overlaps(r) }
     }
 
+    // arrow key nudges keep the toolbars since each tap would flash them
+    val toolbarsHidden = isDragging || (isResizing && resizeMoved) || moveSource == MoveSource.Stick
+    val toolbarAlpha by Motion.animateFloatAsState(if (toolbarsHidden) 0f else 1f, label = "hudToolbarAlpha")
+
     fun inChrome(px: Float, py: Float): Boolean {
         val point = Offset(px, py)
-        return chromeRects.values.any { it.contains(point) } || shortcutPillRect?.contains(point) == true
+        // the panel keeps its rect while it is hidden
+        return chromeRects.any { (key, rect) -> rect.contains(point) && (key != CHROME_SETTINGS_PANEL || toolbarAlpha > 0f) } ||
+            shortcutPillRect?.contains(point) == true
     }
 
     fun panelSpace(size: IntSize = panelBoxSize) = Offset(
@@ -2772,6 +2780,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 Snapshot.withMutableSnapshot {
                     groupScaling = HudGroups.scaling(groupHuds, pivotX, pivotY)
                     isResizing = true
+                    resizePress = pos
+                    resizeMoved = false
                     resizedHud = null
                     resizeCorner = groupHandle
                     resizeStartBounds = groupBounds
@@ -2798,6 +2808,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                             }
                         )
                         isResizing = true
+                        resizePress = pos
+                        resizeMoved = false
                         resizedHud = selected
                         resizeCorner = handle
                         resizeStartBounds = bounds
@@ -2954,6 +2966,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     }
                     return@safePointerEvent
                 }
+                if ((pos - resizePress).getDistance() > DRAG_SLOP_PX) resizeMoved = true
                 val corner = resizeCorner ?: return@safePointerEvent
                 val bounds = resizeStartBounds ?: return@safePointerEvent
                 val s = Platform.screen().screenToMcScale()
@@ -3222,11 +3235,6 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         if (Controllers.isActive && !rootHasFocus) focusCanvas()
     }
 
-    val chromeAlpha by Motion.animateFloatAsState(
-        if (isDragging) (OneConfigConfig.hudDragUiOpacity / 100f).coerceIn(0f, 1f) else 1f,
-        label = "hudDragChromeAlpha",
-    )
-
     val marqueeAnimEnabled = OneConfigConfig.marqueeSelectionAnim
     val marqueeAnimDuration = OneConfigConfig.marqueeSelectionAnimDuration.toInt().coerceAtLeast(1)
     val marqueeAlpha by Motion.animateFloatAsState(
@@ -3341,10 +3349,14 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         }
         if (panelHovered && !panelDropPending[0] && panelTargetHeight == null) return@LaunchedEffect
         if (panelAcceptedOverlap == (selectedHuds to panelProtected)) return@LaunchedEffect
+        // coming back from hidden it fades in where it belongs instead of sliding there
+        val returning = toolbarAlpha < 0.5f
         val sinceNudge = System.currentTimeMillis() - lastNudgeAt[0]
-        if (sinceNudge < NUDGE_SETTLE_MS) delay(NUDGE_SETTLE_MS - sinceNudge)
+        if (!returning && sinceNudge < NUDGE_SETTLE_MS) delay(NUDGE_SETTLE_MS - sinceNudge)
         val target = panelDodgeTarget(panelProtected)
-        if (target != null) {
+        if (target != null && returning) {
+            panelPos = target
+        } else if (target != null) {
             // moves with the tab resize's spring, settling to about a pixel since x is a fraction
             val spec = if (panelTargetHeight != null) spring(stiffness = PANEL_RESIZE_STIFFNESS, visibilityThreshold = 0.001f) else tween<Float>(200)
             animate(panelPos.x, target.x, animationSpec = Motion.spec(spec)) { value, _ -> panelPos = panelPos.copy(x = value) }
@@ -3897,7 +3909,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     densityFloat = densityFloat,
                     actionIconPx = actionIconPx,
                     actionBarGapPx = actionBarGapPx,
-                    chromeAlpha = chromeAlpha,
+                    alpha = { toolbarAlpha },
                     groupAction = groupAction,
                     modifier = if (controllerMode) {
                         Modifier
@@ -4073,7 +4085,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         ) {
             DisposableEffect(Unit) { onDispose { chromeRects.remove(CHROME_SETTINGS_PANEL) } }
             // inside the slide so it never clips, and hidden until first placed so it never flashes at the top left
-            Box(modifier = Modifier.graphicsLayer { alpha = if (panelEverPlaced) chromeAlpha else 0f }) {
+            Box(modifier = Modifier.hudToolbarAlpha { if (panelEverPlaced) toolbarAlpha else 0f }) {
                 DesignStudioPanel(
                     modifier = Modifier.chromeBlocker(CHROME_SETTINGS_PANEL),
                     selectedHud = panelContentHud.value,
@@ -4950,7 +4962,7 @@ fun HudDragLayer(modifier: Modifier = Modifier) {
                     densityFloat = densityFloat,
                     actionIconPx = actionIconPx,
                     actionBarGapPx = actionBarGapPx,
-                    chromeAlpha = 1f,
+                    alpha = { 1f },
                     onDelete = {
                         val removed = unit.filter { it.canDelete() }
                         if (removed.isNotEmpty()) {
