@@ -944,18 +944,16 @@ object YACLCompat {
         }?.apply { isAccessible = true } ?: return
         val listener = BiConsumer<Any?, Any?> { _, _ ->
             if ((slot != null && slot.option !== option) || ctx.syncing || ctx.writing === option) return@BiConsumer
-            // a profile sets every option itself
+            // a profile saves the config itself, but does not know what the mod changes along with an option
             val applying = CompatSnapshots.isApplying()
             Platform.screen().runOnUiThread {
                 val changed = option.call("changed") == true
-                val edited = isBeingEdited(option)
+                val edited = !applying && isBeingEdited(option)
                 if (changed && edited) {
                     slot?.let { ctx.unsaved += it }
                 } else {
-                    if (!applying && !edited) {
-                        if (changed) applyPending(option, ctx)
-                        ctx.tree?.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true)
-                    }
+                    if (changed) applyPending(option, ctx, applying)
+                    if (!applying && !edited) ctx.tree?.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true)
                     slot?.let { syncProperty(it, ctx) }
                 }
                 ctx.revaluateDisplays()
@@ -965,11 +963,11 @@ object YACLCompat {
             .onFailure { LOGGER.debug("Failed to listen to a YACL option", it) }
     }
 
-    private fun applyPending(option: Any, ctx: Ctx) {
+    private fun applyPending(option: Any, ctx: Ctx, applying: Boolean) {
         val outer = ctx.writing
         ctx.writing = option
         try {
-            if (option.call("applyValue") == true) ctx.pendFlags(resolveFlags(option))
+            if (option.call("applyValue") == true) ctx.pendFlags(filterFlags(resolveFlags(option), option, applying))
             if (option.call("changed") == true) option.call("forgetPendingValue")
         } finally {
             ctx.writing = outer
@@ -1011,8 +1009,8 @@ object YACLCompat {
         }
     }
 
-    private fun filterFlags(flags: Collection<Any>, option: Any): Collection<Any> {
-        if (flags.isEmpty() || !CompatSnapshots.isApplying()) return flags
+    private fun filterFlags(flags: Collection<Any>, option: Any, applying: Boolean = CompatSnapshots.isApplying()): Collection<Any> {
+        if (flags.isEmpty() || !applying) return flags
         val restart = gameRestartFlag(option::class.java.classLoader) ?: return flags
         return flags.filter { it !== restart }
     }
