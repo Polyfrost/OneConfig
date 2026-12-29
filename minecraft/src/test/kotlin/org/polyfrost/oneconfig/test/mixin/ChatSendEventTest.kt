@@ -30,6 +30,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.network.protocol.Packet
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.ChatEvent
@@ -43,10 +44,11 @@ import net.minecraft.network.chat.LastSeenMessagesTracker
 import net.minecraft.network.chat.SignedMessageChain
 import net.minecraft.network.protocol.game.ServerboundChatPacket
 import net.minecraft.server.Bootstrap
-import org.junit.jupiter.api.BeforeAll
 //?} else {
 /*import net.minecraft.client.player.LocalPlayer
 import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket
+import net.ornithemc.osl.commands.api.client.ClientCommands
+import net.ornithemc.osl.commands.impl.client.ClientCommandsImpl
 *///?}
 
 class ChatSendEventTest {
@@ -189,7 +191,11 @@ class ChatSendEventTest {
             SharedConstants.tryDetectVersion()
             Bootstrap.bootStrap()
         }
-        //?}
+        //?} else {
+        /*@JvmStatic
+        @BeforeAll
+        fun setUpClientCommands() = ClientCommandsImpl.init(ClientCommands.Selection.MULTIPLAYER)
+        *///?}
 
         private val unsafe = Unsafe::class.java.getDeclaredField("theUnsafe").run {
             isAccessible = true

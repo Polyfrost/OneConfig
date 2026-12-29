@@ -18,6 +18,7 @@ package org.polyfrost.oneconfig.internal.legacy.command
 
 //? if = 1.8.9 {
 /*import com.mojang.brigadier.CommandDispatcher
+import net.ornithemc.osl.commands.api.client.ClientCommandEvents
 
 /^*
  * Callback for when client commands are registered to the dispatcher.
@@ -37,15 +38,11 @@ fun interface ClientCommandRegistrationCallback {
     fun register(dispatcher: CommandDispatcher<FabricClientCommandSource>, buildContext: Any?)
 
     class Event {
-        private val callbacks = ArrayList<ClientCommandRegistrationCallback>()
-
+        // OSL's command source implements FabricClientCommandSource through Mixin_OslClientCommandSource
+        @Suppress("UNCHECKED_CAST")
         fun register(callback: ClientCommandRegistrationCallback) {
-            callbacks.add(callback)
-        }
-
-        internal fun invoke(dispatcher: CommandDispatcher<FabricClientCommandSource>, buildContext: Any?) {
-            for (callback in callbacks) {
-                callback.register(dispatcher, buildContext)
+            ClientCommandEvents.REGISTER_COMMANDS.register { commands, _, context ->
+                callback.register(commands as CommandDispatcher<FabricClientCommandSource>, context)
             }
         }
     }
