@@ -40,6 +40,8 @@ import java.lang.reflect.Method
 import java.nio.file.Files
 import java.util.Locale
 import java.util.ServiceLoader
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 
 /**
@@ -59,6 +61,7 @@ public object ClipboardHelper {
 
     private const val MACOS_CLIPBOARD_CLASS = "org.polyfrost.oneconfig.utils.v1.MacOSClipboard"
     private const val GLFW_CLASS = "org.lwjgl.glfw.GLFW"
+    private const val MAC_TIMEOUT_SECONDS = 30L
 
     private val SDL: SdlClipboard? = loadSdl()
 
@@ -241,7 +244,11 @@ public object ClipboardHelper {
             val temp = Files.createTempFile("oneconfig-clipboard-", ".png")
             try {
                 ImageIO.write(image, "png", temp.toFile())
-                return invokeMacBoolean("copyImageFromPath", temp.toAbsolutePath().toString())
+                // only this part needs the main thread, which is the render thread
+                return CompletableFuture
+                        .supplyAsync({ invokeMacBoolean("copyImageFromPath", temp.toAbsolutePath().toString()) }, Platform.screen()::runOnUiThread)
+                        .orTimeout(MAC_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                        .join()
             } finally {
                 Files.deleteIfExists(temp)
             }

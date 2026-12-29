@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Hotwire page lists the mods Hotwire won't switch with a lock that says why, and picking a mod Hotwire can't switch right now says why instead of picking it
 - The HUD editor is faster with SkyHanni
 - API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
+- API: `ClipboardHelper.setImage` can be called from any thread on macOS, where only the clipboard access itself now runs on the render thread
 - API: `@PreviousNames` and `previousNames()` now take plain old IDs from the same config or accordion rather than category paths
 
 ### Removed
