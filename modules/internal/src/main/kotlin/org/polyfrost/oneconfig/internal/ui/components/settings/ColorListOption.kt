@@ -125,7 +125,11 @@ private fun RowScope.ColorSwatch(
                 .border(1.dp, theme.borderColor, shape)
                 .control(
                     label = "${translated("oneconfig.colour", "Colour")} #$hex",
-                    onClick = { onExpandedChange(!expanded) },
+                    onClick = {
+                        // the option may have rejected what was picked last
+                        if (!expanded && model.currentColor() != color) model.set(color)
+                        onExpandedChange(!expanded)
+                    },
                     shape = shape,
                     indication = false,
                     interactionSource = interactionSource,

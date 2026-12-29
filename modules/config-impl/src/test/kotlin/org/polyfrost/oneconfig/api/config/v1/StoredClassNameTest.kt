@@ -156,6 +156,24 @@ class StoredClassNameTest {
         for (canary in canaries) check(canary, "inner", """{ "class": "${Inner::class.java.name}", "color": $canary }""")
     }
 
+    @Test
+    fun aProfileSwitchDoesNotBuildAClassTheOptionDoesNotAllow() {
+        ObjectSerializer.INSTANCE.registerTypeAdapter(CanaryAdapter())
+        val profile = "oc_stored_class_profile"
+        val canary = """{ "class": "${AdapterCanary::class.java.name}", "value": "x" }"""
+        ConfigManager.active().register(codeTree(Holder()))
+        val dir = Files.createDirectories(ConfigManager.profileDir(profile))
+        Files.writeString(dir.resolve("classes.json"), """{ "size": $canary, "number": $canary, "inner": $canary }""")
+        try {
+            ConfigManager.openProfile(profile)
+            assertEquals(emptyList<String>(), Seen.events)
+        } finally {
+            ConfigManager.openProfile("")
+            ConfigManager.deleteProfile(profile)
+            ConfigManager.active().delete("classes.json")
+        }
+    }
+
     private fun check(canary: String, option: String, stored: String) {
         val case = "$canary for $option"
         val dir = Files.createTempDirectory("oc-classes")
