@@ -1925,18 +1925,15 @@ public object HudManager {
     @InternalOneConfigUiApi
     public fun preparePreviews(first: Int, screenWidth: Float, screenHeight: Float, budgetNanos: Long): Int {
         val start = System.nanoTime()
-        val huds = activeInstances + hudProviders.values
-        for (i in first until huds.size) {
-            val hud = huds[i]
-            if (hud !is LegacyHudMarker) {
+        for (i in first until activeInstances.size) {
+            val hud = activeInstances[i]
+            if (hud !is LegacyHudMarker && isPreviewing(hud)) {
                 updateIfDue(hud)
-                if (isPreviewing(hud) && i < activeInstances.size) {
-                    try {
-                        layout(hud, screenWidth, screenHeight, drawScale())
-                    } catch (e: Throwable) {
-                        LOGGER.warn("Failed to prepare the preview of HUD ${hud.title}", e)
-                        failedPreviews.add(hud)
-                    }
+                try {
+                    layout(hud, screenWidth, screenHeight, drawScale())
+                } catch (e: Throwable) {
+                    LOGGER.warn("Failed to prepare the preview of HUD ${hud.title}", e)
+                    failedPreviews.add(hud)
                 }
             }
             if (System.nanoTime() - start >= budgetNanos) return i + 1
