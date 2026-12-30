@@ -228,10 +228,10 @@ class OneConfigUIScreen @JvmOverloads constructor(
             val screen = sharedScreen ?: run {
                 updateAccent()
                 ConfigRegistry.loadFrom(ConfigManager.active(), ConfigSource.OC)
+                updateSessionLabels()
                 OneConfigUIScreen().also { sharedScreen = it }
             }
             shell.session.resume()
-            updateSessionLabels()
             if (warmFrames == REOPEN_FRAME) screen.openRevision++
             val renderer = if (warmFrames <= CPU_FRAMES) WarmRenderer() else null
             HudManager.isConfigUiOpen = true
