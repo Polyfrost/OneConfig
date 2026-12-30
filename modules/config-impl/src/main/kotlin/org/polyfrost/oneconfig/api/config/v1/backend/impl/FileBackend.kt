@@ -61,6 +61,7 @@ public open class FileBackend public constructor(
     private val pendingWrites = LinkedHashMap<String, PendingWrite>()
     private var writerQueued = false
     private var writing: String? = null
+    @Volatile private var writesDirectly = false
 
     init {
         for (s in serializers) {
@@ -104,7 +105,7 @@ public open class FileBackend public constructor(
                         if (deleted) {
                             LOGGER.info("config {} deleted? saving", id)
                             Platform.screen().runOnUiThread {
-                                if (watcherService === service && exists(id) && !Files.exists(folder.resolve(id))) save(id)
+                                if (watcherService === service && exists(id) && !Files.exists(folder.resolve(id))) get(id)?.let { saveInBackground(it) { _, _ -> } }
                             }
                         } else if (isExternalChange(id)) {
                             LOGGER.info("config {} modified externally, reloading", id)
@@ -232,24 +233,26 @@ public open class FileBackend public constructor(
         }
         // saves come from both the game thread and a worker; serializing and writing under one lock keeps them
         // from sharing the .tmp file and makes the last save the one that lands on disk
-        synchronized(this) {
-            val data: ByteArray
-            val replaced: PendingWrite?
-            synchronized(pendingWrites) {
-                data = serializer.serialize(tree).toByteArray(CHARSET)
-                replaced = pendingWrites.remove(id)
-                writing = id
+        var replaced: PendingWrite? = null
+        try {
+            synchronized(this) {
+                val data = synchronized(pendingWrites) {
+                    serializer.serialize(tree).toByteArray(CHARSET).also {
+                        replaced = pendingWrites.remove(id)
+                        writing = id
+                    }
+                }
+                try {
+                    store(id, data)
+                } finally {
+                    synchronized(pendingWrites) { writing = null }
+                }
             }
-            try {
-                store(id, data)
-            } catch (e: Exception) {
-                finish(replaced, e)
-                throw e
-            } finally {
-                synchronized(pendingWrites) { writing = null }
-            }
-            finish(replaced, null)
+        } catch (e: Exception) {
+            finish(replaced, e)
+            throw e
         }
+        finish(replaced, null)
         return true
     }
 
@@ -265,6 +268,7 @@ public open class FileBackend public constructor(
         synchronized(pendingWrites) {
             enqueue(id, serializer.serialize(tree).toByteArray(CHARSET), onFinished)
         }
+        if (writesDirectly) flushWrites()
         return true
     }
 
@@ -272,33 +276,45 @@ public open class FileBackend public constructor(
     override fun deleteInBackground0(tree: Tree): Boolean {
         val id = tree.id ?: throw NullPointerException("tree has no ID")
         synchronized(pendingWrites) { enqueue(id, null, null) }
+        if (writesDirectly) flushWrites()
         return true
     }
 
     private fun enqueue(id: String, data: ByteArray?, onFinished: BiConsumer<Boolean, Exception?>?) {
         val waiting = pendingWrites[id]?.listeners.orEmpty()
         pendingWrites[id] = PendingWrite(data, if (onFinished == null) waiting else waiting + onFinished)
-        if (writerQueued) return
-        writerQueued = true
+        if (writerQueued || writesDirectly) return
         Multithreading.submit(Runnable {
             synchronized(pendingWrites) { writerQueued = false }
             flushWrites()
         })
+        writerQueued = true
     }
 
     @ApiStatus.Internal
-    @Synchronized
+    public fun writeDirectly() {
+        writesDirectly = true
+        flushWrites()
+    }
+
+    @ApiStatus.Internal
     public fun flushWrites() {
-        while (true) {
+        do { val more = writeNext() } while (more)
+    }
+
+    private fun writeNext(): Boolean {
+        val finished: PendingWrite
+        var failure: Exception? = null
+        synchronized(this) {
             val (id, write) = synchronized(pendingWrites) {
                 val entries = pendingWrites.entries.iterator()
-                if (!entries.hasNext()) return
+                if (!entries.hasNext()) return false
                 entries.next().toPair().also {
                     entries.remove()
                     writing = it.first
                 }
             }
-            var failure: Exception? = null
+            finished = write
             try {
                 if (write.data != null) store(id, write.data) else remove(id)
             } catch (e: Exception) {
@@ -307,8 +323,9 @@ public open class FileBackend public constructor(
             } finally {
                 synchronized(pendingWrites) { writing = null }
             }
-            finish(write, failure)
         }
+        finish(finished, failure)
+        return true
     }
 
     private fun awaitWrite(id: String) {
@@ -332,13 +349,14 @@ public open class FileBackend public constructor(
     @Throws(Exception::class)
     override fun delete0(tree: Tree): Boolean {
         val id = tree.id ?: throw NullPointerException("tree has no ID")
-        synchronized(this) {
-            val replaced = synchronized(pendingWrites) { pendingWrites.remove(id) }
-            return try {
+        var replaced: PendingWrite? = null
+        try {
+            return synchronized(this) {
+                replaced = synchronized(pendingWrites) { pendingWrites.remove(id) }
                 remove(id)
-            } finally {
-                finish(replaced, null)
             }
+        } finally {
+            finish(replaced, null)
         }
     }
 

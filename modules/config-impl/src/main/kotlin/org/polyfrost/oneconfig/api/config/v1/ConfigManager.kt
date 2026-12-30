@@ -197,6 +197,11 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
         backend.saveInBackground(t, onFinished)
     }
 
+    @ApiStatus.Internal
+    public fun saveAllInBackground() {
+        for (tree in trees()) saveInBackground(tree)
+    }
+
     public fun saveAll() {
         backend.saveAll()
         backend.flushWrites()
@@ -280,6 +285,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
         if (shutdown) return
         shutdown = true
         LOGGER.info("shutdown requested; saving all configs in ./{}", backend.folder.fileName)
+        backend.writeDirectly()
         saveAll()
         backend.closeWatcher()
     }
@@ -361,7 +367,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
             Runtime.getRuntime().addShutdownHook(Thread({
                 val current = active
                 current?.onClose()
-                internal().backend.flushWrites()
+                internal().backend.writeDirectly()
             }, "OneConfig Config Save"))
         }
 
@@ -538,7 +544,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                 LOGGER.error("failed to back up problematic config {}", id, e)
             }
             // persist the reset values so the incompatible entries are scrubbed from the file
-            mgr.save(id)
+            mgr.saveInBackground(id)
             LOGGER.warn("reset {} incompatible option(s) in config {}: {}", options.size, id, options)
             notifyResetOptions(config, options)
         }

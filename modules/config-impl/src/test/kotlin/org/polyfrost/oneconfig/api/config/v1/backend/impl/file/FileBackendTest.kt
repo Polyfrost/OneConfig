@@ -41,6 +41,7 @@ import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NightConfigSerialize
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
@@ -210,6 +211,32 @@ class FileBackendTest {
             backend.save(tree)
             assertEquals(3, finished.get())
         }
+    }
+
+    @Test
+    fun listenersRunWithoutTheWriteLock() {
+        val backend = FileBackend(dir, RAW)
+        val tree = rawTree("listener.txt", "value")
+        val held = CopyOnWriteArrayList<Boolean>()
+        val writes = listOf({ backend.flushWrites() }, { backend.save(tree) }, { backend.delete("listener.txt") })
+        for (write in writes) {
+            backend.saveInBackground(tree) { _, _ -> held.add(Thread.holdsLock(backend)) }
+            write()
+        }
+        backend.flushWrites()
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (held.size < 3 && System.nanoTime() < deadline) Thread.sleep(5)
+        assertEquals(listOf(false, false, false), held)
+    }
+
+    @Test
+    fun savesDuringShutdownAreWrittenBeforeTheyReturn() {
+        val backend = FileBackend(dir, RAW)
+        backend.writeDirectly()
+        backend.saveInBackground(rawTree("late.txt", "value"), saved)
+        assertEquals("value", Files.readString(dir.resolve("late.txt")))
+        backend.deleteInBackground("late.txt")
+        assertFalse(Files.exists(dir.resolve("late.txt")))
     }
 
     private fun rawTree(id: String, value: String): Tree = Tree.tree(id).also {

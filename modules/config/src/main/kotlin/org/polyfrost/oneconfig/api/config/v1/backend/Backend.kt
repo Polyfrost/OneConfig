@@ -155,7 +155,7 @@ public abstract class Backend {
         } finally {
             if (outer == null) loading.remove() else loading.set(outer)
         }
-        if (current.saveRequested) save(tree)
+        if (current.saveRequested) saveInBackground(tree) { _, _ -> }
         return t != null
     }
 
