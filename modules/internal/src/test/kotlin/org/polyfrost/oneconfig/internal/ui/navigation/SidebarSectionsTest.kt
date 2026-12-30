@@ -47,7 +47,7 @@ class SidebarSectionsTest {
     @Test
     fun everySidebarSectionHasAHeading() {
         page("a:shared", PageGroup.MODS_AND_OPTIONS)
-        assertEquals(listOf("Mods & Options", "Added by mods"), sidebarSections().map { it.title })
+        assertEquals(listOf("Mods & Options", "Extras"), sidebarSections().map { it.title })
     }
 
     @Test

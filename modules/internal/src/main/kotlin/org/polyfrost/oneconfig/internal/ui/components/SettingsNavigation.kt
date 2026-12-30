@@ -87,7 +87,7 @@ internal fun SettingsNavigation(modifier: Modifier = Modifier) {
             ) {
                 own.forEach { SettingsEntry(it, current) { clicked = it } }
                 if (added.isNotEmpty()) {
-                    SettingsHeading(translated("oneconfig.sidebar.added_by_mods", "Added by mods"))
+                    SettingsHeading(translated("oneconfig.sidebar.extras", "Extras"))
                     added.forEach { SettingsEntry(it, current) { clicked = it } }
                 }
                 SettingsHeading(translated("oneconfig.settings.about", "About"))

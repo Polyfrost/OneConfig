@@ -26,7 +26,7 @@ public class PageGroup internal constructor(public val id: String, public val ti
         /**
          * Pages of Settings, which the cog at the bottom of the sidebar opens
          *
-         * They are listed under "Added by mods" unless they have an [OneConfigPage.order] above 0
+         * They are listed under "Extras" unless they have an [OneConfigPage.order] above 0
          */
         @JvmField
         public val SETTINGS: PageGroup =

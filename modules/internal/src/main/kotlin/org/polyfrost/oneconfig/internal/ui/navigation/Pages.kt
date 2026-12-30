@@ -272,7 +272,7 @@ fun settingsPages(): List<OneConfigPage> = registeredPages().filter { it.group =
 
 fun settingsRoute(): Any = settingsPages().firstOrNull { !it.addedByMod }?.let(::pageRoute) ?: PreferencesGraph
 
-/** Whether a page of Settings is listed under "Added by mods", which is any that does not say where it goes */
+/** Whether a page of Settings is listed under "Extras", which is any that does not say where it goes */
 val OneConfigPage.addedByMod: Boolean get() = this !is BuiltinPage && order <= 0
 
 /** Whether a page's search field filters that page instead of searching all of Settings */

@@ -634,7 +634,7 @@
   "oneconfig.credits.legal": "Legal and corporate",
   "oneconfig.credits.nomatch": "No credits match \"%s\"",
   "oneconfig.sidebar.edit_hud": "Edit HUD",
-  "oneconfig.sidebar.added_by_mods": "Added by mods",
+  "oneconfig.sidebar.extras": "Extras",
   "oneconfig.sidebar.more": "+%s more",
   "oneconfig.header.search": "Search...",
   "oneconfig.header.filter": "Filter",

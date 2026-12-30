@@ -32,7 +32,7 @@ val NavigationGroups: List<NavigationGroup>
             .filter { it.showInSidebar && !it.inSettings && it !== account }
             .groupBy { it.sectionId() }
             .map { (id, pages) ->
-                val title = if (id == ADDED_SECTION) PageText.translatable("oneconfig.sidebar.added_by_mods", "Added by mods") else pages.first().group.title
+                val title = if (id == ADDED_SECTION) PageText.translatable("oneconfig.sidebar.extras", "Extras") else pages.first().group.title
                 NavigationGroup(
                     id,
                     title,
