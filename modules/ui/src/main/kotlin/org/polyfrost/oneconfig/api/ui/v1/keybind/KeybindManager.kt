@@ -275,6 +275,7 @@ public object KeybindManager {
         for (bind in binds) if (bind.followsLayout) bridge?.sync(bind)
     }
 
+    @OptIn(ExperimentalOneConfigUiApi::class)
     private fun refreshMirroredDefaults() {
         if (!mirroredDefaultsStale) return
         mirroredDefaultsStale = false
