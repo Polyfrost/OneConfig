@@ -35,12 +35,13 @@ object SafeOptionsFile {
         null
     }
 
+    /** Replaces `file` with `temporary` and returns whether it now holds the new content. */
     @JvmStatic
-    fun commit(temporary: File, file: File, writeFailed: Boolean) = commit(temporary, file, writeFailed) { from, to ->
+    fun commit(temporary: File, file: File, writeFailed: Boolean): Boolean = commit(temporary, file, writeFailed) { from, to ->
         Files.move(from, to, StandardCopyOption.ATOMIC_MOVE)
     }
 
-    internal fun commit(temporary: File, file: File, writeFailed: Boolean, move: (Path, Path) -> Unit) {
+    internal fun commit(temporary: File, file: File, writeFailed: Boolean, move: (Path, Path) -> Unit): Boolean {
         try {
             if (writeFailed) throw IOException("Could not write $temporary")
             val target = target(file.toPath())
@@ -55,8 +56,10 @@ object SafeOptionsFile {
                     throw failure
                 }
             }
+            return true
         } catch (e: IOException) {
             LOGGER.warn("Could not save {}, keeping its previous content", file, e)
+            return false
         } finally {
             discard(temporary)
         }

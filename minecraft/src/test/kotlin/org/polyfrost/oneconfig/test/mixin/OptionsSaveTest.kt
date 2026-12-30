@@ -1,14 +1,10 @@
 package org.polyfrost.oneconfig.test.mixin
 
-//? if > 1.8.9 {
 import java.nio.file.Files
 import java.nio.file.Path
-import net.minecraft.SharedConstants
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.Options
-import net.minecraft.server.Bootstrap
-import net.minecraft.server.packs.repository.PackRepository
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -16,6 +12,12 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import sun.misc.Unsafe
+
+//? if > 1.8.9 {
+import net.minecraft.SharedConstants
+import net.minecraft.server.Bootstrap
+import net.minecraft.server.packs.repository.PackRepository
+//?}
 
 class OptionsSaveTest {
     @TempDir
@@ -29,6 +31,7 @@ class OptionsSaveTest {
         options.save()
 
         val lines = Files.readAllLines(file)
+        //? if > 1.8.9
         assertTrue(lines.first().startsWith("version:"), lines.first())
         assertEquals(options.keyMappings.size, lines.count { it.startsWith("key_") })
         assertTrue(lines.any { it.startsWith("soundCategory_music:") })
@@ -49,7 +52,34 @@ class OptionsSaveTest {
         assertEquals(listOf("options.txt"), names())
     }
 
-    private fun names() = Files.list(dir).use { files -> files.map { it.fileName.toString() }.toList() }
+    //? if = 1.8.9 {
+    /*@Test
+    fun unknownLinesAreMergedOnlyIntoASavedFile() {
+        val file = dir.resolve("options.txt")
+        val before = "unknownOption:1\noneconfig_legacy_resourcePacks:[\"legacy.zip\"]\nresourcePacks:[\"file/modern.zip\"]\n"
+        Files.writeString(file, before)
+        val options = Options(minecraft, dir.toFile())
+
+        val key = options.keyMappings[0]
+        @Suppress("UNCHECKED_CAST")
+        val mappings = options.keyMappings as Array<KeyMapping?>
+        Files.writeString(file, before)
+        mappings[0] = null
+        options.save()
+        assertEquals(before, Files.readString(file))
+
+        mappings[0] = key
+        options.save()
+        val lines = Files.readAllLines(file)
+        assertTrue("unknownOption:1" in lines)
+        assertTrue("resourcePacks:[\"file/modern.zip\"]" in lines)
+        assertTrue("oneconfig_legacy_resourcePacks:[\"legacy.zip\"]" in lines)
+        assertEquals(options.keyMappings.size, lines.count { it.startsWith("key_") })
+        assertEquals(listOf("options.txt"), names())
+    }
+    *///?}
+
+    private fun names() = Files.list(dir).use { files -> files.filter(Files::isRegularFile).map { it.fileName.toString() }.toList() }
 
     companion object {
         private lateinit var minecraft: Minecraft
@@ -58,11 +88,14 @@ class OptionsSaveTest {
         @JvmStatic
         @BeforeAll
         fun bootstrap() {
+            //? if > 1.8.9 {
             SharedConstants.tryDetectVersion()
             Bootstrap.bootStrap()
+            //?}
             // allocated without its constructor, as a real client needs a window
             val unsafe = Unsafe::class.java.getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null) as Unsafe
             minecraft = unsafe.allocateInstance(Minecraft::class.java) as Minecraft
+            //? if > 1.8.9
             field<PackRepository>().set(minecraft, PackRepository())
             previous = Minecraft.getInstance()
             field<Minecraft>().set(null, minecraft)
@@ -76,4 +109,3 @@ class OptionsSaveTest {
             Minecraft::class.java.declaredFields.first { it.type == T::class.java }.apply { isAccessible = true }
     }
 }
-//?}

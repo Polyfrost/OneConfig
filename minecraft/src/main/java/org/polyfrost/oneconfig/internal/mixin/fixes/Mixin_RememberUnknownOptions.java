@@ -5,6 +5,8 @@ package org.polyfrost.oneconfig.internal.mixin.fixes;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import org.apache.logging.log4j.Logger;
@@ -186,7 +188,9 @@ public abstract class Mixin_RememberUnknownOptions {
     }
 
     @Inject(method = "save", at = @At("RETURN"))
-    private void oneconfig$writeRememberedLines(CallbackInfo ci) {
+    private void oneconfig$writeRememberedLines(CallbackInfo ci, @Share(value = "saved", namespace = "oneconfig") LocalBooleanRef vanillaSaved) {
+        // after a failed save the file still holds merged lines, which must not be merged again
+        if (!vanillaSaved.get()) return;
         if (oneconfig$loadedLines.isEmpty() || optionsFile == null || !optionsFile.exists()) return;
 
         Map<String, String> saved = new LinkedHashMap<>();
