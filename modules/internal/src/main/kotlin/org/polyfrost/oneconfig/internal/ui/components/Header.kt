@@ -7,9 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.interaction.FocusInteraction
-import androidx.compose.foundation.interaction.Interaction
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,8 +45,6 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.toRoute
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import org.polyfrost.design.ui.a11y.A11yRole
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.ControlSize
@@ -327,28 +322,6 @@ private fun TitleInfoTooltip(title: HeaderTitle) {
     }
 }
 
-/**
- * Tells a field it lost the focus a little late
- *
- * Any press takes the focus and opening a page gives it back, which would otherwise flash the field's border on every click
- */
-private class SteadyFocusSource : MutableInteractionSource {
-    private val source = MutableInteractionSource()
-
-    override val interactions: Flow<Interaction> get() = source.interactions
-
-    override suspend fun emit(interaction: Interaction) {
-        if (interaction is FocusInteraction.Unfocus) delay(FOCUS_LOSS_DELAY_MILLIS)
-        source.emit(interaction)
-    }
-
-    override fun tryEmit(interaction: Interaction): Boolean = source.tryEmit(interaction)
-
-    private companion object {
-        const val FOCUS_LOSS_DELAY_MILLIS = 250L
-    }
-}
-
 @Composable
 // keeps the parameter order callers already use
 @Suppress("ComposableParamOrder")
@@ -367,7 +340,7 @@ fun GlobalSearchBar(
     val placeholder by remember(backStackEntry) { derivedStateOf { searchPlaceholder(backStackEntry) } }
 
     var searchText by remember { mutableStateOf(TextFieldValue(search.query, TextRange(search.query.length))) }
-    val interactionSource = remember { SteadyFocusSource() }
+    val interactionSource = rememberInteractionSource()
     var isFocused by remember { mutableStateOf(false) }
 
     val focusRequester = remember { FocusRequester() }

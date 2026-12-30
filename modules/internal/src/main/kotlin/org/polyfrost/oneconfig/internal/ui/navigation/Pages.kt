@@ -44,6 +44,7 @@ import org.polyfrost.oneconfig.internal.ui.screens.Keybinds
 import org.polyfrost.oneconfig.internal.ui.screens.Mods
 import org.polyfrost.oneconfig.internal.ui.screens.Preferences
 import org.polyfrost.oneconfig.internal.ui.screens.Profiles
+import org.polyfrost.oneconfig.internal.ui.screens.SettingsPage
 import org.polyfrost.oneconfig.internal.ui.screens.Themes
 import org.polyfrost.oneconfig.internal.ui.screens.isHotwireInstalled
 import org.polyfrost.oneconfig.internal.ui.search.SETTINGS_PAGE
@@ -229,7 +230,11 @@ fun NavGraphBuilder.pageDestinations() {
         val id = entry.toRoute<PageRoute>().pageId
         val page = OneConfigPages.byId(id)
         if (page != null) {
-            SwappedPage { PageArguments.Deliver(id) { page.Content() } }
+            SwappedPage {
+                PageArguments.Deliver(id) {
+                    if (page.inSettings && !page.filtersItself) SettingsPage { page.Content() } else page.Content()
+                }
+            }
             return@composable
         }
         val shell = LocalShell.current

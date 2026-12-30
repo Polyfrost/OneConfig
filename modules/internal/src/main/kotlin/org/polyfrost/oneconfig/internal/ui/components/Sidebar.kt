@@ -6,6 +6,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,10 +40,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.contentDescription
@@ -151,6 +155,7 @@ private fun Navigation(modifier: Modifier = Modifier) {
             ScrollContainer(
                 scroll,
                 Modifier.fillMaxWidth().weight(1f, fill = false)
+                    .leavesFocusOnPress()
                     .onGloballyPositioned { overflow.viewportBottom = it.positionInRoot().y + it.size.height },
                 fadingEdges = true,
             ) {
@@ -190,6 +195,21 @@ private fun Navigation(modifier: Modifier = Modifier) {
 private val MoreRowHeight = 28.dp
 
 internal val SidebarEntryWidth = 225.dp
+
+private class PressTracker {
+    var pressed = false
+}
+
+/** Leaves the focus on the search field when an entry is clicked, as the page it opens gives it back and its border would flash */
+@Composable
+internal fun Modifier.leavesFocusOnPress(): Modifier {
+    val pointer = remember { PressTracker() }
+    return pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) pointer.pressed = awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed }
+        }
+    }.focusProperties { onEnter = { if (pointer.pressed) cancelFocusChange() } }.focusGroup()
+}
 
 private class NavOverflow {
     val centers = mutableStateMapOf<Any, Float>()

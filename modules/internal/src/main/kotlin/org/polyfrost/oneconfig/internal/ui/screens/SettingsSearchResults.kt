@@ -35,7 +35,15 @@ import org.polyfrost.oneconfig.internal.ui.search.SearchScope
 import org.polyfrost.oneconfig.internal.ui.search.SettingNode
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
+import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
 import org.polyfrost.oneconfig.internal.ui.shell.rememberRestorableLazyListState
+
+/** A page of Settings, or what the search found on all of them */
+@Composable
+internal fun SettingsPage(content: @Composable () -> Unit) {
+    val query = pageSearchQuery().trim()
+    if (query.isEmpty()) content() else SettingsSearchResults(query)
+}
 
 /** The options on any page of Settings matching [query], grouped by the page they are on */
 @Composable

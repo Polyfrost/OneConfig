@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
-import kotlinx.coroutines.delay
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.NavItem
 import org.polyfrost.design.ui.components.ScrollContainer
@@ -67,7 +66,7 @@ internal fun SettingsNavigation(modifier: Modifier = Modifier) {
     val current = clicked ?: open
     LaunchedEffect(clicked) {
         val page = clicked ?: return@LaunchedEffect
-        delay(HIGHLIGHT_LEAD_MILLIS)
+        repeat(HIGHLIGHT_LEAD_FRAMES) { withFrameNanos { } }
         shell.openPage(pageRoute(page))
         withFrameNanos { }
         clicked = null
@@ -80,7 +79,7 @@ internal fun SettingsNavigation(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(top = 8.dp, bottom = 10.dp).width(SidebarEntryWidth),
             size = ControlSize.Regular,
         )
-        ScrollContainer(rememberScrollState(), Modifier.fillMaxWidth().weight(1f), fadingEdges = true) {
+        ScrollContainer(rememberScrollState(), Modifier.fillMaxWidth().weight(1f).leavesFocusOnPress(), fadingEdges = true) {
             Column(
                 Modifier.padding(start = (SidebarWidth - SidebarEntryWidth) / 2, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -111,7 +110,7 @@ private fun SettingsEntry(page: OneConfigPage, current: OneConfigPage?, onSelect
     NavItem(page.id == current?.id, page.title.resolve(), onSelect, Modifier.width(SidebarEntryWidth), icon = page.icon)
 }
 
-private const val HIGHLIGHT_LEAD_MILLIS = 40L
+private const val HIGHLIGHT_LEAD_FRAMES = 2
 
 private fun ShellController.leaveSettings() {
     val inside = registeredPages().filter { it.inSettings }.map(::pageRoute)

@@ -23,7 +23,7 @@ internal const val SUBMENU = "submenu"
 /**
  * Metadata of a tree that lays out options from any configs, as a map from each section's title to its options
  *
- * The options keep their own config, which is where they are saved
+ * The options keep their own config, which is where they are saved. OneClient sets this and the metadata below by name
  */
 internal const val SECTIONS = "sections"
 

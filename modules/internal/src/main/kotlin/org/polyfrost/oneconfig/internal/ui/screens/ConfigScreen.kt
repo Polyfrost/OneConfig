@@ -266,10 +266,6 @@ private fun ConfigScreenContent(
     }
     val localSearchQuery = pageSearchQuery().trim()
     val sectioned = tree.sections != null
-    if (sectioned && localSearchQuery.isNotEmpty()) {
-        SettingsSearchResults(localSearchQuery)
-        return
-    }
     val navigation = LocalShell.current.navigation
     val groupOff = rememberSwitchValue(tree.takeIf { it.isSubmenu() }?.enableToggle) == false
     val locksAll = locked && lockExempt?.isMarkedSwitch() != false && !tree.isLockExempt()
@@ -452,8 +448,8 @@ private fun ConfigScreenContent(
                                 key = sectionKey(rowIndex),
                                 title = row.title,
                                 items = row.items.chunked(2),
-                                collapsed = SectionCollapse.isCollapsed(row),
-                                collapsible = true,
+                                collapsed = !searching && SectionCollapse.isCollapsed(row),
+                                collapsible = !searching,
                                 first = rowIndex == 0,
                                 topGap = topGap,
                                 countLabel = { optionCountLabel(row.items.size) },

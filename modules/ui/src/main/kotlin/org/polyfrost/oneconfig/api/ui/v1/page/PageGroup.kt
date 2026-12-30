@@ -26,7 +26,8 @@ public class PageGroup internal constructor(public val id: String, public val ti
         /**
          * Pages of Settings, which the cog at the bottom of the sidebar opens
          *
-         * They are listed under "Extras" unless they have an [OneConfigPage.order] above 0
+         * They are listed under "Extras" unless they have an [OneConfigPage.order] above 0. Searching in Settings covers
+         * OneConfig's and OneClient's options, and shows what it found in place of the open page
          */
         @JvmField
         public val SETTINGS: PageGroup =

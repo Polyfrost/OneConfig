@@ -27,7 +27,7 @@ fun NavGraphBuilder.modsGraph() {
         }
         composable<ModConfigRoute> { backStackEntry ->
             val route = backStackEntry.toRoute<ModConfigRoute>()
-            ModConfig(route.id, route.category, route.submenu)
+            SwappedPage { ModConfig(route.id, route.category, route.submenu) }
         }
     }
 }

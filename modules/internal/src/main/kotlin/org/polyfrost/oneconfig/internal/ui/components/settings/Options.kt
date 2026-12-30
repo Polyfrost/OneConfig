@@ -205,7 +205,7 @@ fun Option(prop: Property<*>) {
     )
 }
 
-/** Metadata of a switch that shows the opposite of its value */
+/** Metadata of a switch that shows the opposite of its value, which OneClient sets by name */
 internal const val INVERTED = "inverted"
 
 @Composable
