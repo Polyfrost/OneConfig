@@ -195,6 +195,9 @@ class OneConfigUIScreen @JvmOverloads constructor(
         fun warmBusy(): Boolean = !warmStopped && !warmDeferred
 
         @JvmStatic
+        fun warmFinished(): Boolean = warmStopped
+
+        @JvmStatic
         fun warmStep(allowed: Boolean): Boolean {
             warmDeferred = !warmStopped && !allowed
             if (warmDeferred) return false
