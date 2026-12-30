@@ -237,6 +237,7 @@ public abstract class Mixin_RememberUnknownOptions {
             for (String line : merged) {
                 writer.println(line);
             }
+            if (writer.checkError()) throw new IOException("Could not write " + temp);
         } catch (IOException e) {
             temp.delete();
             return;
