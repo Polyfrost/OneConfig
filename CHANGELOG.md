@@ -80,6 +80,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Creating a profile no longer makes the options of mods that save on every change disappear until a restart
 - Switching profiles no longer overwrites saved colors of mods that use other config libraries, such as YACL
 - On 1.8.9, tab completion no longer stops working when a server ignores a request
+- API: `PacketEvent.Receive` is now also posted for each packet inside a bundle. Before, only the bundle itself was posted, so mods missed those packets. Cancelling one drops only that packet
 
 ## [1.13.0] - 2026-12-25
 
