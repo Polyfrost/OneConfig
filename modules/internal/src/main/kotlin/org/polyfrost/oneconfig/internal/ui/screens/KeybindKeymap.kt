@@ -303,7 +303,7 @@ private fun buildIndex(groups: List<KeybindGroup>): KeymapIndex {
         for (entry in group.entries) {
             val bind = entry.prop.get() as? OneConfigKeybind ?: continue
             val binding = KeyBinding(group, entry, bind)
-            bind.keyCodes?.forEach { if (it > 0) keys.getOrPut(it) { ArrayList() } += binding }
+            bind.physicalKeyCodes?.forEach { if (it > 0) keys.getOrPut(it) { ArrayList() } += binding }
             bind.mouseBtns?.forEach { if (it >= 0) mouse.getOrPut(it) { ArrayList() } += binding }
         }
     }
@@ -806,7 +806,7 @@ private fun BindPopover(target: KeyTarget, state: KeyState) {
                         BindResultRow(candidate, blocked) {
                             val mods = if (target.mouse) KeyModifiers.NONE else modsOf(ctrl, shift, alt)
                             if (target.mouse) writeKeybind(candidate.entry.prop, null, intArrayOf(code), mods)
-                            else writeKeybind(candidate.entry.prop, intArrayOf(code), null, mods)
+                            else writeKeybind(candidate.entry.prop, candidate.bind.toKeyCodes(intArrayOf(code)), null, mods)
                             query = ""
                         }
                     }

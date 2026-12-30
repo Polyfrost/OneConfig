@@ -238,6 +238,9 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
         private val HUD_ACTION_MODS = KeybindUtils.actionModifier
         private val HUD_REDO_MODS = (HUD_ACTION_MODS.toInt() or KeyModifiers.SHIFT.toInt()).toByte()
 
+        private fun editorShortcut(key: Int, mods: Byte): OneConfigKeybind =
+            OneConfigKeybind(intArrayOf(key), null, mods, 0L) { _ -> true }.also { it.followsLayout = true }
+
         // the open action comes from the minecraft module via setOpenAction since it cannot be serialized
         @Keybind(title = "oneconfig.preferences.keybind.title", subcategory = "oneconfig.preferences.category.gui", description = "oneconfig.preferences.keybind.description") @JvmField var oneConfigKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyRightShift), null, KeyModifiers.NONE, 0L) { _ -> true }
 
@@ -249,35 +252,35 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
 
         @Switch(title = "oneconfig.preferences.pause_menu_button.title", subcategory = "oneconfig.preferences.category.gui", description = "oneconfig.preferences.pause_menu_button.description") @JvmField var pauseMenuButton: Boolean = true
 
-        @Keybind(title = "oneconfig.preferences.hud_settings_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_settings_keybind.description") @JvmField var hudSettingsKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyE), null, HUD_ACTION_MODS, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_settings_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_settings_keybind.description") @JvmField var hudSettingsKeybind: OneConfigKeybind = editorShortcut(KEYS.keyE, HUD_ACTION_MODS)
 
-        @Keybind(title = "oneconfig.preferences.hud_visibility_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_visibility_keybind.description") @JvmField var hudVisibilityKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyH), null, HUD_ACTION_MODS, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_visibility_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_visibility_keybind.description") @JvmField var hudVisibilityKeybind: OneConfigKeybind = editorShortcut(KEYS.keyH, HUD_ACTION_MODS)
 
-        @Keybind(title = "oneconfig.preferences.hud_lock_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_lock_keybind.description") @JvmField var hudLockKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyL), null, HUD_ACTION_MODS, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_lock_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_lock_keybind.description") @JvmField var hudLockKeybind: OneConfigKeybind = editorShortcut(KEYS.keyL, HUD_ACTION_MODS)
 
-        @Keybind(title = "oneconfig.preferences.hud_copy_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_copy_keybind.description") @JvmField var hudCopyKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyC), null, HUD_ACTION_MODS, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_copy_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_copy_keybind.description") @JvmField var hudCopyKeybind: OneConfigKeybind = editorShortcut(KEYS.keyC, HUD_ACTION_MODS)
 
-        @Keybind(title = "oneconfig.preferences.hud_cut_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_cut_keybind.description") @JvmField var hudCutKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyX), null, HUD_ACTION_MODS, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_cut_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_cut_keybind.description") @JvmField var hudCutKeybind: OneConfigKeybind = editorShortcut(KEYS.keyX, HUD_ACTION_MODS)
 
-        @Keybind(title = "oneconfig.preferences.hud_paste_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_paste_keybind.description") @JvmField var hudPasteKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyV), null, HUD_ACTION_MODS, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_paste_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_paste_keybind.description") @JvmField var hudPasteKeybind: OneConfigKeybind = editorShortcut(KEYS.keyV, HUD_ACTION_MODS)
 
-        @Keybind(title = "oneconfig.preferences.hud_duplicate_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_duplicate_keybind.description") @JvmField var hudDuplicateKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyD), null, HUD_ACTION_MODS, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_duplicate_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_duplicate_keybind.description") @JvmField var hudDuplicateKeybind: OneConfigKeybind = editorShortcut(KEYS.keyD, HUD_ACTION_MODS)
 
-        @Keybind(title = "oneconfig.preferences.hud_reset_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_reset_keybind.description") @JvmField var hudResetKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyR), null, HUD_ACTION_MODS, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_reset_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_reset_keybind.description") @JvmField var hudResetKeybind: OneConfigKeybind = editorShortcut(KEYS.keyR, HUD_ACTION_MODS)
 
-        @Keybind(title = "oneconfig.preferences.hud_delete_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_delete_keybind.description") @JvmField var hudDeleteKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyDelete), null, KeyModifiers.NONE, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_delete_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_delete_keybind.description") @JvmField var hudDeleteKeybind: OneConfigKeybind = editorShortcut(KEYS.keyDelete, KeyModifiers.NONE)
 
-        @Keybind(title = "oneconfig.preferences.hud_select_all_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_select_all_keybind.description") @JvmField var hudSelectAllKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyA), null, HUD_ACTION_MODS, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_select_all_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_select_all_keybind.description") @JvmField var hudSelectAllKeybind: OneConfigKeybind = editorShortcut(KEYS.keyA, HUD_ACTION_MODS)
 
-        @Keybind(title = "oneconfig.preferences.hud_undo_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_undo_keybind.description") @JvmField var hudUndoKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyZ), null, HUD_ACTION_MODS, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_undo_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_undo_keybind.description") @JvmField var hudUndoKeybind: OneConfigKeybind = editorShortcut(KEYS.keyZ, HUD_ACTION_MODS)
 
-        @Keybind(title = "oneconfig.preferences.hud_redo_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_redo_keybind.description") @JvmField var hudRedoKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyZ), null, HUD_REDO_MODS, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_redo_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_redo_keybind.description") @JvmField var hudRedoKeybind: OneConfigKeybind = editorShortcut(KEYS.keyZ, HUD_REDO_MODS)
 
-        @Keybind(title = "oneconfig.preferences.hud_redo_alt_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_redo_alt_keybind.description") @JvmField var hudRedoAltKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyY), null, HUD_ACTION_MODS, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_redo_alt_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_redo_alt_keybind.description") @JvmField var hudRedoAltKeybind: OneConfigKeybind = editorShortcut(KEYS.keyY, HUD_ACTION_MODS)
 
-        @Keybind(title = "oneconfig.preferences.hud_shortcuts_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_shortcuts_keybind.description") @JvmField var hudShortcutsKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyF1), null, KeyModifiers.NONE, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_shortcuts_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_shortcuts_keybind.description") @JvmField var hudShortcutsKeybind: OneConfigKeybind = editorShortcut(KEYS.keyF1, KeyModifiers.NONE)
 
-        @Keybind(title = "oneconfig.preferences.hud_shortcuts_alt_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_shortcuts_alt_keybind.description") @JvmField var hudShortcutsAltKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keySlash), null, HUD_ACTION_MODS, 0L) { _ -> true }
+        @Keybind(title = "oneconfig.preferences.hud_shortcuts_alt_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_shortcuts_alt_keybind.description") @JvmField var hudShortcutsAltKeybind: OneConfigKeybind = editorShortcut(KEYS.keySlash, HUD_ACTION_MODS)
 
         @Switch(title = "oneconfig.preferences.hud_show_keybind_hints.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_show_keybind_hints.description") @JvmField var showKeybindHints: Boolean = true
 
@@ -559,6 +562,7 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
             if (src == null || !src.isBound) return null
             val keybind = OneConfigKeybind(src.keyCodes, src.mouseBtns, src.mods, src.durationNanos, action)
             if (whileTyping) keybind.firesWhileTyping = true
+            keybind.followsLayout = src.followsLayout
             return KeybindManager.register(keybind)
         }
 
@@ -621,6 +625,7 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
                     return !(strictShift && extraShift) && super.test(downKeys, downMouse, currentMods)
                 }
             }
+            keybind.followsLayout = src.followsLayout
             KeybindManager.register(keybind)
             slot.set(keybind)
         }

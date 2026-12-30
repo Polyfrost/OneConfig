@@ -21,6 +21,7 @@ public class BindNotInScreen(
             it.category = category
             it.defaultKeybind = defaultKeybind
             it.firesWhileTyping = firesWhileTyping
+            it.followsLayout = followsLayout
             it.mirrorToVanilla = mirrorToVanilla
         }
 }

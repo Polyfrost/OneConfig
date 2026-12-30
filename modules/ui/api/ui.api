@@ -730,12 +730,14 @@ public class org/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind : org/po
 	public final fun getDefaultKeybind ()Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;
 	public final fun getDurationNanos ()J
 	public final fun getFiresWhileTyping ()Z
+	public final fun getFollowsLayout ()Z
 	public final fun getHasUnresolvedInputs ()Z
 	public final fun getKeyCodes ()[I
 	public final fun getMirrorToVanilla ()Z
 	public final fun getMods ()B
 	public final fun getMouseBtns ()[I
 	public final fun getName ()Ljava/lang/String;
+	public final fun getPhysicalKeyCodes ()[I
 	public final fun getUnresolvedKeyInputs ()Ljava/util/List;
 	public final fun getUnresolvedMouseInputs ()Ljava/util/List;
 	public final fun isBound ()Z
@@ -746,6 +748,7 @@ public class org/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind : org/po
 	public final fun setDefaultKeybind (Lorg/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind;)V
 	public final fun setDurationNanos (J)V
 	public final fun setFiresWhileTyping (Z)V
+	public final fun setFollowsLayout (Z)V
 	public final fun setKeyCodes ([I)V
 	public final fun setMirrorToVanilla (Z)V
 	public final fun setMods (B)V
@@ -754,6 +757,7 @@ public class org/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind : org/po
 	public final fun setUnresolvedKeyInputs (Ljava/util/List;)V
 	public final fun setUnresolvedMouseInputs (Ljava/util/List;)V
 	public fun test (Ljava/util/Set;Ljava/util/Set;B)Z
+	public final fun toKeyCodes ([I)[I
 }
 
 public final class org/polyfrost/oneconfig/api/ui/v1/keybind/OneConfigKeybind$Companion {

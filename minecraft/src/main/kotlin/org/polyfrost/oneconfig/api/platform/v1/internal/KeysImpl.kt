@@ -4,6 +4,14 @@ import com.mojang.blaze3d.platform.InputConstants
 import org.polyfrost.oneconfig.api.platform.v1.Keys
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec
 
+//? if sdl {
+import org.lwjgl.sdl.SDLKeyboard
+//?} else {
+/*import com.mojang.blaze3d.platform.Window
+import net.minecraft.client.Minecraft
+import org.lwjgl.glfw.GLFW
+*///?}
+
 //? if = 1.8.9
 //import org.polyfrost.oneconfig.internal.legacy.KeyCodes
 
@@ -287,5 +295,58 @@ open class KeysImpl : Keys {
         /*return KeyCodes.mouseToLegacy(button)
         *///?} else
         return button
+    }
+
+    override fun printedKeys(): Map<Int, Int> {
+        //? if !sdl {
+        /*val minecraft: Minecraft? = Minecraft.getInstance()
+        val window: Window? = minecraft?.window
+        if (window == null) return emptyMap()
+        *///?}
+        val printed = HashMap<Int, Int>()
+        for (key in PRINTING_KEYS) {
+            val code = when (val symbol = symbolOf(key)) {
+                in 'a'..'z' -> InputConstants.KEY_A + (symbol - 'a')
+                '/' -> InputConstants.KEY_SLASH
+                else -> continue
+            }
+            printed.putIfAbsent(code, key)
+        }
+        return printed
+    }
+
+    private fun symbolOf(key: Int): Char {
+        //? if sdl {
+        val symbol = SDLKeyboard.SDL_GetKeyFromScancode(key, 0.toShort(), false)
+        return if (symbol in 0..Char.MAX_VALUE.code) symbol.toChar() else Char.MIN_VALUE
+        //?} else {
+        /*return GLFW.glfwGetKeyName(key, 0)?.singleOrNull()?.lowercaseChar() ?: Char.MIN_VALUE
+        *///?}
+    }
+
+    private companion object {
+        val PRINTING_KEYS = (InputConstants.KEY_A..InputConstants.KEY_Z) + listOf(
+            InputConstants.KEY_0,
+            InputConstants.KEY_1,
+            InputConstants.KEY_2,
+            InputConstants.KEY_3,
+            InputConstants.KEY_4,
+            InputConstants.KEY_5,
+            InputConstants.KEY_6,
+            InputConstants.KEY_7,
+            InputConstants.KEY_8,
+            InputConstants.KEY_9,
+            InputConstants.KEY_MINUS,
+            InputConstants.KEY_EQUALS,
+            InputConstants.KEY_LBRACKET,
+            InputConstants.KEY_RBRACKET,
+            InputConstants.KEY_BACKSLASH,
+            InputConstants.KEY_SEMICOLON,
+            InputConstants.KEY_APOSTROPHE,
+            InputConstants.KEY_GRAVE,
+            InputConstants.KEY_COMMA,
+            InputConstants.KEY_PERIOD,
+            InputConstants.KEY_SLASH,
+        )
     }
 }

@@ -101,7 +101,7 @@ public fun KeybindField(
         val result = if (keys == null && mouse == null) {
             current?.copyWith(null, null, KeyModifiers.NONE)
         } else {
-            current?.copyWith(keys, mouse, mods) ?: OneConfigKeybind(keys, mouse, mods, 0L) { true }
+            current?.copyWith(current.toKeyCodes(keys), mouse, mods) ?: OneConfigKeybind(keys, mouse, mods, 0L) { true }
         }
         recording = false
         latestOnChange(result)

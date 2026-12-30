@@ -49,6 +49,21 @@ public open class OneConfigKeybind(
     @Transient
     public var firesWhileTyping: Boolean = false
 
+    @Transient
+    public var followsLayout: Boolean = false
+
+    @Transient
+    private var located: LocatedKeys? = null
+
+    public val physicalKeyCodes: IntArray?
+        get() {
+            val codes = keyCodes
+            if (!followsLayout || codes == null) return codes
+            val layout = ShortcutLayout.current
+            located?.let { if (it.codes === codes && it.layout === layout) return it.keys }
+            return IntArray(codes.size) { layout.keyOf(codes[it]) }.also { located = LocatedKeys(codes, layout, it) }
+        }
+
     @Volatile
     @Transient
     internal var registered: Boolean = false
@@ -85,14 +100,20 @@ public open class OneConfigKeybind(
     /**
      * The single input code Minecraft's Controls menu binds to
      *
-     * It is the first key code else the first mouse button else `-1` (GLFW_KEY_UNKNOWN)
+     * It is the first of [physicalKeyCodes] else the first mouse button else `-1` (GLFW_KEY_UNKNOWN)
      *
      * Combos and modifiers cannot be represented by a single vanilla mapping so they are shown
      * via the keybind's display label instead
      */
-    public val boundCode: Int get() = keyCodes?.firstOrNull() ?: mouseBtns?.firstOrNull() ?: -1
+    public val boundCode: Int get() = physicalKeyCodes?.firstOrNull() ?: mouseBtns?.firstOrNull() ?: -1
 
     public val isMousePrimary: Boolean get() = (keyCodes?.isNotEmpty() != true) && (mouseBtns?.isNotEmpty() == true)
+
+    public fun toKeyCodes(pressedKeys: IntArray?): IntArray? {
+        if (!followsLayout || pressedKeys == null) return pressedKeys
+        val layout = ShortcutLayout.current
+        return IntArray(pressedKeys.size) { layout.codeOf(pressedKeys[it]) }
+    }
 
     /**
      * Create a copy of this keybind bound to the given keys/modifiers
@@ -106,6 +127,7 @@ public open class OneConfigKeybind(
             it.category = category
             it.defaultKeybind = defaultKeybind
             it.firesWhileTyping = firesWhileTyping
+            it.followsLayout = followsLayout
             it.mirrorToVanilla = mirrorToVanilla
         }
 
@@ -130,7 +152,7 @@ public open class OneConfigKeybind(
     public open fun test(downKeys: Set<Int>, downMouse: Set<Int>, currentMods: Byte): Boolean {
         if (!isBound) return false
         if (mods != KeyModifiers.NONE && (currentMods and mods) != mods) return false
-        val keysHeld = keyCodes?.all { it in downKeys } ?: true
+        val keysHeld = physicalKeyCodes?.all { it in downKeys } ?: true
         val mouseHeld = mouseBtns?.all { it in downMouse } ?: true
         return keysHeld && mouseHeld
     }
@@ -138,7 +160,7 @@ public open class OneConfigKeybind(
     public fun conflictsWith(other: OneConfigKeybind): Boolean {
         if (this === other || !isBound || !other.isBound) return false
         return mods == other.mods &&
-            sameCodes(keyCodes, other.keyCodes) &&
+            sameCodes(physicalKeyCodes, other.physicalKeyCodes) &&
             sameCodes(mouseBtns, other.mouseBtns)
     }
 
@@ -159,10 +181,12 @@ public open class OneConfigKeybind(
         if (!isBound) return "None"
         val parts = LinkedHashSet<String>()
         parts += modifierNames(mods)
-        keyCodes?.forEach { parts += keyName(it) }
+        physicalKeyCodes?.forEach { parts += keyName(it) }
         mouseBtns?.forEach { parts += Platform.compatibility().keys().mouseName(it) }
         return parts.joinToString(" + ").ifEmpty { "None" }
     }
+
+    private class LocatedKeys(val codes: IntArray, val layout: ShortcutLayout, val keys: IntArray)
 
     public companion object {
         /** Human-readable name for a key code */

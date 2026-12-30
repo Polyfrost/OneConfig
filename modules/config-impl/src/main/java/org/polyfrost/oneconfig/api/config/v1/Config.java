@@ -367,6 +367,7 @@ public abstract class Config {
             Object serialized = ObjectSerializer.INSTANCE.serialize(value, false, false);
             if (serialized instanceof Map) {
                 Object copy = ObjectSerializer.INSTANCE.deserializeAs((Map<String, Object>) serialized, value.getClass());
+                if (value instanceof OneConfigKeybind from && copy instanceof OneConfigKeybind to) to.setFollowsLayout(from.getFollowsLayout());
                 if (copy != null) return copy;
             }
         } catch (Throwable t) {

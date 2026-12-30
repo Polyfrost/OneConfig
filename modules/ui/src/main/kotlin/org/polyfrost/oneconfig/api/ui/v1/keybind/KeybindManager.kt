@@ -52,6 +52,7 @@ public object KeybindManager {
             if (key == 0) return@eventHandler
             if (state == KeyInputEvent.REPEAT) return@eventHandler
             if (state == KeyInputEvent.PRESSED) {
+                refreshLayout()
                 downKeys += key
                 recordPress(key, isMouse = false)
             } else {
@@ -84,6 +85,8 @@ public object KeybindManager {
             if (screen == null) {
                 TextInputFocus.clear()
                 clearState()
+            } else {
+                refreshLayout()
             }
         }
 
@@ -142,6 +145,7 @@ public object KeybindManager {
             if (new.category == null) new.category = old.category
             if (new.defaultKeybind == null) new.defaultKeybind = old.defaultKeybind
             if (!old.mirrorToVanilla) new.mirrorToVanilla = false
+            if (old.followsLayout) new.followsLayout = true
         }
         if (old === new) {
             bridge?.sync(new)
@@ -247,7 +251,7 @@ public object KeybindManager {
     /** True when [bind] contains [key] and matches the current input state */
     @JvmStatic
     public fun isTriggeredByKey(bind: OneConfigKeybind, key: Int): Boolean =
-        bind.keyCodes?.contains(key) == true && bind.test(downKeys, downMouse, modsOf(downKeys))
+        bind.physicalKeyCodes?.contains(key) == true && bind.test(downKeys, downMouse, modsOf(downKeys))
 
     /** Keys held down right now, including ones pressed before the current screen opened */
     @JvmStatic
@@ -255,6 +259,11 @@ public object KeybindManager {
 
     @JvmStatic
     public fun builder(): KeybindHelper = KeybindHelper()
+
+    private fun refreshLayout() {
+        if (!ShortcutLayout.refresh()) return
+        for (bind in binds) if (bind.followsLayout) bridge?.sync(bind)
+    }
 
     private fun modsOf(keys: Set<Int>) = keys.fold(KeyModifiers.NONE) { acc, key -> acc or KeyModifiers.of(key) }
 
@@ -328,7 +337,7 @@ public object KeybindManager {
         val mouse = HashSet<Int>()
         var held = true
 
-        fun isPartOf(bind: OneConfigKeybind) = (if (isMouse) bind.mouseBtns else bind.keyCodes)?.contains(code) == true
+        fun isPartOf(bind: OneConfigKeybind) = (if (isMouse) bind.mouseBtns else bind.physicalKeyCodes)?.contains(code) == true
 
         fun triggers(bind: OneConfigKeybind) = bind.test(keys, mouse, modsOf(keys))
     }
