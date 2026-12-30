@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.api.ui.v1.keybind
 
 import org.apache.logging.log4j.LogManager
+import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
 import org.polyfrost.oneconfig.api.event.v1.events.KeyInputEvent
@@ -45,6 +46,10 @@ public object KeybindManager {
     private val newPresses = ArrayList<Press>()
     private var inputChanged = false
 
+    private var mirroredDefaultsStale = false
+    private var layoutKnown = false
+    private val layoutActions = ArrayList<Runnable>()
+
     init {
         eventHandler { (key, _, state): KeyInputEvent ->
             // key == 0 marks a character event not a coded key press and it never reports a release
@@ -87,6 +92,10 @@ public object KeybindManager {
                 clearState()
             } else {
                 refreshLayout()
+                refreshMirroredDefaults()
+                layoutKnown = true
+                layoutActions.forEach(Runnable::run)
+                layoutActions.clear()
             }
         }
 
@@ -262,7 +271,24 @@ public object KeybindManager {
 
     private fun refreshLayout() {
         if (!ShortcutLayout.refresh()) return
+        mirroredDefaultsStale = true
         for (bind in binds) if (bind.followsLayout) bridge?.sync(bind)
+    }
+
+    private fun refreshMirroredDefaults() {
+        if (!mirroredDefaultsStale) return
+        mirroredDefaultsStale = false
+        for (bind in binds) {
+            if (!bind.followsLayout || !bind.mirrorToVanilla) continue
+            bridge?.unregister(bind)
+            bridge?.register(bind)
+        }
+    }
+
+    @ApiStatus.Internal
+    @JvmStatic
+    public fun whenLayoutKnown(action: Runnable) {
+        if (layoutKnown) action.run() else layoutActions += action
     }
 
     private fun modsOf(keys: Set<Int>) = keys.fold(KeyModifiers.NONE) { acc, key -> acc or KeyModifiers.of(key) }

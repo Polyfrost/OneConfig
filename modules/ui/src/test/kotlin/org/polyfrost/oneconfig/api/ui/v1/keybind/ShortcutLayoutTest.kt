@@ -72,6 +72,15 @@ class ShortcutLayoutTest {
     }
 
     @Test
+    fun defaultShortcutsNeverShareAKey() {
+        for ((name, layout) in mapOf("BEPO" to BEPO, "Neo2" to NEO2, "Turkish F" to TURKISH_F, "Dvorak" to DVORAK, "Colemak" to COLEMAK, "AZERTY" to AZERTY)) {
+            use(layout)
+            val binds = DEFAULT_SHORTCUTS.map(::shortcut)
+            for (bind in binds) assertTrue(binds.none(bind::conflictsWith), "$name ${bind.keyCodes?.toList()}")
+        }
+    }
+
+    @Test
     fun digitsKeepTheirPosition() {
         use(AZERTY)
         for (digit in "46") assertArrayEquals(codes(digit), undo.toKeyCodes(codes(digit)))
@@ -129,13 +138,20 @@ class ShortcutLayoutTest {
         val QWERTZ = row("YZ-/", "ZYß-")
         val DVORAK = row("QWERTYUIOP[]", "',.PYFGCRL/=") + row("ASDFGHJKL;'", "AOEUIDHTNS-") + row("ZXCVBNM,./", ";QJKXBMWVZ")
 
+        val BEPO = row("1234567890-=", "\"«»()@+-/*=%") + row("QWERTYUIOP[]", "bépoè^vdljzw") + row("ASDFGHJKL;'", "auie,ctsrnm") + row("ZXCVBNM,./", "àyx.k'qghf")
+        val NEO2 = row("-=", "-`") + row("QWERTYUIOP[]", "xvlcwkhgfqß´") + row("ASDFGHJKL;'", "uiaeosnrtdy") + row("ZXCVBNM,./", "üöäpzbm,.j")
+        val TURKISH_F = row("QWERTYUIOP[]", "fgğ#odrnhpqw") + row("ASDFGHJKL;'\\", "uieaütkmlyşx") + row("ZXCVBNM,./", "jövcçzsb.,")
+        val COLEMAK = row("ERTYUIOP", "FPGJLUY;") + row("SDFGJKL;", "RSTDNEIO") + row("N", "K")
+
+        const val DEFAULT_SHORTCUTS = "EHLCXVDRAZYFK/"
+
         fun codes(vararg keys: Char) = IntArray(keys.size) { keys[it].code }
 
         fun row(positions: String, symbols: String): Map<Char, Char> = positions.toList().zip(symbols.toList()).toMap()
 
         fun printed(layout: Map<Char, Char>): Map<Int, Int> {
             if (layout.isEmpty()) return emptyMap()
-            return KEYS.map { (layout[it] ?: it).code to it.code }.filter { (symbol, _) -> symbol in 'A'.code..'Z'.code || symbol == '/'.code }.toMap()
+            return KEYS.map { (layout[it] ?: it).uppercaseChar().code to it.code }.filter { (symbol, _) -> symbol in 'A'.code..'Z'.code || symbol == '/'.code }.toMap()
         }
     }
 }

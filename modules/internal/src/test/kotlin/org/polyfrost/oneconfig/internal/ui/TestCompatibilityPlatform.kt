@@ -32,6 +32,7 @@ import org.polyfrost.oneconfig.api.platform.v1.CompatibilityPlatform
 import org.polyfrost.oneconfig.api.platform.v1.Keys
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.platform.v1.Options
+import java.lang.reflect.Proxy
 
 class TestCompatibilityPlatform : CompatibilityPlatform {
 
@@ -52,9 +53,7 @@ class TestCompatibilityPlatform : CompatibilityPlatform {
         throw UnsupportedOperationException("no game options in tests")
     }
 
-    override fun keys(): Keys {
-        throw UnsupportedOperationException("no game keybinds in tests")
-    }
+    override fun keys(): Keys = TestKeys
 
     override fun windowHandle(): Long = 0L
 
@@ -71,3 +70,21 @@ class TestCompatibilityPlatform : CompatibilityPlatform {
         var mods: Set<ModInfo> = setOf()
     }
 }
+
+var printedKeys: Map<Int, Int> = emptyMap()
+
+private object TestKeys : Keys by letterKeys()
+
+private val NAMED_KEYS = listOf("LeftShift", "LeftControl", "LeftAlt", "LeftSuper", "RightShift", "RightControl", "RightAlt", "RightSuper")
+
+private fun letterKeys() = Proxy.newProxyInstance(Keys::class.java.classLoader, arrayOf(Keys::class.java)) { _, method, _ ->
+    val name = method.name.removePrefix("getKey")
+    when {
+        method.name == "printedKeys" -> printedKeys
+        !method.name.startsWith("getKey") -> throw UnsupportedOperationException("${method.name} is not available in tests")
+        name.length == 1 -> name.single().code
+        name == "Slash" -> '/'.code
+        name in NAMED_KEYS -> 340 + NAMED_KEYS.indexOf(name)
+        else -> 1000 + name.hashCode() % 1000
+    }
+} as Keys

@@ -184,7 +184,7 @@ public abstract interface class org/polyfrost/oneconfig/api/platform/v1/Keys {
 	public abstract fun mouseFromNative (I)I
 	public abstract fun mouseName (I)Ljava/lang/String;
 	public abstract fun mouseToNative (I)I
-	public abstract fun printedKeys ()Ljava/util/Map;
+	public fun printedKeys ()Ljava/util/Map;
 }
 
 public abstract interface class org/polyfrost/oneconfig/api/platform/v1/LoaderPlatform {

@@ -89,6 +89,6 @@ public interface Keys {
     public fun mouseFromNative(button: Int): Int
     public fun mouseToNative(button: Int): Int
 
-    public fun printedKeys(): Map<Int, Int>
+    public fun printedKeys(): Map<Int, Int> = emptyMap()
 
 }
