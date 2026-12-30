@@ -480,7 +480,12 @@ private fun SettingsButton() {
 }
 
 internal fun ShellController.openPage(route: Any) {
-    if (navigation.currentRoute == route) search.clear() else navigation.navigate(route)
+    if (navigation.currentRoute != route) {
+        navigation.navigate(route)
+        return
+    }
+    search.clear()
+    navigation.instantSearch()
 }
 
 private val HeadSize = 38.dp

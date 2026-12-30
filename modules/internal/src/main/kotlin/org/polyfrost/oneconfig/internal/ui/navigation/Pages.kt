@@ -89,7 +89,7 @@ object BuiltinPages {
         BuiltinPage("hotwire", "Hotwire", "lightning-01", PageGroup.MODS_AND_OPTIONS, 400, HotwireGraph, fromMod = true) { Hotwire() }
             .takeIf { isHotwireInstalled },
         BuiltinPage("themes", "Themes", "paintbrush", PageGroup.PERSONALIZATION, 100, ThemesGraph) { Themes() },
-        BuiltinPage("preferences", "OneConfig Menu", "preferences", PageGroup.SETTINGS, 200, PreferencesGraph) { Preferences() },
+        BuiltinPage("preferences", "OneConfig Menu", "grid", PageGroup.SETTINGS, 200, PreferencesGraph) { Preferences() },
         BuiltinPage("huds", "HUDs", "hud", PageGroup.SETTINGS, 250, HudPreferencesRoute) { HudPreferences() },
         BuiltinPage("changelog", "Changelog", "refresh", PageGroup.ONECONFIG, 100, ChangeLogGraph) { Changelog() },
         BuiltinPage("credits", "Credits", "star", PageGroup.ONECONFIG, 200, CreditsGraph) { Credits() },

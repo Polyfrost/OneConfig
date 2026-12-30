@@ -25,7 +25,7 @@ private class Section(val key: String, val title: String, vararg val options: St
 
 private val MENU_SECTIONS = listOf(
     Section("opening", "Opening the Menu", "oneConfigKeybind", "minimalMenuKeybind", "keybindClosesGui", "pauseMenuButton", "rememberLastPage"),
-    Section("open", "While the Menu Is Open", "pauseGame", "instantSearch"),
+    Section("open", "While the Menu Is Open", "pauseGame", "instantSearch", "searchDistance"),
     Section("sounds", "Sounds", "enableUISounds", "uiSoundVolume", "enableUIAmbience", "uiAmbienceVolume"),
     Section("general", "General", "profileSwitchToast", "showFirstLaunchMessage", "allowNetworkRequests"),
 )

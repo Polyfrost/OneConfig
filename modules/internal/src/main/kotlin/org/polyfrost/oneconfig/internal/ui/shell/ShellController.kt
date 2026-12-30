@@ -547,7 +547,8 @@ class ShellNavigation internal constructor(
         instantSearch()
     }
 
-    private fun instantSearch() {
+    /** Lets the player type a search right away, which opening a page does already */
+    fun instantSearch() {
         if (OneConfigConfig.instantSearch) search.requestFocus(SearchFocus.SelectAll)
     }
 
