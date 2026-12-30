@@ -106,7 +106,7 @@ object KeybindConflicts {
         if (!dirty) return
         dirty = false
         stateProp.setAs(checked.toTypedArray())
-        ConfigManager.internal().save(STATE_FILE)
+        ConfigManager.internal().saveInBackground(STATE_FILE)
     }
 
     /**

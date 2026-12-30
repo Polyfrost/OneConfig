@@ -234,8 +234,8 @@ internal class ConfigMask(
     private fun maskTree(): (() -> Unit)? {
         val manager = ConfigManager.active()
         val tree = manager.trees().firstOrNull { it.id in treeIds && it.isNative() } ?: return null
-        // flush first because the tree is not written again until the mask comes off
-        manager.save(tree)
+        // captured first because the tree is not written again until the mask comes off
+        manager.saveInBackground(tree)
 
         val originals = ArrayList<Pair<Property<Any?>, Any?>>()
         for ((name, value) in values) {

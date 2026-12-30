@@ -77,7 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exporting or cloning the Default profile now keeps the list of disabled mods and which config migrations already ran, so migrations no longer run twice
 - Switching to a profile without a value for an option, such as one that was added later, now uses the option's default instead of the value of the previous profile
 - Mods that save their config while it is still loading no longer overwrite its stored values
-- The game no longer freezes on slow disks when a mod saves its config while playing
+- The game no longer freezes on slow disks when a mod saves its config, or when you pick a theme, add, group or delete a HUD, or turn off a mod
 - Creating a profile no longer makes the options of mods that save on every change disappear until a restart
 - Switching profiles no longer overwrites saved colors of mods that use other config libraries, such as YACL
 - On 1.8.9, tab completion no longer stops working when a server ignores a request

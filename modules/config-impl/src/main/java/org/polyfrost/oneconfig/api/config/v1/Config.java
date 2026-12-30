@@ -659,8 +659,9 @@ public abstract class Config {
     public void save() {
         if (tree == null) return;
         ConfigManager manager = ConfigManager.active();
-        boolean saved = manager.backend.saveInBackground(tree, failure -> ConfigManager.notifyWriteFailed(this, failure));
-        if (!saved) ConfigManager.notifyWriteFailed(this, manager.backend.lastSaveFailure());
+        manager.backend.saveInBackground(tree, (saved, failure) -> {
+            if (!saved) ConfigManager.notifyWriteFailed(this, failure);
+        });
     }
 
     /**

@@ -395,6 +395,7 @@ public object HudManager {
 
     private val knownProviders = LinkedHashSet<String>()
     private val knownGroups = LinkedHashSet<String>()
+    private val unsavedGroups = HashSet<String>()
     private var registryTree: Tree? = null
 
     private fun registryProperty() = Properties.simple(
@@ -436,15 +437,20 @@ public object HudManager {
     internal fun isGroupKnown(id: String): Boolean = id in knownGroups
 
     internal fun markGroupKnown(id: String) {
-        if (knownGroups.add(id)) saveRegistry()
+        if (knownGroups.add(id)) unsavedGroups.add(id)
+    }
+
+    internal fun groupSaved(id: String, saved: Boolean) {
+        if (!unsavedGroups.remove(id)) return
+        if (saved) saveRegistry() else knownGroups.remove(id)
     }
 
     private fun saveRegistry() {
         val t = registryTree ?: return
         try {
             t.getProp(KNOWN_HUDS)?.setAs(knownProviders.toTypedArray())
-            t.getProp(KNOWN_GROUPS)?.setAs(knownGroups.toTypedArray())
-            ConfigManager.active().save(REGISTRY_ID)
+            t.getProp(KNOWN_GROUPS)?.setAs((knownGroups - unsavedGroups).toTypedArray())
+            ConfigManager.active().saveInBackground(REGISTRY_ID)
         } catch (e: Exception) {
             LOGGER.error("Failed to save HUD registry", e)
         }
@@ -763,7 +769,7 @@ public object HudManager {
         if (delete && !hud.deletable()) {
             LOGGER.warn("refusing to delete the config of ${hud.title}, which is marked as not user-deletable")
         } else if (delete && treeId != null) {
-            cleanup { ConfigManager.active().delete(treeId) }
+            cleanup { ConfigManager.active().deleteInBackground(treeId) }
             cleanup { CompatSnapshots.untrack(treeId) }
             cleanup {
                 hud.groupPath = ""
@@ -2336,6 +2342,7 @@ public object HudManager {
         }
         knownProviders.clear()
         knownGroups.clear()
+        unsavedGroups.clear()
         registryTree = null
         zOrderCache = emptyList()
         zOrderFrame = Long.MIN_VALUE
@@ -2469,7 +2476,7 @@ public object HudManager {
 
     private fun migrateLoaded(hud: Hud, saved: Tree) {
         try {
-            if (hud.migrateLoaded(saved)) hud.tree?.let { ConfigManager.active().save(it) }
+            if (hud.migrateLoaded(saved)) hud.tree?.let { ConfigManager.active().saveInBackground(it) }
         } catch (e: Throwable) {
             if (e.isFatalHudFailure()) throw e
             LOGGER.error("Failed to migrate saved data for HUD ${hud.title}", e)

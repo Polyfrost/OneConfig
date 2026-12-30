@@ -2241,7 +2241,7 @@ public abstract class Hud(
 
     internal fun registerTree() {
         val tree = tree ?: return
-        ConfigManager.active().register(tree)
+        ConfigManager.active().registerInBackground(tree)
         sanitizeHudCapturedDefaults(tree)
         syncToggleKeybind()
         for (bind in clonedKeybinds) KeybindManager.register(bind)

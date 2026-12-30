@@ -47,7 +47,7 @@ import java.nio.file.WatchService
 import java.security.MessageDigest
 import java.security.NoSuchAlgorithmException
 import java.util.concurrent.ConcurrentHashMap
-import java.util.function.Consumer
+import java.util.function.BiConsumer
 
 public open class FileBackend public constructor(
     @JvmField public val folder: Path,
@@ -60,6 +60,7 @@ public open class FileBackend public constructor(
 
     private val pendingWrites = LinkedHashMap<String, PendingWrite>()
     private var writerQueued = false
+    private var writing: String? = null
 
     init {
         for (s in serializers) {
@@ -217,7 +218,7 @@ public open class FileBackend public constructor(
 
     @Throws(Exception::class)
     override fun load0(id: String): Tree? {
-        flushWrites()
+        awaitWrite(id)
         return load0(folder.resolve(id), id)
     }
 
@@ -232,16 +233,28 @@ public open class FileBackend public constructor(
         // saves come from both the game thread and a worker; serializing and writing under one lock keeps them
         // from sharing the .tmp file and makes the last save the one that lands on disk
         synchronized(this) {
-            val data = synchronized(pendingWrites) {
-                serializer.serialize(tree).toByteArray(CHARSET).also { pendingWrites.remove(id) }
+            val data: ByteArray
+            val replaced: PendingWrite?
+            synchronized(pendingWrites) {
+                data = serializer.serialize(tree).toByteArray(CHARSET)
+                replaced = pendingWrites.remove(id)
+                writing = id
             }
-            store(id, data)
+            try {
+                store(id, data)
+            } catch (e: Exception) {
+                replaced?.finish(e)
+                throw e
+            } finally {
+                synchronized(pendingWrites) { writing = null }
+            }
+            replaced?.finish(null)
         }
         return true
     }
 
     @ApiStatus.Internal
-    override fun saveInBackground0(tree: Tree, onFailure: Consumer<Exception>): Boolean {
+    override fun saveInBackground0(tree: Tree, onFinished: BiConsumer<Boolean, Exception?>): Boolean {
         val id = tree.id ?: throw NullPointerException("tree has no ID")
         val p = folder.resolve(id)
         val serializer = getSerializer(p)
@@ -250,15 +263,27 @@ public open class FileBackend public constructor(
             return false
         }
         synchronized(pendingWrites) {
-            pendingWrites[id] = PendingWrite(serializer.serialize(tree).toByteArray(CHARSET), onFailure)
-            if (writerQueued) return true
-            writerQueued = true
+            enqueue(id, serializer.serialize(tree).toByteArray(CHARSET), onFinished)
         }
+        return true
+    }
+
+    @ApiStatus.Internal
+    override fun deleteInBackground0(tree: Tree): Boolean {
+        val id = tree.id ?: throw NullPointerException("tree has no ID")
+        synchronized(pendingWrites) { enqueue(id, null, null) }
+        return true
+    }
+
+    private fun enqueue(id: String, data: ByteArray?, onFinished: BiConsumer<Boolean, Exception?>?) {
+        val waiting = pendingWrites[id]?.listeners.orEmpty()
+        pendingWrites[id] = PendingWrite(data, if (onFinished == null) waiting else waiting + onFinished)
+        if (writerQueued) return
+        writerQueued = true
         Multithreading.submit(Runnable {
             synchronized(pendingWrites) { writerQueued = false }
             flushWrites()
         })
-        return true
     }
 
     @ApiStatus.Internal
@@ -268,15 +293,26 @@ public open class FileBackend public constructor(
             val (id, write) = synchronized(pendingWrites) {
                 val entries = pendingWrites.entries.iterator()
                 if (!entries.hasNext()) return
-                entries.next().toPair().also { entries.remove() }
+                entries.next().toPair().also {
+                    entries.remove()
+                    writing = it.first
+                }
             }
+            var failure: Exception? = null
             try {
-                store(id, write.data)
+                if (write.data != null) store(id, write.data) else remove(id)
             } catch (e: Exception) {
-                LOGGER.error("error saving tree with ID {}!", id, e)
-                write.onFailure.accept(e)
+                LOGGER.error("error {} tree with ID {}!", if (write.data != null) "saving" else "deleting", id, e)
+                failure = e
+            } finally {
+                synchronized(pendingWrites) { writing = null }
             }
+            write.finish(failure)
         }
+    }
+
+    private fun awaitWrite(id: String) {
+        if (synchronized(pendingWrites) { id in pendingWrites || writing == id }) flushWrites()
     }
 
     private fun store(id: String, data: ByteArray) {
@@ -296,13 +332,21 @@ public open class FileBackend public constructor(
     @Throws(Exception::class)
     override fun delete0(tree: Tree): Boolean {
         val id = tree.id ?: throw NullPointerException("tree has no ID")
-        val p = folder.resolve(id)
         synchronized(this) {
-            synchronized(pendingWrites) { pendingWrites.remove(id) }
-            if (!Files.exists(p)) return false
-            Files.delete(p)
-            knownContent.remove(id)
+            val replaced = synchronized(pendingWrites) { pendingWrites.remove(id) }
+            return try {
+                remove(id)
+            } finally {
+                replaced?.finish(null)
+            }
         }
+    }
+
+    private fun remove(id: String): Boolean {
+        val p = folder.resolve(id)
+        if (!Files.exists(p)) return false
+        Files.delete(p)
+        knownContent.remove(id)
         return true
     }
 
@@ -372,7 +416,17 @@ public open class FileBackend public constructor(
         return byExtension[path.substring(i)]
     }
 
-    private class PendingWrite(val data: ByteArray, val onFailure: Consumer<Exception>)
+    private class PendingWrite(val data: ByteArray?, val listeners: List<BiConsumer<Boolean, Exception?>>) {
+        fun finish(failure: Exception?) {
+            for (listener in listeners) {
+                try {
+                    listener.accept(failure == null, failure)
+                } catch (t: Throwable) {
+                    LOGGER.error("Config save listener failed", t)
+                }
+            }
+        }
+    }
 
     public companion object {
         private val CHARSET = StandardCharsets.UTF_8

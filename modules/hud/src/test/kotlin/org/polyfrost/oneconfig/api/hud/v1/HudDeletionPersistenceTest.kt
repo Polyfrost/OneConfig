@@ -28,6 +28,8 @@ package org.polyfrost.oneconfig.api.hud.v1
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
@@ -37,6 +39,8 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Comparator
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.Pair
 
 class HudDeletionPersistenceTest {
@@ -106,6 +110,7 @@ class HudDeletionPersistenceTest {
         val instance = HudManager.getHudsOfType(UndeletableHud::class.java)[0]
         val id = instance.tree.id
         HudManager.removeHud(instance, true)
+        ConfigManager.active().saveAll()
 
         assertEquals(true, Files.exists(ConfigManager.active().folder.resolve(id)),
                 "the config of a HUD the user cannot delete must survive a delete request")
@@ -143,6 +148,42 @@ class HudDeletionPersistenceTest {
         assertEquals(defaultColor, remade.bgColor, "a re-added HUD must not keep the deleted one's settings")
         val captured = remade.tree.getProp("bgColor")?.getMetadata<Any>("default")
         assertEquals(defaultColor as Any, captured, "reset to default must go back to the code default")
+    }
+
+    @Test
+    fun addingAndDeletingAHudDoNotWaitForASlowDisk() {
+        HudManager.register(TestHud())
+        launch()
+        val manager = ConfigManager.active()
+        manager.saveAll()
+        val old = HudManager.getHudsOfType(TestHud::class.java)[0]
+        val oldFile = manager.folder.resolve(old.tree.id)
+        val backend = ConfigManager::class.java.getDeclaredField("backend").apply { isAccessible = true }.get(manager)
+
+        val blocked = CountDownLatch(1)
+        val done = CountDownLatch(1)
+        val disk = Thread {
+            synchronized(backend) {
+                blocked.countDown()
+                done.await(SLOW_WRITE_MS, TimeUnit.MILLISECONDS)
+            }
+        }
+        disk.start()
+        blocked.await()
+        val start = System.nanoTime()
+        val added = TestHud().make(null)
+        added.registerTree()
+        HudManager.removeHud(old, true)
+        val took = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)
+        val waiting = Files.exists(oldFile)
+        done.countDown()
+        disk.join()
+
+        assertTrue(took < SLOW_WRITE_MS / 2, "waited $took ms for the disk")
+        assertTrue(waiting, "the file was deleted while the disk was busy")
+        manager.saveAll()
+        assertFalse(Files.exists(oldFile))
+        assertTrue(Files.exists(manager.folder.resolve(added.tree.id)))
     }
 
     @Test
@@ -197,6 +238,8 @@ class HudDeletionPersistenceTest {
 
     private companion object {
 
+        private const val SLOW_WRITE_MS = 10_000L
+
         /**
          * Simulates a game restart by dropping everything HudManager holds in memory so the next
          * initialize() sees only what was persisted to disk
@@ -217,6 +260,7 @@ class HudDeletionPersistenceTest {
         private fun instancesOf(cls: Class<out Hud>): Int = HudManager.getHudsOfType(cls).size
 
         private fun wipeHudState() {
+            ConfigManager.active().saveAll()
             HudManager.activeInstances.clear()
             knownProviders().clear()
             set("registryTree", null)

@@ -29,7 +29,11 @@ package org.polyfrost.oneconfig.api.hud.v1
 import androidx.compose.runtime.snapshots.Snapshot
 import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.platform.v1.Platform
 import java.util.IdentityHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.function.BiConsumer
 
 /**
  * A set of HUDs the editor moves and scales as one box
@@ -444,8 +448,7 @@ public object HudGroups {
             if (preset != null && action != null && members.none { it.isAnchored }) {
                 arrangeSafely(action, alignedMembers(preset, members))
             }
-            if (!saveTrees(members)) continue
-            HudManager.markGroupKnown(default.id)
+            saveKnownGroup(members, default.id)
             HudManager.LOGGER.info("Grouped {} HUDs into default group {}", members.size, default.id)
         }
     }
@@ -453,21 +456,35 @@ public object HudGroups {
     private fun inDefault(hud: Hud, id: String): Boolean =
         hud.groupPath == id || hud.groupPath.startsWith(id + SEPARATOR)
 
-    private fun saveTrees(huds: Collection<Hud>): Boolean {
-        var saved = true
-        for (hud in huds) {
-            val treeId = hud.tree?.id ?: continue
-            try {
-                if (!ConfigManager.active().save(treeId)) {
-                    HudManager.LOGGER.error("Failed to save HUD {} after grouping it", treeId)
-                    saved = false
+    private fun saveTrees(huds: Collection<Hud>, onSaved: (Boolean) -> Unit = {}) {
+        val manager = ConfigManager.active()
+        val ids = huds.mapNotNull { it.tree?.id }
+        val waiting = AtomicInteger(ids.size)
+        val failed = AtomicBoolean()
+        val finish = {
+            Platform.screen().runOnUiThread { if (manager === ConfigManager.active()) onSaved(!failed.get()) }
+        }
+        if (ids.isEmpty()) return finish()
+        for (id in ids) {
+            val finished = BiConsumer<Boolean, Exception?> { saved, _ ->
+                if (!saved) {
+                    HudManager.LOGGER.error("Failed to save HUD {} after grouping it", id)
+                    failed.set(true)
                 }
+                if (waiting.decrementAndGet() == 0) finish()
+            }
+            try {
+                manager.saveInBackground(id, finished)
             } catch (e: Exception) {
-                HudManager.LOGGER.error("Failed to save HUD $treeId after grouping it", e)
-                saved = false
+                HudManager.LOGGER.error("Failed to save HUD $id after grouping it", e)
+                finished.accept(false, e)
             }
         }
-        return saved
+    }
+
+    private fun saveKnownGroup(huds: Collection<Hud>, id: String) {
+        HudManager.markGroupKnown(id)
+        saveTrees(huds) { HudManager.groupSaved(id, it) }
     }
 
     /** Registers [members] as a preset the HUD library adds as one group, replacing any preset with the same [id] */
@@ -586,7 +603,7 @@ public object HudGroups {
         val defaultAction = preset.defaultAction
         if (defaultAction != null && instances.none { it.isAnchored }) arrangeSafely(defaultAction, alignedMembers(preset, instances))
         HudManager.invalidate()
-        if (saveTrees(instances) && preset.id in defaults) HudManager.markGroupKnown(preset.id)
+        if (preset.id in defaults) saveKnownGroup(instances, preset.id) else saveTrees(instances)
         return HudGroup(path)
     }
 

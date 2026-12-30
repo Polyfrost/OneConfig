@@ -315,7 +315,7 @@ internal object ModGates {
                 if (markDirty && tree.getMetadata<Any>(Backend.CUSTOM_SAVE_TRACKED_METADATA) == true) {
                     tree.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true)
                 }
-                manager.save(tree)
+                manager.saveInBackground(tree)
             } catch (t: Throwable) {
                 LOGGER.warn("Failed to save the config of {}", gate.id, t)
             }
