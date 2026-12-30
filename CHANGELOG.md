@@ -78,6 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Creating a profile no longer makes the options of mods that save on every change disappear until a restart
 - Switching profiles no longer overwrites saved colors of mods that use other config libraries, such as YACL
 - On 1.8.9, tab completion no longer stops working when a server ignores a request
+- The Bold, Italic and Underline buttons of a HUD group or selection now show when only some of the HUDs have them on, instead of looking off
 
 ## [1.13.0] - 2026-12-25
 
