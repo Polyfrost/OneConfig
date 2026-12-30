@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stella compatibility on Minecraft 26.3 and 26.4
 - API: `Hud.zOrder` sets the drawing order of a HUD, and `Hud.isChatWindow` marks the HUD which stands for the vanilla chat
 - API: `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class fits the given type
+- API: `PageGroup.SETTINGS` adds a page to Settings, and `PageGroup.ACCOUNT` opens a page from the player head in the sidebar
 - API: Handlers of `ChatEvent.Send` can change the message before it is sent
 
 ### Changed
@@ -30,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Hotwire page lists the mods Hotwire won't switch with a lock that says why, and picking a mod Hotwire can't switch right now says why instead of picking it
 - The HUD editor is faster with SkyHanni
 - The settings panel and action bar in the HUD editor hide while a HUD is moved or resized
+- Settings is a page of its own with its own sidebar and search, opened from the button next to the bell. Preferences, Keybinds, Changelog and Credits are in it
+- The sidebar is shorter, and pages from mods are under "Added by mods"
 - API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
 - API: `ClipboardHelper.setImage` can be called from any thread on macOS, where only the clipboard access itself now runs on the render thread
 - API: `@PreviousNames` and `previousNames()` now take plain old IDs from the same config or accordion rather than category paths

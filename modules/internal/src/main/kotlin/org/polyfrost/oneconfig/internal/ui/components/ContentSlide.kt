@@ -1,6 +1,8 @@
 package org.polyfrost.oneconfig.internal.ui.components
 
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -11,10 +13,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.oneconfig.internal.ThemeConfig
+import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 
 /**
  * The slide and fade between a content area's pages, categories or tabs: a fifth of its width, from the right going
@@ -35,6 +40,17 @@ object ContentSlide {
         val fade = fadeOut(tween(MILLIS))
         return if (Motion.reduced) fade
         else slideOutHorizontally(tween(MILLIS)) { if (forward) -it / SHIFT_DIVISOR else it / SHIFT_DIVISOR } + fade
+    }
+
+    /**
+     * Hides a page the moment another replaces it, see [org.polyfrost.oneconfig.internal.ui.shell.ShellNavigation.swapsPages]
+     *
+     * Even without a transition both are drawn until the frame that built the new one is done, which is the slowest one
+     */
+    @Composable
+    fun AnimatedVisibilityScope.SwappedPage(content: @Composable () -> Unit) {
+        val navigation = LocalShell.current.navigation
+        Box(Modifier.graphicsLayer { alpha = if (transition.targetState != EnterExitState.Visible && navigation.swapsPages) 0f else 1f }) { content() }
     }
 
     /** A switch between tabs, instant when "Show Page Animations" is off */

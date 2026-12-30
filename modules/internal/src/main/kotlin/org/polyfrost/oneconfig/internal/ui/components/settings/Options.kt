@@ -205,6 +205,9 @@ fun Option(prop: Property<*>) {
     )
 }
 
+/** Metadata of a switch that shows the opposite of its value */
+internal const val INVERTED = "inverted"
+
 @Composable
 fun BooleanOption(data: BooleanOptionData) {
     BooleanOption(data, true)
@@ -212,11 +215,13 @@ fun BooleanOption(data: BooleanOptionData) {
 
 @Composable
 fun BooleanOption(data: BooleanOptionData, enabled: Boolean) {
-    var checked by remember(data.prop) { mutableStateOf(data.boolProp.shown() == true) }
-    val watch = rememberPropertyWatch(data.boolProp) { checked = it == true }
+    // an option saved as "hide" can read as "show", which only turns its switch around
+    val on = data.prop.getMetadata<Boolean>(INVERTED) != true
+    var checked by remember(data.prop) { mutableStateOf((data.boolProp.shown() == true) == on) }
+    val watch = rememberPropertyWatch(data.boolProp) { checked = (it == true) == on }
     when (data.style) {
-        BooleanOptionData.Style.Switch -> Switch(checked, { checked = it; watch.set(it) }, enabled = enabled, stateLabel = false)
-        BooleanOptionData.Style.Checkbox -> Checkbox(checked, { checked = it; watch.set(it) }, enabled = enabled, stateLabel = false)
+        BooleanOptionData.Style.Switch -> Switch(checked, { checked = it; watch.set(it == on) }, enabled = enabled, stateLabel = false)
+        BooleanOptionData.Style.Checkbox -> Checkbox(checked, { checked = it; watch.set(it == on) }, enabled = enabled, stateLabel = false)
     }
 }
 

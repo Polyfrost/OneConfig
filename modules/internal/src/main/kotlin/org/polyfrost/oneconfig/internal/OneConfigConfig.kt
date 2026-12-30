@@ -19,6 +19,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindUtils
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.ui.hud.screens.HudDesignSession
+import org.polyfrost.oneconfig.internal.ui.screens.markPreferences
 import org.polyfrost.oneconfig.internal.ui.shell.ShellState
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds
 import java.io.IOException
@@ -54,6 +55,7 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
         hideIf("showFirstLaunchMessage") { !firstLaunchMessageAvailable }
         hideIf("uiAmbienceVolume", "enableUIAmbience")
         for (option in KEYBINDS_PAGE_ONLY) getProperty(option).addMetadata("keybindsPageOnly", true)
+        markPreferences(tree)
         addCallback<Boolean>("enableUIAmbience") { _ ->
             UiSounds.refreshAmbience()
             false

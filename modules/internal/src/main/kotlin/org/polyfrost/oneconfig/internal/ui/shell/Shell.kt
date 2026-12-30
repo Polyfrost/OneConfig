@@ -75,6 +75,7 @@ import org.polyfrost.design.ui.internal.themes.surfaceOpacity
 import org.polyfrost.design.ui.internal.util.cachedDropShadow
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigPrefs
+import org.polyfrost.oneconfig.internal.ui.components.AboutTabs
 import org.polyfrost.oneconfig.internal.ui.components.ComboCaps
 import org.polyfrost.oneconfig.internal.ui.components.CompactKeyCapHeight
 import org.polyfrost.oneconfig.internal.ui.components.ContentSlide
@@ -86,8 +87,8 @@ import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.hudEditorKeyHint
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
-import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.navigation
+import org.polyfrost.oneconfig.internal.ui.navigation.settingsRoute
 import org.polyfrost.oneconfig.internal.ui.screens.SearchResultsScreen
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -334,6 +335,7 @@ fun Shell(
                     verticalArrangement = Arrangement.spacedBy(19.dp)
                 ) {
                     Header(Modifier.padding(horizontal = PageGutter))
+                    AboutTabs(Modifier.padding(horizontal = PageGutter))
                     Box(
                         modifier = Modifier.weight(1f).fillMaxSize()
                             // a dragged mod card is drawn in an overlay that must be able to leave the page
@@ -357,6 +359,9 @@ private fun ShellPages() {
     // and later ones follow "Show Page Animations"
     val transitions = shell.transitions
 
+    // pages of Settings are picked from the list next to them, and two pages full of options sliding over each other are a mess
+    fun animates() = transitions.animates() && !shell.navigation.swapsPages
+
     // Arrow-back routes through navigate() on purpose (this NavHost version never
     // plays its pop transitions from a resting state), so the shared enter/exit
     // transition mirrors the old pop direction while lastNavWasBack is set.
@@ -365,8 +370,8 @@ private fun ShellPages() {
         navController = LocalShellNavController.current,
         startDestination = ModsGraph,
 
-        enterTransition = { if (transitions.animates()) ContentSlide.enter(!transitions.lastNavWasBack) else EnterTransition.None },
-        exitTransition = { if (transitions.animates()) ContentSlide.exit(!transitions.lastNavWasBack) else ExitTransition.None },
+        enterTransition = { if (animates()) ContentSlide.enter(!transitions.lastNavWasBack) else EnterTransition.None },
+        exitTransition = { if (animates()) ContentSlide.exit(!transitions.lastNavWasBack) else ExitTransition.None },
     ) {
         navigation()
     }
@@ -412,8 +417,8 @@ private fun MinimalShell() {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // navigating leaves the minimal menu, so this expands into the full menu on Preferences
-                MinimalAction("cog", translated("oneconfig.minimal.settings", "Settings")) { shell.navigation.navigate(PreferencesGraph) }
+                // navigating leaves the minimal menu, so this expands into the full menu on Settings
+                MinimalAction("cog", translated("oneconfig.minimal.settings", "Settings")) { shell.navigation.navigate(settingsRoute()) }
                 MinimalAction("hud", translated("oneconfig.sidebar.edit_hud", "Edit HUD"), hudEditorKeyHint()) {
                     HudManager.openEditor()
                 }

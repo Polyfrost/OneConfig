@@ -5,6 +5,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,8 +20,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,7 +31,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -38,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -52,9 +55,7 @@ import org.polyfrost.compose.host.controller.focusEntry
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.AnchoredPopupButton
 import org.polyfrost.design.ui.components.ControlSize
-import org.polyfrost.design.ui.components.DropdownMenu
 import org.polyfrost.design.ui.components.IconButton
-import org.polyfrost.design.ui.components.MenuAction
 import org.polyfrost.design.ui.components.NavItem
 import org.polyfrost.design.ui.components.NavItemDefaults
 import org.polyfrost.design.ui.components.NavItemState
@@ -64,6 +65,7 @@ import org.polyfrost.design.ui.components.SectionHeader
 import org.polyfrost.design.ui.components.SectionHeaderDefaults
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.components.control
+import org.polyfrost.design.ui.internal.components.Icon
 import org.polyfrost.design.ui.internal.components.accentGradientFill
 import org.polyfrost.design.ui.internal.components.fadingEdges
 import org.polyfrost.design.ui.internal.components.rememberAccentBrandTint
@@ -81,13 +83,16 @@ import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.notifications.v1.NotificationsManager
 import org.polyfrost.oneconfig.api.ui.v1.components.NotificationsCenterPanel
 import org.polyfrost.oneconfig.api.ui.v1.components.PlayerHead
-import org.polyfrost.oneconfig.internal.ui.navigation.inAboutMenu
+import org.polyfrost.oneconfig.internal.ui.navigation.accountPage
+import org.polyfrost.oneconfig.internal.ui.navigation.currentPage
+import org.polyfrost.oneconfig.internal.ui.navigation.inSettings
 import org.polyfrost.oneconfig.internal.ui.navigation.isOn
 import org.polyfrost.oneconfig.internal.ui.navigation.pageRoute
-import org.polyfrost.oneconfig.internal.ui.navigation.registeredPages
+import org.polyfrost.oneconfig.internal.ui.navigation.settingsRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.sidebarSections
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShellNavController
+import org.polyfrost.oneconfig.internal.ui.shell.ShellController
 
 internal val SidebarWidth = 264.dp
 
@@ -109,6 +114,13 @@ fun Sidebar(background: Boolean = true) {
             .width(SidebarWidth)
             .then(if (background) Modifier.background(LocalTheme.current.surfaceOpacity(LocalTheme.current.sidebarBackground, appearance.sidebarOpacity, DEFAULT_SIDEBAR_OPACITY)).rightBorder(LocalTheme.current.borderColor, 1f) else Modifier),
     ) {
+        if (showsSettingsSidebar()) SettingsNavigation(Modifier.fillMaxSize()) else MainNavigation()
+    }
+}
+
+@Composable
+private fun MainNavigation() {
+    Column(Modifier.fillMaxSize()) {
         Navigation(Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Column(
@@ -177,7 +189,7 @@ private fun Navigation(modifier: Modifier = Modifier) {
 
 private val MoreRowHeight = 28.dp
 
-private val SidebarEntryWidth = 225.dp
+internal val SidebarEntryWidth = 225.dp
 
 private class NavOverflow {
     val centers = mutableStateMapOf<Any, Float>()
@@ -251,8 +263,7 @@ private fun NavigationEntries() {
                             def.label,
                             selected
                         ) {
-                            val nav = shell.navigation
-                            if (nav.currentRoute == def.route) shell.search.clear() else nav.navigate(def.route)
+                            shell.openPage(def.route)
                         }
                     }
                 }
@@ -382,87 +393,103 @@ private fun UnreadDot(description: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun Account() {
-    Box(
-        modifier = Modifier.fillMaxWidth().height(73.dp)
-            .topBorder(LocalTheme.current.borderColor, 1f),
-        contentAlignment = Alignment.Center
+    Row(
+        Modifier.fillMaxWidth().height(73.dp)
+            .topBorder(LocalTheme.current.borderColor, 1f)
+            .padding(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        AccountHead()
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            val session = LocalShell.current.session
+            Text(session.playerName, color = LocalTheme.current.textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                session.versionLabel.ifBlank { "OneConfig" },
+                color = LocalTheme.current.textColorSecondary,
+                fontSize = LocalTheme.current.typography.caption.fontSize,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Row(
-            Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.offset(x = BellOutset),
+            horizontalArrangement = Arrangement.spacedBy(FooterButtonGap),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.weight(1f, fill = false),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PlayerHead(32.dp, Modifier.offset(x = 2.dp), shape = LocalTheme.current.sideBarNavigationEntryShape)
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    val session = LocalShell.current.session
-                    Text(session.playerName, color = LocalTheme.current.textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        session.versionLabel.ifBlank { "OneConfig" },
-                        color = LocalTheme.current.textColorSecondary,
-                        fontSize = LocalTheme.current.typography.caption.fontSize,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier.padding(start = 12.dp).offset(x = BellOutset),
-                horizontalArrangement = Arrangement.spacedBy(FooterButtonGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AboutButton()
-                NotificationBell()
-            }
+            NotificationBell()
+            SettingsButton()
         }
     }
 }
 
 @Composable
-private fun AboutButton() {
-    var expanded by remember { mutableStateOf(false) }
-    val controller = LocalShellNavController.current
+private fun AccountHead() {
+    val page = accountPage()
+    if (page == null) {
+        PlayerHead(HeadSize, shape = LocalTheme.current.sideBarNavigationEntryShape)
+        return
+    }
+    val route = pageRoute(page)
+    val entry by LocalShellNavController.current.currentBackStackEntryAsState()
     val shell = LocalShell.current
-    val entry by controller.currentBackStackEntryAsState()
-    val pages = registeredPages().filter { it.inAboutMenu && it.showInSidebar }
-    val label = translated("oneconfig.sidebar.about", "Changelog and credits")
-
-    Box {
-        IconButton(
-            "info",
-            label,
-            { expanded = !expanded },
-            size = ControlSize.Large,
-            selected = expanded,
-            tooltip = if (expanded) null else label,
-            tooltipPlacement = TooltipPlacement.AboveCenter,
-        )
-        DropdownMenu(
-            expanded = expanded,
-            onDismiss = { expanded = false },
-            entries = pages.map { page ->
-                val route = pageRoute(page)
-                MenuAction(
-                    page.title.resolve(),
-                    {
-                        expanded = false
-                        val nav = shell.navigation
-                        if (nav.currentRoute == route) shell.search.clear() else nav.navigate(route)
-                    },
-                    icon = page.icon,
-                    checked = entry.isOn(route),
-                )
-            },
-            placement = Placement.AboveStart,
-        )
+    val source = rememberInteractionSource()
+    val hovered by source.collectIsHoveredAsState()
+    IconButton(
+        page.title.resolve(),
+        { shell.openPage(route) },
+        // the badge hangs over the head's corner, so only the head itself takes up room in the row
+        Modifier.requiredSize(HeadSize).wrapContentSize(unbounded = true),
+        tooltipPlacement = TooltipPlacement.AboveStart,
+        interactionSource = source,
+        frameSize = HeadFrame,
+    ) {
+        Box(Modifier.size(HeadFrame), contentAlignment = Alignment.Center) {
+            PlayerHead(HeadSize, shape = LocalTheme.current.sideBarNavigationEntryShape)
+            HeadBadge(page.icon, highlighted = hovered || entry.isOn(route), Modifier.align(Alignment.TopEnd))
+        }
     }
 }
+
+@Composable
+private fun HeadBadge(icon: String, highlighted: Boolean, modifier: Modifier = Modifier) {
+    val theme = LocalTheme.current
+    val circle = theme.shapes.circle
+    Box(
+        modifier.size(HeadBadgeSize)
+            .background(if (highlighted) Accent else theme.sidebarBackground.copy(alpha = 1f), circle)
+            .border(1.dp, theme.borderColor, circle),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, color = if (highlighted) Color.White else theme.textColor, modifier = Modifier.size(HeadBadgeIconSize))
+    }
+}
+
+@Composable
+private fun SettingsButton() {
+    val entry by LocalShellNavController.current.currentBackStackEntryAsState()
+    val shell = LocalShell.current
+    IconButton(
+        "cog",
+        translated("oneconfig.pagegroup.settings", "Settings"),
+        { shell.openPage(settingsRoute()) },
+        size = ControlSize.Large,
+        selected = entry.currentPage()?.inSettings == true,
+        tooltipPlacement = TooltipPlacement.AboveCenter,
+    )
+}
+
+internal fun ShellController.openPage(route: Any) {
+    if (navigation.currentRoute == route) search.clear() else navigation.navigate(route)
+}
+
+private val HeadSize = 38.dp
+
+private val HeadFrame = 50.dp
+
+private val HeadBadgeSize = 22.dp
+
+private val HeadBadgeIconSize = 13.dp
 
 private val PopupGap = 12.dp
 

@@ -1,11 +1,15 @@
 package org.polyfrost.oneconfig.internal.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.Interaction
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +48,8 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.toRoute
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import org.polyfrost.design.ui.a11y.A11yRole
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.ControlSize
@@ -63,6 +69,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.trackTextInputFocus
 import org.polyfrost.oneconfig.internal.ui.LocalCloseRequest
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ModLinks
+import org.polyfrost.oneconfig.internal.ui.components.ContentSlide.SwappedPage
 import org.polyfrost.oneconfig.internal.ui.navigation.currentPageTitle
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.HotwireAddRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.HotwireGraph
@@ -84,7 +91,10 @@ fun Header(modifier: Modifier = Modifier) {
     val controller = LocalShell.current.navigation
     val closeRequest = LocalCloseRequest.current
     val backStackEntry by LocalShellNavController.current.currentBackStackEntryAsState()
-    val title = remember(backStackEntry, ConfigRegistry.revision) { backStackEntry.headerTitle() }
+    val searching = showsSettingsSearch()
+    val title = remember(backStackEntry, ConfigRegistry.revision, searching) {
+        if (searching) HeaderTitle(listOf(TitleSegment(translated("oneconfig.settings.results", "Search Results")))) else backStackEntry.headerTitle()
+    }
     val openOriginalScreen = title?.openOriginalScreen
     // historyRevision reads snapshot state so this recomposes and re-queries the stacks whenever the
     // (plain ArrayDeque) history changes; the stacks stay the single source of truth.
@@ -95,6 +105,8 @@ fun Header(modifier: Modifier = Modifier) {
     var titleWidth by remember { mutableIntStateOf(0) }
     val linksWidth = with(LocalDensity.current) { modLinkButtonsWidth(links.pinned.size).roundToPx() }
     val linksFit = links.pinned.isNotEmpty() && titleWidth > 0 && titleWidth + linksWidth <= titleSpace
+    val settings = showsSettingsSidebar()
+    val swaps = controller.swapsPages
     val canGoBack = controller.canGoBack()
     val canGoForward = controller.canGoForward()
 
@@ -138,16 +150,18 @@ fun Header(modifier: Modifier = Modifier) {
                 AnimatedContent(
                     title,
                     Modifier.wrapContentWidth(Alignment.Start, unbounded = true).onSizeChanged { titleWidth = it.width },
-                    transitionSpec = { fadeIn() togetherWith fadeOut() using null }
+                    transitionSpec = { if (swaps) EnterTransition.None togetherWith ExitTransition.None using null else fadeIn() togetherWith fadeOut() using null }
                 ) { headerTitle ->
-                    headerTitle?.let { info ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            TitleBreadcrumb(info.segments, controller)
-                            TitleAuthorByline(info.authors)
-                            TitleInfoTooltip(info)
+                    SwappedPage {
+                        headerTitle?.let { info ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                TitleBreadcrumb(info.segments, controller)
+                                TitleAuthorByline(info.authors)
+                                TitleInfoTooltip(info)
+                            }
                         }
                     }
                 }
@@ -159,7 +173,8 @@ fun Header(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            PageFilterBar()
+            // Settings has its search field in the sidebar
+            if (!settings) PageFilterBar()
             if (backStackEntry?.destination?.hasRoute(ModsRoute::class) == true) ModSortControl()
             val entryId = backStackEntry?.id
             val pageMenu = HeaderMenus.entriesFor(entryId)
@@ -312,6 +327,28 @@ private fun TitleInfoTooltip(title: HeaderTitle) {
     }
 }
 
+/**
+ * Tells a field it lost the focus a little late
+ *
+ * Any press takes the focus and opening a page gives it back, which would otherwise flash the field's border on every click
+ */
+private class SteadyFocusSource : MutableInteractionSource {
+    private val source = MutableInteractionSource()
+
+    override val interactions: Flow<Interaction> get() = source.interactions
+
+    override suspend fun emit(interaction: Interaction) {
+        if (interaction is FocusInteraction.Unfocus) delay(FOCUS_LOSS_DELAY_MILLIS)
+        source.emit(interaction)
+    }
+
+    override fun tryEmit(interaction: Interaction): Boolean = source.tryEmit(interaction)
+
+    private companion object {
+        const val FOCUS_LOSS_DELAY_MILLIS = 250L
+    }
+}
+
 @Composable
 // keeps the parameter order callers already use
 @Suppress("ComposableParamOrder")
@@ -330,8 +367,8 @@ fun GlobalSearchBar(
     val placeholder by remember(backStackEntry) { derivedStateOf { searchPlaceholder(backStackEntry) } }
 
     var searchText by remember { mutableStateOf(TextFieldValue(search.query, TextRange(search.query.length))) }
-    val interactionSource = rememberInteractionSource()
-    val isFocused by interactionSource.collectIsFocusedAsState()
+    val interactionSource = remember { SteadyFocusSource() }
+    var isFocused by remember { mutableStateOf(false) }
 
     val focusRequester = remember { FocusRequester() }
     val searchFocused = LocalSearchFieldFocused.current
@@ -363,7 +400,10 @@ fun GlobalSearchBar(
         search.consumeFocusRequest()
     }
 
-    val fieldModifier = Modifier.trackTextInputFocus().onFocusChanged { searchFocused?.value = it.hasFocus }
+    val fieldModifier = Modifier.trackTextInputFocus().onFocusChanged {
+        isFocused = it.hasFocus
+        searchFocused?.value = it.hasFocus
+    }
     if (leading != null) {
         // the kit's search field has no slot for its icon, so the minimal menu's bar is a text field with its own clear button
         TextField(

@@ -28,6 +28,7 @@ import org.polyfrost.oneconfig.internal.ui.navigation.PageArguments
 import org.polyfrost.oneconfig.internal.ui.navigation.PageRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
+import org.polyfrost.oneconfig.internal.ui.navigation.isSettingsRoute
 
 private val LOGGER = LogManager.getLogger("OneConfig/UI")
 
@@ -389,6 +390,9 @@ class ShellNavigation internal constructor(
 
     fun selectedCategory(pageKey: String): String? = selectedCategories[pageKey]
 
+    /** The page last shown for which [matches] is false, for leaving a group of pages in one step */
+    fun lastRouteOutside(matches: (Any) -> Boolean): Any? = backStack.lastOrNull { !matches(it.route) }?.route
+
     fun canGoBack(): Boolean = backStack.isNotEmpty()
 
     fun canGoForward(): Boolean = forwardStack.isNotEmpty()
@@ -407,6 +411,14 @@ class ShellNavigation internal constructor(
 
     private fun readyHost(): NavHostController? = if (isReady) host else null
 
+    /** Whether the last navigation went into, out of or around Settings, where pages replace each other without sliding */
+    var swapsPages = false
+        private set
+
+    private fun prepareSwap(to: Any) {
+        swapsPages = isSettingsRoute(currentEntry.route) || isSettingsRoute(to)
+    }
+
     /** [clearSearch] is off when the navigation only restores a page the user was already on */
     fun navigate(route: Any, clearSearch: Boolean = true, animate: Boolean = ThemeConfig.showPageAnimations) {
         pendingJump = queuedJump
@@ -420,6 +432,7 @@ class ShellNavigation internal constructor(
         }
         val host = readyHost() ?: return
         val query = if (clearSearch) "" else search.query
+        prepareSwap(route)
         transitions.prepare(animate, back = false)
         host.navigate(route)
         forwardStack.clear()
@@ -492,6 +505,7 @@ class ShellNavigation internal constructor(
         // popUpTo here: popping the outgoing entry drops its content mid-transition, so the page snaps
         // instead of animating. The host is rebuilt every time the menu opens, which bounds the growth
         // to one session; this wrapper's stacks are the real history.
+        prepareSwap(previous.route)
         transitions.prepare(ThemeConfig.showPageAnimations, back = true)
         restoreArgument(previous)
         runCatching { host.navigate(previous.route) }.onFailure {
@@ -513,6 +527,7 @@ class ShellNavigation internal constructor(
         pendingJump = null
         val next = forwardStack.lastOrNull() ?: return
         val samePage = next.route == currentEntry.route
+        prepareSwap(next.route)
         val host = if (samePage) null else (readyHost() ?: return)
         forwardStack.removeLast()
         backStack.addLast(currentEntry.withCurrentState())

@@ -106,6 +106,7 @@ import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ThemesGraph
+import org.polyfrost.oneconfig.internal.ui.navigation.settingsRouteOf
 import org.polyfrost.oneconfig.internal.ui.screens.PREFERENCES_ID
 import org.polyfrost.oneconfig.internal.ui.screens.THEMES_ID
 import org.polyfrost.oneconfig.internal.ui.search.GlobalSettingIndex
@@ -597,8 +598,9 @@ private fun openMod(mod: ConfigData) {
 @Suppress("DEPRECATION")
 private fun openOption(row: SearchRow, anchor: Any?) {
     val id = row.mod?.id ?: return
-    val route: Any = when {
+    val route: Any? = when {
         row.submenu != null -> ModConfigRoute(id, submenu = row.submenu)
+        settingsRouteOf(anchor) != null -> settingsRouteOf(anchor)
         id == PREFERENCES_ID -> PreferencesGraph
         id == THEMES_ID -> ThemesGraph
         else -> ModConfigRoute(id)
