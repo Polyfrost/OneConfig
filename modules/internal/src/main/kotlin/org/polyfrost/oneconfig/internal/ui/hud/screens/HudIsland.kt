@@ -101,6 +101,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.HudModCardData
 import org.polyfrost.oneconfig.internal.ui.hud.isCompatHud
 import org.polyfrost.oneconfig.internal.ui.hud.libraryConfigId
 import org.polyfrost.oneconfig.internal.ui.hud.modNameFor
+import org.polyfrost.oneconfig.internal.ui.navigation.HudPreferencesRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.KeybindsGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
@@ -587,7 +588,7 @@ private fun openKeybind(title: String) {
 
 // built-in pages are opened by their internal graph route, which only open(route) takes
 @Suppress("DEPRECATION")
-internal fun openPreferencesPage() = OneConfigUI.open(PreferencesGraph)
+internal fun openPreferencesPage() = OneConfigUI.open(HudPreferencesRoute)
 
 private fun openMod(mod: ConfigData) {
     val onOpen = mod.onOpen

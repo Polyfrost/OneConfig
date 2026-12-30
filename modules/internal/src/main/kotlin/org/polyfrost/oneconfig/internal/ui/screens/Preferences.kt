@@ -17,8 +17,34 @@ import org.polyfrost.oneconfig.internal.ui.search.SETTINGS_PAGE
 
 const val PREFERENCES_ID = "oneconfig.json"
 
+private const val PREFERENCES_PAGE = "oneconfig:preferences"
+private const val HUDS_PAGE = "oneconfig:huds"
+private const val KEYBINDS_PAGE = "oneconfig:keybinds"
+
+private class Section(val key: String, val title: String, vararg val options: String)
+
+private val MENU_SECTIONS = listOf(
+    Section("opening", "Opening the Menu", "oneConfigKeybind", "minimalMenuKeybind", "keybindClosesGui", "pauseMenuButton", "rememberLastPage"),
+    Section("open", "While the Menu Is Open", "pauseGame", "instantSearch"),
+    Section("sounds", "Sounds", "enableUISounds", "uiSoundVolume", "enableUIAmbience", "uiAmbienceVolume"),
+    Section("general", "General", "profileSwitchToast", "showFirstLaunchMessage", "allowNetworkRequests"),
+)
+
+private val HUD_SECTIONS = listOf(
+    Section("hiding", "Hiding HUDs", "hudToggleAllKeybind", "hudToggleAllKeyMode", "hudToggleAllHoldThreshold", "hideHudInMenu"),
+    Section("hud_editor", "HUD Editor", "hudFirst", "restoreHudEditor"),
+)
+
+private val HUD_OPTIONS = HUD_SECTIONS.flatMap { it.options.asList() }.toSet()
+
 @Composable
-fun Preferences() {
+fun Preferences() = PreferencesPage(PREFERENCES_ID, ::menuPage)
+
+@Composable
+internal fun HudPreferences() = PreferencesPage(HUDS_PAGE, ::hudPage)
+
+@Composable
+private fun PreferencesPage(key: String, page: (Tree) -> Tree) {
     val revision = ConfigRegistry.revision
     val tree = ConfigRegistry.findTree(PREFERENCES_ID)
 
@@ -30,34 +56,33 @@ fun Preferences() {
     }
 
     key(revision, tree) {
-        val page = remember { preferencesPage(tree) }
-        ConfigScreen(page, pageKey = PREFERENCES_ID)
+        val shown = remember { page(tree) }
+        ConfigScreen(shown, pageKey = key)
     }
 }
 
-private const val PREFERENCES_PAGE = "oneconfig:preferences"
-private const val KEYBINDS_PAGE = "oneconfig:keybinds"
-
-private val SECTION_OPTIONS = listOf(
-    "opening" to "Opening the Menu" to listOf("oneConfigKeybind", "minimalMenuKeybind", "keybindClosesGui", "hudFirst", "pauseMenuButton", "rememberLastPage", "restoreHudEditor"),
-    "open" to "While the Menu Is Open" to listOf("pauseGame", "hideHudInMenu", "instantSearch"),
-    "sounds" to "Sounds" to listOf("enableUISounds", "uiSoundVolume", "enableUIAmbience", "uiAmbienceVolume"),
-    "huds" to "HUDs" to listOf("hudToggleAllKeybind", "hudToggleAllKeyMode"),
-    "general" to "General" to listOf("profileSwitchToast", "showFirstLaunchMessage", "allowNetworkRequests"),
-)
-
-/** [tree] in the order the Settings page shows it, with any option not placed above at the end */
-private fun preferencesPage(tree: Tree): Tree {
-    val placed = SECTION_OPTIONS.flatMap { it.second }.toSet()
-    val sections = LinkedHashMap<String, List<Node>>()
-    SECTION_OPTIONS.forEach { (title, options) ->
-        sections[translated("oneconfig.preferences.section.${title.first}", title.second)] = options.mapNotNull(tree::get)
+private fun sectionsOf(tree: Tree, sections: List<Section>): LinkedHashMap<String, List<Node>> =
+    sections.associateTo(LinkedHashMap()) { section ->
+        translated("oneconfig.preferences.section.${section.key}", section.title) to section.options.mapNotNull(tree::get)
     }
+
+/** The options of [tree] about the menu, with any option neither page has a place for at the end */
+internal fun menuPage(tree: Tree): Tree {
+    val placed = MENU_SECTIONS.flatMap { it.options.asList() }.toSet() + HUD_OPTIONS
+    val sections = sectionsOf(tree, MENU_SECTIONS)
     sections[translated("oneconfig.preferences.section.other", "Other")] = tree.map.filterKeys { it !in placed }.values.toList()
     return Tree.tree(PREFERENCES_ID).apply { addMetadata(SECTIONS, sections) }
 }
 
-/** Lets search open the preferences on their page of Settings */
-internal fun markPreferences(tree: Tree) = tree.onAllProps { _, option ->
-    option.addMetadata(SETTINGS_PAGE, if (option.getMetadata<Any?>("keybindsPageOnly") == true) KEYBINDS_PAGE else PREFERENCES_PAGE)
+/** The options of [tree] about every HUD at once */
+internal fun hudPage(tree: Tree): Tree = Tree.tree(HUDS_PAGE).apply { addMetadata(SECTIONS, sectionsOf(tree, HUD_SECTIONS)) }
+
+/** Lets search open the preferences on their page */
+internal fun markPreferences(tree: Tree) = tree.onAllProps { id, option ->
+    val page = when {
+        option.getMetadata<Any?>("keybindsPageOnly") == true -> KEYBINDS_PAGE
+        id in HUD_OPTIONS -> HUDS_PAGE
+        else -> PREFERENCES_PAGE
+    }
+    option.addMetadata(SETTINGS_PAGE, page)
 }

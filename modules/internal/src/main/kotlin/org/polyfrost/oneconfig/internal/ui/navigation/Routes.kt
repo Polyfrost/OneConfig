@@ -12,20 +12,17 @@ data class NavigationRoute(
 
 class NavigationGroup(
     val id: String,
-    val title: PageText?,
+    val title: PageText,
     vararg val routes: NavigationRoute
 )
 
-private const val MAIN_SECTION = "oneconfig:main"
 private const val ADDED_SECTION = "oneconfig:added_by_mods"
 
 private val sharedGroups = setOf(PageGroup.MODS_AND_OPTIONS, PageGroup.PERSONALIZATION, PageGroup.ONECONFIG, PageGroup.ACCOUNT)
 
-private fun OneConfigPage.sectionId(): String = when {
-    this is BuiltinPage && !fromMod -> MAIN_SECTION
-    group in sharedGroups -> ADDED_SECTION
-    else -> group.id
-}
+private val OneConfigPage.isOwn: Boolean get() = this is BuiltinPage && !fromMod
+
+private fun OneConfigPage.sectionId(): String = if (!isOwn && group in sharedGroups) ADDED_SECTION else group.id
 
 /** OneConfig's own pages, then the groups mods made, then pages mods put in OneConfig's groups */
 val NavigationGroups: List<NavigationGroup>
@@ -35,11 +32,7 @@ val NavigationGroups: List<NavigationGroup>
             .filter { it.showInSidebar && !it.inSettings && it !== account }
             .groupBy { it.sectionId() }
             .map { (id, pages) ->
-                val title = when (id) {
-                    MAIN_SECTION -> null
-                    ADDED_SECTION -> PageText.translatable("oneconfig.sidebar.added_by_mods", "Added by mods")
-                    else -> pages.first().group.title
-                }
+                val title = if (id == ADDED_SECTION) PageText.translatable("oneconfig.sidebar.added_by_mods", "Added by mods") else pages.first().group.title
                 NavigationGroup(
                     id,
                     title,
@@ -48,7 +41,7 @@ val NavigationGroups: List<NavigationGroup>
             }
             .sortedBy {
                 when (it.id) {
-                    MAIN_SECTION -> 0
+                    PageGroup.MODS_AND_OPTIONS.id, PageGroup.PERSONALIZATION.id -> 0
                     ADDED_SECTION -> 2
                     else -> 1
                 }

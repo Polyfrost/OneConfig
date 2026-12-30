@@ -39,6 +39,7 @@ import org.polyfrost.oneconfig.internal.ui.navigation.graph.ThemesGraph
 import org.polyfrost.oneconfig.internal.ui.screens.Changelog
 import org.polyfrost.oneconfig.internal.ui.screens.Credits
 import org.polyfrost.oneconfig.internal.ui.screens.Hotwire
+import org.polyfrost.oneconfig.internal.ui.screens.HudPreferences
 import org.polyfrost.oneconfig.internal.ui.screens.Keybinds
 import org.polyfrost.oneconfig.internal.ui.screens.Mods
 import org.polyfrost.oneconfig.internal.ui.screens.Preferences
@@ -76,16 +77,20 @@ internal class BuiltinPage(
     override fun Content() = content()
 }
 
+/** The page of Settings with the options for every HUD, which needs no graph as nothing opens from it */
+internal val HudPreferencesRoute = PageRoute("oneconfig:huds")
+
 object BuiltinPages {
     internal val all: List<BuiltinPage> = listOfNotNull(
         BuiltinPage("mods", "Mods", "settings", PageGroup.MODS_AND_OPTIONS, 100, ModsGraph) { Mods() },
         BuiltinPage("profiles", "Profiles", "profiles", PageGroup.MODS_AND_OPTIONS, 200, ProfilesGraph) { Profiles() },
-        BuiltinPage("keybinds", "Keybinds", "keyboard", PageGroup.SETTINGS, 250, KeybindsGraph) { Keybinds() },
+        BuiltinPage("keybinds", "Keybinds", "keyboard", PageGroup.MODS_AND_OPTIONS, 300, KeybindsGraph) { Keybinds() },
         // the Hotwire page only does anything with Hotwire installed
         BuiltinPage("hotwire", "Hotwire", "lightning-01", PageGroup.MODS_AND_OPTIONS, 400, HotwireGraph, fromMod = true) { Hotwire() }
             .takeIf { isHotwireInstalled },
         BuiltinPage("themes", "Themes", "paintbrush", PageGroup.PERSONALIZATION, 100, ThemesGraph) { Themes() },
-        BuiltinPage("preferences", "Menu & HUDs", "hud", PageGroup.SETTINGS, 200, PreferencesGraph) { Preferences() },
+        BuiltinPage("preferences", "OneConfig Menu", "preferences", PageGroup.SETTINGS, 200, PreferencesGraph) { Preferences() },
+        BuiltinPage("huds", "HUDs", "hud", PageGroup.SETTINGS, 250, HudPreferencesRoute) { HudPreferences() },
         BuiltinPage("changelog", "Changelog", "refresh", PageGroup.ONECONFIG, 100, ChangeLogGraph) { Changelog() },
         BuiltinPage("credits", "Credits", "star", PageGroup.ONECONFIG, 200, CreditsGraph) { Credits() },
     )
@@ -253,7 +258,7 @@ fun NavBackStackEntry?.currentPage(): OneConfigPage? {
     return registeredPages().firstOrNull { it is BuiltinPage && entry.isOn(it.route) }
 }
 
-/** Changelog and Credits, which share the last entry of Settings */
+/** Changelog and Credits, which come last in Settings */
 val OneConfigPage.inAbout: Boolean get() = this is BuiltinPage && group == PageGroup.ONECONFIG
 
 val OneConfigPage.inSettings: Boolean get() = group == PageGroup.SETTINGS || inAbout
@@ -271,7 +276,7 @@ fun settingsRoute(): Any = settingsPages().firstOrNull { !it.addedByMod }?.let(:
 val OneConfigPage.addedByMod: Boolean get() = this !is BuiltinPage && order <= 0
 
 /** Whether a page's search field filters that page instead of searching all of Settings */
-val OneConfigPage.filtersItself: Boolean get() = this is BuiltinPage && group != PageGroup.SETTINGS || id == "oneconfig:keybinds"
+val OneConfigPage.filtersItself: Boolean get() = this is BuiltinPage && group != PageGroup.SETTINGS
 
 /** The page of Settings [option] is on, where search takes the player instead of to its config's own page */
 fun settingsRouteOf(option: Any?): Any? = (option as? Node)?.getMetadata<String>(SETTINGS_PAGE)?.let(OneConfigPages::byId)?.let(::pageRoute)
@@ -281,14 +286,14 @@ fun accountPage(): OneConfigPage? = registeredPages().firstOrNull { it.group == 
 
 class SidebarEntry(val icon: String, val label: String, val route: Any)
 
-class SidebarSection(val id: String, val title: String?, val entries: List<SidebarEntry>)
+class SidebarSection(val id: String, val title: String, val entries: List<SidebarEntry>)
 
 fun sidebarSections(): List<SidebarSection> {
     val pages = registeredPages()
     return NavigationGroups.map { group ->
         SidebarSection(
             group.id,
-            group.title?.resolve(),
+            group.title.resolve(),
             group.routes.map { def ->
                 val page = pages.firstOrNull { pageRoute(it) == def.route }
                 val label = page?.title?.resolve()

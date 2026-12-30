@@ -75,7 +75,6 @@ import org.polyfrost.design.ui.internal.themes.surfaceOpacity
 import org.polyfrost.design.ui.internal.util.cachedDropShadow
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigPrefs
-import org.polyfrost.oneconfig.internal.ui.components.AboutTabs
 import org.polyfrost.oneconfig.internal.ui.components.ComboCaps
 import org.polyfrost.oneconfig.internal.ui.components.CompactKeyCapHeight
 import org.polyfrost.oneconfig.internal.ui.components.ContentSlide
@@ -335,7 +334,6 @@ fun Shell(
                     verticalArrangement = Arrangement.spacedBy(19.dp)
                 ) {
                     Header(Modifier.padding(horizontal = PageGutter))
-                    AboutTabs(Modifier.padding(horizontal = PageGutter))
                     Box(
                         modifier = Modifier.weight(1f).fillMaxSize()
                             // a dragged mod card is drawn in an overlay that must be able to leave the page

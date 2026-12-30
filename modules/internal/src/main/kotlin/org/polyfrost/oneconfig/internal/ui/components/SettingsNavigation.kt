@@ -33,7 +33,6 @@ import org.polyfrost.oneconfig.internal.ui.navigation.addedByMod
 import org.polyfrost.oneconfig.internal.ui.navigation.currentPage
 import org.polyfrost.oneconfig.internal.ui.navigation.filtersItself
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
-import org.polyfrost.oneconfig.internal.ui.navigation.inAbout
 import org.polyfrost.oneconfig.internal.ui.navigation.inSettings
 import org.polyfrost.oneconfig.internal.ui.navigation.pageRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.registeredPages
@@ -74,7 +73,6 @@ internal fun SettingsNavigation(modifier: Modifier = Modifier) {
         clicked = null
     }
     val (added, own) = settingsPages().partition { it.addedByMod }
-    val about = aboutPages()
     Column(modifier.fillMaxWidth().padding(top = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         NavItem(false, PageGroup.SETTINGS.title.resolve(), { shell.leaveSettings() }, Modifier.width(SidebarEntryWidth), icon = "left-arrow")
         GlobalSearchBar(
@@ -87,43 +85,30 @@ internal fun SettingsNavigation(modifier: Modifier = Modifier) {
                 Modifier.padding(start = (SidebarWidth - SidebarEntryWidth) / 2, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                own.forEach { SettingsEntry(it.title.resolve(), it.icon, it.id == current?.id) { clicked = it } }
-                about.firstOrNull()?.let { first ->
-                    SettingsEntry(translated("oneconfig.settings.whats_new", "What's New"), "star", current?.inAbout == true) { clicked = first }
-                }
+                own.forEach { SettingsEntry(it, current) { clicked = it } }
                 if (added.isNotEmpty()) {
-                    SectionHeader(
-                        translated("oneconfig.sidebar.added_by_mods", "Added by mods"),
-                        Modifier.width(SidebarEntryWidth),
-                        contentPadding = PaddingValues(start = 12.dp, top = 10.dp, bottom = 2.dp),
-                        textStyle = SectionHeaderDefaults.labelStyle,
-                        color = LocalTheme.current.textColorSecondary,
-                    )
-                    added.forEach { SettingsEntry(it.title.resolve(), it.icon, it.id == current?.id) { clicked = it } }
+                    SettingsHeading(translated("oneconfig.sidebar.added_by_mods", "Added by mods"))
+                    added.forEach { SettingsEntry(it, current) { clicked = it } }
                 }
+                SettingsHeading(translated("oneconfig.settings.about", "About"))
+                aboutPages().forEach { SettingsEntry(it, current) { clicked = it } }
             }
         }
     }
 }
 
 @Composable
-private fun SettingsEntry(label: String, icon: String, selected: Boolean, onSelect: () -> Unit) {
-    NavItem(selected, label, onSelect, Modifier.width(SidebarEntryWidth), icon = icon)
-}
+private fun SettingsHeading(title: String) = SectionHeader(
+    title,
+    Modifier.width(SidebarEntryWidth),
+    contentPadding = PaddingValues(start = 12.dp, top = 10.dp, bottom = 2.dp),
+    textStyle = SectionHeaderDefaults.labelStyle,
+    color = LocalTheme.current.textColorSecondary,
+)
 
-/** Changelog and Credits are one entry in the sidebar, so their page has the switch between them */
 @Composable
-internal fun AboutTabs(modifier: Modifier = Modifier) {
-    val current = LocalShellNavController.current.currentBackStackEntryAsState().value.currentPage() ?: return
-    if (!current.inAbout) return
-    val shell = LocalShell.current
-    val pages = aboutPages()
-    TabStrip(
-        pages.map { StripTab(it.id, it.title.resolve()) },
-        current.id,
-        { id -> pages.firstOrNull { it.id == id }?.let { shell.openPage(pageRoute(it)) } },
-        modifier,
-    )
+private fun SettingsEntry(page: OneConfigPage, current: OneConfigPage?, onSelect: () -> Unit) {
+    NavItem(page.id == current?.id, page.title.resolve(), onSelect, Modifier.width(SidebarEntryWidth), icon = page.icon)
 }
 
 private const val HIGHLIGHT_LEAD_MILLIS = 40L
