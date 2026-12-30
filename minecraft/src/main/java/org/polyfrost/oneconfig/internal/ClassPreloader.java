@@ -32,7 +32,6 @@ import jdk.jfr.consumer.RecordingFile;
 import net.minecraft.client.Minecraft;
 //~ if = 1.8.9 'LevelLoadingScreen' -> 'ReceivingLevelScreen'
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
-//? if > 1.8.9
 import net.minecraft.client.gui.screens.ConnectScreen;
 //? if > 1.8.9 && < 1.21.9
 //import net.minecraft.client.gui.screens.ReceivingLevelScreen;
@@ -133,11 +132,8 @@ public final class ClassPreloader {
         //? if > 1.8.9 && < 1.21.9 {
         /*if (screen instanceof ReceivingLevelScreen) return true;
         *///?}
-        //? if > 1.8.9 {
-        if (screen instanceof ConnectScreen) return true;
-        //?}
         //~ if = 1.8.9 'LevelLoadingScreen' -> 'ReceivingLevelScreen'
-        return screen instanceof LevelLoadingScreen;
+        return screen instanceof ConnectScreen || screen instanceof LevelLoadingScreen;
     }
 
     // getDeclaredMethods() is only called to load and link each class
