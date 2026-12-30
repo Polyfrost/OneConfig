@@ -175,6 +175,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
     @Throws(Exception::class)
     public fun getNoRegister(p: Path): Tree? {
         runPendingMigrations()
+        backend.flushWrites()
         return backend.load0(p, p.fileName.toString())
     }
 
@@ -184,6 +185,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
 
     public fun saveAll() {
         backend.saveAll()
+        backend.flushWrites()
     }
 
     public val folder: Path
@@ -256,7 +258,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
         if (shutdown) return
         shutdown = true
         LOGGER.info("shutdown requested; saving all configs in ./{}", backend.folder.fileName)
-        backend.saveAll()
+        saveAll()
         backend.closeWatcher()
     }
 
@@ -264,6 +266,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
     private fun close() {
         if (shutdown) return
         shutdown = true
+        backend.flushWrites()
         backend.closeWatcher()
     }
 

@@ -349,6 +349,7 @@ class ProfileMissingOptionsTest {
         assertEquals(Mode.A, config.mode)
 
         config.save()
+        ConfigManager.saveAll()
         assertTrue(Files.readString(stored).contains("gone.Size"))
         assertTrue(Files.readString(stored).contains("GONE"))
         ConfigManager.openProfile("")

@@ -27,7 +27,10 @@
 package org.polyfrost.oneconfig.api.config.v1.backend.impl.file
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.oneconfig.api.config.v1.Properties
@@ -37,8 +40,10 @@ import org.polyfrost.oneconfig.api.config.v1.serialize.impl.FileSerializer
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NightConfigSerializer
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
 import java.util.stream.Collectors
 
 class FileBackendTest {
@@ -96,6 +101,67 @@ class FileBackendTest {
         }
         assertEquals(1, backups.size, "the unreadable file must be backed up before the config is reset")
         assertEquals(broken, Files.readString(backups[0]))
+    }
+
+    @Test
+    fun backgroundSaveDoesNotWaitForTheDisk() {
+        val backend = FileBackend(dir, RAW)
+        val file = dir.resolve("slow.txt")
+        val tree = rawTree("slow.txt", "first")
+        backend.save(tree)
+
+        synchronized(backend) {
+            val saves = CompletableFuture.runAsync {
+                for (value in listOf("second", "third")) {
+                    tree.getProp("value")!!.setAs(value)
+                    assertTrue(backend.saveInBackground(tree) { fail(it) })
+                }
+            }
+            saves.get(10, TimeUnit.SECONDS)
+            assertEquals("first", Files.readString(file))
+        }
+
+        backend.flushWrites()
+        assertEquals("third", Files.readString(file))
+    }
+
+    @Test
+    fun laterSaveReplacesOneStillWaitingInTheBackground() {
+        val backend = FileBackend(dir, RAW)
+        val tree = rawTree("order.txt", "background")
+        synchronized(backend) {
+            backend.saveInBackground(tree) { fail(it) }
+            tree.getProp("value")!!.setAs("direct")
+            backend.save(tree)
+            backend.flushWrites()
+            assertEquals("direct", Files.readString(dir.resolve("order.txt")))
+        }
+    }
+
+    @Test
+    fun deletedConfigIsNotWrittenBackByAWaitingSave() {
+        val backend = FileBackend(dir, RAW)
+        val tree = rawTree("gone.txt", "first")
+        backend.save(tree)
+        synchronized(backend) {
+            backend.saveInBackground(tree) { fail(it) }
+            assertTrue(backend.delete("gone.txt"))
+        }
+        backend.flushWrites()
+        assertFalse(Files.exists(dir.resolve("gone.txt")))
+    }
+
+    @Test
+    fun failedBackgroundSaveIsReported() {
+        val backend = FileBackend(dir, RAW)
+        Files.writeString(Files.createDirectory(dir.resolve("blocked.txt")).resolve("keep"), "")
+        val failure = CompletableFuture<Exception>()
+        assertTrue(backend.saveInBackground(rawTree("blocked.txt", "value"), failure::complete))
+        assertNotNull(failure.get(10, TimeUnit.SECONDS))
+    }
+
+    private fun rawTree(id: String, value: String): Tree = Tree.tree(id).also {
+        it.put(Properties.simple("value", null, null, value, String::class.java))
     }
 
     private companion object {

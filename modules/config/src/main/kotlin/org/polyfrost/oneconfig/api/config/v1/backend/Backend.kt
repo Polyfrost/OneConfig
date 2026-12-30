@@ -36,6 +36,7 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.BooleanSupplier
+import java.util.function.Consumer
 import java.util.function.Function
 
 /**
@@ -186,6 +187,10 @@ public abstract class Backend {
     @Throws(Exception::class)
     protected abstract fun save0(tree: Tree): Boolean
 
+    @ApiStatus.Internal
+    @Throws(Exception::class)
+    protected open fun saveInBackground0(tree: Tree, onFailure: Consumer<Exception>): Boolean = save0(tree)
+
     /**
      * Save a tree with the given ID
      *
@@ -231,7 +236,13 @@ public abstract class Backend {
      * @return true if the tree was saved successfully
      * @throws IllegalStateException if the tree has become synchronized with the backend
      */
-    public fun save(tree: Tree): Boolean {
+    public fun save(tree: Tree): Boolean = save(tree) { save0(tree) }
+
+    @ApiStatus.Internal
+    public fun saveInBackground(tree: Tree, onFailure: Consumer<Exception>): Boolean =
+        save(tree) { saveInBackground0(tree, onFailure) }
+
+    private inline fun save(tree: Tree, store: () -> Boolean): Boolean {
         val id = tree.id ?: throw IllegalArgumentException("tree must be master (have a valid ID)")
         // a callback saves the tree while only some of the stored values are applied, which would overwrite the others
         val current = loading.get()
@@ -251,7 +262,7 @@ public abstract class Backend {
                 return true
             }
             if (isUiOnly(tree)) return true
-            return save0(tree)
+            return store()
         } catch (e: Exception) {
             LOGGER.error("error saving tree with ID {}!", tree.id, e)
             LAST_SAVE_FAILURE.set(e)
