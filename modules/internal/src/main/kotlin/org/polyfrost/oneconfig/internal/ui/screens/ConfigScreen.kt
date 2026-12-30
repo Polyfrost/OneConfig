@@ -323,6 +323,8 @@ private fun ConfigScreenContent(
                 when {
                     localSearchQuery.isBlank() ->
                         category?.let(::filterHiddenNodes)?.let(::flattenEntries).orEmpty()
+                    // options from several configs, which the search by config doesn't cover
+                    sectioned -> flattenSearchEntries(filterCategories(visibleCategories, localSearchQuery).mapNotNull(::filterHiddenNodes))
                     results == null -> emptyList()
                     else -> flattenSearchEntries(searchCategories(results))
                 }
@@ -559,7 +561,7 @@ private fun PairedRow(pair: List<ConfigListEntry.Item>) {
                         ConfigListRow(item)
                     } else {
                         val display = rememberDisplay(prop)
-                        Box(Modifier.padding(top = 8.dp).jumpHighlightOf(prop)) {
+                        Box(Modifier.padding(vertical = 8.dp).jumpHighlightOf(prop)) {
                             SettingContent(prop, nested = true, enabled = display != Property.Display.DISABLED)
                         }
                     }
