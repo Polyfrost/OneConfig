@@ -187,6 +187,10 @@ public abstract interface class org/polyfrost/oneconfig/api/platform/v1/Keys {
 	public fun printedKeys ()Ljava/util/Map;
 }
 
+public final class org/polyfrost/oneconfig/api/platform/v1/Keys$DefaultImpls {
+	public static fun printedKeys (Lorg/polyfrost/oneconfig/api/platform/v1/Keys;)Ljava/util/Map;
+}
+
 public abstract interface class org/polyfrost/oneconfig/api/platform/v1/LoaderPlatform {
 	public abstract fun addToClasspath (Ljava/nio/file/Path;)V
 	public fun getLoaderString ()Ljava/lang/String;
