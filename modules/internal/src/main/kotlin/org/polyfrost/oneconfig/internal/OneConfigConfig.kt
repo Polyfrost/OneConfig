@@ -408,7 +408,6 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
             )
         }
 
-
         private val KEYBINDS_PAGE_ONLY: Array<String> = arrayOf(
                 "searchKeybind", "paletteKeybind", "hudSettingsKeybind", "hudVisibilityKeybind", "hudLockKeybind", "hudCopyKeybind", "hudCutKeybind",
                 "hudPasteKeybind", "hudDuplicateKeybind", "hudResetKeybind", "hudDeleteKeybind", "hudSelectAllKeybind",

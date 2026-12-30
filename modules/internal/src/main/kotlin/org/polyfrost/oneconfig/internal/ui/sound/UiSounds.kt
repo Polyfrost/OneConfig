@@ -51,7 +51,13 @@ object UiSounds {
     @Synchronized
     fun refreshAmbience() {
         if (!ambienceActive) return
-        if (ambienceEnabled()) startAmbienceIfEnabled() else service?.stopAmbience(false)
+        if (!ambienceEnabled()) {
+            service?.stopAmbience(false)
+            return
+        }
+        // the old theme's loop would keep playing if the new theme's sounds can't be downloaded
+        if (ambienceTheme != UiSoundTheme.current()) service?.stopAmbience(true)
+        startAmbienceIfEnabled()
     }
 
     @JvmStatic
