@@ -231,6 +231,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.libraryHudProviders
 import org.polyfrost.oneconfig.internal.ui.hud.modNameFor
 import org.polyfrost.oneconfig.internal.ui.hud.repairHudStaticSize
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.GroupSettings
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.HUD_SCALE_RANGE
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.Layout
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.Settings
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedLayout
@@ -1249,7 +1250,7 @@ private fun resizeHud(
         return
     }
 
-    hud.customScale = (startScale.coerceAtLeast(0.001f) * cornerScaleFactor(corner, startBounds, mouseX, mouseY)).coerceIn(0.25f, 4f)
+    hud.customScale = (startScale.coerceAtLeast(0.001f) * cornerScaleFactor(corner, startBounds, mouseX, mouseY)).coerceIn(HUD_SCALE_RANGE)
 }
 
 private fun DrawScope.drawSelectedHudBounds(
@@ -2404,7 +2405,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             }
         } else if (single != null) {
             val base = scaleBase(single)
-            val next = (((single.customScale * base / HUD_SCALE_STEP).roundToInt() + steps) * HUD_SCALE_STEP / base).coerceIn(0.25f, 4f)
+            val next = (((single.customScale * base / HUD_SCALE_STEP).roundToInt() + steps) * HUD_SCALE_STEP / base).coerceIn(HUD_SCALE_RANGE)
             if (next == single.customScale) return
             holdResize()
             Snapshot.withMutableSnapshot { single.customScale = next }

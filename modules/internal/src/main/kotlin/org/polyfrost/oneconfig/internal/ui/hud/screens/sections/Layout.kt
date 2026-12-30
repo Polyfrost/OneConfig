@@ -345,7 +345,7 @@ internal fun HudPositionFields(hud: Hud, col1: Dp, third: @Composable () -> Unit
     )
 }
 
-private val HUD_SCALE_RANGE = 0.25f..4f
+internal val HUD_SCALE_RANGE = 0.25f..4f
 
 private const val SCALE_EPSILON = 0.001f
 
