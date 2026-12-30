@@ -1,6 +1,5 @@
 package org.polyfrost.oneconfig.internal.ui.search
 
-import org.polyfrost.oneconfig.internal.OneConfigConfig
 import kotlin.math.abs
 
 internal object DefaultSearchProvider : SearchProvider {
@@ -89,13 +88,15 @@ private fun fuzzyMatches(word: String, query: String, max: Int): Boolean = when 
     else -> editDistance(word, query, max) <= max
 }
 
+private const val TYPO_TOLERANCE = 2
+
 private val camelCaseBoundary = Regex("(?<=\\p{Ll})(?=\\p{Lu})|(?<=\\p{Lu})(?=\\p{Lu}\\p{Ll})")
 
 /**
- * Whether [text] matches [query] as a substring or by a fuzzy match against the whole string or any of its words
- * when "Search Typo Tolerance" is above 0, tolerating fewer typos the shorter the query is
+ * Whether [text] matches [query] as a substring or by a fuzzy match against the whole string or any of its words,
+ * tolerating fewer typos the shorter the query is
  */
-internal fun searchMatches(text: String, query: String): Boolean = searchMatches(text, query, OneConfigConfig.searchDistance)
+internal fun searchMatches(text: String, query: String): Boolean = searchMatches(text, query, TYPO_TOLERANCE)
 
 internal fun searchMatches(text: String, query: String, dist: Int): Boolean {
     val q = query.lowercase()

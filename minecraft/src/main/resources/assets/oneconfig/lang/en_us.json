@@ -49,20 +49,12 @@
   "oneconfig.preferences.hud_shortcuts_keybind.description": "Opens the list of keyboard shortcuts in the HUD editor.",
   "oneconfig.preferences.hud_shortcuts_alt_keybind.title": "HUD Editor Shortcuts (Alternate)",
   "oneconfig.preferences.hud_shortcuts_alt_keybind.description": "A second shortcut for opening the list of keyboard shortcuts in the HUD editor.",
-  "oneconfig.preferences.hud_show_keybind_hints.title": "Show Keybind Hints",
-  "oneconfig.preferences.hud_show_keybind_hints.description": "Shows the keyboard shortcut next to each action in the HUD editor context menu.",
-  "oneconfig.preferences.hud_marquee_anim.title": "Selection Box Animation",
-  "oneconfig.preferences.hud_marquee_anim.description": "Fades the selection rectangle in and out when drag-selecting HUDs in the editor.",
-  "oneconfig.preferences.hud_marquee_anim_duration.title": "Selection Box Animation Duration (ms)",
-  "oneconfig.preferences.hud_marquee_anim_duration.description": "The duration of the fade animation for the drag selection rectangle in milliseconds.",
 
   "oneconfig.preferences.category.huds": "HUDs",
   "oneconfig.preferences.hud_toggle_all_keybind.title": "Hide All HUDs",
   "oneconfig.preferences.hud_toggle_all_keybind.description": "Temporarily hides every HUD. Each HUD can also have its own key in its Visibility settings.",
   "oneconfig.preferences.hud_toggle_all_mode.title": "Hide All HUDs Mode",
   "oneconfig.preferences.hud_toggle_all_mode.description": "Held hides HUDs only while the key is held. Toggle switches them on each press. Quick Press switches on a tap and switches back when a longer hold is released.",
-  "oneconfig.preferences.hud_toggle_all_hold_threshold.title": "Hold Threshold (ms)",
-  "oneconfig.preferences.hud_toggle_all_hold_threshold.description": "How long the key must be held in Quick Press mode before releasing it switches back.",
   "oneconfig.preferences.key_mode.held": "Held",
   "oneconfig.preferences.key_mode.toggle": "Toggle",
   "oneconfig.preferences.key_mode.quick_press": "Quick Press",
@@ -73,10 +65,7 @@
   "oneconfig.preferences.reduced_motion.description": "Replaces sliding, scaling and bouncing animations with quick fades, in OneConfig and in mods built on its UI components.",
 
   "oneconfig.preferences.page_opacity.title": "Page Opacity",
-  "oneconfig.preferences.page_opacity.description": "How opaque the OneConfig content panel background is. 0 = fully transparent, 100 = fully opaque.",
-
-  "oneconfig.preferences.sidebar_opacity.title": "Sidebar Opacity",
-  "oneconfig.preferences.sidebar_opacity.description": "How opaque the OneConfig sidebar background is. 0 = fully transparent, 100 = fully opaque.",
+  "oneconfig.preferences.page_opacity.description": "How opaque the OneConfig menu background is. 0 = fully transparent, 100 = fully opaque.",
 
   "oneconfig.preferences.glow_opacity.title": "Background Glow Opacity",
   "oneconfig.preferences.glow_opacity.description": "How strong the accent-colored glow behind the OneConfig menu is. 0 = hidden, 100 = fully opaque.",
@@ -105,13 +94,8 @@
   "oneconfig.preferences.restore_hud_editor.title": "Reopen HUD Editor",
   "oneconfig.preferences.restore_hud_editor.description": "Reopens the HUD editor instead of the OneConfig menu when the HUD editor was the last page you closed.",
 
-  "oneconfig.preferences.show_opening_page_animation.title": "Show Opening Page Animation",
-  "oneconfig.preferences.show_opening_page_animation.description": "Plays the page animation when the menu is first opened.",
-
   "oneconfig.preferences.instant_search.title": "Instant Search",
   "oneconfig.preferences.instant_search.description": "Focuses the filter field when the OneConfig menu opens or you change pages.",
-  "oneconfig.preferences.animate_search_results.title": "Animate Search Results",
-  "oneconfig.preferences.animate_search_results.description": "Fades, scales and slides search results into place as they appear. Experimental.",
 
   "oneconfig.preferences.search_keybind.title": "Filter Keybind",
   "oneconfig.preferences.search_keybind.description": "Focuses the filter field in the OneConfig menu and the search in the HUD editor.",
@@ -119,9 +103,6 @@
   "oneconfig.preferences.palette_keybind.description": "Opens the search box that finds mods, settings, keybinds and pages from anywhere in the OneConfig menu.",
 
   "oneconfig.preferences.category.search": "Search",
-
-  "oneconfig.preferences.search_distance.title": "Search Typo Tolerance",
-  "oneconfig.preferences.search_distance.description": "How many typos a search can have and still find a match. Shorter searches tolerate fewer. 0 only finds exact matches.",
 
   "oneconfig.preferences.category.animations": "Animations",
 
@@ -225,32 +206,14 @@
   "oneconfig.preferences.ui_sounds.title": "UI Sounds",
   "oneconfig.preferences.ui_sounds.description": "Play sound effects when interacting with the OneConfig menu and HUD designer.",
 
-  "oneconfig.preferences.menu_sounds.title": "Menu Sounds",
-  "oneconfig.preferences.menu_sounds.description": "Play sounds when opening and closing OneConfig screens.",
-
-  "oneconfig.preferences.click_sounds.title": "Click Sounds",
-  "oneconfig.preferences.click_sounds.description": "Play sounds when clicking OneConfig controls.",
-
-  "oneconfig.preferences.slider_sounds.title": "Slider Sounds",
-  "oneconfig.preferences.slider_sounds.description": "Play tick sounds when dragging sliders and ordered lists.",
-
-  "oneconfig.preferences.hud_editor_sounds.title": "HUD Editor Sounds",
-  "oneconfig.preferences.hud_editor_sounds.description": "Play sounds when selecting, dragging, and resizing HUD elements.",
-
   "oneconfig.preferences.ui_ambience.title": "UI Ambience",
   "oneconfig.preferences.ui_ambience.description": "Play a soft ambient loop while the OneConfig menu or HUD designer is open.",
-
-  "oneconfig.preferences.duck_music.title": "Lower Music During Ambience",
-  "oneconfig.preferences.duck_music.description": "Lower Minecraft music while OneConfig ambience is playing.",
 
   "oneconfig.preferences.ui_sound_volume.title": "UI Sound Volume",
   "oneconfig.preferences.ui_sound_volume.description": "Volume of OneConfig's UI sound effects.",
 
   "oneconfig.preferences.ui_ambience_volume.title": "UI Ambience Volume",
   "oneconfig.preferences.ui_ambience_volume.description": "Volume of OneConfig's UI ambience.",
-
-  "oneconfig.preferences.page_animation_duration.title": "Page Animation Duration",
-  "oneconfig.preferences.page_animation_duration.description": "Duration of page transition animations, in seconds.",
 
   "oneconfig.preferences.category.general": "General",
 
@@ -1400,7 +1363,6 @@
   "oneconfig.hud.panel.visibility_keybind": "Visibility Keybind",
   "oneconfig.hud.panel.key": "Key",
   "oneconfig.hud.panel.key_mode": "Key Mode",
-  "oneconfig.hud.panel.hold_threshold": "Hold Threshold",
   "oneconfig.hud.all_hidden.title": "All HUDs hidden",
   "oneconfig.hud.all_hidden.message": "Your Hide All HUDs key is on, so every HUD stays hidden once you close the editor.",
   "oneconfig.hud.all_hidden.show": "Show HUDs",

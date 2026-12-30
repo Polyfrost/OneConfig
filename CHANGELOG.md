@@ -38,8 +38,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - Removed custom config UI and mod toggle for wWaypoints, as wWaypoints 0.9.2 and above now handles this itself
 - Removed the HUD drag opacity option. The menu still dims while a HUD behind it is dragged
+- Removed the Selection Box Animation, Selection Box Animation Duration, Animate Search Results, Show Opening Page Animation, Page Animation Duration, Search Typo Tolerance, Hold Threshold, Show Keybind Hints and Lower Music During Ambience options, which now always use their defaults. A Hold Threshold already changed on a single HUD is kept until that HUD is reset
+- Removed the Menu, Click, Slider and HUD Editor Sounds options, which UI Sounds now covers, and Sidebar Opacity, which now follows Page Opacity
 
 ### Fixed
+- UI Ambience no longer silences the game's music when its volume is 0
+- Switching profiles with the menu open now applies the new profile's UI Ambience settings
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
 - HUDs which belong over chat no longer end up behind it on 1.21.1
 - API: Event handlers with the same priority now run in registration order, as documented

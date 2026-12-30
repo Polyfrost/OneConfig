@@ -23,23 +23,13 @@ object UiSounds {
 
     fun play(event: UiSoundEvent) {
         if (!OneConfigConfig.enableUISounds) return
-        if (!isEventEnabled(event)) return
         val v = soundVolume()
         if (v <= 0f) return
         service?.play(event, UiSoundTheme.current(), v)
     }
 
-    private fun isEventEnabled(event: UiSoundEvent): Boolean = when (event) {
-        UiSoundEvent.OPEN,
-        UiSoundEvent.CLOSE -> OneConfigConfig.enableUIMenuSounds
-        UiSoundEvent.CLICK -> OneConfigConfig.enableUIClickSounds
-        UiSoundEvent.SLIDER_TICK -> OneConfigConfig.enableUISliderSounds
-        UiSoundEvent.HUD_SELECT,
-        UiSoundEvent.HUD_DRAG_START,
-        UiSoundEvent.HUD_DRAG_END,
-        UiSoundEvent.HUD_RESIZE_START,
-        UiSoundEvent.HUD_RESIZE_END -> OneConfigConfig.enableHudEditorSounds
-    }
+    /** At volume 0 it counts as off, since silent ambience would still mute the game's music */
+    private fun ambienceEnabled(): Boolean = OneConfigConfig.enableUIAmbience && ambienceVolume() > 0f
 
     @JvmStatic
     @Synchronized
@@ -61,7 +51,7 @@ object UiSounds {
     @Synchronized
     fun refreshAmbience() {
         if (!ambienceActive) return
-        if (OneConfigConfig.enableUIAmbience) startAmbienceIfEnabled() else service?.stopAmbience(false)
+        if (ambienceEnabled()) startAmbienceIfEnabled() else service?.stopAmbience(false)
     }
 
     @JvmStatic
@@ -69,7 +59,7 @@ object UiSounds {
     @Synchronized
     fun onSoundThemeChanged(preview: UiSoundEvent = UiSoundEvent.OPEN) {
         play(preview)
-        if (ambienceActive && OneConfigConfig.enableUIAmbience) {
+        if (ambienceActive && ambienceEnabled()) {
             service?.stopAmbience(true)
             startAmbienceIfEnabled()
         }
@@ -78,14 +68,14 @@ object UiSounds {
     @JvmStatic
     @Synchronized
     fun syncAmbienceTheme() {
-        if (!ambienceActive || !OneConfigConfig.enableUIAmbience) return
+        if (!ambienceActive || !ambienceEnabled()) return
         if (ambienceTheme == UiSoundTheme.current()) return
         service?.stopAmbience(true)
         startAmbienceIfEnabled()
     }
 
     private fun startAmbienceIfEnabled() {
-        if (!OneConfigConfig.enableUIAmbience) return
+        if (!ambienceEnabled()) return
         val theme = UiSoundTheme.current()
         ambienceTheme = theme
         service?.startAmbience(theme, ambienceVolume())

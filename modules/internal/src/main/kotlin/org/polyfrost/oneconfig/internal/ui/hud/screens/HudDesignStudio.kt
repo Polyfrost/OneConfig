@@ -3235,11 +3235,9 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         if (Controllers.isActive && !rootHasFocus) focusCanvas()
     }
 
-    val marqueeAnimEnabled = OneConfigConfig.marqueeSelectionAnim
-    val marqueeAnimDuration = OneConfigConfig.marqueeSelectionAnimDuration.toInt().coerceAtLeast(1)
     val marqueeAlpha by Motion.animateFloatAsState(
         if (marqueeActive) 1f else 0f,
-        tween(if (marqueeAnimEnabled) marqueeAnimDuration else 0),
+        tween(150),
         label = "marqueeAlpha",
     )
 

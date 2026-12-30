@@ -1,8 +1,5 @@
 package org.polyfrost.oneconfig.internal.ui.screens
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseOutCubic
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -25,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,7 +37,6 @@ import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.enableToggle
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
-import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.api.ModFavorites
 import org.polyfrost.oneconfig.internal.ui.api.ModHidden
@@ -64,7 +58,6 @@ import org.polyfrost.oneconfig.internal.ui.search.SearchDocument
 import org.polyfrost.oneconfig.internal.ui.search.SearchRow
 import org.polyfrost.oneconfig.internal.ui.search.SearchScope
 import org.polyfrost.oneconfig.internal.ui.search.SettingNode
-import org.polyfrost.oneconfig.internal.ui.search.anchor
 import org.polyfrost.oneconfig.internal.ui.search.searchNode
 import org.polyfrost.oneconfig.internal.ui.search.submenuTrail
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
@@ -134,9 +127,6 @@ fun SearchResultsScreen(
         groupedOptions.entries.partition { (_, nodes) -> priorityModId != null && nodes.first().second.mod?.id == priorityModId }
     }
 
-    // results already revealed in this search session skip the reveal when a later query keeps them
-    val revealed = remember { HashSet<Any>() }
-
     val listState = rememberRestorableLazyListState("global-search", query, searchedQuery)
 
     if (matchingMods.isEmpty() && groupedOptions.isEmpty()) {
@@ -159,20 +149,16 @@ fun SearchResultsScreen(
             contentPadding = PaddingValues(horizontal = PageGutter),
             verticalArrangement = Arrangement.spacedBy(LIST_GAP),
         ) {
-            // each item's place in the list staggers its reveal, see Modifier.searchReveal
-            var order = 0
             fun LazyListScope.optionGroup(group: String, nodes: List<Pair<SettingNode, SearchRow>>) {
-                val groupOrder = order++
                 item(key = "header:opts:$group") {
                     SectionHeader(
                         group.asPlainLabel(),
-                        Modifier.searchReveal(revealed, listState, "header:opts:$group", groupOrder).padding(top = 4.dp),
+                        Modifier.padding(top = 4.dp),
                         textStyle = SectionHeaderDefaults.labelStyle,
                         color = PolyTheme.current.textColorSecondary,
                     )
                 }
                 nodes.forEachIndexed { idx, (node, row) ->
-                    val nodeOrder = order++
                     val mod = row.mod
                     item(key = "opt:$group:$idx") {
                         val toggle = remember(mod, ModToggles.revision) { mod?.toggle }
@@ -201,8 +187,7 @@ fun SearchResultsScreen(
                             LocalOpenOptionPage provides openPage,
                         ) {
                             Box(
-                                Modifier.searchReveal(revealed, listState, node.anchor(), nodeOrder)
-                                    .alpha(if (lock) 0.45f else 1f).blockInteraction(lock, keyboard = true)
+                                Modifier.alpha(if (lock) 0.45f else 1f).blockInteraction(lock, keyboard = true)
                             ) { SettingEntryRow(node) }
                         }
                     }
@@ -211,24 +196,19 @@ fun SearchResultsScreen(
 
             priorityOptions.forEach { (group, nodes) -> optionGroup(group, nodes) }
             if (priorityOptions.isNotEmpty() && (matchingMods.isNotEmpty() || otherOptions.isNotEmpty())) {
-                val headerOrder = order++
                 item(key = "header:elsewhere") {
-                    Divider(Modifier.searchReveal(revealed, listState, "header:elsewhere", headerOrder).padding(vertical = 8.dp))
+                    Divider(Modifier.padding(vertical = 8.dp))
                 }
             }
             if (matchingMods.isNotEmpty()) {
-                val headerOrder = order++
                 item(key = "header:mods") {
                     SectionHeader(
                         translated("oneconfig.search.mods_header", "MODS"),
-                        Modifier.searchReveal(revealed, listState, "header:mods", headerOrder),
                         textStyle = SectionHeaderDefaults.labelStyle,
                         color = PolyTheme.current.textColorSecondary,
                         uppercase = false,
                     )
                 }
-                val firstRowOrder = order
-                order += modRows.size
                 items(modRows.size, key = { "mods-row:$it" }) { index ->
                     BoxWithConstraints(
                         Modifier
@@ -241,7 +221,7 @@ fun SearchResultsScreen(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(MOD_GRID_GAP)) {
                             modRows[index].forEach { mod ->
-                                Box(Modifier.searchReveal(revealed, listState, "mod:${mod.id}", firstRowOrder + index).width(cellWidth)) { ModCard(mod) }
+                                Box(Modifier.width(cellWidth)) { ModCard(mod) }
                             }
                         }
                     }
@@ -250,41 +230,6 @@ fun SearchResultsScreen(
 
             otherOptions.forEach { (group, nodes) -> optionGroup(group, nodes) }
         }
-    }
-}
-
-private const val REVEAL_MS = 520
-private const val REVEAL_STAGGER_MS = 45
-private const val REVEAL_MAX_DELAY_MS = 360
-private const val SCROLL_REVEAL_MS = 260
-private val REVEAL_RISE = 14.dp
-private const val REVEAL_SCALE = 0.94f
-
-/**
- * Fades, scales and lifts an item into place when "Animate Search Results" is on
- *
- * [id] identifies the result so it only reveals the first time it shows up in [revealed], and [order]
- * staggers items top to bottom unless they come into view from scrolling, which reveals them at once and faster
- */
-@Composable
-// the set records which rows were already revealed across recompositions
-@Suppress("MutableParams")
-private fun Modifier.searchReveal(revealed: MutableSet<Any>, listState: LazyListState, id: Any, order: Int): Modifier {
-    if (!OneConfigConfig.animateSearchResults) return this
-    val progress = remember(id) { Animatable(if (id in revealed) 1f else 0f) }
-    LaunchedEffect(progress) {
-        if (!revealed.add(id)) return@LaunchedEffect
-        val spec = if (listState.isScrollInProgress) tween<Float>(SCROLL_REVEAL_MS, easing = EaseOutCubic)
-            else tween(REVEAL_MS, delayMillis = (order * REVEAL_STAGGER_MS).coerceAtMost(REVEAL_MAX_DELAY_MS), easing = EaseOutCubic)
-        progress.animateTo(1f, spec)
-    }
-    return graphicsLayer {
-        val remaining = 1f - progress.value
-        alpha = progress.value
-        translationY = remaining * REVEAL_RISE.toPx()
-        val scale = 1f - remaining * (1f - REVEAL_SCALE)
-        scaleX = scale
-        scaleY = scale
     }
 }
 

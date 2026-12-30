@@ -2,6 +2,8 @@ package org.polyfrost.oneconfig.internal
 
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.compose.render.PolyColor
+import org.polyfrost.design.ui.internal.themes.DEFAULT_PAGE_OPACITY
+import org.polyfrost.design.ui.internal.themes.DEFAULT_SIDEBAR_OPACITY
 import org.polyfrost.design.ui.internal.themes.GlassTint
 import org.polyfrost.design.ui.internal.themes.PaletteAccent
 import org.polyfrost.design.ui.internal.themes.ReduceTransparency
@@ -46,11 +48,6 @@ open class ThemeConfig : Config("themes.json", "assets/oneconfig/brand/oneconfig
         for (option in TRANSPARENCY_OPTIONS) hideIf(option) { reduceTransparency }
         addCallback<Number>("pageOpacity") { v ->
             pageOpacity = v.toFloat()
-            updateAppearance()
-            false
-        }
-        addCallback<Number>("sidebarOpacity") { v ->
-            sidebarOpacity = v.toFloat()
             updateAppearance()
             false
         }
@@ -155,11 +152,11 @@ open class ThemeConfig : Config("themes.json", "assets/oneconfig/brand/oneconfig
 
         private const val PREFERENCES_ID = "oneconfig.json"
 
-        private val MOVED_FROM_PREFERENCES: Array<String> = arrayOf("uiScale", "pixelGrid", "pageOpacity", "sidebarOpacity", "glowOpacity", "enableBackgroundBlur", "guiOpenAnimation", "guiClosingAnimation", "animationTime", "showPageAnimations", "pageAnimationDuration", "reducedMotion", "showOpeningPageAnimation")
+        private val MOVED_FROM_PREFERENCES: Array<String> = arrayOf("uiScale", "pixelGrid", "pageOpacity", "glowOpacity", "enableBackgroundBlur", "guiOpenAnimation", "guiClosingAnimation", "animationTime", "showPageAnimations", "reducedMotion")
 
-        private val ANIMATION_OPTIONS: Array<String> = arrayOf("reducedMotion", "guiOpenAnimation", "guiClosingAnimation", "animationTime", "showPageAnimations", "pageAnimationDuration", "showOpeningPageAnimation")
+        private val ANIMATION_OPTIONS: Array<String> = arrayOf("reducedMotion", "guiOpenAnimation", "guiClosingAnimation", "animationTime", "showPageAnimations")
 
-        private val TRANSPARENCY_OPTIONS: Array<String> = arrayOf("pageOpacity", "sidebarOpacity", "glowOpacity", "enableBackgroundBlur")
+        private val TRANSPARENCY_OPTIONS: Array<String> = arrayOf("pageOpacity", "glowOpacity", "enableBackgroundBlur")
 
         const val SOUND_THEME_MATCH: Int = 0
         const val SOUND_THEME_ONECONFIG: Int = 1
@@ -189,15 +186,9 @@ open class ThemeConfig : Config("themes.json", "assets/oneconfig/brand/oneconfig
 
         @Switch(title = "oneconfig.preferences.show_page_animations.title", subcategory = "oneconfig.preferences.category.animations", description = "oneconfig.preferences.show_page_animations.description") @JvmField var showPageAnimations: Boolean = true
 
-        @Slider(title = "oneconfig.preferences.page_animation_duration.title", subcategory = "oneconfig.preferences.category.animations", min = 0.1f, max = 0.6f, step = 0.05f, description = "oneconfig.preferences.page_animation_duration.description") @JvmField var pageAnimationDuration: Float = 0.3f
-
-        @Switch(title = "oneconfig.preferences.show_opening_page_animation.title", subcategory = "oneconfig.preferences.category.animations", description = "oneconfig.preferences.show_opening_page_animation.description") @JvmField var showOpeningPageAnimation: Boolean = false
-
         @Dropdown(title = "oneconfig.preferences.pixel_grid.title", subcategory = "oneconfig.preferences.category.advanced", options = ["oneconfig.preferences.pixel_grid.auto", "oneconfig.preferences.pixel_grid.always", "oneconfig.preferences.pixel_grid.never"], description = "oneconfig.preferences.pixel_grid.description") @JvmField var pixelGrid: Int = 0
 
         @Slider(title = "oneconfig.preferences.page_opacity.title", subcategory = "oneconfig.preferences.category.advanced", min = 0f, max = 100f, step = 1f, description = "oneconfig.preferences.page_opacity.description") @JvmField var pageOpacity: Float = 88f
-
-        @Slider(title = "oneconfig.preferences.sidebar_opacity.title", subcategory = "oneconfig.preferences.category.advanced", min = 0f, max = 100f, step = 1f, description = "oneconfig.preferences.sidebar_opacity.description") @JvmField var sidebarOpacity: Float = 80f
 
         @Slider(title = "oneconfig.preferences.glow_opacity.title", subcategory = "oneconfig.preferences.category.advanced", min = 0f, max = 100f, step = 1f, description = "oneconfig.preferences.glow_opacity.description") @JvmField var glowOpacity: Float = 25f
 
@@ -232,12 +223,17 @@ open class ThemeConfig : Config("themes.json", "assets/oneconfig/brand/oneconfig
             else paletteAccents = value as String
         }
 
+        /** The sidebar follows the page slider, a little more see-through by default and equal to it at 0 and 100 */
+        internal fun sidebarOpacityFor(page: Float): Float =
+            if (page <= DEFAULT_PAGE_OPACITY) page * DEFAULT_SIDEBAR_OPACITY / DEFAULT_PAGE_OPACITY
+            else 100f - (100f - page) * (100f - DEFAULT_SIDEBAR_OPACITY) / (100f - DEFAULT_PAGE_OPACITY)
+
         private fun updateAppearance() {
             val appearance = ShellController.shared.appearance
             if (reduceTransparency) {
                 appearance.update(100f, 100f, 0f)
             } else {
-                appearance.update(pageOpacity, sidebarOpacity, glowOpacity)
+                appearance.update(pageOpacity, sidebarOpacityFor(pageOpacity), glowOpacity)
             }
         }
     }
