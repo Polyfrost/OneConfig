@@ -39,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed custom config UI and mod toggle for wWaypoints, as wWaypoints 0.9.2 and above now handles this itself
 
 ### Fixed
+- The Scale of a HUD, or of several together, now shows the real scale, like 3x at GUI scale 3. HUDs keep their size
+- "Set every HUD to" now gives HUDs the same size when only some follow the GUI scale
+- Turning Follow GUI scale back on now returns the HUD to the GUI scale instead of keeping its size
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
 - HUDs which belong over chat no longer end up behind it on 1.21.1
 - API: Event handlers with the same priority now run in registration order, as documented
