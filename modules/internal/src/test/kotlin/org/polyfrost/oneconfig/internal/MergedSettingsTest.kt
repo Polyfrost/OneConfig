@@ -34,12 +34,16 @@ class MergedSettingsTest {
     }
 
     @Test
-    fun sidebarFollowsPageOpacity() {
-        assertEquals(0f, ThemeConfig.sidebarOpacityFor(0f))
-        assertEquals(40f, ThemeConfig.sidebarOpacityFor(44f), 0.01f)
-        assertEquals(80f, ThemeConfig.sidebarOpacityFor(88f), 0.01f)
-        assertEquals(90f, ThemeConfig.sidebarOpacityFor(94f), 0.01f)
-        assertEquals(100f, ThemeConfig.sidebarOpacityFor(100f))
+    fun keptSettingsLoadTheirSavedValues() {
+        CONFIG.preload()
+        profile("kept-settings", """{"searchDistance":0,"hudToggleAllHoldThreshold":900.0}""")
+        try {
+            ConfigManager.openProfile("kept-settings")
+            assertEquals(0, OneConfigConfig.searchDistance)
+            assertEquals(900f, OneConfigConfig.hudToggleAllHoldThreshold)
+        } finally {
+            ConfigManager.openProfile("")
+        }
     }
 
     private fun profile(name: String, preferences: String) {

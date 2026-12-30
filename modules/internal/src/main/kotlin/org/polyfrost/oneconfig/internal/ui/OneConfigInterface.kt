@@ -97,13 +97,29 @@ fun OneConfigInterface(
         try {
             if (!alreadyThere) {
                 shell.transitions.beginOpening()
+                // an initial navigation fires a page transition gated by "Show opening page animation" unless
+                // the page is only being put back which should look like it was never left
+                val animateOpening = !restoring && ThemeConfig.showOpeningPageAnimation
                 // the NavHost only sets its graph once the Shell is composed so wait for it or navigate()
                 // crashes with "must call setGraph() before getGraph()"
-                withTimeoutOrNull(GRAPH_WAIT_TIMEOUT_MS) {
-                    navController.currentBackStackEntryFlow.first()
+                if (animateOpening) {
+                    var attempts = 0
+                    while (attempts++ < 600) {
+                        val ready = try {
+                            navController.graph; true
+                        } catch (_: IllegalStateException) {
+                            false
+                        }
+                        if (ready) break
+                        withFrameNanos { }
+                    }
+                } else {
+                    withTimeoutOrNull(GRAPH_WAIT_TIMEOUT_MS) {
+                        navController.currentBackStackEntryFlow.first()
+                    }
                 }
                 try {
-                    shell.navigation.navigate(initialRoute, clearSearch = !restoring, animate = false)
+                    shell.navigation.navigate(initialRoute, clearSearch = !restoring, animate = animateOpening)
                 } catch (t: Throwable) {
                     LOGGER.error("Failed to open the OneConfig UI on {}, falling back to the mods page", initialRoute, t)
                     runCatching { shell.navigation.navigate(ModsGraph) }

@@ -49,7 +49,9 @@ oneconfig.preferences.minimal_keybind.description=Opens a minimal OneConfig menu
 oneconfig.preferences.background_blur.title=Background Blur
 oneconfig.preferences.background_blur.description=Blurs the full game background when the OneConfig menu is open.
 oneconfig.preferences.page_opacity.title=Page Opacity
-oneconfig.preferences.page_opacity.description=How opaque the OneConfig menu background is. 0 = fully transparent, 100 = fully opaque.
+oneconfig.preferences.page_opacity.description=How opaque the OneConfig content panel background is. 0 = fully transparent, 100 = fully opaque.
+oneconfig.preferences.sidebar_opacity.title=Sidebar Opacity
+oneconfig.preferences.sidebar_opacity.description=How opaque the OneConfig sidebar background is. 0 = fully transparent, 100 = fully opaque.
 oneconfig.preferences.pause_game.title=Pause Game
 oneconfig.preferences.pause_game.description=Pause singleplayer worlds while the OneConfig menu is open.
 oneconfig.preferences.ui_scale.title=UI Scale
@@ -66,12 +68,16 @@ oneconfig.preferences.remember_last_page.15_seconds=15 seconds
 oneconfig.preferences.remember_last_page.1_minute=1 minute
 oneconfig.preferences.remember_last_page.5_minutes=5 minutes
 oneconfig.preferences.remember_last_page.always=Always
+oneconfig.preferences.show_opening_page_animation.title=Show opening page animation
+oneconfig.preferences.show_opening_page_animation.description=Plays the page animation when the menu is first opened.
 oneconfig.preferences.instant_search.title=Instant Search
 oneconfig.preferences.instant_search.description=Focuses the search bar when the OneConfig menu opens or you change pages.
 oneconfig.preferences.search_keybind.title=Search Keybind
 oneconfig.preferences.search_keybind.description=Focuses the search bar in the OneConfig menu and HUD editor.
 oneconfig.preferences.flip_top_option_order.title=Flip Top Option Order
 oneconfig.preferences.flip_top_option_order.description=Moves the Edit HUD and Global Search buttons to the bottom of the sidebar, above your account.
+oneconfig.preferences.search_distance.title=Search Distance
+oneconfig.preferences.search_distance.description=The maximum Levenshtein distance used when fuzzy-matching search queries.
 oneconfig.preferences.opening_animation.title=Opening Animation
 oneconfig.preferences.opening_animation.description=Plays an animation when opening the OneConfig menu.
 oneconfig.preferences.closing_animation.title=Closing Animation

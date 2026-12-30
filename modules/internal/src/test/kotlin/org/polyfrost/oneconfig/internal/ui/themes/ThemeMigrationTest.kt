@@ -49,6 +49,25 @@ class ThemeMigrationTest {
         }
     }
 
+    @Test
+    @Order(3)
+    fun keptSettingsLoadTheirSavedValues() {
+        CONFIG.preload()
+        val profile = Files.createDirectories(ConfigManager.PROFILES_DIR.resolve("theme-kept-settings"))
+        Files.writeString(
+            profile.resolve("themes.json"),
+            """{"pageOpacity":70.0,"sidebarOpacity":20.0,"showOpeningPageAnimation":true,"preferencesMigrated":true}""",
+        )
+        try {
+            ConfigManager.openProfile("theme-kept-settings")
+            assertEquals(70f, ThemeConfig.pageOpacity)
+            assertEquals(20f, ThemeConfig.sidebarOpacity)
+            assertTrue(ThemeConfig.showOpeningPageAnimation)
+        } finally {
+            ConfigManager.openProfile("")
+        }
+    }
+
     private companion object {
         private val CONFIG = ThemeConfig()
     }

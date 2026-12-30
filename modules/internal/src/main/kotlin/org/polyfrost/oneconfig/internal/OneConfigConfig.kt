@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.annotations.Dropdown
 import org.polyfrost.oneconfig.api.config.v1.annotations.Include
 import org.polyfrost.oneconfig.api.config.v1.annotations.Keybind
+import org.polyfrost.oneconfig.api.config.v1.annotations.Number
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
@@ -166,6 +167,9 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
             HudManager.resetAllHudsKey()
             false
         }
+        addDependency("hudToggleAllHoldThreshold",
+                "Mode"
+            ) { if (hudToggleAllKeyMode == KeyPressMode.QuickPress) Property.Display.SHOWN else Property.Display.DISABLED }
     }
 
     private fun loadNetworkPreference() {
@@ -270,6 +274,8 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
 
         @Dropdown(title = "oneconfig.preferences.hud_toggle_all_mode.title", subcategory = "oneconfig.preferences.category.huds", options = ["oneconfig.preferences.key_mode.held", "oneconfig.preferences.key_mode.toggle", "oneconfig.preferences.key_mode.quick_press"], description = "oneconfig.preferences.hud_toggle_all_mode.description") @JvmField var hudToggleAllKeyMode: KeyPressMode = KeyPressMode.Held
 
+        @Slider(title = "oneconfig.preferences.hud_toggle_all_hold_threshold.title", subcategory = "oneconfig.preferences.category.huds", min = 50f, max = 1000f, step = 50f, description = "oneconfig.preferences.hud_toggle_all_hold_threshold.description") @JvmField var hudToggleAllHoldThreshold: Float = 300f
+
         @Switch(title = "oneconfig.preferences.pause_game.title", subcategory = "oneconfig.preferences.category.gui", description = "oneconfig.preferences.pause_game.description") @JvmField var pauseGame: Boolean = false
 
         @Switch(title = "oneconfig.preferences.hide_hud_in_menu.title", subcategory = "oneconfig.preferences.category.gui", description = "oneconfig.preferences.hide_hud_in_menu.description") @JvmField var hideHudInMenu: Boolean = false
@@ -302,6 +308,8 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
         @Keybind(title = "oneconfig.preferences.search_keybind.title", subcategory = "oneconfig.preferences.category.search", description = "oneconfig.preferences.search_keybind.description") @JvmField var searchKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyF), null, KeybindUtils.actionModifier, 0L) { _ -> true }
 
         @Keybind(title = "oneconfig.preferences.palette_keybind.title", subcategory = "oneconfig.preferences.category.search", description = "oneconfig.preferences.palette_keybind.description") @JvmField var paletteKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyK), null, KeybindUtils.actionModifier, 0L) { _ -> true }
+
+        @Number(title = "oneconfig.preferences.search_distance.title", subcategory = "oneconfig.preferences.category.search", min = 0f, max = 10f, description = "oneconfig.preferences.search_distance.description") @JvmField var searchDistance: Int = 2
 
         @Switch(title = "oneconfig.preferences.ui_sounds.title", subcategory = "oneconfig.preferences.category.sounds", description = "oneconfig.preferences.ui_sounds.description") @JvmField var enableUISounds: Boolean = true
 
@@ -394,14 +402,12 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
             if (!src.isBound) return
             registeredHudToggleAllKeybind = KeybindManager.register(
                 BindNotInScreen(src.keyCodes, src.mouseBtns, src.mods, 0L) { pressed ->
-                    HudManager.allHudsKeyInput(pressed, hudToggleAllKeyMode, HOLD_THRESHOLD_MS)
+                    HudManager.allHudsKeyInput(pressed, hudToggleAllKeyMode, hudToggleAllHoldThreshold.toLong())
                     true
                 },
             )
         }
 
-        /** How long a Quick Press key must be held before releasing it switches back */
-        private const val HOLD_THRESHOLD_MS = 300L
 
         private val KEYBINDS_PAGE_ONLY: Array<String> = arrayOf(
                 "searchKeybind", "paletteKeybind", "hudSettingsKeybind", "hudVisibilityKeybind", "hudLockKeybind", "hudCopyKeybind", "hudCutKeybind",

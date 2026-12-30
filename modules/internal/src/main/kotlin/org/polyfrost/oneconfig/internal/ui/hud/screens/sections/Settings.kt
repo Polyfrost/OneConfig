@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.unit.dp
+import org.polyfrost.design.ui.components.NumberField
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyPressMode
@@ -95,7 +96,8 @@ private fun VisibilityKeyCard(hud: Hud, query: String) {
 
     val title = hudPanelText("visibility_keybind", "Visibility Keybind")
     val keyModeLabel = hudPanelText("key_mode", "Key Mode")
-    CardSection(title, query, title, keyModeLabel) {
+    val holdThresholdLabel = hudPanelText("hold_threshold", "Hold Threshold")
+    CardSection(title, query, title, keyModeLabel, holdThresholdLabel) {
         if (keyProp != null) {
             HudSettingTarget(hud, "visibilityKeybind") {
                 key(hud.visibilityKeybind) {
@@ -109,6 +111,20 @@ private fun VisibilityKeyCard(hud: Hud, query: String) {
                     Dropdown(keyModeLabels(), mode.ordinal, onSelect = {
                         Snapshot.withMutableSnapshot { hud.visibilityKeyMode = KeyPressMode.entries[it] }
                     }, width = 176.dp)
+                }
+            }
+            if (mode == KeyPressMode.QuickPress) {
+                HudSettingTarget(hud, "visibilityKeyHoldThreshold") {
+                    ControlRow(holdThresholdLabel) {
+                        NumberField(
+                            hud.visibilityKeyHoldThreshold.toFloat(),
+                            { Snapshot.withMutableSnapshot { hud.visibilityKeyHoldThreshold = it.toInt() } },
+                            range = 50f..1000f,
+                            step = 50f,
+                            unit = "ms",
+                            width = 176.dp,
+                        )
+                    }
                 }
             }
         }

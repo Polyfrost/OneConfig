@@ -55,6 +55,8 @@
   "oneconfig.preferences.hud_toggle_all_keybind.description": "Temporarily hides every HUD. Each HUD can also have its own key in its Visibility settings.",
   "oneconfig.preferences.hud_toggle_all_mode.title": "Hide All HUDs Mode",
   "oneconfig.preferences.hud_toggle_all_mode.description": "Held hides HUDs only while the key is held. Toggle switches them on each press. Quick Press switches on a tap and switches back when a longer hold is released.",
+  "oneconfig.preferences.hud_toggle_all_hold_threshold.title": "Hold Threshold (ms)",
+  "oneconfig.preferences.hud_toggle_all_hold_threshold.description": "How long the key must be held in Quick Press mode before releasing it switches back.",
   "oneconfig.preferences.key_mode.held": "Held",
   "oneconfig.preferences.key_mode.toggle": "Toggle",
   "oneconfig.preferences.key_mode.quick_press": "Quick Press",
@@ -65,7 +67,10 @@
   "oneconfig.preferences.reduced_motion.description": "Replaces sliding, scaling and bouncing animations with quick fades, in OneConfig and in mods built on its UI components.",
 
   "oneconfig.preferences.page_opacity.title": "Page Opacity",
-  "oneconfig.preferences.page_opacity.description": "How opaque the OneConfig menu background is. 0 = fully transparent, 100 = fully opaque.",
+  "oneconfig.preferences.page_opacity.description": "How opaque the OneConfig content panel background is. 0 = fully transparent, 100 = fully opaque.",
+
+  "oneconfig.preferences.sidebar_opacity.title": "Sidebar Opacity",
+  "oneconfig.preferences.sidebar_opacity.description": "How opaque the OneConfig sidebar background is. 0 = fully transparent, 100 = fully opaque.",
 
   "oneconfig.preferences.glow_opacity.title": "Background Glow Opacity",
   "oneconfig.preferences.glow_opacity.description": "How strong the accent-colored glow behind the OneConfig menu is. 0 = hidden, 100 = fully opaque.",
@@ -94,6 +99,9 @@
   "oneconfig.preferences.restore_hud_editor.title": "Reopen HUD Editor",
   "oneconfig.preferences.restore_hud_editor.description": "Reopens the HUD editor instead of the OneConfig menu when the HUD editor was the last page you closed.",
 
+  "oneconfig.preferences.show_opening_page_animation.title": "Show Opening Page Animation",
+  "oneconfig.preferences.show_opening_page_animation.description": "Plays the page animation when the menu is first opened.",
+
   "oneconfig.preferences.instant_search.title": "Instant Search",
   "oneconfig.preferences.instant_search.description": "Focuses the filter field when the OneConfig menu opens or you change pages.",
 
@@ -103,6 +111,9 @@
   "oneconfig.preferences.palette_keybind.description": "Opens the search box that finds mods, settings, keybinds and pages from anywhere in the OneConfig menu.",
 
   "oneconfig.preferences.category.search": "Search",
+
+  "oneconfig.preferences.search_distance.title": "Search Typo Tolerance",
+  "oneconfig.preferences.search_distance.description": "How many typos a search can have and still find a match. Shorter searches tolerate fewer. 0 only finds exact matches.",
 
   "oneconfig.preferences.category.animations": "Animations",
 
@@ -1363,6 +1374,7 @@
   "oneconfig.hud.panel.visibility_keybind": "Visibility Keybind",
   "oneconfig.hud.panel.key": "Key",
   "oneconfig.hud.panel.key_mode": "Key Mode",
+  "oneconfig.hud.panel.hold_threshold": "Hold Threshold",
   "oneconfig.hud.all_hidden.title": "All HUDs hidden",
   "oneconfig.hud.all_hidden.message": "Your Hide All HUDs key is on, so every HUD stays hidden once you close the editor.",
   "oneconfig.hud.all_hidden.show": "Show HUDs",
