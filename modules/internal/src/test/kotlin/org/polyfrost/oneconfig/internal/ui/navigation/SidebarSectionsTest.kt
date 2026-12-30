@@ -3,12 +3,18 @@ package org.polyfrost.oneconfig.internal.ui.navigation
 import androidx.compose.runtime.Composable
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPage
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPages
 import org.polyfrost.oneconfig.api.ui.v1.page.PageGroup
 import org.polyfrost.oneconfig.api.ui.v1.page.PageText
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
+import org.polyfrost.oneconfig.internal.ui.search.SETTINGS_PAGE
+import org.polyfrost.oneconfig.internal.ui.search.SearchDocument
+import org.polyfrost.oneconfig.internal.ui.search.SearchMetadata
 
 class SidebarSectionsTest {
     private val added = mutableListOf<String>()
@@ -59,6 +65,20 @@ class SidebarSectionsTest {
         assertEquals(listOf("a:options"), settingsPages().filter { it.addedByMod }.map { it.id })
         assertEquals(PreferencesGraph, settingsRoute())
         assertEquals(listOf("mods_and_options"), sections().map { it.first })
+    }
+
+    @Test
+    fun aPageFromAModFiltersItselfUnlessSettingsSearchFindsItsOptions() {
+        page("a:options", PageGroup.SETTINGS)
+        val page = settingsPages().first { it.id == "a:options" }
+        assertTrue(page.filtersItself)
+        assertFalse(settingsPages().first { it.id == "oneconfig:preferences" }.filtersItself)
+        assertEquals("Filter a:options", searchPlaceholder(page, page.id))
+
+        val marked = Properties.simple("option", "Option", "", true).apply { addMetadata(SETTINGS_PAGE, "a:options") }
+        val unmarked = Properties.simple("other", "Other", "", true)
+        val documents = listOf(marked, unmarked).map { SearchDocument(it.id.orEmpty(), emptySet(), SearchMetadata(), it) }
+        assertEquals(setOf("a:options"), pagesOf(documents))
     }
 
     @Test

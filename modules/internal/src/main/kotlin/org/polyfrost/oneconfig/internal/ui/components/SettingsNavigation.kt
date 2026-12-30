@@ -8,12 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -61,16 +56,6 @@ internal fun SettingsNavigation(modifier: Modifier = Modifier) {
     val entry by LocalShellNavController.current.currentBackStackEntryAsState()
     val searching = showsSettingsSearch()
     val open = entry.currentPage()?.takeUnless { searching }
-    // marked first, as building a page takes one long frame that would hold the highlight back
-    var clicked by remember { mutableStateOf<OneConfigPage?>(null) }
-    val current = clicked ?: open
-    LaunchedEffect(clicked) {
-        val page = clicked ?: return@LaunchedEffect
-        repeat(HIGHLIGHT_LEAD_FRAMES) { withFrameNanos { } }
-        shell.openPage(pageRoute(page))
-        withFrameNanos { }
-        clicked = null
-    }
     val (added, own) = settingsPages().partition { it.addedByMod }
     Column(modifier.fillMaxWidth().padding(top = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         NavItem(false, PageGroup.SETTINGS.title.resolve(), { shell.leaveSettings() }, Modifier.width(SidebarEntryWidth), icon = "left-arrow")
@@ -84,13 +69,13 @@ internal fun SettingsNavigation(modifier: Modifier = Modifier) {
                 Modifier.padding(start = (SidebarWidth - SidebarEntryWidth) / 2, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                own.forEach { SettingsEntry(it, current) { clicked = it } }
+                own.forEach { SettingsEntry(it, open) { shell.openPage(pageRoute(it)) } }
                 if (added.isNotEmpty()) {
                     SettingsHeading(translated("oneconfig.sidebar.extras", "Extras"))
-                    added.forEach { SettingsEntry(it, current) { clicked = it } }
+                    added.forEach { SettingsEntry(it, open) { shell.openPage(pageRoute(it)) } }
                 }
                 SettingsHeading(translated("oneconfig.settings.about", "About"))
-                aboutPages().forEach { SettingsEntry(it, current) { clicked = it } }
+                aboutPages().forEach { SettingsEntry(it, open) { shell.openPage(pageRoute(it)) } }
             }
         }
     }
@@ -109,8 +94,6 @@ private fun SettingsHeading(title: String) = SectionHeader(
 private fun SettingsEntry(page: OneConfigPage, current: OneConfigPage?, onSelect: () -> Unit) {
     NavItem(page.id == current?.id, page.title.resolve(), onSelect, Modifier.width(SidebarEntryWidth), icon = page.icon)
 }
-
-private const val HIGHLIGHT_LEAD_FRAMES = 2
 
 private fun ShellController.leaveSettings() {
     val inside = registeredPages().filter { it.inSettings }.map(::pageRoute)

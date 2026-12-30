@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.internal.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +49,8 @@ import org.polyfrost.oneconfig.internal.ui.screens.SettingsPage
 import org.polyfrost.oneconfig.internal.ui.screens.Themes
 import org.polyfrost.oneconfig.internal.ui.screens.isHotwireInstalled
 import org.polyfrost.oneconfig.internal.ui.search.SETTINGS_PAGE
+import org.polyfrost.oneconfig.internal.ui.search.SearchCorpus
+import org.polyfrost.oneconfig.internal.ui.search.SearchDocument
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -280,8 +283,17 @@ fun settingsRoute(): Any = settingsPages().firstOrNull { !it.addedByMod }?.let(:
 /** Whether a page of Settings is listed under "Extras", which is any that does not say where it goes */
 val OneConfigPage.addedByMod: Boolean get() = this !is BuiltinPage && order <= 0
 
-/** Whether a page's search field filters that page instead of searching all of Settings */
-val OneConfigPage.filtersItself: Boolean get() = this is BuiltinPage && group != PageGroup.SETTINGS
+/** The pages of Settings with options its search finds */
+private val searchedPages: Set<String> by derivedStateOf {
+    SearchCorpus.revision
+    pagesOf(SearchCorpus.corpus.values)
+}
+
+internal fun pagesOf(documents: Collection<SearchDocument<*>>): Set<String> =
+    documents.mapNotNullTo(HashSet()) { (it.payload as? Node)?.getMetadata<String>(SETTINGS_PAGE) }
+
+/** Whether a page's search field filters that page instead of searching all of Settings, which would not find its options */
+val OneConfigPage.filtersItself: Boolean get() = if (this is BuiltinPage) group != PageGroup.SETTINGS else id !in searchedPages
 
 /** The page of Settings [option] is on, where search takes the player instead of to its config's own page */
 fun settingsRouteOf(option: Any?): Any? = (option as? Node)?.getMetadata<String>(SETTINGS_PAGE)?.let(OneConfigPages::byId)?.let(::pageRoute)

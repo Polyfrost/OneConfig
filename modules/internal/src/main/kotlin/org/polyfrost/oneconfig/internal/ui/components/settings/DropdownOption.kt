@@ -18,6 +18,7 @@ import org.polyfrost.design.ui.components.TabStyle
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.internal.ui.api.settings.DropdownOptionData
 import org.polyfrost.oneconfig.internal.ui.api.shown
+import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.components.Text
 
 @Composable
@@ -119,7 +120,7 @@ fun Dropdown(
         modifier = Modifier.width(width).heightIn(min = OptionControlHeight),
         label = { labels[it] },
         enabled = enabled,
-        placeholder = if (mixed) "Mixed" else "—",
+        placeholder = if (mixed) translated("oneconfig.control.mixed", "Mixed") else "—",
         styledLabel = styled?.let { list -> { list[it] } },
     )
 }
