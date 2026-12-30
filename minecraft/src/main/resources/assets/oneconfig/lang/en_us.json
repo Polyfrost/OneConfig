@@ -1197,6 +1197,8 @@
   "oneconfig.hud.panel.size": "Size",
   "oneconfig.hud.panel.modifiers": "Modifiers",
   "oneconfig.hud.panel.weight": "Weight",
+  "oneconfig.hud.panel.weight_unavailable": "Unavailable with this font",
+  "oneconfig.hud.panel.weight_unavailable_bold": "Unavailable with this font. Use the Bold button instead.",
   "oneconfig.hud.panel.case": "Case",
   "oneconfig.hud.panel.color": "Color",
   "oneconfig.hud.panel.shadow": "Shadow",

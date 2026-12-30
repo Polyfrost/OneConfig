@@ -231,6 +231,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.libraryHudProviders
 import org.polyfrost.oneconfig.internal.ui.hud.modNameFor
 import org.polyfrost.oneconfig.internal.ui.hud.repairHudStaticSize
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.GroupSettings
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.HUD_SCALE_RANGE
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.Layout
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.Settings
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedLayout
@@ -239,6 +240,10 @@ import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedSettings
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedStyle
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedTab
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.Style
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.scaleBase
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.setShownScale
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.shownScale
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.shownScaleRange
 import org.polyfrost.oneconfig.internal.ui.hud.toggleHudVisibility
 import org.polyfrost.oneconfig.internal.ui.screens.rememberHasHudOptions
 import org.polyfrost.oneconfig.internal.ui.search.SearchCorpus
@@ -1245,7 +1250,7 @@ private fun resizeHud(
         return
     }
 
-    hud.customScale = (startScale.coerceAtLeast(0.001f) * cornerScaleFactor(corner, startBounds, mouseX, mouseY)).coerceIn(0.25f, 4f)
+    hud.customScale = (startScale.coerceAtLeast(0.001f) * cornerScaleFactor(corner, startBounds, mouseX, mouseY)).coerceIn(HUD_SCALE_RANGE)
 }
 
 private fun DrawScope.drawSelectedHudBounds(
@@ -2407,14 +2412,15 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 widthRequest = Triple(single, next, single.scaledWidth)
             }
         } else if (single != null) {
-            val next = (((single.customScale / HUD_SCALE_STEP).roundToInt() + steps) * HUD_SCALE_STEP).coerceIn(0.25f, 4f)
+            val base = scaleBase(single)
+            val next = (((single.customScale * base / HUD_SCALE_STEP).roundToInt() + steps) * HUD_SCALE_STEP / base).coerceIn(HUD_SCALE_RANGE)
             if (next == single.customScale) return
             holdResize()
             Snapshot.withMutableSnapshot { single.customScale = next }
         } else {
             if (HudGroups.scalable(movable).isEmpty()) return
-            val current = HudGroups.scaleOf(movable)
-            val next = (((current / HUD_SCALE_STEP).roundToInt() + steps) * HUD_SCALE_STEP).coerceIn(HudGroups.scaleRange(movable))
+            val current = shownScale(movable)
+            val next = (((current / HUD_SCALE_STEP).roundToInt() + steps) * HUD_SCALE_STEP).coerceIn(shownScaleRange(movable))
             if (next == current || current <= 0f) return
             val pivot = groupScalePivot(movable) ?: return
             val factor = next / current
@@ -2422,7 +2428,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 abs((hud.x - pivot.x) * (factor - 1f)) > SCALE_MOVE_EPSILON || abs((hud.y - pivot.y) * (factor - 1f)) > SCALE_MOVE_EPSILON
             }
             holdResize(repositioned)
-            HudGroups.setScale(movable, next)
+            setShownScale(movable, next)
         }
         lastNudgeAt[0] = System.currentTimeMillis()
         moveTicks++

@@ -26,6 +26,7 @@ import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.design.ui.theme.PolyTheme
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
+import org.polyfrost.oneconfig.api.hud.v1.HudGroups
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
 import org.polyfrost.oneconfig.api.platform.v1.Platform
@@ -46,6 +47,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.screens.moveHudsBy
 import org.polyfrost.oneconfig.internal.ui.hud.screens.notifyHudLocked
 import org.polyfrost.oneconfig.internal.ui.hud.screens.placementLabel
 import org.polyfrost.oneconfig.internal.ui.hud.screens.selectionOrigin
+import kotlin.math.abs
 
 private val POSITION_SCALE_OPTIONS = listOf("locked", "useGuiScale", "customScale")
 private val SIZE_OPTIONS = listOf("staticWidth", "staticW", "staticH", "alignment", "growthAnchor")
@@ -88,9 +90,10 @@ fun Layout(hud: Hud?, query: String) {
                     if (scalable) {
                         HudSettingTarget(hud, "customScale") {
                             LabeledControl(hudPanelText("scale", "Scale")) {
+                                val unit = scaleBase(hud)
                                 NumberField(
-                                    hud.customScale, { Snapshot.withMutableSnapshot { hud.customScale = it } },
-                                    range = 0.25f..4f, step = 0.25f, roundToDecimals = false, fractionDigits = 2, unit = "x", width = GridCol3,
+                                    hud.customScale * unit, { Snapshot.withMutableSnapshot { hud.customScale = it / unit } },
+                                    range = HUD_SCALE_RANGE.start * unit..HUD_SCALE_RANGE.endInclusive * unit, step = 0.25f, roundToDecimals = false, fractionDigits = 2, unit = "x", width = GridCol3,
                                     fontSize = 13.sp,
                                 )
                             }
@@ -342,10 +345,46 @@ internal fun HudPositionFields(hud: Hud, col1: Dp, third: @Composable () -> Unit
     )
 }
 
-/** Keeps [hud] the same size on screen */
-private fun setFollowGuiScale(hud: Hud, follow: Boolean) {
+internal val HUD_SCALE_RANGE = 0.25f..4f
+
+private const val SCALE_EPSILON = 0.001f
+
+private fun currentGuiScale(): Float {
+    // the GUI scale is not a state, but it only changes along with the window or the GUI screen
+    HudEditorViewport.observe()
+    return Platform.compatibility().options().guiScale.takeIf { it > 0f } ?: 1f
+}
+
+internal fun scaleBase(hud: Hud, guiScale: Float = currentGuiScale()): Float =
+    if (hud.useGuiScale) guiScale else hud.fixedGuiScale.takeIf { it > 0f } ?: 1f
+
+internal fun shownScale(huds: Collection<Hud>, guiScale: Float = currentGuiScale()): Float =
+    HudGroups.scalable(huds).maxOfOrNull { it.customScale * scaleBase(it, guiScale) } ?: 1f
+
+internal fun shownScaleRange(huds: Collection<Hud>, guiScale: Float = currentGuiScale()): ClosedFloatingPointRange<Float> {
+    val stored = HudGroups.scaleOf(huds)
+    val unit = if (stored > 0f) shownScale(huds, guiScale) / stored else 1f
+    return HudGroups.scaleRange(huds).let { it.start * unit..it.endInclusive * unit }
+}
+
+internal fun setShownScale(huds: Collection<Hud>, scale: Float, guiScale: Float = currentGuiScale()) {
+    val shown = shownScale(huds, guiScale)
+    if (shown > 0f) HudGroups.setScale(huds, HudGroups.scaleOf(huds) * (scale / shown))
+}
+
+private fun storedScaleFor(hud: Hud, shown: Float, guiScale: Float): Float = (shown / scaleBase(hud, guiScale)).coerceIn(HUD_SCALE_RANGE)
+
+internal fun matchesShownScale(huds: Collection<Hud>, scale: Float, guiScale: Float = currentGuiScale()): Boolean =
+    HudGroups.scalable(huds).all { abs(it.customScale - storedScaleFor(it, scale, guiScale)) < SCALE_EPSILON }
+
+internal fun matchShownScale(huds: Collection<Hud>, scale: Float, guiScale: Float = currentGuiScale()) {
+    Snapshot.withMutableSnapshot {
+        for (hud in HudGroups.scalable(huds)) HudGroups.matchScale(listOf(hud), storedScaleFor(hud, scale, guiScale))
+    }
+}
+
+internal fun setFollowGuiScale(hud: Hud, follow: Boolean, guiScale: Float = currentGuiScale()) {
     if (hud.useGuiScale == follow) return
-    val gui = Platform.compatibility().options().guiScale.takeIf { it > 0f } ?: 1f
-    if (follow) hud.customScale *= hud.fixedGuiScale / gui else hud.fixedGuiScale = gui
+    if (follow) hud.customScale = 1f else hud.fixedGuiScale = guiScale
     hud.useGuiScale = follow
 }

@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `ClipboardHelper.setImage` can be called from any thread on macOS, where only the clipboard access itself now runs on the render thread
 - API: `@PreviousNames` and `previousNames()` now take plain old IDs from the same config or accordion rather than category paths
 - Switched to OSL commands API on 1.8.9, OSL 0.29.0 or newer is required
+- The HUD editor grays out the text weights a HUD's font doesn't have, and says so when hovering them
 
 ### Removed
 - Removed custom config UI and mod toggle for wWaypoints, as wWaypoints 0.9.2 and above now handles this itself
@@ -44,6 +45,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - UI Ambience no longer silences the game's music when its volume is 0
 - Switching profiles with the menu open now applies the new profile's UI Ambience settings
+- The Scale of a HUD, or of several together, now shows the real scale, like 3x at GUI scale 3. HUDs keep their size
+- "Set every HUD to" now gives HUDs the same size when only some follow the GUI scale
+- Turning Follow GUI scale back on now returns the HUD to the GUI scale instead of keeping its size
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
 - HUDs which belong over chat no longer end up behind it on 1.21.1
 - API: Event handlers with the same priority now run in registration order, as documented
