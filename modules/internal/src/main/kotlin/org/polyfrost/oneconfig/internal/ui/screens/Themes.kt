@@ -148,7 +148,7 @@ private fun ThemesHeader() {
             cards.chunked(ThemeColumns).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ThemeCardGap)) {
                     row.forEach { card ->
-                        if (card == null) CustomThemeCard(Modifier.weight(1f)) { codeNotice.value = it } else ThemeCard(card.first, card.second, Modifier.weight(1f))
+                        if (card == null) CustomThemeCard(onNotice = { codeNotice.value = it }, modifier = Modifier.weight(1f)) else ThemeCard(card.first, card.second, Modifier.weight(1f))
                     }
                     repeat(ThemeColumns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -156,7 +156,7 @@ private fun ThemesHeader() {
         }
         val customSpec = LocalTheme.current.customSpec
         if (customSpec != null) {
-            CustomThemeEditor(customSpec, codeNotice)
+            CustomThemeEditor(customSpec, codeNotice.value) { codeNotice.value = it }
         } else {
             codeNotice.value?.let { notice ->
                 Box(Modifier.padding(horizontal = PageGutter)) { ThemeCodeNotice(notice) { codeNotice.value = it } }
@@ -177,7 +177,7 @@ private fun ThemesHeader() {
 }
 
 @Composable
-private fun ThemeCard(family: String, variants: List<UITheme>, modifier: Modifier) {
+private fun ThemeCard(family: String, variants: List<UITheme>, modifier: Modifier = Modifier) {
     val theme = LocalTheme.current
     val active = if (theme.isCustom) null else variants.firstOrNull { it.name == theme.name }
     var pickedName by rememberSaveable(family) {
@@ -282,11 +282,11 @@ internal fun ThemeCaption(text: String) {
 internal fun ThemeCardShell(
     title: String,
     selected: Boolean,
-    modifier: Modifier,
     onClick: () -> Unit,
     preview: @Composable () -> Unit,
     controls: @Composable () -> Unit,
     footer: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     action: (@Composable (Modifier) -> Unit)? = null,
     menu: (() -> List<MenuEntry>)? = null,
 ) {
@@ -501,14 +501,19 @@ private fun SoundThemePicker() {
                 SoundThemeOptions.chunked(columns).forEach { rowOptions ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ThemeCardGap)) {
                         rowOptions.forEach { option ->
-                            SoundThemeCard(option, option.value == selected, Modifier.weight(1f)) {
-                                if (selected == option.value) {
-                                    UiSounds.play(UiSoundEvent.CLICK)
-                                } else {
-                                    SoundThemeSelection.value = option.value
-                                    ThemeConfig.selectSoundTheme(option.value)
-                                }
-                            }
+                            SoundThemeCard(
+                                option,
+                                option.value == selected,
+                                onPick = {
+                                    if (selected == option.value) {
+                                        UiSounds.play(UiSoundEvent.CLICK)
+                                    } else {
+                                        SoundThemeSelection.value = option.value
+                                        ThemeConfig.selectSoundTheme(option.value)
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                         repeat(columns - rowOptions.size) {
                             Spacer(Modifier.weight(1f))
@@ -521,7 +526,7 @@ private fun SoundThemePicker() {
 }
 
 @Composable
-private fun SoundThemeCard(option: SoundThemeOption, isSelected: Boolean, modifier: Modifier, onPick: () -> Unit) {
+private fun SoundThemeCard(option: SoundThemeOption, isSelected: Boolean, onPick: () -> Unit, modifier: Modifier = Modifier) {
     val theme = LocalTheme.current
     val matched = UiSoundTheme.of(theme)
     val preview = when (option.value) {
@@ -567,6 +572,7 @@ private fun SoundThemeCard(option: SoundThemeOption, isSelected: Boolean, modifi
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(contentAlignment = Alignment.BottomEnd) {
+            // the preview images are plain classpath resources, not Compose resources
             @Suppress("DEPRECATION")
             Image(
                 painter = painterResource("/assets/oneconfig/images/$preview.svg"),

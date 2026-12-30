@@ -42,12 +42,12 @@ internal class SvgStyle(
     fun copy() = SvgStyle(fill, fillOpacity, fillEvenOdd, clipEvenOdd, stroke, strokeOpacity, strokeWidth, cap, join, miterLimit, dashArray, dashOffset, color, visible, linearFilters)
 }
 
-internal abstract class SvgPaint {
+internal interface SvgPaint {
     /** Writes the premultiplied colour at device position ([x], [y]) into [out] */
-    abstract fun eval(x: Float, y: Float, out: FloatArray)
+    fun eval(x: Float, y: Float, out: FloatArray)
 }
 
-private class SolidPaint(argb: Int, opacity: Float) : SvgPaint() {
+private class SolidPaint(argb: Int, opacity: Float) : SvgPaint {
     private val a = (argb ushr 24) / 255f * opacity
     private val r = (argb shr 16 and 0xFF) / 255f * a
     private val g = (argb shr 8 and 0xFF) / 255f * a
@@ -65,7 +65,7 @@ private class GradientPaint(
     private val spread: Int,
     private val opacity: Float,
     private val t: (Float, Float) -> Float,
-) : SvgPaint() {
+) : SvgPaint {
     override fun eval(x: Float, y: Float, out: FloatArray) {
         var v = t(inv[0] * x + inv[2] * y + inv[4], inv[1] * x + inv[3] * y + inv[5])
         if (v.isNaN()) { out.fill(0f); return }
@@ -99,7 +99,7 @@ private class GradientPaint(
     }
 }
 
-private class TilePaint(private val inv: FloatArray, private val tile: FloatArray, private val tw: Int, private val th: Int, private val opacity: Float) : SvgPaint() {
+private class TilePaint(private val inv: FloatArray, private val tile: FloatArray, private val tw: Int, private val th: Int, private val opacity: Float) : SvgPaint {
     override fun eval(x: Float, y: Float, out: FloatArray) {
         val u = inv[0] * x + inv[2] * y + inv[4] - 0.5f
         val v = inv[1] * x + inv[3] * y + inv[5] - 0.5f
@@ -593,8 +593,8 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int) {
         val obb = attr("patternUnits") != "userSpaceOnUse"
         val b = if (obb || attr("patternContentUnits") == "objectBoundingBox") bbox() ?: return null else null
         val x: Float; val y: Float; val tw: Float; val th: Float
-        if (obb) {
-            val bw = b!![2] - b[0]; val bh = b[3] - b[1]
+        if (obb && b != null) {
+            val bw = b[2] - b[0]; val bh = b[3] - b[1]
             x = b[0] + frac(attr("x"), 0f) * bw; y = b[1] + frac(attr("y"), 0f) * bh
             tw = frac(attr("width"), 0f) * bw; th = frac(attr("height"), 0f) * bh
         } else {
@@ -609,7 +609,7 @@ internal class SvgCanvas(private val doc: SvgDoc, val w: Int, val h: Int) {
         val vb = viewBox(attr("viewBox"))
         val contentM = when {
             vb != null -> viewBoxMatrix(vb, tw, th, attr("preserveAspectRatio"))
-            attr("patternContentUnits") == "objectBoundingBox" -> Mat.scale(b!![2] - b[0], b[3] - b[1])
+            attr("patternContentUnits") == "objectBoundingBox" && b != null -> Mat.scale(b[2] - b[0], b[3] - b[1])
             else -> Mat.identity()
         }
         val tileM = Mat.mul(Mat.scale(pw / tw, ph / th), contentM)

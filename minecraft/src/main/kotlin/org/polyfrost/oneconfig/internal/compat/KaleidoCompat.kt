@@ -106,7 +106,9 @@ object KaleidoCompat {
             for (child in children) {
                 if (child == null) continue
                 added += walk(
-                    child, modId, tree,
+                    child,
+                    modId,
+                    tree,
                     category = category ?: label,
                     subcategory = subcategory ?: category?.let { label },
                 )
@@ -125,6 +127,8 @@ object KaleidoCompat {
         return 1
     }
 
+    // one branch per option type of the mod's config library
+    @Suppress("CyclomaticComplexMethod")
     private fun parseValue(value: Any, modId: String, key: List<String>): Property<*>? {
         val current = call(value, "value")
         val default = call(value, "getDefaultValue")
@@ -154,6 +158,7 @@ object KaleidoCompat {
                 val constants = (enumClass.enumConstants ?: emptyArray()).filterIsInstance<Enum<*>>()
                 extraMetadata["options"] = constants.map { it.name }
                 extraMetadata["optionLabels"] = constants.map { enumLabel(modId, key, it) }
+                // the option's value type is only known at runtime
                 @Suppress("UNCHECKED_CAST")
                 property = functional(value, id, name, description, enumClass as Class<Any>) { raw ->
                     when (raw) {
@@ -168,7 +173,7 @@ object KaleidoCompat {
             current is Number || default is Number -> {
                 visualizer = if (range != null) Visualizer.SliderVisualizer::class.java else Visualizer.NumberVisualizer::class.java
                 val whole = type == Int::class.javaObjectType || type == Long::class.javaObjectType ||
-                        type == Short::class.javaObjectType || type == Byte::class.javaObjectType
+                    type == Short::class.javaObjectType || type == Byte::class.javaObjectType
                 extraMetadata["min"] = range?.first?.toFloat() ?: -Float.MAX_VALUE
                 extraMetadata["max"] = range?.second?.toFloat() ?: Float.MAX_VALUE
                 if (whole) extraMetadata["step"] = 1f
@@ -200,6 +205,7 @@ object KaleidoCompat {
                         visualizer = Visualizer.TextListVisualizer::class.java
                         regexOf(value)?.let { extraMetadata["regex"] = it }
                     }
+
                     else -> return null
                 }
                 property = listProperty(value, id, name, description, elementType) ?: return null
@@ -224,11 +230,15 @@ object KaleidoCompat {
         coerce: (Any?) -> Any?,
     ): Property<T> = Properties.functional(
         getter = {
+            // reflection only hands out Object
             @Suppress("UNCHECKED_CAST")
             (call(value, "value") as T)
         },
         setter = { v: T -> runCatching { setValue(value, coerce(v)) } },
-        id = id, name = name, description = description, type = type,
+        id = id,
+        name = name,
+        description = description,
+        type = type,
     )
 
     private fun listProperty(
@@ -243,6 +253,7 @@ object KaleidoCompat {
             valueList.getMethod("create", Any::class.java, Array<Any>::class.java)
         }.getOrNull() ?: return null
 
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         return Properties.functional(
             getter = { ArrayList((call(value, "value") as? List<Any?>).orEmpty()) },
@@ -258,7 +269,9 @@ object KaleidoCompat {
                     setValue(value, create.invoke(null, fallback, array))
                 }
             },
-            id = id, name = name, description = description,
+            id = id,
+            name = name,
+            description = description,
             type = List::class.java,
         )
     }
@@ -310,7 +323,12 @@ object KaleidoCompat {
 
     private fun regexOf(value: Any): String? = constraintsOf(value).firstNotNullOfOrNull { constraint ->
         constraint.javaClass.declaredFields.firstOrNull { it.type == Pattern::class.java }
-            ?.let { runCatching { it.isAccessible = true; (it.get(constraint) as? Pattern)?.pattern() }.getOrNull() }
+            ?.let {
+                runCatching {
+                    it.isAccessible = true
+                    (it.get(constraint) as? Pattern)?.pattern()
+                }.getOrNull()
+            }
     }
 
     private fun readField(target: Any, name: String): Any? =
@@ -394,6 +412,7 @@ object KaleidoCompat {
         return candidate
     }
 
+    // reflection only hands out Object
     @Suppress("UNCHECKED_CAST")
     private fun keyOf(node: Any): List<String> =
         (call(node, "key") as? Iterable<String>)?.toList()?.takeIf { it.isNotEmpty() } ?: listOf("value")
@@ -407,7 +426,7 @@ object KaleidoCompat {
         camelToSnake(name).replace('_', ' ').trim().replaceFirstChar { it.uppercase() }
 
     private fun translateOrNull(key: String): String? =
-        if (Platform.i18n().hasTranslation(key)) Platform.i18n().translateString(key)?.takeIf { it.isNotBlank() && it != key }
+        if (Platform.i18n().hasTranslation(key)) Platform.i18n().translateString(key).takeIf { it.isNotBlank() && it != key }
         else null
 
     private fun call(target: Any, name: String, vararg args: Any?): Any? {

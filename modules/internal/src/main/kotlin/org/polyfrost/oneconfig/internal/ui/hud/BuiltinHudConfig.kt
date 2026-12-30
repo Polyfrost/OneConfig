@@ -21,7 +21,7 @@ private object BuiltinHudConfigData : ConfigData {
     override val title = "OneConfig"
     override val icon = BUILTIN_HUD_ICON
     override val source = ConfigSource.OC
-    override val category = Config.Category.OTHER
+    override val category: Config.Category = Config.Category.OTHER
 }
 
 object BuiltinHudRegistrar {

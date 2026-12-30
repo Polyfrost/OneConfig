@@ -159,6 +159,7 @@ public fun Tree.keybind(
 @ApiStatus.Experimental
 public fun <T : Any> Tree.hidden(id: String, default: T): Property<T> {
     val cls = default.javaClass
+    // the class is T itself or the enum it belongs to
     @Suppress("UNCHECKED_CAST")
     val type = (if (!cls.isEnum && cls.superclass?.isEnum == true) cls.superclass else cls) as Class<T>
     return option(Properties.simple(id, null, null, default, type), null, null, null) {

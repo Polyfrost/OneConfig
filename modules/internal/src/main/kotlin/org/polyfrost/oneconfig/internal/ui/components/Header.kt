@@ -17,18 +17,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +62,7 @@ import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.ui.v1.keybind.trackTextInputFocus
 import org.polyfrost.oneconfig.internal.ui.LocalCloseRequest
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
+import org.polyfrost.oneconfig.internal.ui.api.ModLinks
 import org.polyfrost.oneconfig.internal.ui.navigation.currentPageTitle
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.HotwireAddRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.HotwireGraph
@@ -83,6 +89,12 @@ fun Header(modifier: Modifier = Modifier) {
     // historyRevision reads snapshot state so this recomposes and re-queries the stacks whenever the
     // (plain ArrayDeque) history changes; the stacks stay the single source of truth.
     controller.historyRevision
+    val configId = title?.configId
+    val links = remember(configId, ConfigRegistry.revision) { configId?.let(ModLinks::of) ?: ModLinks.None }
+    var titleSpace by remember { mutableIntStateOf(0) }
+    var titleWidth by remember { mutableIntStateOf(0) }
+    val linksWidth = with(LocalDensity.current) { modLinkButtonsWidth(links.pinned.size).roundToPx() }
+    val linksFit = links.pinned.isNotEmpty() && titleWidth > 0 && titleWidth + linksWidth <= titleSpace
     val canGoBack = controller.canGoBack()
     val canGoForward = controller.canGoForward()
 
@@ -92,6 +104,7 @@ fun Header(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
+            Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
@@ -118,13 +131,14 @@ fun Header(modifier: Modifier = Modifier) {
                 )
             }
             Spacer(Modifier.size(24.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).onSizeChanged { titleSpace = it.width }.clipToBounds(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 AnimatedContent(
                     title,
-                    transitionSpec = {
-                        if (Motion.reduced) fadeIn() togetherWith fadeOut() using null
-                        else fadeIn() togetherWith fadeOut()
-                    }
+                    Modifier.wrapContentWidth(Alignment.Start, unbounded = true).onSizeChanged { titleWidth = it.width },
+                    transitionSpec = { fadeIn() togetherWith fadeOut() using null }
                 ) { headerTitle ->
                     headerTitle?.let { info ->
                         Row(
@@ -137,6 +151,7 @@ fun Header(modifier: Modifier = Modifier) {
                         }
                     }
                 }
+                if (linksFit) ModLinkButtons(links.pinned)
             }
         }
 
@@ -152,7 +167,8 @@ fun Header(modifier: Modifier = Modifier) {
                 ?.let { id -> { modHeaderMenu(id, openOriginalScreen) } }
                 // a page of OneConfig's own in place of a mod's screen, with no config to offer more for
                 ?: openOriginalScreen?.let { open -> { listOf(originalMenuEntry(open)) } }
-            (pageMenu ?: modMenu)?.let { HeaderMoreButton(it) }
+            val menuLinks = if (linksFit) links.more else links.all
+            withModLinks(pageMenu ?: modMenu, menuLinks)?.let { HeaderMoreButton(it) }
             IconButton("close", iconButtonLabel("close"), { closeRequest() }, Modifier.padding(start = 8.dp).size(32.dp))
         }
     }
@@ -297,6 +313,8 @@ private fun TitleInfoTooltip(title: HeaderTitle) {
 }
 
 @Composable
+// keeps the parameter order callers already use
+@Suppress("ComposableParamOrder")
 fun GlobalSearchBar(
     /** Replaces the page's own placeholder and stays shown while the empty field is focused */
     placeholderText: String? = null,

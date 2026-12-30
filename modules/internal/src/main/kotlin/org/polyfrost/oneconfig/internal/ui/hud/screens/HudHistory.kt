@@ -116,6 +116,7 @@ private fun capture(): Layout {
     return Layout(ConfigManager.active(), huds)
 }
 
+// the option's value type is only known at runtime
 @Suppress("UNCHECKED_CAST")
 private fun write(hud: Hud, entry: Entry): Boolean {
     val options = HashMap<String, Property<*>>()
