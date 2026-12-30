@@ -33,13 +33,10 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
     }
 
     override fun initialize(byConfigManager: Boolean) {
-        var hadPreferences = false
         if (tree == null) {
             percentMigrated = false
             uiSoundVolume = 100f
             uiAmbienceVolume = 100f
-            hudDragUiOpacity = 60f
-            hadPreferences = Files.exists(ConfigManager.active().folder.resolve(id))
         }
         super.initialize(byConfigManager)
         if (tree == null) {
@@ -50,7 +47,7 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
         addDependency("restoreHudEditor",
                 "Remember last page"
             ) { if (rememberLastPage != REMEMBER_NEVER) Property.Display.SHOWN else Property.Display.DISABLED }
-        migrateToPercent(hadPreferences)
+        migrateToPercent()
         for (option in SOUND_OPTIONS) hideIf(option, "enableUISounds")
         hideIf("pauseMenuButton") { !pauseMenuButtonAvailable }
         hideIf("showFirstLaunchMessage") { !firstLaunchMessageAvailable }
@@ -189,20 +186,8 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
         }
     }
 
-    private fun migrateToPercent(hadPreferences: Boolean) {
+    private fun migrateToPercent() {
         if (percentMigrated) return
-        val saved: Float?
-        val legacy: Float?
-        try {
-            saved = if (hadPreferences) storedNumber(id, "hudDragUiOpacity") else null
-            legacy = storedNumber("themes.json", "hudDragUiOpacity")
-        } catch (_: Exception) {
-            return
-        }
-        if (saved == null || saved <= 1f) {
-            if (legacy != null) hudDragUiOpacity = toPercent(legacy)
-            else if (saved != null) hudDragUiOpacity = toPercent(saved)
-        }
         uiSoundVolume = toPercent(uiSoundVolume)
         uiAmbienceVolume = toPercent(uiAmbienceVolume)
         percentMigrated = true
@@ -293,8 +278,6 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
         @Dropdown(title = "oneconfig.preferences.hud_toggle_all_mode.title", subcategory = "oneconfig.preferences.category.huds", options = ["oneconfig.preferences.key_mode.held", "oneconfig.preferences.key_mode.toggle", "oneconfig.preferences.key_mode.quick_press"], description = "oneconfig.preferences.hud_toggle_all_mode.description") @JvmField var hudToggleAllKeyMode: KeyPressMode = KeyPressMode.Held
 
         @Slider(title = "oneconfig.preferences.hud_toggle_all_hold_threshold.title", subcategory = "oneconfig.preferences.category.huds", min = 50f, max = 1000f, step = 50f, description = "oneconfig.preferences.hud_toggle_all_hold_threshold.description") @JvmField var hudToggleAllHoldThreshold: Float = 300f
-
-        @Slider(title = "oneconfig.preferences.hud_drag_ui_opacity.title", subcategory = "oneconfig.preferences.category.hud_editor", min = 0f, max = 100f, step = 5f, description = "oneconfig.preferences.hud_drag_ui_opacity.description") @JvmField var hudDragUiOpacity: Float = 60f
 
         @Switch(title = "oneconfig.preferences.pause_game.title", subcategory = "oneconfig.preferences.category.gui", description = "oneconfig.preferences.pause_game.description") @JvmField var pauseGame: Boolean = false
 
@@ -441,17 +424,6 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
         )
 
         private fun toPercent(value: Float): Float = if (value <= 1f) value * 100f else value
-
-        @Throws(Exception::class)
-        private fun storedNumber(file: String, key: String): Float? {
-            val path = ConfigManager.active().folder.resolve(file)
-            if (!Files.exists(path)) return null
-            val stored = ConfigManager.active().getNoRegister(path)
-            val value = stored?.get(key)
-            if (value !is Property<*>) return null
-            val raw = value.getAs<Any>()
-            return if (raw is kotlin.Number) raw.toFloat() else null
-        }
 
         private const val REMEMBER_NEVER = 0
         private const val REMEMBER_ALWAYS = 4
