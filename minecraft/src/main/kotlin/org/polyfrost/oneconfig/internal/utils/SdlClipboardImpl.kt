@@ -7,6 +7,7 @@ import org.polyfrost.oneconfig.utils.v1.SdlClipboard
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import java.util.function.Supplier
 import javax.imageio.ImageIO
 import net.minecraft.client.Minecraft
@@ -75,7 +76,12 @@ class SdlClipboardImpl : SdlClipboard {
     private fun <T> onRenderThread(task: Supplier<T>): T {
         val minecraft = Minecraft.getInstance()
         if (minecraft.isSameThread) return task.get()
-        return CompletableFuture.supplyAsync(task, minecraft).join()
+        // Minecraft drops the tasks still queued when leaving a world, which would never complete this
+        return CompletableFuture.supplyAsync(task, minecraft).orTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS).join()
+    }
+
+    private companion object {
+        const val TIMEOUT_SECONDS = 30L
     }
     //?} else {
     /*override val isAvailable: Boolean
