@@ -44,7 +44,6 @@ import org.polyfrost.design.ui.internal.themes.MinecraftDark
 import org.polyfrost.design.ui.internal.themes.ThemeWith
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.ui.v1.InternalOneConfigUiApi
-import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.oneconfig.internal.ui.hud.screens.HudDragLayer
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
@@ -195,7 +194,7 @@ fun OneConfigInterface(
                         val enterMs = if (ThemeConfig.guiOpenAnimation) animMs else 1
                         val exitMs = guiCloseAnimationMillis().toInt().coerceAtLeast(1)
                         val dragAlpha by Motion.animateFloatAsState(
-                            target = if (shell.layout.hudDragging) (OneConfigConfig.hudDragUiOpacity / 100f).coerceIn(0f, 1f) else 1f,
+                            target = if (shell.layout.hudDragging) HUD_DRAG_SHELL_ALPHA else 1f,
                             label = "hudDragShellAlpha"
                         )
 
@@ -222,6 +221,9 @@ fun OneConfigInterface(
         }
     }
 }
+
+/** How visible the menu stays while a HUD behind it is dragged */
+private const val HUD_DRAG_SHELL_ALPHA = 0.6f
 
 private val EaseOutExpo = Easing { x -> if (x >= 1f) 1f else 1f - 2f.pow(-10f * x) }
 

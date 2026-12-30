@@ -95,6 +95,7 @@ public open class NightConfigSerializer public constructor(
         init {
             // adapters may change the map they are given, so each gets its own
             addMetadata(UNBUILT, saved to { configsToMaps(saved) })
+            isStoredOnly = true
         }
 
         override fun get(): Any? = value.value
@@ -175,13 +176,15 @@ public open class NightConfigSerializer public constructor(
                         b.put(StoredObject(e.key, v))
                     } else b.put(read(v, tree(e.key)))
                 } else if (v is List<*>) {
-                    b.put(Properties.simple(e.key, null, null, readList(v)))
+                    b.put(stored(e.key, readList(v)))
                 } else {
-                    b.put(Properties.simple(e.key, null, null, if (v === NullObject.NULL_OBJECT) null else v))
+                    b.put(stored(e.key, if (v === NullObject.NULL_OBJECT) null else v))
                 }
             }
             return b
         }
+
+        private fun stored(id: String, value: Any?): Property<*> = Properties.simple(id, null, null, value).also { it.isStoredOnly = true }
 
         // objects in lists stay plain maps: the file's "class" field doesn't get to pick what is created, the property
         // reading them knows its own type (see TreeList)
