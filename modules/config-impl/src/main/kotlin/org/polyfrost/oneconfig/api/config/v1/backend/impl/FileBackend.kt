@@ -243,12 +243,12 @@ public open class FileBackend public constructor(
             try {
                 store(id, data)
             } catch (e: Exception) {
-                replaced?.finish(e)
+                finish(replaced, e)
                 throw e
             } finally {
                 synchronized(pendingWrites) { writing = null }
             }
-            replaced?.finish(null)
+            finish(replaced, null)
         }
         return true
     }
@@ -307,7 +307,7 @@ public open class FileBackend public constructor(
             } finally {
                 synchronized(pendingWrites) { writing = null }
             }
-            write.finish(failure)
+            finish(write, failure)
         }
     }
 
@@ -337,7 +337,7 @@ public open class FileBackend public constructor(
             return try {
                 remove(id)
             } finally {
-                replaced?.finish(null)
+                finish(replaced, null)
             }
         }
     }
@@ -416,17 +416,17 @@ public open class FileBackend public constructor(
         return byExtension[path.substring(i)]
     }
 
-    private class PendingWrite(val data: ByteArray?, val listeners: List<BiConsumer<Boolean, Exception?>>) {
-        fun finish(failure: Exception?) {
-            for (listener in listeners) {
-                try {
-                    listener.accept(failure == null, failure)
-                } catch (t: Throwable) {
-                    LOGGER.error("Config save listener failed", t)
-                }
+    private fun finish(write: PendingWrite?, failure: Exception?) {
+        for (listener in write?.listeners.orEmpty()) {
+            try {
+                listener.accept(failure == null, failure)
+            } catch (t: Throwable) {
+                LOGGER.error("Config save listener failed", t)
             }
         }
     }
+
+    private class PendingWrite(val data: ByteArray?, val listeners: List<BiConsumer<Boolean, Exception?>>)
 
     public companion object {
         private val CHARSET = StandardCharsets.UTF_8
