@@ -349,7 +349,11 @@ private val HUD_SCALE_RANGE = 0.25f..4f
 
 private const val SCALE_EPSILON = 0.001f
 
-private fun currentGuiScale(): Float = Platform.compatibility().options().guiScale.takeIf { it > 0f } ?: 1f
+private fun currentGuiScale(): Float {
+    // the GUI scale is not a state, but changing it resizes the GUI screen
+    HudManager.screenRevision.intValue
+    return Platform.compatibility().options().guiScale.takeIf { it > 0f } ?: 1f
+}
 
 internal fun scaleBase(hud: Hud, guiScale: Float = currentGuiScale()): Float =
     if (hud.useGuiScale) guiScale else hud.fixedGuiScale.takeIf { it > 0f } ?: 1f
