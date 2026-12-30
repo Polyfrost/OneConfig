@@ -41,7 +41,7 @@ val NavigationGroups: List<NavigationGroup>
             }
             .sortedBy {
                 when (it.id) {
-                    PageGroup.MODS_AND_OPTIONS.id, PageGroup.PERSONALIZATION.id -> 0
+                    PageGroup.MODS_AND_OPTIONS.id -> 0
                     ADDED_SECTION -> 2
                     else -> 1
                 }

@@ -88,7 +88,7 @@ object BuiltinPages {
         // the Hotwire page only does anything with Hotwire installed
         BuiltinPage("hotwire", "Hotwire", "lightning-01", PageGroup.MODS_AND_OPTIONS, 400, HotwireGraph, fromMod = true) { Hotwire() }
             .takeIf { isHotwireInstalled },
-        BuiltinPage("themes", "Themes", "paintbrush", PageGroup.PERSONALIZATION, 100, ThemesGraph) { Themes() },
+        BuiltinPage("themes", "Themes", "paintbrush", PageGroup.MODS_AND_OPTIONS, 350, ThemesGraph) { Themes() },
         BuiltinPage("preferences", "OneConfig Menu", "grid", PageGroup.SETTINGS, 200, PreferencesGraph) { Preferences() },
         BuiltinPage("huds", "HUDs", "hud", PageGroup.SETTINGS, 250, HudPreferencesRoute) { HudPreferences() },
         BuiltinPage("changelog", "Changelog", "refresh", PageGroup.ONECONFIG, 100, ChangeLogGraph) { Changelog() },

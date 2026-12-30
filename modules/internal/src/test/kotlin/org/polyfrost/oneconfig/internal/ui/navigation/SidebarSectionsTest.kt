@@ -36,8 +36,7 @@ class SidebarSectionsTest {
         page("a:hidden", PageGroup.MODS_AND_OPTIONS, shown = false)
         assertEquals(
             listOf(
-                "mods_and_options" to listOf("mods", "profiles", "keybinds"),
-                "personalization" to listOf("themes"),
+                "mods_and_options" to listOf("mods", "profiles", "keybinds", "themes"),
                 "group" to listOf("own"),
                 "added_by_mods" to listOf("shared", "look"),
             ),
@@ -48,7 +47,7 @@ class SidebarSectionsTest {
     @Test
     fun everySidebarSectionHasAHeading() {
         page("a:shared", PageGroup.MODS_AND_OPTIONS)
-        assertEquals(listOf("Mods & Options", "Personalization", "Added by mods"), sidebarSections().map { it.title })
+        assertEquals(listOf("Mods & Options", "Added by mods"), sidebarSections().map { it.title })
     }
 
     @Test
@@ -59,7 +58,7 @@ class SidebarSectionsTest {
         // a page that does not say where it goes is listed last, so Settings opens on one of its own
         assertEquals(listOf("a:options"), settingsPages().filter { it.addedByMod }.map { it.id })
         assertEquals(PreferencesGraph, settingsRoute())
-        assertEquals(listOf("mods_and_options", "personalization"), sections().map { it.first })
+        assertEquals(listOf("mods_and_options"), sections().map { it.first })
     }
 
     @Test
