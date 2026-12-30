@@ -44,6 +44,7 @@ import java.nio.file.LinkOption
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
@@ -59,10 +60,15 @@ public class CompatSnapshotStore {
     private val writer = JsonFormat.fancyInstance().createWriter()
     private val parser = createBackedParser()
 
+    private val baseline: CompatSnapshotStore?
+
     public constructor() : this(FILE_NAME)
 
-    public constructor(fileName: String) {
+    public constructor(fileName: String) : this(fileName, null)
+
+    internal constructor(fileName: String, baseline: CompatSnapshotStore?) {
         this.fileName = fileName
+        this.baseline = baseline
         FILE_NAMES.add(fileName)
     }
 
@@ -75,6 +81,10 @@ public class CompatSnapshotStore {
         t
     }
     private val pendingFlush = ConcurrentHashMap<String, ScheduledFuture<*>>()
+
+    private val writeLock = Any()
+    private var renders = 0L
+    private val lastRenderWritten = HashMap<String, Long>()
 
     @Synchronized
     public fun load(profile: String): MutableMap<String, MutableMap<String, Any>> {
@@ -155,7 +165,7 @@ public class CompatSnapshotStore {
     }
 
     @Synchronized
-    private fun scheduleFlush(profile: String) {
+    internal fun scheduleFlush(profile: String) {
         if (pendingFlush.containsKey(profile)) return
         val scheduled = AtomicReference<ScheduledFuture<*>?>()
         val next = flusher.schedule(
@@ -165,9 +175,24 @@ public class CompatSnapshotStore {
         pendingFlush[profile] = next
     }
 
-    @Synchronized
     private fun flushScheduled(profile: String, expected: ScheduledFuture<*>?) {
-        if (expected != null && pendingFlush.remove(profile, expected)) flush(profile)
+        if (expected == null || !pendingFlush.remove(profile, expected)) return
+        try {
+            val renderedBaseline = renderBaseline()
+            val rendered = render(profile, false) ?: return
+            write(rendered)
+            if (renderedBaseline != null) baseline?.write(renderedBaseline)
+        } catch (e: Exception) {
+            ConfigManager.LOGGER.error("Failed to write compat snapshot for profile '{}'", profile, e)
+        }
+    }
+
+    private fun renderBaseline(): Rendered? = try {
+        baseline?.render(BASELINE_BUCKET, false)
+    } catch (e: Exception) {
+        // the snapshot is the only copy of the changed values, so it is written even without its baseline
+        ConfigManager.LOGGER.error("Failed to write the compat baseline", e)
+        null
     }
 
     @Synchronized
@@ -193,14 +218,35 @@ public class CompatSnapshotStore {
     @Throws(IOException::class)
     private fun flushInternal(profile: String, requireProfileDirectory: Boolean) {
         cancelPending(profile)
+        write(render(profile, requireProfileDirectory) ?: return)
+    }
+
+    @Throws(IOException::class)
+    private fun write(rendered: Rendered) {
+        synchronized(writeLock) {
+            val last = lastRenderWritten[rendered.profile]
+            if (last != null && last >= rendered.order) return
+            AtomicFiles.writeIfChanged(rendered.file, rendered.bytes)
+            lastRenderWritten[rendered.profile] = rendered.order
+        }
+    }
+
+    private fun dropRendered(profile: String) {
+        val order = ++renders
+        synchronized(writeLock) { lastRenderWritten[profile] = order }
+    }
+
+    @Throws(IOException::class)
+    @Synchronized
+    private fun render(profile: String, requireProfileDirectory: Boolean): Rendered? {
         val loadFailure = loadFailures[profile]
         if (loadFailure != null) throw poisoned(profile, loadFailure)
-        val snapshot = cache[profile] ?: return
+        val snapshot = cache[profile] ?: return null
         val profileDir = ConfigManager.profileDir(profile)
         // A delayed flush must not recreate a profile that was just renamed or deleted.
         if (profile.isNotEmpty() && !Files.isDirectory(profileDir)) {
             if (requireProfileDirectory) throw NoSuchFileException(profileDir.toString())
-            return
+            return null
         }
         val file = profileDir.resolve(fileName)
         // Named profile directories are lifecycle-managed by ConfigManager. Recreating one here
@@ -212,7 +258,7 @@ public class CompatSnapshotStore {
         } catch (failure: Exception) {
             throw IOException("Failed to serialize compat snapshot for profile '" + profile + "'", failure)
         }
-        AtomicFiles.write(file, bytes)
+        return Rendered(profile, file, bytes, ++renders)
     }
 
     @Synchronized
@@ -223,6 +269,8 @@ public class CompatSnapshotStore {
     public fun renameProfile(oldProfile: String, newProfile: String) {
         cancelPending(oldProfile)
         cancelPending(newProfile)
+        dropRendered(oldProfile)
+        dropRendered(newProfile)
         val loadFailure = loadFailures.remove(oldProfile)
         loadFailures.remove(newProfile)
         val snapshot = cache.remove(oldProfile)
@@ -253,6 +301,7 @@ public class CompatSnapshotStore {
     @Synchronized
     public fun deleteProfile(profile: String) {
         cancelPending(profile)
+        dropRendered(profile)
         cache.remove(profile)
         loadFailures.remove(profile)
     }
@@ -296,6 +345,8 @@ public class CompatSnapshotStore {
         return out
     }
 
+    private class Rendered(val profile: String, val file: Path, val bytes: ByteArray, val order: Long)
+
     private class MalformedSnapshotException(message: String, cause: Throwable) : IllegalStateException(message, cause) {
 
         companion object {
@@ -337,6 +388,7 @@ public class CompatSnapshotStore {
 
     public companion object {
         internal const val FILE_NAME: String = "compat-snapshots.json"
+        internal const val BASELINE_BUCKET: String = ""
         internal const val BASELINE_FILE_NAME: String = "compat-baseline.json"
         internal const val MAX_QUARANTINED: Int = 3
         @JvmField internal val FILE_NAMES: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -354,7 +406,7 @@ public class CompatSnapshotStore {
         }
 
         private fun toConfig(map: Map<String, *>): Config {
-            val backing = HashMap<String, Any?>(map.size, 1f)
+            val backing = TreeMap<String, Any?>()
             for (e in map.entries) {
                 backing[e.key] = toStorable(e.value)
             }

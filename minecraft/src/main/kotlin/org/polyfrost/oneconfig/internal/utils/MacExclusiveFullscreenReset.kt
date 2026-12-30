@@ -5,7 +5,7 @@ import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 
 object MacExclusiveFullscreenReset {
     private val MAC = System.getProperty("os.name", "").startsWith("Mac")
@@ -29,9 +29,8 @@ object MacExclusiveFullscreenReset {
                     }
                 }
                 if (changed) {
-                    val temp = path.resolveSibling(path.fileName.toString() + ".ocfg-tmp")
-                    Files.write(temp, lines, StandardCharsets.UTF_8)
-                    Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING)
+                    val content = lines.joinToString(System.lineSeparator(), postfix = System.lineSeparator())
+                    AtomicFiles.write(path, content.toByteArray(StandardCharsets.UTF_8))
                 }
             }
             val marker = marker(optionsFile)

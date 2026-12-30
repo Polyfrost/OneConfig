@@ -79,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mods that save their config while it is still loading no longer overwrite its stored values
 - Creating a profile no longer makes the options of mods that save on every change disappear until a restart
 - Switching profiles no longer overwrites saved colors of mods that use other config libraries, such as YACL
+- Settings saved by OneConfig no longer come back empty and reset after the PC crashes or loses power
 - On 1.8.9, tab completion no longer stops working when a server ignores a request
 
 ## [1.13.0] - 2026-12-25

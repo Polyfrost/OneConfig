@@ -28,11 +28,13 @@ package org.polyfrost.oneconfig.api.config.v1.internal
 
 import org.jetbrains.annotations.ApiStatus
 import java.io.IOException
+import java.nio.channels.FileChannel
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 import java.util.concurrent.ThreadLocalRandom
 
 @ApiStatus.Internal
@@ -40,7 +42,8 @@ public object AtomicFiles {
 
     /**
      * Replaces `file` with `bytes` through a uniquely named sibling temp file, so readers, crashes and
-     * concurrent writers only ever see a complete version. The parent directory must already exist.
+     * concurrent writers only ever see a complete version. The temp file is flushed to disk before the rename,
+     * because a power loss can otherwise keep the rename but lose the content. The parent directory must already exist.
      */
     @Throws(IOException::class)
     @JvmStatic
@@ -51,6 +54,7 @@ public object AtomicFiles {
         val temporary = Files.createFile(parent.resolve("." + file.fileName + "." + suffix + ".tmp"))
         try {
             Files.write(temporary, bytes)
+            flush(temporary)
             try {
                 Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             } catch (_: AtomicMoveNotSupportedException) {
@@ -71,5 +75,29 @@ public object AtomicFiles {
             }
             throw failure
         }
+    }
+
+    /** Makes the content of `file` survive a power loss, where the file system can do that. */
+    @JvmStatic
+    public fun flush(file: Path) {
+        try {
+            FileChannel.open(file, StandardOpenOption.WRITE).use { it.force(true) }
+        } catch (_: IOException) {
+            // some network and virtual file systems can't flush, and the write itself is still good
+        }
+    }
+
+    @Throws(IOException::class)
+    @JvmStatic
+    public fun writeIfChanged(file: Path, bytes: ByteArray): Boolean {
+        if (hasContent(file, bytes)) return false
+        write(file, bytes)
+        return true
+    }
+
+    private fun hasContent(file: Path, bytes: ByteArray): Boolean = try {
+        Files.isRegularFile(file) && Files.size(file) == bytes.size.toLong() && Files.readAllBytes(file).contentEquals(bytes)
+    } catch (_: IOException) {
+        false
     }
 }

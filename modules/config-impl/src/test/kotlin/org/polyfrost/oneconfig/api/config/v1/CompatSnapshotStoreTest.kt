@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -39,6 +40,7 @@ import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.FileTime
 import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -94,6 +96,64 @@ class CompatSnapshotStoreTest {
         assertTrue(Files.isRegularFile(file))
         val reloaded = CompatSnapshotStore(FILE_NAME)
         assertEquals("key.keyboard.space", reloaded.getValue(profile, "controls", "key.jump"))
+    }
+
+    @Test
+    fun anUnchangedSnapshotIsNotRewrittenAfterAReload() {
+        fun fill(store: CompatSnapshotStore, last: Int) {
+            for (i in 0 until 50) store.putValue(profile, "tree$i", "path:scale", i + 0.1f)
+            store.putValue(profile, "tree0", "path:list", listOf(1, last))
+            store.flushOrThrow(profile)
+        }
+        fill(CompatSnapshotStore(FILE_NAME), 2)
+        val file = profileDirectory.resolve(FILE_NAME)
+        Files.setLastModifiedTime(file, OLD)
+
+        val reloaded = CompatSnapshotStore(FILE_NAME)
+        fill(reloaded, 2)
+        assertEquals(OLD, Files.getLastModifiedTime(file), "an unchanged snapshot must not be rewritten")
+
+        fill(reloaded, 3)
+        assertNotEquals(OLD, Files.getLastModifiedTime(file), "a changed snapshot must be written")
+
+        Files.delete(file)
+        reloaded.flushOrThrow(profile)
+        assertTrue(Files.isRegularFile(file), "a missing snapshot must be written again")
+    }
+
+    @Test
+    fun aScheduledFlushAlsoWritesTheBaseline() {
+        val baselineName = "test-baseline.json"
+        val baseline = CompatSnapshotStore(baselineName)
+        val store = CompatSnapshotStore(FILE_NAME, baseline)
+        val baselineFile = ConfigManager.profileDir("").resolve(baselineName)
+        try {
+            store.putValue(profile, "tree", "key", "value")
+            baseline.putValueWithoutScheduling("", "tree", "key", "value")
+
+            assertTrue(waitUntil { Files.isRegularFile(baselineFile) })
+            assertEquals("value", CompatSnapshotStore(FILE_NAME).getValue(profile, "tree", "key"))
+            assertEquals("value", CompatSnapshotStore(baselineName).getValue("", "tree", "key"))
+        } finally {
+            Files.deleteIfExists(baselineFile)
+        }
+    }
+
+    @Test
+    fun aScheduledFlushWritesTheSnapshotWithoutAReadableBaseline() {
+        val baselineName = "test-unreadable-baseline.json"
+        val baselineFile = Files.createDirectories(ConfigManager.profileDir("").resolve(baselineName))
+        try {
+            val baseline = CompatSnapshotStore(baselineName)
+            assertTrue(baseline.hasLoadFailure(""))
+
+            CompatSnapshotStore(FILE_NAME, baseline).putValue(profile, "tree", "key", "value")
+
+            assertTrue(waitUntil { Files.isRegularFile(profileDirectory.resolve(FILE_NAME)) })
+            assertEquals("value", CompatSnapshotStore(FILE_NAME).getValue(profile, "tree", "key"))
+        } finally {
+            Files.deleteIfExists(baselineFile)
+        }
     }
 
     @Test
@@ -269,6 +329,7 @@ class CompatSnapshotStoreTest {
 
     private companion object {
         private const val FILE_NAME = "snapshot-store-test.json"
+        private val OLD = FileTime.fromMillis(1_000_000_000_000L)
 
         private fun waitUntil(condition: BooleanSupplier): Boolean {
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)

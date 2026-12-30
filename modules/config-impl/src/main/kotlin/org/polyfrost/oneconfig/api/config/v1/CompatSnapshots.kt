@@ -44,8 +44,8 @@ import java.lang.reflect.Array as ReflectArray
 @ApiStatus.Internal
 public class CompatSnapshots private constructor() : ConfigManager.ProfileChangeListener {
 
-    private val store = CompatSnapshotStore()
     private val baselineStore = CompatSnapshotStore(CompatSnapshotStore.BASELINE_FILE_NAME)
+    private val store = CompatSnapshotStore(CompatSnapshotStore.FILE_NAME, baselineStore)
     private val known = ConcurrentHashMap<String, Tree>()
     private val defaults = ConcurrentHashMap<String, MutableMap<String, Any>>()
     // every tree seen since the game started, even if it is gone now
@@ -83,6 +83,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                     flushForLifecycle(store, owner)
                 }
                 applyProfile(reg, profile, replaceLive)
+                store.scheduleFlush(profile)
             } catch (t: Throwable) {
                 ConfigManager.LOGGER.error("Failed to apply compat snapshot for '{}'", reg.id, t)
             }
@@ -113,6 +114,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                     ConfigManager.LOGGER.error("Failed to apply compat snapshot for '{}'", tree.id, t)
                 }
             }
+            store.scheduleFlush(newProfile)
         }
     }
 
@@ -216,6 +218,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                         ConfigManager.LOGGER.error("Failed to clear compat snapshot for '{}'", tree.id, t)
                     }
                 }
+                store.scheduleFlush("")
             }
         }
     }
@@ -290,11 +293,6 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                 setBaseline(treeId, key, serialized)
             }
         }
-        // Persist the profile snapshot before its baseline. If the first write fails, keeping an
-        // older baseline is safe: the next load treats the live value as an external change and
-        // repairs the snapshot. The opposite order could make a stale snapshot look current and
-        // roll a setting back after a restart.
-        flushSnapshotThenBaseline(store, profile, baselineStore, BASELINE_BUCKET)
         if (changed[0] && ownerStillThere) runSave(tree)
     }
 
@@ -333,7 +331,9 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
 
     // for a tree that missed the switch to the active profile
     internal fun applyOrReset(tree: Tree) {
-        applyProfile(tree, ConfigManager.activeProfile(), true)
+        val profile = ConfigManager.activeProfile()
+        applyProfile(tree, profile, true)
+        store.scheduleFlush(profile)
     }
 
     /**
@@ -480,7 +480,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
          */
         public const val OWNER_METADATA: String = "oc_compat_owner"
         private const val TAG = SNAPSHOT_METADATA
-        private const val BASELINE_BUCKET = ""
+        private const val BASELINE_BUCKET = CompatSnapshotStore.BASELINE_BUCKET
         private const val DISPATCH_TIMEOUT_SECONDS = 30L
         private const val WIRED_METADATA = "oc_compat_snapshot_wired"
         private val APPLYING_HERE = ThreadLocal.withInitial { false }
@@ -538,6 +538,12 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             }
         }
 
+        /**
+         * Persists the profile snapshot before its baseline. If the first write fails, keeping an
+         * older baseline is safe: the next load treats the live value as an external change and
+         * repairs the snapshot. The opposite order could make a stale snapshot look current and
+         * roll a setting back after a restart.
+         */
         @JvmStatic
         internal fun flushSnapshotThenBaseline(
             snapshotStore: CompatSnapshotStore,

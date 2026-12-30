@@ -198,6 +198,7 @@ public open class FileBackend public constructor(
                 LOGGER.error("Failed to move corrupted config {}, copying it instead", id, moveFailure)
                 backup = folder.resolve(id + ".corrupted." + System.currentTimeMillis())
                 Files.copy(p, backup)
+                AtomicFiles.flush(backup)
             }
             try {
                 Notifications.error(id + ": config could not be read",
@@ -227,11 +228,11 @@ public open class FileBackend public constructor(
             val name = p.fileName.toString()
             // marked first so the watcher can't see the rename before the mark exists
             dodge(name)
+            var written = false
             try {
-                write(p, data)
-            } catch (e: RuntimeException) {
-                selfEvents.remove(name)
-                throw e
+                written = writeIfChanged(p, data)
+            } finally {
+                if (!written) selfEvents.remove(name)
             }
             knownContent[id] = digest(data)
         }
@@ -335,13 +336,13 @@ public open class FileBackend public constructor(
 
         @JvmStatic
         protected fun write(p: Path, s: String) {
-            write(p, s.toByteArray(CHARSET))
+            writeIfChanged(p, s.toByteArray(CHARSET))
         }
 
-        private fun write(p: Path, data: ByteArray) {
+        private fun writeIfChanged(p: Path, data: ByteArray): Boolean {
             try {
                 Files.createDirectories(p.parent)
-                AtomicFiles.write(p, data)
+                return AtomicFiles.writeIfChanged(p, data)
             } catch (e: Exception) {
                 throw SerializationException("Failed to write file", e)
             }

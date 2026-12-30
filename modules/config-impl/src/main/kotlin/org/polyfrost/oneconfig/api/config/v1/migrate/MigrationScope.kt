@@ -6,7 +6,7 @@ import com.electronwill.nightconfig.json.JsonFormat
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
 import org.jetbrains.annotations.ApiStatus
-import java.nio.file.AtomicMoveNotSupportedException
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -130,13 +130,7 @@ public class MigrationScope internal constructor(
 internal object MigrationFiles {
     fun write(file: Path, text: String) {
         file.parent?.let { Files.createDirectories(it) }
-        val temp = file.resolveSibling(file.fileName.toString() + ".migrating")
-        Files.write(temp, text.toByteArray(Charsets.UTF_8))
-        try {
-            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-        } catch (_: AtomicMoveNotSupportedException) {
-            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING)
-        }
+        AtomicFiles.write(file, text.toByteArray(Charsets.UTF_8))
     }
 }
 

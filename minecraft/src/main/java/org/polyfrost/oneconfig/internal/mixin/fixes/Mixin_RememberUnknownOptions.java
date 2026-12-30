@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindBridgeImpl;
 import org.lwjgl.opengl.DisplayMode;
 import org.polyfrost.oneconfig.internal.legacy.LegacyOptionsFormat;
+import org.polyfrost.oneconfig.internal.legacy.LegacyOptionsSync;
 import org.polyfrost.oneconfig.internal.utils.ArgentumFullscreen;
 import org.polyfrost.oneconfig.internal.utils.LegacyVideoModeFormat;
 import org.polyfrost.oneconfig.internal.utils.MacExclusiveFullscreenReset;
@@ -30,8 +31,6 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.charset.Charset;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -242,7 +241,7 @@ public abstract class Mixin_RememberUnknownOptions {
             return;
         }
         try {
-            Files.move(temp.toPath(), optionsFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            LegacyOptionsSync.replace(temp.toPath(), optionsFile.toPath());
         } catch (IOException e) {
             temp.delete();
         }

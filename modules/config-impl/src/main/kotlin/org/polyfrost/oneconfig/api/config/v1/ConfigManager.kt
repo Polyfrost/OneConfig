@@ -34,6 +34,7 @@ import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import org.polyfrost.oneconfig.api.config.v1.backend.impl.FileBackend
 import org.polyfrost.oneconfig.api.config.v1.collect.PropertyCollector
 import org.polyfrost.oneconfig.api.config.v1.collect.impl.OneConfigCollector
+import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 import org.polyfrost.oneconfig.api.config.v1.migrate.ConfigMigrations
 import org.polyfrost.oneconfig.api.config.v1.migrate.MigrationRunner
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
@@ -506,6 +507,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                     LOGGER.warn("keeping existing backup {}.corrupted of problematic config {}", id, id)
                 } else if (Files.exists(file)) {
                     Files.copy(file, backup)
+                    AtomicFiles.flush(backup)
                     LOGGER.warn("backed up problematic config {} to {}.corrupted", id, id)
                 }
             } catch (e: IOException) {
@@ -846,6 +848,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                     zip.getInputStream(entry).use { `in` ->
                         Files.copy(`in`, out, StandardCopyOption.REPLACE_EXISTING)
                     }
+                    AtomicFiles.flush(out)
                 }
             }
         }
@@ -1035,6 +1038,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
             Files.createDirectories(to.parent)
             try {
                 Files.copy(from, to, StandardCopyOption.REPLACE_EXISTING)
+                AtomicFiles.flush(to)
             } catch (ignored: NoSuchFileException) {
                 if (Files.exists(from)) throw ignored
             }
@@ -1198,6 +1202,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                     }
                     writeArchiveContributions(normalizedProfile, source, zip)
                 }
+                AtomicFiles.flush(temporary)
                 try {
                     Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
                 } catch (_: AtomicMoveNotSupportedException) {
@@ -1710,6 +1715,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                         Files.createDirectories(to.parent)
                         try {
                             Files.copy(from, to, StandardCopyOption.REPLACE_EXISTING)
+                            AtomicFiles.flush(to)
                         } catch (ignored: NoSuchFileException) {
                             if (Files.exists(from)) throw ignored
                             // the active config folder can change underneath profile creation via file watchers
