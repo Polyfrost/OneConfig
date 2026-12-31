@@ -1916,7 +1916,7 @@ public abstract class Hud(
     @Transient private var geomScaleFromOption = false
 
     private fun refreshFrameGeometry(): Boolean {
-        if (HudManager.isEditing) {
+        if (HudManager.isEditorOpen) {
             geomValid = false
             return false
         }
@@ -1990,7 +1990,7 @@ public abstract class Hud(
     @Transient private var flagZOrder = 0
 
     private fun refreshFrameFlags(): Boolean {
-        if (HudManager.isEditing || Snapshot.isInSnapshot) return false
+        if (HudManager.isEditorOpen || Snapshot.isInSnapshot) return false
         val rev = revision.get()
         if (rev != flagRevision) {
             flagRevision = rev

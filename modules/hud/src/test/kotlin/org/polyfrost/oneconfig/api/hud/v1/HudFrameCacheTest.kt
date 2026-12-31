@@ -158,7 +158,7 @@ class HudFrameCacheTest {
     }
 
     @Test
-    fun cacheStaysOnWithScreenOpenUntilEditing() {
+    fun cacheStaysOnWithMenuOpenUntilEditorOpens() {
         ConfigManager.active()
         HudManager.guiScreenWidth = 960f
         HudManager.guiScreenHeight = 540f
@@ -174,7 +174,21 @@ class HudFrameCacheTest {
         assertEquals(hud.x, hud.frameX)
 
         HudManager.isConfigUiOpen = true
-        assertEquals(-1, hud.geometryStamp, "editing turns the cache off")
+        val menu = hud.geometryStamp
+        assertNotEquals(-1, menu, "the menu keeps the cache on")
+        assertEquals(menu, hud.geometryStamp)
+        hud.relativeX = hud.relativeX + 30f
+        assertNotEquals(menu, hud.geometryStamp, "a move with the menu open invalidates it")
+        assertEquals(hud.x, hud.frameX)
+        hud.customScale = 2f
+        assertEquals(hud.effectiveScale, hud.frameEffectiveScale, "a scale change with the menu open shows right away")
+
+        HudManager.openEditor()
+        try {
+            assertEquals(-1, hud.geometryStamp, "the editor turns the cache off")
+        } finally {
+            HudManager.closeEditor()
+        }
     }
 
     @Test
