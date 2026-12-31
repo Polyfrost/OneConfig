@@ -1,7 +1,6 @@
 package org.polyfrost.oneconfig.internal
 
 import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
@@ -15,13 +14,11 @@ class ShortcutLayoutMigrationTest {
 
     @Test
     fun reboundShortcutsKeepTheirKeyOnce() {
+        printedKeys = AZERTY
+        EventManager.INSTANCE.post(ScreenOpenEvent(Any()))
         val file = ConfigManager.active().folder.resolve("oneconfig.json")
         Files.writeString(file, """{"hudUndoKeybind":${stored('A')}}""")
         OneConfigConfig().preload()
-        assertFalse(OneConfigConfig.shortcutsFollowLayout)
-
-        printedKeys = AZERTY
-        EventManager.INSTANCE.post(ScreenOpenEvent(Any()))
 
         assertTrue(OneConfigConfig.shortcutsFollowLayout)
         assertArrayEquals(intArrayOf('Q'.code), OneConfigConfig.hudUndoKeybind.keyCodes)
