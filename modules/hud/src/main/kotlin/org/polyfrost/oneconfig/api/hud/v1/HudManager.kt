@@ -2447,9 +2447,11 @@ public object HudManager {
         val gridW = screenWidth / GRID_SIZE
         val gridH = screenHeight / GRID_SIZE
         var migrated = false
+        var convertedGrid = false
         for (hud in activeInstances) {
             if (hud.posSchema >= POS_SCHEMA) continue
             if (hud.posSchema < 1) {
+                convertedGrid = true
                 hud.relativeX *= gridW
                 hud.relativeY *= gridH
             }
@@ -2458,8 +2460,10 @@ public object HudManager {
             migrated = true
         }
         if (!migrated) return
-        layoutRefWidth = screenWidth
-        layoutRefHeight = screenHeight
+        if (convertedGrid) {
+            layoutRefWidth = screenWidth
+            layoutRefHeight = screenHeight
+        }
         invalidate()
     }
 

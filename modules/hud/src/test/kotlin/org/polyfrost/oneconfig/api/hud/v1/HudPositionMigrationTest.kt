@@ -165,6 +165,28 @@ class HudPositionMigrationTest {
     }
 
     @Test
+    fun schemaOneHudKeepsTheSizeItsLayoutWasArrangedAt() {
+        HudManager.initialize()
+        val hud = HudManager.getHudsOfType(MigHud::class.java)[0]
+        for (active in HudManager.activeInstances) active.posSchema = 1
+        hud.useGuiScale = true
+        hud.relativeX = 150f
+        hud.relativeY = 60f
+        HudManager.layoutRefWidth = 960f
+        HudManager.layoutRefHeight = 540f
+
+        val m = HudManager::class.java.getDeclaredMethod("migratePositions", Float::class.java, Float::class.java)
+        m.isAccessible = true
+        m.invoke(HudManager, 480f, 270f)
+
+        assertEquals(2, hud.posSchema)
+        assertEquals(150f, hud.relativeX, 0.001f)
+        assertEquals(60f, hud.relativeY, 0.001f)
+        assertEquals(960f, HudManager.layoutRefWidth)
+        assertEquals(540f, HudManager.layoutRefHeight)
+    }
+
+    @Test
     fun aTinyWindowDoesNotCrushStoredPositions() {
         HudManager.initialize()
 
