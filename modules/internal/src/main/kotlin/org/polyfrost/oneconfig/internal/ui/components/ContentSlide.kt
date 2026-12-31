@@ -23,18 +23,18 @@ import org.polyfrost.oneconfig.internal.ThemeConfig
 object ContentSlide {
     private const val SHIFT_DIVISOR = 5
 
-    fun millis(): Int = (ThemeConfig.pageAnimationDuration * 1000f).toInt().coerceAtLeast(1)
+    const val MILLIS: Int = 300
 
     fun enter(forward: Boolean): EnterTransition {
-        val fade = fadeIn(tween(millis()))
+        val fade = fadeIn(tween(MILLIS))
         return if (Motion.reduced) fade
-        else slideInHorizontally(tween(millis())) { if (forward) it / SHIFT_DIVISOR else -it / SHIFT_DIVISOR } + fade
+        else slideInHorizontally(tween(MILLIS)) { if (forward) it / SHIFT_DIVISOR else -it / SHIFT_DIVISOR } + fade
     }
 
     fun exit(forward: Boolean): ExitTransition {
-        val fade = fadeOut(tween(millis()))
+        val fade = fadeOut(tween(MILLIS))
         return if (Motion.reduced) fade
-        else slideOutHorizontally(tween(millis())) { if (forward) -it / SHIFT_DIVISOR else it / SHIFT_DIVISOR } + fade
+        else slideOutHorizontally(tween(MILLIS)) { if (forward) -it / SHIFT_DIVISOR else it / SHIFT_DIVISOR } + fade
     }
 
     /** A switch between tabs, instant when "Show Page Animations" is off */
@@ -44,7 +44,7 @@ object ContentSlide {
 
     /** How a hand-driven tab switch runs its progress, so it matches [tabSwitch] */
     fun tabProgressSpec(animate: Boolean): FiniteAnimationSpec<Float> =
-        if (animate && ThemeConfig.showPageAnimations) tween(millis()) else snap()
+        if (animate && ThemeConfig.showPageAnimations) tween(MILLIS) else snap()
 
     /**
      * Moves content by hand the way [enter] and [exit] would, for when only part of it should move

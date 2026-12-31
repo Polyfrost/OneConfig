@@ -39,8 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - Removed custom config UI and mod toggle for wWaypoints, as wWaypoints 0.9.2 and above now handles this itself
 - Removed the HUD drag opacity option. The menu still dims while a HUD behind it is dragged
+- Removed the Selection Box Animation, Selection Box Animation Duration, Animate Search Results, Page Animation Duration, Show Keybind Hints and Lower Music During Ambience options, which now always use their defaults
+- Removed the Menu, Click, Slider and HUD Editor Sounds options, which UI Sounds now covers
 
 ### Fixed
+- UI Ambience no longer silences the game's music when its volume is 0
+- Switching profiles with the menu open now applies the new profile's UI Ambience settings
 - The Scale of a HUD, or of several together, now shows the real scale, like 3x at GUI scale 3. HUDs keep their size
 - "Set every HUD to" now gives HUDs the same size when only some follow the GUI scale
 - Turning Follow GUI scale back on now returns the HUD to the GUI scale instead of keeping its size

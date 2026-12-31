@@ -69,7 +69,7 @@ object ThemeRegistry {
         ConfigManager.addProfileChangeListener {
             Platform.screen().runOnUiThread {
                 loadFromConfig()
-                UiSounds.syncAmbienceTheme()
+                UiSounds.refreshAmbience()
             }
         }
     }
