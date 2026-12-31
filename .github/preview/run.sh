@@ -15,6 +15,7 @@ case $node in
   26.2*) pc=EAeAwaZc/polycrosshair-2.1.1%2B26.2.jar ;;
 esac
 curl -sfLo mods-extra/polycrosshair.jar "https://cdn.modrinth.com/data/obfJASPU/versions/$pc" || exit 1
+case $node in 1.8.9*) export SDL_VIDEO_DRIVER=x11 SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1 ;; esac
 for scale in 2 3; do
   for dir in run minecraft/run "minecraft/versions/$node/run"; do
     mkdir -p "$dir"
