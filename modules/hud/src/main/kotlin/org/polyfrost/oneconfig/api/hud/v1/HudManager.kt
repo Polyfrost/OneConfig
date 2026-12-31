@@ -1760,7 +1760,7 @@ public object HudManager {
      * Holds every HUD in a fused shape against the neighbour it touches at the point where the two meet
      * so a HUD which grows keeps the shape flush
      *
-     * These links live only as long as the merge does
+     * These links live as long as the merge does, and stay while either HUD isn't laid out
      *
      * A HUD which stops being merged is let go and stays where it was left
      */
@@ -1772,7 +1772,10 @@ public object HudManager {
                 }
             }
             releaseStaleMergeLinks(groups, laidOut)
-            for (hud in activeInstances) hud.keepMergedPosition()
+            for (hud in activeInstances) {
+                if (hud !in laidOut || hud.mergeLinkX?.parent?.let { it !in laidOut } == true || hud.mergeLinkY?.parent?.let { it !in laidOut } == true) continue
+                hud.keepMergedPosition()
+            }
         }
     }
 
