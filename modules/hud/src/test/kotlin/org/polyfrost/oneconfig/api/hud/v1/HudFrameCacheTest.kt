@@ -404,6 +404,17 @@ class HudFrameCacheTest {
             groups.invoke(HudManager, listOf(shown), 480f, 270f, 1f)
             assertTrue(linked.mergeLinkX != null, "a hidden HUD must stay merged")
             assertEquals(stored, linked.relativeX, 0.001f)
+
+            val parent = if (linked === right) left else right
+            HudManager.guiScreenWidth = 960f
+            HudManager.guiScreenHeight = 540f
+            linked.applyMergeLink(shown, HudAnchor.TopLeft, HudAnchor.BottomLeft, MergeAxis.Y)
+            shown.setAbsolutePosition(10f, 350f)
+            linked.keepMergedPosition { it !== parent }
+            assertEquals(stored, linked.relativeX, 0.001f)
+            val y = linked.y
+            linked.releaseMergeLinks(clearX = false, clearY = true)
+            assertEquals(y, linked.y, 0.6f, "an axis with a shown parent keeps its place")
         } finally {
             HudManager.guiScreenWidth = 960f
             HudManager.guiScreenHeight = 540f

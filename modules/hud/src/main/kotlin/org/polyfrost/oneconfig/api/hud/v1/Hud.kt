@@ -1420,15 +1420,15 @@ public abstract class Hud(
         mergeLinkY?.let { mergeLinkY = it.withOffset(it.offset * ratio) }
     }
 
-    internal fun keepMergedPosition() {
+    internal fun keepMergedPosition(followed: (Hud) -> Boolean = { true }) {
         if (anchorParent != null) return
         val linkX = mergeLinkX
         val linkY = mergeLinkY
-        if (linkX != null && linkX.parent !== this) {
+        if (linkX != null && linkX.parent !== this && followed(linkX.parent)) {
             val sw = HudManager.guiScreenWidth
             relativeX = relativeXFor(layoutX(sw), sw) / positionScale
         }
-        if (linkY != null && linkY.parent !== this) {
+        if (linkY != null && linkY.parent !== this && followed(linkY.parent)) {
             val sh = HudManager.guiScreenHeight
             relativeY = relativeYFor(layoutY(sh), sh) / positionScale
         }

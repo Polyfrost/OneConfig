@@ -1772,10 +1772,7 @@ public object HudManager {
                 }
             }
             releaseStaleMergeLinks(groups, laidOut)
-            for (hud in activeInstances) {
-                if (hud !in laidOut || hud.mergeLinkX?.parent?.let { it !in laidOut } == true || hud.mergeLinkY?.parent?.let { it !in laidOut } == true) continue
-                hud.keepMergedPosition()
-            }
+            for (hud in activeInstances) if (hud in laidOut) hud.keepMergedPosition { it in laidOut }
         }
     }
 
