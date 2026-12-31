@@ -23,6 +23,11 @@ class HudPositionMigrationTest {
     class MigHud : TextHud("mig-hud", "Mig Hud", Hud.Category.INFO, "", "") {
         override fun showByDefault(): Boolean = true
         public override fun getText(): String = "hi"
+        override fun defaultPosition(): Pair<Float, Float>? = default ?: super.defaultPosition()
+
+        companion object {
+            var default: Pair<Float, Float>? = null
+        }
     }
 
     class AnchorHud : TextHud("anchor-hud", "Anchor Hud", Hud.Category.INFO, "", "") {
@@ -71,7 +76,7 @@ class HudPositionMigrationTest {
         for (line in lines) {
             val t = line.trim { it <= ' ' }
             // emulate a config written before POS_SCHEMA existed
-            if (t.startsWith("posSchema:") || t.startsWith("layoutRefW:") || t.startsWith("layoutRefH:")) continue
+            if (t.startsWith("posSchema:") || t.startsWith("layoutRefW:") || t.startsWith("layoutRefH:") || t.startsWith("layoutRefGuiScale:")) continue
             if (t.startsWith("relativeX:")) { out.add("relativeX: 0.5"); continue }
             if (t.startsWith("relativeY:")) { out.add("relativeY: 0.25"); continue }
             out.add(line)
@@ -122,19 +127,17 @@ class HudPositionMigrationTest {
         )
         try {
             hud.clearAnchor()
+            hud.posSchema = 1
             hud.useGuiScale = false
             hud.fixedGuiScale = 3f
             hud.section = Section.TopLeft
             hud.relativeX = 150f
             hud.relativeY = 60f
             hud.anchorOffsetX = 30f
-            hud.posSchema = 1
             val treeField = findField(hud.javaClass, "tree")
             treeField.isAccessible = true
             val tree = treeField.get(hud) as Tree
-            tree.getProp("section")!!.addMetadata("default", Section.TopLeft)
-            tree.getProp("relativeX")!!.addMetadata("default", 100f)
-            tree.getProp("relativeY")!!.addMetadata("default", 40f)
+            MigHud.default = Pair(150f, 60f)
 
             val m = HudManager::class.java.getDeclaredMethod("migratePositions", Float::class.java, Float::class.java)
             m.isAccessible = true
@@ -148,15 +151,34 @@ class HudPositionMigrationTest {
             assertEquals(150f, hud.relativeX, 0.001f)
             assertTrue(hud.isAtDefaultPosition, "stored defaults must follow a change of units")
 
+            hud.posSchema = 1
+            hud.useGuiScale = false
+            hud.fixedGuiScale = 3f
+            hud.relativeX = 100f
+            hud.anchorOffsetX = 20f
+            HudManager.layoutRefWidth = 640f
+            HudManager.layoutRefHeight = 360f
+            m.invoke(HudManager, 480f, 270f)
+            assertEquals(2, hud.posSchema)
+            assertEquals(100f, hud.relativeX, 0.001f, "a layout arranged on another screen was at the scale the HUD is fixed to")
+            assertEquals(20f, hud.anchorOffsetX, 0.001f)
+            hud.useGuiScale = true
+
             setFollowGuiScale(hud, false)
             gui = 1f
             setFollowGuiScale(hud, true)
-            assertEquals(300f, defaultX(tree), 0.001f)
-            gui = 2f
-            setFollowGuiScale(hud, false)
-            setFollowGuiScale(hud, true)
             assertEquals(150f, defaultX(tree), 0.001f, "defaults must not compound across toggles")
+
+            gui = 3f
+            hud.relativeX = 150f
+            hud.fixedGuiScale = 1f
+            hud.configId = "scale-test"
+            HudStyles.applyToAll("scale-test") { it.useGuiScale = false }
+            assertEquals(150f, hud.relativeX * hud.positionScale, 0.001f, "a mod that switches the mode itself must not move the HUD")
+            HudStyles.applyToAll("scale-test") { it.useGuiScale = true }
+            assertEquals(150f, hud.relativeX, 0.001f)
         } finally {
+            MigHud.default = null
             hud.useGuiScale = true
             hud.anchorOffsetX = 0f
             ConfigManager.active().saveAll()
@@ -307,9 +329,9 @@ class HudPositionMigrationTest {
         val fixed = 3f
         for (i in 0..400) {
             val relative = i * 0.25f
-            val pixels = Math.round(relative) * fixed
+            val pixels = Math.round(relative * fixed).toFloat()
             for (gui in 1..4) {
-                assertEquals(pixels, sectionOffset(relative, fixed / gui) * gui, 0.001f, "relative $relative at gui $gui")
+                assertEquals(pixels, fixedSectionOffset(relative, fixed, gui.toFloat()) * gui, 0.001f, "relative $relative at gui $gui")
             }
         }
     }

@@ -155,6 +155,8 @@ public object HudManager {
 
     @Volatile @JvmField public var layoutRefHeight: Float = 0f
 
+    @Volatile @JvmField internal var layoutRefGuiScale: Float = 0f
+
     @get:ApiStatus.Experimental
     @JvmStatic
     public val layoutReferenceWidth: Float get() = layoutRefWidth
@@ -178,6 +180,7 @@ public object HudManager {
         val h = guiScreenHeight
         if (w > 0f) layoutRefWidth = w
         if (h > 0f) layoutRefHeight = h
+        if (w > 0f && h > 0f) layoutRefGuiScale = Platform.compatibility().options().guiScale
     }
 
     @Volatile @JvmField public var isDebugScreenVisible: Boolean = false
@@ -2448,14 +2451,18 @@ public object HudManager {
         val gridH = screenHeight / GRID_SIZE
         var migrated = false
         var convertedGrid = false
+        val arrangedElsewhere = layoutRefWidth > 0f && layoutRefHeight > 0f &&
+            (layoutRefWidth != screenWidth || layoutRefHeight != screenHeight)
         for (hud in activeInstances) {
             if (hud.posSchema >= POS_SCHEMA) continue
             if (hud.posSchema < 1) {
                 convertedGrid = true
                 hud.relativeX *= gridW
                 hud.relativeY *= gridH
+                hud.scaleOffsets(1f / hud.positionScale)
+            } else if (!arrangedElsewhere) {
+                hud.scaleOffsets(1f / hud.positionScale)
             }
-            hud.scaleOffsets(1f / hud.positionScale)
             hud.posSchema = POS_SCHEMA
             migrated = true
         }
@@ -2463,6 +2470,9 @@ public object HudManager {
         if (convertedGrid) {
             layoutRefWidth = screenWidth
             layoutRefHeight = screenHeight
+        }
+        if (layoutRefWidth == screenWidth && layoutRefHeight == screenHeight) {
+            layoutRefGuiScale = Platform.compatibility().options().guiScale
         }
         invalidate()
     }
@@ -2472,6 +2482,7 @@ public object HudManager {
         loadingLayout = true
         layoutRefWidth = 0f
         layoutRefHeight = 0f
+        layoutRefGuiScale = 0f
         try {
             loadHuds(now, prefetched)
         } finally {

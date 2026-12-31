@@ -161,12 +161,13 @@ internal object HudBackgroundMerge {
 
     fun computeGroups(huds: List<Hud>, refWidth: Float, refHeight: Float): List<Group> {
         val items = ArrayList<Item>(huds.size)
+        val refGui = HudManager.layoutRefGuiScale
         for (hud in huds) {
             if (!canMerge(hud)) continue
             items.add(
                 Item(
                     hud, hud.x, hud.y, hud.renderedW, hud.renderedH, hud.bgRadius * hud.effectiveScale,
-                    hud.layoutX(refWidth), hud.layoutY(refHeight),
+                    hud.layoutX(refWidth, refGui), hud.layoutY(refHeight, refGui), hud.lengthRatio(refGui),
                 )
             )
         }
@@ -440,12 +441,13 @@ internal object HudBackgroundMerge {
         val radius: Float,
         val layoutX: Float,
         val layoutY: Float,
+        val layoutRatio: Float,
     ) {
         val right get() = x + w
         val bottom get() = y + h
 
-        val layoutRight get() = layoutX + w
-        val layoutBottom get() = layoutY + h
+        val layoutRight get() = layoutX + w * layoutRatio
+        val layoutBottom get() = layoutY + h * layoutRatio
 
         fun canFuse(other: Item): Boolean = canFuse(hud, other.hud)
     }

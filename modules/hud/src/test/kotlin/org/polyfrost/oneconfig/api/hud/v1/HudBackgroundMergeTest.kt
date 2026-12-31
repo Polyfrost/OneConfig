@@ -154,6 +154,42 @@ class HudBackgroundMergeTest {
         }
     }
 
+    @Test
+    fun fixedSizePairsStayMergedAcrossGuiScales() {
+        val field = Platform::class.java.getDeclaredField("compatibilityPlatform")
+        field.isAccessible = true
+        val saved = field.get(null)
+        field.set(null, fakeCompat())
+        guiScale = 4f
+        try {
+            screen()
+            val top = fixed("pixel-top", 10f, 9f, 60f, 17f)
+            val bottom = fixed("pixel-bottom", 10f, 26f, 60f, 20f)
+            val left = fixed("cross-left", 0f, 100f, 80f, 20f)
+            val center = fixed("cross-center", 0f, 100f, 80f, 20f)
+            for (hud in listOf(top, bottom, left, center)) hud.fixedGuiScale = 4f
+            left.section = Section.TopLeft
+            left.relativeX = 400f
+            center.section = Section.TopCenter
+            center.relativeX = 0f
+            HudManager.layoutRefGuiScale = 4f
+            for (gui in floatArrayOf(1f, 3f)) {
+                rescale(gui, top, bottom, left, center)
+                assertEquals(1, HudBackgroundMerge.computeGroups(listOf(left, center), 960f, 540f).size, "other section at gui $gui")
+                assertEquals(1, HudBackgroundMerge.computeGroups(listOf(top, bottom), 960f, 540f).size, "stacked at gui $gui")
+            }
+            rescale(1f, top, bottom)
+            top.relativeY = 9f / 4f
+            bottom.relativeY = 26f / 4f
+            assertEquals(9f, top.y, 0.01f)
+            assertEquals(26f, bottom.y, 0.01f)
+        } finally {
+            HudManager.layoutRefGuiScale = 0f
+            field.set(null, saved)
+            guiScale = 3f
+        }
+    }
+
     private companion object {
         private var guiScale = 3f
 
