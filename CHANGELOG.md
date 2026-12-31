@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed the Menu, Click, Slider and HUD Editor Sounds options, which UI Sounds now covers
 
 ### Fixed
+- Resource packs stay selected when you switch between Minecraft versions that share the same options
 - UI Ambience no longer silences the game's music when its volume is 0
 - Switching profiles with the menu open now applies the new profile's UI Ambience settings
 - The Scale of a HUD, or of several together, now shows the real scale, like 3x at GUI scale 3. HUDs keep their size
