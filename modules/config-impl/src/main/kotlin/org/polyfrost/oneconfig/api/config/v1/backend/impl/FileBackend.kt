@@ -105,7 +105,8 @@ public open class FileBackend public constructor(
                         if (deleted) {
                             LOGGER.info("config {} deleted? saving", id)
                             Platform.screen().runOnUiThread {
-                                if (watcherService === service && exists(id) && !Files.exists(folder.resolve(id))) get(id)?.let { saveInBackground(it) { _, _ -> } }
+                                val tree = trees.find { it.id == id }
+                                if (watcherService === service && tree != null && !Files.exists(folder.resolve(id))) saveInBackground(tree) { _, _ -> }
                             }
                         } else if (isExternalChange(id)) {
                             LOGGER.info("config {} modified externally, reloading", id)
@@ -350,14 +351,17 @@ public open class FileBackend public constructor(
     override fun delete0(tree: Tree): Boolean {
         val id = tree.id ?: throw NullPointerException("tree has no ID")
         var replaced: PendingWrite? = null
-        try {
-            return synchronized(this) {
+        val removed = try {
+            synchronized(this) {
                 replaced = synchronized(pendingWrites) { pendingWrites.remove(id) }
                 remove(id)
             }
-        } finally {
-            finish(replaced, null)
+        } catch (e: Exception) {
+            finish(replaced, e)
+            throw e
         }
+        finish(replaced, null)
+        return removed
     }
 
     private fun remove(id: String): Boolean {

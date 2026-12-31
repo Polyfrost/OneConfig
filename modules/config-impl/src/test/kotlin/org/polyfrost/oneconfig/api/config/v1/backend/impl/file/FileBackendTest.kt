@@ -167,6 +167,18 @@ class FileBackendTest {
     }
 
     @Test
+    fun failedDeleteIsReportedToAWaitingSave() {
+        val backend = FileBackend(dir, RAW)
+        Files.writeString(Files.createDirectory(dir.resolve("blocked.txt")).resolve("keep"), "")
+        val results = CopyOnWriteArrayList<Boolean>()
+        synchronized(backend) {
+            backend.saveInBackground(rawTree("blocked.txt", "value")) { saved, _ -> results.add(saved) }
+            assertFalse(backend.delete("blocked.txt"))
+        }
+        assertEquals(listOf(false), results)
+    }
+
+    @Test
     fun registeringAndDeletingDoNotWaitForTheDisk() {
         val backend = FileBackend(dir, RAW)
         val old = dir.resolve("old.txt")
