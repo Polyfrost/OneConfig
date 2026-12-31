@@ -15,6 +15,7 @@ import org.polyfrost.oneconfig.api.config.v1.Tree;
 import org.polyfrost.oneconfig.api.config.v1.backend.Backend;
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo;
 import org.polyfrost.oneconfig.api.platform.v1.Platform;
+import org.polyfrost.oneconfig.api.platform.v1.internal.CompatibilityPlatformImpl;
 
 public final class ModMenuApiCompat {
     private static final Logger LOGGER = LogManager.getLogger("OneConfig/ModMenuApiCompat");
@@ -32,7 +33,11 @@ public final class ModMenuApiCompat {
     }
 
     private static void preloadFactories() {
-        collectFactories().forEach((modId, factory) -> {
+        CompatLoader.INSTANCE.setScreenFactory((modId, parent) -> {
+            ConfigScreenFactory<?> factory = collectFactories(true).get(modId);
+            return factory == null ? null : factory.create((Screen) parent);
+        });
+        collectFactories(false).forEach((modId, factory) -> {
             if (MOD_ID.equals(modId)) return;
             if (CompatLoader.INSTANCE.getNativeLoadedConfigs().contains(modId) || hasRegisteredTree(modId)) return;
             CompatLoader.INSTANCE.queueScreenWarmup(() -> {
@@ -48,7 +53,7 @@ public final class ModMenuApiCompat {
         });
     }
 
-    private static Map<String, ConfigScreenFactory<?>> collectFactories() {
+    private static Map<String, ConfigScreenFactory<?>> collectFactories(boolean withCopies) {
         Map<String, ConfigScreenFactory<?>> providedFactories = new LinkedHashMap<>();
         Map<String, ConfigScreenFactory<?>> ownFactories = new LinkedHashMap<>();
 
@@ -86,6 +91,8 @@ public final class ModMenuApiCompat {
                 ownFactory = null;
             }
             String providerId = container.getProvider().getMetadata().getId();
+            // a copy that Hotwire runs in place of a mod opens the screen of that mod
+            if (withCopies) providerId = CompatibilityPlatformImpl.liveCopies.getOrDefault(providerId, providerId);
             if (ownFactory != null && isLoadedMod(providerId)) {
                 ownFactories.put(providerId, ownFactory);
             }
