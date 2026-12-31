@@ -3394,10 +3394,10 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 false
             }
             .onKeyEvent { keyEvent ->
-                when (keyEvent.key) {
-                    Key.AltLeft, Key.AltRight -> altHeld = keyEvent.type == KeyEventType.KeyDown
-                    Key.G -> if (keyEvent.type == KeyEventType.KeyUp) gridKeyHeld = false
-                    Key.V -> if (keyEvent.type == KeyEventType.KeyUp) ghostKeyHeld = false
+                if (keyEvent.key == Key.AltLeft || keyEvent.key == Key.AltRight) altHeld = keyEvent.type == KeyEventType.KeyDown
+                if (keyEvent.type == KeyEventType.KeyUp) {
+                    if (EditorToggleKeys.isGrid(keyEvent)) gridKeyHeld = false
+                    if (EditorToggleKeys.isVanillaOutlines(keyEvent)) ghostKeyHeld = false
                 }
                 if (keyEvent.type != KeyEventType.KeyDown) return@onKeyEvent false
                 if (keyEvent.key !in ARROW_KEYS && keyEvent.key !in MODIFIER_KEYS) endMoveSession()
@@ -3474,7 +3474,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     }
                     return@onKeyEvent true
                 }
-                if (keyEvent.key == Key.V && !TextInputFocus.isTyping &&
+                if (EditorToggleKeys.isVanillaOutlines(keyEvent) && !TextInputFocus.isTyping &&
                     !keyEvent.isCtrlPressed && !keyEvent.isMetaPressed && !keyEvent.isAltPressed
                 ) {
                     if (!ghostKeyHeld) {
@@ -3484,7 +3484,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     return@onKeyEvent true
 
                 }
-                if (keyEvent.key == Key.G && !TextInputFocus.isTyping &&
+                if (EditorToggleKeys.isGrid(keyEvent) && !TextInputFocus.isTyping &&
 
                     !keyEvent.isCtrlPressed && !keyEvent.isMetaPressed && !keyEvent.isAltPressed
                 ) {
