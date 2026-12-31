@@ -13,6 +13,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import sun.misc.Unsafe
 
+//? if = 1.21.1 {
+/*import com.mojang.blaze3d.platform.Window
+import java.util.Optional
+*///?}
+
 //? if > 1.8.9 {
 import net.minecraft.SharedConstants
 import net.minecraft.server.Bootstrap
@@ -97,6 +102,11 @@ class OptionsSaveTest {
             minecraft = unsafe.allocateInstance(Minecraft::class.java) as Minecraft
             //? if > 1.8.9
             field<PackRepository>().set(minecraft, PackRepository())
+            //? if = 1.21.1 {
+            /*val window = unsafe.allocateInstance(Window::class.java)
+            Window::class.java.declaredFields.first { it.type == Optional::class.java }.apply { isAccessible = true }.set(window, Optional.empty<Any>())
+            field<Window>().set(minecraft, window)
+            *///?}
             previous = Minecraft.getInstance()
             field<Minecraft>().set(null, minecraft)
         }
