@@ -52,6 +52,7 @@ import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ThemesGraph
+import org.polyfrost.oneconfig.internal.ui.navigation.settingsRouteOf
 import org.polyfrost.oneconfig.internal.ui.search.GlobalSettingIndex
 import org.polyfrost.oneconfig.internal.ui.search.SearchCorpus
 import org.polyfrost.oneconfig.internal.ui.search.SearchDocument
@@ -243,6 +244,7 @@ private fun ShellNavigation.openPageOf(row: SearchRow, option: Property<*>) {
     jumpAfterNextNavigation(option)
     when {
         row.submenu != null -> navigate(ModConfigRoute(id, submenu = row.submenu))
+        settingsRouteOf(option) != null -> settingsRouteOf(option)?.let { navigate(it) }
         // OneConfig's own configs have pages of their own rather than a mod page
         id == PREFERENCES_ID -> navigate(PreferencesGraph)
         id == THEMES_ID -> navigate(ThemesGraph)
