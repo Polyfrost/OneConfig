@@ -4,6 +4,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import kotlinx.serialization.Serializable
+import org.polyfrost.oneconfig.internal.ui.components.ContentSlide.SwappedPage
 import org.polyfrost.oneconfig.internal.ui.screens.Hotwire
 import org.polyfrost.oneconfig.internal.ui.screens.HotwireAdd
 
@@ -19,10 +20,10 @@ data object HotwireAddRoute
 fun NavGraphBuilder.hotwireGraph() {
     navigation<HotwireGraph>(startDestination = HotwireRoute) {
         composable<HotwireRoute> {
-            Hotwire()
+            SwappedPage { Hotwire() }
         }
         composable<HotwireAddRoute> {
-            HotwireAdd()
+            SwappedPage { HotwireAdd() }
         }
     }
 }

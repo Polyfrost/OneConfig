@@ -44,6 +44,9 @@ import kotlin.experimental.ExperimentalTypeInference
 /**
  * Kotlin specific API for registering event handlers
  *
+ * The returned handler is already registered, so don't call [EventHandler.register] on it. Keep it only if you want to
+ * [unregister][EventHandler.unregister] it later.
+ *
  * Intended usage
  *
  * ```
@@ -63,6 +66,9 @@ public inline fun <reified E : Event> eventHandler(crossinline handler: (E) -> B
 
 /**
  * Kotlin specific API for registering event handlers
+ *
+ * The returned handler is already registered, so don't call [EventHandler.register] on it. Keep it only if you want to
+ * [unregister][EventHandler.unregister] it later.
  *
  * Intended usage
  *

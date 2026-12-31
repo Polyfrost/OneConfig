@@ -95,6 +95,10 @@ public class CompatSnapshotStore {
         return snapshot
     }
 
+    /** Reads the snapshot without keeping it, as a kept one is written over the file later */
+    @Synchronized
+    internal fun peek(profile: String): Map<String, Map<String, Any>> = cache[profile] ?: readFromDisk(profile)
+
     private fun quarantine(profile: String, failure: IllegalStateException): MutableMap<String, MutableMap<String, Any>>? {
         if (failure !is MalformedSnapshotException) return null
         val file = ConfigManager.profileDir(profile).resolve(fileName)
@@ -204,12 +208,15 @@ public class CompatSnapshotStore {
         if (profile.isEmpty()) Files.createDirectories(file.parent)
         val bytes: ByteArray
         try {
-            bytes = writer.writeToString(toConfig(snapshot)).toByteArray(StandardCharsets.UTF_8)
+            bytes = encode(snapshot)
         } catch (failure: Exception) {
             throw IOException("Failed to serialize compat snapshot for profile '" + profile + "'", failure)
         }
         AtomicFiles.write(file, bytes)
     }
+
+    @Synchronized
+    internal fun encode(snapshot: Map<String, *>): ByteArray = writer.writeToString(toConfig(snapshot)).toByteArray(StandardCharsets.UTF_8)
 
     @Throws(IOException::class)
     @Synchronized
@@ -330,6 +337,7 @@ public class CompatSnapshotStore {
 
     public companion object {
         internal const val FILE_NAME: String = "compat-snapshots.json"
+        internal const val BASELINE_FILE_NAME: String = "compat-baseline.json"
         internal const val MAX_QUARANTINED: Int = 3
         @JvmField internal val FILE_NAMES: MutableSet<String> = ConcurrentHashMap.newKeySet()
 

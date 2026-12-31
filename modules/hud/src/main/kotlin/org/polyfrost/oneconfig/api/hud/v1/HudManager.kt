@@ -865,7 +865,7 @@ public object HudManager {
         val bounds = pointerBounds
         for (i in 0 until n) {
             val hud = list[i]
-            val z = hud.zOrder
+            val z = hud.frameZOrder
             if (pointerZ[i] != z) same = false
             pointerZ[i] = z
             val stamp = if (hud is LegacyHudMarker) -1 else hud.geometryStamp
@@ -1265,7 +1265,9 @@ public object HudManager {
         var top = Int.MIN_VALUE
         for (i in instances.indices) {
             val hud = instances[i]
-            if (hud !is LegacyHudMarker && hud.isVisible.value && inLayer(hud, layer)) top = maxOf(top, hud.zOrder)
+            if (hud is LegacyHudMarker) continue
+            val z = hud.frameZOrder
+            if (z > top && hud.isVisible.value && inLayer(hud, layer)) top = z
         }
         // hidden HUDs can leave their background behind
         for (i in frameGroups.indices) if (inLayer(frameGroups[i], layer)) top = maxOf(top, frameGroups[i].zOrder)
@@ -1392,7 +1394,10 @@ public object HudManager {
             }
             hud.setVisible(visible)
         }
-        for (hud in activeInstances) hud.setCollapsed(!isEditing && hud !is LegacyHudMarker && hud !in frameDrawn && collapsesWhenNotShown(hud))
+        for (hud in activeInstances) {
+            hud.setCollapsed(!isEditing && hud !is LegacyHudMarker && hud !in frameDrawn && collapsesWhenNotShown(hud))
+            if (hud.lastDraw != null) dropUnusedDraw(hud)
+        }
         val writes = hudStateWrites.get()
         val guiScale = prepareScale
         geometrySkip = geometryStable && !isEditing && writes == geometryWrites && drawnKey == geometryDrawn &&
@@ -1421,6 +1426,13 @@ public object HudManager {
         for (i in backgroundOnly.indices) layoutOrder.add(backgroundOnly[i])
         backgroundOnly.clear()
         return volatileContent
+    }
+
+    // a draw can hold large images, and the layer it was made for may not be rendered again
+    private fun dropUnusedDraw(hud: Hud) {
+        if (frameDrawn[hud] == true) return
+        hud.lastDraw = null
+        drawReadObserver.clear(hud)
     }
 
     private fun shouldShow(hud: Hud): Boolean = try {
@@ -2235,6 +2247,7 @@ public object HudManager {
         runPendingRegistrations()
         init = true
         ConfigManager.addProfileChangeListener(profileChangeListener)
+        ConfigManager.setStoredTreeResolver(::optionsOf)
         LOGGER.info("Initializing HUD...")
         loadFromActiveProfile()
     }
@@ -2394,6 +2407,28 @@ public object HudManager {
         )
     }
 
+    // the HUDs of other profiles are not loaded, so their options come from another HUD of the same class
+    private fun optionsOf(stored: Tree): Tree? {
+        val name = stored.getProp("hudClass")?.get() as? String ?: return null
+        var options: Tree? = null
+        try {
+            ConfigManager.dispatchAndWait(
+                profileReloadDispatcher,
+                {
+                    val hud = activeInstances.firstOrNull { savedName(it::class.java) == name }
+                        ?: hudProviders.entries.firstOrNull { savedName(it.key) == name }?.value
+                    options = hud?.optionTree()
+                },
+                TimeUnit.SECONDS.toNanos(UI_THREAD_TIMEOUT_SECONDS),
+                "the options of a HUD",
+            )
+        } catch (e: Throwable) {
+            if (e.isFatalHudFailure()) throw e
+            LOGGER.error("Failed to read the options of HUD {}", name, e)
+        }
+        return options
+    }
+
     private fun gatherHudTrees(): Collection<Tree> = try {
         ConfigManager.active().gatherAll("huds")
     } catch (e: Throwable) {
@@ -2441,11 +2476,9 @@ public object HudManager {
         }
     }
 
-    // the class was looked up by the name the HUD was saved under, and each throw is a distinct load failure
-    @Suppress("UNCHECKED_CAST", "ThrowsCount")
     private fun loadHuds(now: Long, prefetched: Collection<Tree>?) {
-        val used = HashSet<Class<Hud>>(hudProviders.size)
-        val failedProviders = HashSet<Class<Hud>>()
+        val used = HashSet<Class<out Hud>>(hudProviders.size)
+        val failedProviders = HashSet<Class<out Hud>>()
         val failed = HashMap<String, Int>(8)
         var i = 0
 
@@ -2472,7 +2505,7 @@ public object HudManager {
 
         (prefetched ?: gatherHudTrees()).forEach { data ->
             var candidate: Hud? = null
-            var providerClass: Class<Hud>? = null
+            var providerClass: Class<out Hud>? = null
             try {
                 // mods (e.g. VanillaHUD) pre-seed settings without hudClass; the default HUD of that ID adopts them below
                 val clsName = data.getProp("hudClass")?.get() as? String ?: return@forEach
@@ -2480,8 +2513,9 @@ public object HudManager {
                 if (clsName in unsupportedHuds) return@forEach
                 // its mod is off, so its class must not be instantiated and its file stays as it is
                 if (clsName in registeredHuds && hudProviders.keys.none { savedName(it) == clsName }) return@forEach
-                val cls = (ObjectSerializer.runningClass.apply(clsName) ?: throw ClassNotFoundException(clsName)) as? Class<Hud>
-                    ?: throw IllegalArgumentException("$clsName is not a subclass of Hud")
+                // HUD files may come from shared profiles, so never run code of a class that isn't a Hud
+                val cls = (ObjectSerializer.runningClass.apply(clsName) ?: throw ClassNotFoundException(clsName))
+                    .asSubclass(Hud::class.java)
                 // only found so far, and initializing it may be what registers its provider
                 Class.forName(cls.name, true, cls.classLoader)
                 providerClass = cls

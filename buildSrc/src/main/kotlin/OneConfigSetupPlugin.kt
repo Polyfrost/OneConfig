@@ -250,7 +250,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
             // Hotwire's API has no Minecraft types, so one of its builds serves every version. Its published jar keeps
             // the API in a jar nested inside, which is the part to compile against
             val hotwire = configurations.detachedConfiguration(
-                dependencies.create("maven.modrinth:irenehotwire:0.9.6.3-beta+mc26.1-26.3")
+                dependencies.create("maven.modrinth:irenehotwire:0.9.8.3-beta.5+mc26.1-26.4")
             ).apply { isTransitive = false }
             "compileOnly"(zipTree(hotwire.elements.map { it.single() }).matching { include("META-INF/jars/hotwire-core.jar") })
 
@@ -329,6 +329,7 @@ class OneConfigSetupPlugin : Plugin<Project> {
                             put("polycompose", ">=$polyComposeVersion")
                             if (isOrnithe) {
                                 put("pylon", ">=0.2.4")
+                                put("osl-commands", ">=0.2.3")
                                 put("osl-core", ">=0.10.0")
                                 put("osl-executors", ">=0.1.0")
                                 put("osl-config", ">=0.6.2")

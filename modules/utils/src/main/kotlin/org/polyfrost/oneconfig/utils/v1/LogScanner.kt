@@ -52,7 +52,6 @@ import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import java.net.URI
-import java.net.URISyntaxException
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.Collections
@@ -163,26 +162,28 @@ public object LogScanner {
                 return Collections.emptySet()
             }
 
-            var uri = url.toURI()
-            if (uri.toString().startsWith("jar:")) {
-                val s = uri.toString()
-                uri = URI(s.substring(4, s.lastIndexOf("!")))
-            }
-
-            if (uri.toString().endsWith(".class") && Platform.compatibility().isDevelopment) {
+            val path = toFilePath(url.toURI())
+            if (path.toString().endsWith(".class") && Platform.compatibility().isDevelopment) {
                 LOGGER.error("The mod you are currently developing caused this issue, or another class file. Returning 'this'.")
                 LOGGER.error("Class: {}", clazz.name)
                 return Collections.singleton(ModInfo("this", "this", "Unknown", null, null))
             }
 
-            return getModsAt(Paths.get(uri), modMap)
-        } catch (_: URISyntaxException) {
+            return getModsAt(path, modMap)
+        } catch (_: Exception) {
             return Collections.emptySet() // we cannot do it
         }
     }
 
+    // Fabric's mod roots for jars live inside a zip filesystem (jar:file:...!/), while class code sources point at the jar file
+    private fun toFilePath(uri: URI): Path {
+        // the zip filesystem leaves non-ASCII characters unescaped, which the default filesystem rejects
+        val s = uri.toASCIIString()
+        return Paths.get(URI.create(if (s.startsWith("jar:")) s.substring(4, s.lastIndexOf('!')) else s))
+    }
+
     private fun getModsAt(path: Path, modMap: Set<ModInfo>): Set<ModInfo> {
-        val mods = modMap.stream().filter { m -> m.file == path }.collect(Collectors.toSet())
+        val mods = modMap.stream().filter { m -> m.file?.let { toFilePath(it.toUri()) } == path }.collect(Collectors.toSet())
         if (mods.isNotEmpty()) return mods
         else if (Platform.compatibility().isDevelopment) {
             // For some reason in dev the mod being tested has the 'resources' folder as the origin instead of the 'classes' folder

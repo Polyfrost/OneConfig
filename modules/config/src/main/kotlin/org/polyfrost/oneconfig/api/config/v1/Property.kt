@@ -81,6 +81,13 @@ public abstract class Property<T> protected constructor(
     @Transient @Volatile private var unapplied: Pair<Any, Any?>? = null
 
     /**
+     * Whether this only holds a value that was read from a file, for which no option has been declared. Nothing is
+     * known about such a value, so it may be a secret
+     */
+    @ApiStatus.Internal
+    @Transient public var isStoredOnly: Boolean = false
+
+    /**
      * This is used by the frontend to know if this property is able to be displayed which is controlled by [conditions]
      *
      * @see addDisplayCondition
@@ -257,7 +264,6 @@ public abstract class Property<T> protected constructor(
     @Suppress("UNCHECKED_CAST") // the other node is an option of the same type, so its callbacks fit
     override fun overwrite(with: Node, preserveMissingOptions: Boolean, skipOverwritten: Boolean, root: Tree?) {
         require(with is Property<*>) { "Cannot overwrite a property with a non-property" }
-        require(this.id == with.id) { "ID should be the same for overwrite" }
         require(!skipOverwritten || root != null) { "Cannot mark overwritten without a root tree!" }
         var overwritten: Node? = null
         if (root != null) {
@@ -266,12 +272,14 @@ public abstract class Property<T> protected constructor(
         if (skipOverwritten && overwritten is Tree && overwritten.get(with.id) != null) {
             return
         }
+        if (!with.isStoredOnly) isStoredOnly = false
         val unbuilt = with.getMetadata<Pair<Any, () -> Map<String, Any?>>>(UNBUILT)
         val stored: Any? = if (unbuilt == null) with.get() else build(unbuilt.second())
         if (unbuilt != null && stored == null) {
             // still holds the previous profile's value on a profile switch
-            // shortcut: other types keep it, as sharing their default would let changes reach it; copy it here if they need this
             if (isImmutableScalar(type)) getMetadata<T>("default")?.let { set(it) }
+            // other types already got a copy of their default then, but their callbacks don't know yet
+            else setReferential(get())
             unapplied = unbuilt.first to snapshot()
         } else {
             if (unbuilt == null) this.addMetadata(with.metadata)
@@ -317,7 +325,9 @@ public abstract class Property<T> protected constructor(
             // the class is there, but one it needs is not
             e
         }
-        LOGGER.warn("could not load the stored value of option '{}' as {}, skipping it but keeping it in the file: {}", id, saved["class"], problem.toString())
+        // messages can have the value in them
+        val reason = if (getMetadata<Any?>("secure") == true) problem.javaClass.name else problem.toString()
+        LOGGER.warn("could not load the stored value of option '{}' as {}, skipping it but keeping it in the file: {}", id, saved["class"], reason)
         return null
     }
 
@@ -346,7 +356,7 @@ public abstract class Property<T> protected constructor(
                     val out = (adapter as Adapter<*, Any?>).deserialize(WrappingUtils.richCast(`in`, adapter.getOutputClass()))
                     if (out != null) return out
                 } catch (e: RuntimeException) {
-                    LOGGER.debug("failed to coerce legacy value {} for property {}", `in`, this.id, e)
+                    LOGGER.debug("failed to coerce the legacy value of property {}: {}", this.id, e.javaClass.name)
                 }
             }
         }
@@ -381,11 +391,13 @@ public abstract class Property<T> protected constructor(
         val callbacks = callbacks
         if (callbacks != null) {
             val prev = get()
+            val restore = contentRestorer()
             set0(value)
             for (p in callbacks) {
                 try {
                     if (p.test(value as T)) {
                         LOGGER.info("property {} set cancelled by {}", this.id, p)
+                        restore?.run()
                         set0(prev)
                         cancelled = true
                         break
@@ -404,6 +416,9 @@ public abstract class Property<T> protected constructor(
     }
 
     protected abstract fun set0(value: T?)
+
+    // puts the content of the current value back, for options that write new values into the same object
+    internal open fun contentRestorer(): Runnable? = null
 
     @get:ApiStatus.Internal
     public val unappliedStoredValue: Any?
@@ -579,6 +594,17 @@ public abstract class Property<T> protected constructor(
                 } else field.set(owner, value)
             } catch (e: IllegalAccessException) {
                 throw IllegalStateException(e)
+            }
+        }
+
+        override fun contentRestorer(): Runnable? {
+            if (!complex) return null
+            val current = get()
+            val content = if (current == null || ObjectSerializer.isImmutable(current.javaClass)) null else ObjectSerializer.contentRestorer(current)
+            return Runnable {
+                content?.run()
+                // set0 would keep a new object instead of going back to null, and final fields can't be set
+                if (get() !== current) field.set(owner, current)
             }
         }
 

@@ -40,6 +40,10 @@ import java.lang.reflect.Method
 import java.nio.file.Files
 import java.util.Locale
 import java.util.ServiceLoader
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import javax.imageio.ImageIO
 
 /**
@@ -59,6 +63,7 @@ public object ClipboardHelper {
 
     private const val MACOS_CLIPBOARD_CLASS = "org.polyfrost.oneconfig.utils.v1.MacOSClipboard"
     private const val GLFW_CLASS = "org.lwjgl.glfw.GLFW"
+    private const val MAC_TIMEOUT_SECONDS = 30L
 
     private val SDL: SdlClipboard? = loadSdl()
 
@@ -115,14 +120,27 @@ public object ClipboardHelper {
         if (image == null) {
             return clear()
         }
-        if (IS_MAC) {
-            return setImageWithMac(image) || setImageWithSdl(image)
+        try {
+            if (IS_MAC) {
+                return setImageWithMac(image) || setImageWithSdl(image)
+            }
+            if (DesktopHelper.isWindows) {
+                return setImageWithAwt(image) || setImageWithSdl(image)
+            }
+            return setImageWithSdl(image) || setImageWithAwt(image)
+        } catch (e: CompletionException) {
+            // trying another way this late could replace something that was copied since
+            LOGGER.debug("Timed out writing the clipboard image", e)
+            return false
         }
-        if (DesktopHelper.isWindows) {
-            return setImageWithAwt(image) || setImageWithSdl(image)
-        }
-        return setImageWithSdl(image) || setImageWithAwt(image)
     }
+
+    private fun rethrowTimeout(t: Throwable) {
+        if (t is CompletionException && t.cause is TimeoutException) throw t
+    }
+
+    private fun onRenderThread(action: () -> Boolean): Boolean =
+        CompletableFuture.supplyAsync(action, Platform.screen()::runOnUiThread).orTimeout(MAC_TIMEOUT_SECONDS, TimeUnit.SECONDS).join()
 
     @JvmStatic
     public fun setTransferable(transferable: Transferable?): Boolean {
@@ -155,7 +173,7 @@ public object ClipboardHelper {
                 return true
             }
             if (IS_MAC) {
-                return invokeMacBoolean("clear")
+                return onRenderThread { invokeMacBoolean("clear") }
             }
             if (setStringWithGlfw("")) {
                 return true
@@ -241,11 +259,13 @@ public object ClipboardHelper {
             val temp = Files.createTempFile("oneconfig-clipboard-", ".png")
             try {
                 ImageIO.write(image, "png", temp.toFile())
-                return invokeMacBoolean("copyImageFromPath", temp.toAbsolutePath().toString())
+                // only this part needs the main thread, which is the render thread
+                return onRenderThread { invokeMacBoolean("copyImageFromPath", temp.toAbsolutePath().toString()) }
             } finally {
                 Files.deleteIfExists(temp)
             }
         } catch (t: Throwable) {
+            rethrowTimeout(t)
             LOGGER.debug("Failed to write macOS clipboard image", t)
             return false
         }
@@ -266,6 +286,7 @@ public object ClipboardHelper {
         try {
             return SDL != null && SDL.setImage(image)
         } catch (t: Throwable) {
+            rethrowTimeout(t)
             LOGGER.debug("Failed to write SDL clipboard image", t)
             return false
         }
