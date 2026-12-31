@@ -11,6 +11,7 @@ import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
 import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.internal.ui.hud.HudFontChoice
 import org.polyfrost.oneconfig.internal.ui.hud.applyHudFontChoice
+import org.polyfrost.oneconfig.internal.ui.hud.drawnWeights
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoice
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoices
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontLabel
@@ -171,7 +172,7 @@ internal open class SharedChoice<E : Any>(
     appliesTo: (Hud) -> Boolean = ::drawsAppearance,
     shownWhen: (Hud) -> Boolean = { true },
 ) : SharedOption(id, label, section, appliesTo, shownWhen) {
-    fun resolve(huds: Collection<Hud>): SharedValue<E> = resolveShared(huds, read)
+    open fun resolve(huds: Collection<Hud>): SharedValue<E> = resolveShared(huds, read)
 
     fun apply(huds: Collection<Hud>, value: E) = setShared(huds, value, write)
 
@@ -209,6 +210,17 @@ internal class SharedFontChoice : SharedChoice<HudFontChoice>(
     fun applyFamily(huds: Collection<Hud>, family: String) = apply(huds, HudFontChoice.Family(family))
 }
 
+internal class SharedWeightChoice : SharedChoice<Weight>(
+    "textWeight", "Weight", SharedSection.Text, Weight.entries, { it.name }, null,
+    { drawnWeights(it).getValue(it.textWeight) }, { h, v -> h.textWeight = v },
+) {
+    /** A weight set for every HUD shows as picked even if some of their fonts are drawn in another one */
+    override fun resolve(huds: Collection<Hud>): SharedValue<Weight> {
+        val drawn = super.resolve(huds)
+        return if (drawn is SharedValue.Mixed) resolveShared(huds) { it.textWeight } else drawn
+    }
+}
+
 internal object SharedOptions {
     /** The options in the order they are drawn */
     @JvmField
@@ -230,7 +242,7 @@ internal object SharedOptions {
                 SharedFlag("Underline", "underline", { it.textUnderline }, { h, v -> h.textUnderline = v }),
             ),
         ),
-        enumChoice<Weight>("textWeight", "Weight", SharedSection.Text, read = { it.textWeight }, write = { h, v -> h.textWeight = v }),
+        SharedWeightChoice(),
         enumChoice<CaseType>(
             "caseType", "Case", SharedSection.Text, { it.icon },
             read = { CaseType.entries[it.caseType.coerceIn(0, CaseType.entries.lastIndex)] },

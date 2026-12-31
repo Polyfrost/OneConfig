@@ -3,6 +3,8 @@ package org.polyfrost.oneconfig.internal.compat
 //? if skyblock {
 import java.lang.reflect.Field
 import java.lang.reflect.Method
+import java.util.Optional
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KClass
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import org.apache.logging.log4j.LogManager
@@ -288,10 +290,18 @@ object SkyHanniHudCompat {
     }.getOrNull()
 
     internal fun call(target: Any, name: String, vararg args: Any?): Any? {
-        val method = target.javaClass.methods.firstOrNull { it.name == name && it.parameterCount == args.size }
-            ?: return null
-        method.isAccessible = true
+        val method = methods.get(target.javaClass).computeIfAbsent("$name/${args.size}") {
+            Optional.ofNullable(
+                target.javaClass.methods.firstOrNull { m -> m.name == name && m.parameterCount == args.size }
+                    ?.apply { isAccessible = true },
+            )
+        }.orElse(null) ?: return null
         return method.invoke(target, *args)
+    }
+
+    // Class.methods copies all of them, and the HUD editor reads the bounds of every element several times a frame
+    private val methods = object : ClassValue<ConcurrentHashMap<String, Optional<Method>>>() {
+        override fun computeValue(type: Class<*>) = ConcurrentHashMap<String, Optional<Method>>()
     }
 }
 

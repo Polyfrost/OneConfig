@@ -136,7 +136,7 @@ internal fun PreviewPanel(callback: Any, tree: Tree, id: String) {
         val spec = if (active) tween<Float>(
             PREVIEW_REVEAL_MILLIS,
             easing = FastOutSlowInEasing
-        ) else tween(ContentSlide.millis(), easing = FastOutLinearInEasing)
+        ) else tween(ContentSlide.MILLIS, easing = FastOutLinearInEasing)
         reveal.animateTo(if (active) 1f else 0f, Motion.spec(spec))
     }
     val collapse = Motion.animateFloatAsState(

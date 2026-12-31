@@ -2017,6 +2017,7 @@ public abstract class Hud(
     @Transient private var flagUseGuiScale = true
     @Transient private var flagCustomScale = 1f
     @Transient private var flagFixedGuiScale = 1f
+    @Transient private var flagZOrder = 0
 
     private fun refreshFrameFlags(): Boolean {
         if (HudManager.isEditing || Snapshot.isInSnapshot) return false
@@ -2024,6 +2025,7 @@ public abstract class Hud(
         if (rev != flagRevision) {
             flagRevision = rev
             if (!hasTrait(TRAIT_LIVE_REDRAW_INPUTS)) flagRedraw = alwaysRedraw
+            flagZOrder = zOrder
             if (!hasExternalGeometry) {
                 flagHidden = effectivelyHidden
                 flagUseGuiScale = useGuiScale
@@ -2041,6 +2043,8 @@ public abstract class Hud(
 
     internal val frameHidden: Boolean
         get() = if (!hasExternalGeometry && refreshFrameFlags()) flagHidden else effectivelyHidden
+
+    internal val frameZOrder: Int get() = if (refreshFrameFlags()) flagZOrder else zOrder
 
     internal val frameEffectiveScale: Float
         get() {
