@@ -19,6 +19,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindUtils
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
 import org.polyfrost.oneconfig.internal.ui.hud.screens.HudDesignSession
+import org.polyfrost.oneconfig.internal.ui.screens.markPreferences
 import org.polyfrost.oneconfig.internal.ui.shell.ShellState
 import org.polyfrost.oneconfig.internal.ui.sound.UiSounds
 import java.io.IOException
@@ -48,18 +49,14 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
                 "Remember last page"
             ) { if (rememberLastPage != REMEMBER_NEVER) Property.Display.SHOWN else Property.Display.DISABLED }
         migrateToPercent()
-        for (option in SOUND_OPTIONS) hideIf(option, "enableUISounds")
+        migrateSoundSwitches()
+        hideIf("uiSoundVolume", "enableUISounds")
         hideIf("pauseMenuButton") { !pauseMenuButtonAvailable }
         hideIf("showFirstLaunchMessage") { !firstLaunchMessageAvailable }
-        hideIf("enableUIMusicDucking", "enableUIAmbience")
         hideIf("uiAmbienceVolume", "enableUIAmbience")
-        hideIf("marqueeSelectionAnimDuration", "marqueeSelectionAnim")
         for (option in KEYBINDS_PAGE_ONLY) getProperty(option).addMetadata("keybindsPageOnly", true)
+        markPreferences(tree)
         addCallback<Boolean>("enableUIAmbience") { _ ->
-            UiSounds.refreshAmbience()
-            false
-        }
-        addCallback<Boolean>("enableUIMusicDucking") { _ ->
             UiSounds.refreshAmbience()
             false
         }
@@ -208,6 +205,17 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
         save()
     }
 
+    /** The switches merged into "UI Sounds", which only turns off for someone who had muted all of them */
+    private fun migrateSoundSwitches() {
+        if (enableUIMenuSounds || enableUIClickSounds || enableUISliderSounds || enableHudEditorSounds) return
+        enableUISounds = false
+        enableUIMenuSounds = true
+        enableUIClickSounds = true
+        enableUISliderSounds = true
+        enableHudEditorSounds = true
+        save()
+    }
+
     private fun persist(option: String, value: Boolean) {
         if (tree == null) return
         try {
@@ -264,12 +272,6 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
 
         @Keybind(title = "oneconfig.preferences.hud_shortcuts_alt_keybind.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_shortcuts_alt_keybind.description") @JvmField var hudShortcutsAltKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keySlash), null, HUD_ACTION_MODS, 0L) { _ -> true }
 
-        @Switch(title = "oneconfig.preferences.hud_show_keybind_hints.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_show_keybind_hints.description") @JvmField var showKeybindHints: Boolean = true
-
-        @Switch(title = "oneconfig.preferences.hud_marquee_anim.title", subcategory = "oneconfig.preferences.category.hud_editor", description = "oneconfig.preferences.hud_marquee_anim.description") @JvmField var marqueeSelectionAnim: Boolean = true
-
-        @Slider(title = "oneconfig.preferences.hud_marquee_anim_duration.title", subcategory = "oneconfig.preferences.category.hud_editor", min = 50f, max = 500f, step = 10f, description = "oneconfig.preferences.hud_marquee_anim_duration.description") @JvmField var marqueeSelectionAnimDuration: Float = 150f
-
         @Keybind(title = "oneconfig.preferences.hud_toggle_all_keybind.title", subcategory = "oneconfig.preferences.category.huds", description = "oneconfig.preferences.hud_toggle_all_keybind.description") @JvmField var hudToggleAllKeybind: OneConfigKeybind = OneConfigKeybind(null, null, KeyModifiers.NONE, 0L) { _ -> true }
 
         @Dropdown(title = "oneconfig.preferences.hud_toggle_all_mode.title", subcategory = "oneconfig.preferences.category.huds", options = ["oneconfig.preferences.key_mode.held", "oneconfig.preferences.key_mode.toggle", "oneconfig.preferences.key_mode.quick_press"], description = "oneconfig.preferences.hud_toggle_all_mode.description") @JvmField var hudToggleAllKeyMode: KeyPressMode = KeyPressMode.Held
@@ -287,6 +289,14 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
         @Suppress("VarCouldBeVal") // loaded through reflection
         @Include private var timeBeforeReset = 15f
 
+        @Include private var enableUIMenuSounds = true
+
+        @Include private var enableUIClickSounds = true
+
+        @Include private var enableUISliderSounds = true
+
+        @Include private var enableHudEditorSounds = true
+
         @Include @JvmField var hudEditorTourSeen: Boolean = false
 
         @Include @JvmField var hotwireTourSeen: Boolean = false
@@ -297,8 +307,6 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
 
         @Switch(title = "oneconfig.preferences.instant_search.title", subcategory = "oneconfig.preferences.category.search", description = "oneconfig.preferences.instant_search.description") @JvmField var instantSearch: Boolean = true
 
-        @Switch(title = "oneconfig.preferences.animate_search_results.title", subcategory = "oneconfig.preferences.category.search", description = "oneconfig.preferences.animate_search_results.description") @JvmField var animateSearchResults: Boolean = false
-
         @Keybind(title = "oneconfig.preferences.search_keybind.title", subcategory = "oneconfig.preferences.category.search", description = "oneconfig.preferences.search_keybind.description") @JvmField var searchKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyF), null, KeybindUtils.actionModifier, 0L) { _ -> true }
 
         @Keybind(title = "oneconfig.preferences.palette_keybind.title", subcategory = "oneconfig.preferences.category.search", description = "oneconfig.preferences.palette_keybind.description") @JvmField var paletteKeybind: OneConfigKeybind = OneConfigKeybind(intArrayOf(KEYS.keyK), null, KeybindUtils.actionModifier, 0L) { _ -> true }
@@ -307,17 +315,7 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
 
         @Switch(title = "oneconfig.preferences.ui_sounds.title", subcategory = "oneconfig.preferences.category.sounds", description = "oneconfig.preferences.ui_sounds.description") @JvmField var enableUISounds: Boolean = true
 
-        @Switch(title = "oneconfig.preferences.menu_sounds.title", subcategory = "oneconfig.preferences.category.sounds", description = "oneconfig.preferences.menu_sounds.description") @JvmField var enableUIMenuSounds: Boolean = true
-
-        @Switch(title = "oneconfig.preferences.click_sounds.title", subcategory = "oneconfig.preferences.category.sounds", description = "oneconfig.preferences.click_sounds.description") @JvmField var enableUIClickSounds: Boolean = true
-
-        @Switch(title = "oneconfig.preferences.slider_sounds.title", subcategory = "oneconfig.preferences.category.sounds", description = "oneconfig.preferences.slider_sounds.description") @JvmField var enableUISliderSounds: Boolean = true
-
-        @Switch(title = "oneconfig.preferences.hud_editor_sounds.title", subcategory = "oneconfig.preferences.category.sounds", description = "oneconfig.preferences.hud_editor_sounds.description") @JvmField var enableHudEditorSounds: Boolean = true
-
         @Switch(title = "oneconfig.preferences.ui_ambience.title", subcategory = "oneconfig.preferences.category.sounds", description = "oneconfig.preferences.ui_ambience.description") @JvmField var enableUIAmbience: Boolean = true
-
-        @Switch(title = "oneconfig.preferences.duck_music.title", subcategory = "oneconfig.preferences.category.sounds", description = "oneconfig.preferences.duck_music.description") @JvmField var enableUIMusicDucking: Boolean = true
 
         @Slider(title = "oneconfig.preferences.ui_sound_volume.title", subcategory = "oneconfig.preferences.category.sounds", min = 0f, max = 100f, step = 5f, description = "oneconfig.preferences.ui_sound_volume.description") @JvmField var uiSoundVolume: Float = 100f
 
@@ -411,8 +409,6 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
                 },
             )
         }
-
-        private val SOUND_OPTIONS: Array<String> = arrayOf("enableUIMenuSounds", "enableUIClickSounds", "enableUISliderSounds", "enableHudEditorSounds", "uiSoundVolume")
 
         private val KEYBINDS_PAGE_ONLY: Array<String> = arrayOf(
                 "searchKeybind", "paletteKeybind", "hudSettingsKeybind", "hudVisibilityKeybind", "hudLockKeybind", "hudCopyKeybind", "hudCutKeybind",

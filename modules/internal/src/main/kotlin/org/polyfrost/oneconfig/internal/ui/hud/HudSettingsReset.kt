@@ -667,4 +667,4 @@ private fun accentMenuIcon(icon: String): @Composable () -> Unit = {
 }
 
 private fun keybindHint(keybind: OneConfigKeybind?): String? =
-    if (OneConfigConfig.showKeybindHints) keybind?.takeIf { it.isBound }?.displayName() else null
+    keybind?.takeIf { it.isBound }?.displayName()

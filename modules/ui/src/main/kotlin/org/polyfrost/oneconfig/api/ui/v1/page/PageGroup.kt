@@ -23,6 +23,21 @@ public class PageGroup internal constructor(public val id: String, public val ti
         public val ONECONFIG: PageGroup =
             PageGroup("oneconfig:oneconfig", PageText.translatable("oneconfig.pagegroup.oneconfig", "OneConfig"), 300)
 
+        /**
+         * Pages of Settings, which the cog at the bottom of the sidebar opens
+         *
+         * They are listed under "Extras" unless they have an [OneConfigPage.order] above 0. The search field filters
+         * the open page, as it does outside of Settings
+         */
+        @JvmField
+        public val SETTINGS: PageGroup =
+            PageGroup("oneconfig:settings", PageText.translatable("oneconfig.pagegroup.settings", "Settings"), 400)
+
+        /** The first page of this group opens from the player head at the bottom of the sidebar */
+        @JvmField
+        public val ACCOUNT: PageGroup =
+            PageGroup("oneconfig:account", PageText.translatable("oneconfig.pagegroup.account", "Account"), 500)
+
         @JvmStatic
         public fun create(id: String, title: PageText, order: Int): PageGroup {
             OneConfigPages.requireNamespacedId(id)
