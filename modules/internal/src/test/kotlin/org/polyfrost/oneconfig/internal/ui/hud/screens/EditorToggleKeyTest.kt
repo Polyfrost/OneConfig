@@ -48,6 +48,15 @@ class EditorToggleKeyTest {
         assertTrue(grid.pressed())
     }
 
+    @Test
+    fun aKeyHeldSinceBeforeTheEditorOpenedIsNotAPress() {
+        use(emptyMap())
+        send('G', KeyInputEvent.PRESSED)
+        val opened = EditorToggleKey('G'.code)
+        send('H', KeyInputEvent.PRESSED)
+        assertFalse(opened.pressed())
+    }
+
     private fun send(key: Char, state: Int) = EventManager.INSTANCE.post(KeyInputEvent(key.code, 0.toChar(), state))
 
     private fun use(layout: Map<Int, Int>) {
