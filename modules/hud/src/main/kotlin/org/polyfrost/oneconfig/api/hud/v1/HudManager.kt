@@ -113,17 +113,19 @@ public object HudManager {
     /**
      * `true` while HUDs are being shown for editing or preview
      *
-     * That is while either the HUD editor or the main OneConfig UI is open
+     * That is while either the HUD editor or the main OneConfig UI is open. It reads `false` while the editor
+     * updates a HUD with what it shows in game or checks whether it shows anything there
      *
      * Use [isPreviewing] to decide whether a HUD should render example content, since HUDs that turn off
      * [Hud.previewsBehindMenu] stay live while the main OneConfig UI is open
      */
     @get:JvmName("isEditing")
-    public val isEditing: Boolean get() = isEditorOpen || isConfigUiOpen
+    public val isEditing: Boolean get() = (isEditorOpen || isConfigUiOpen) && !HudEditorVisibility.asking
 
     /** Whether [hud] should render example content right now, see [isEditing] and [Hud.previewsBehindMenu] */
     @JvmStatic
-    public fun isPreviewing(hud: Hud): Boolean = isEditorOpen || isConfigUiOpen && hud.previewsBehindMenu
+    public fun isPreviewing(hud: Hud): Boolean =
+        if (isEditorOpen) HudEditorVisibility.needsExample(hud) else isConfigUiOpen && hud.previewsBehindMenu
 
     @get:ApiStatus.Internal
     @set:ApiStatus.Internal
@@ -139,7 +141,7 @@ public object HudManager {
     @Volatile public var isEditorOpen: Boolean = false
         private set
 
-    /** `true` while OneConfig draws vanilla HUD elements off-screen to measure them for the HUD editor */
+    /** `true` while OneConfig measures vanilla HUD elements off-screen or asks a HUD whether it is showing in game, both for the HUD editor */
     @Volatile @JvmField public var isSamplingVanilla: Boolean = false
 
     /** Set by the OneConfig UI screen while it is open so HUDs behind it still render as previews */
@@ -680,8 +682,14 @@ public object HudManager {
     @ApiStatus.Internal
     @JvmStatic
     public fun addInstance(hud: Hud) {
+        addInstance(hud, reveal = true)
+    }
+
+    // HUDs loaded along with a profile were not picked by the user, so the editor can leave them out at once
+    private fun addInstance(hud: Hud, reveal: Boolean) {
         if (hud in activeInstances) return
         activeInstances.add(hud)
+        if (reveal) HudEditorVisibility.reveal(listOf(hud))
         instancesRevision.intValue++
         hud.setup()
         hud.captureStaticSizeDefaults()
@@ -1050,7 +1058,7 @@ public object HudManager {
             hud.lastUpdate = now
         }
         try {
-            hud.update()
+            HudEditorVisibility.update(hud)
             hud.updateFailing = false
         } catch (e: Throwable) {
             // HUDs update every frame by default, so only log until the next successful update
@@ -1074,6 +1082,7 @@ public object HudManager {
     @ApiStatus.Internal
     @JvmStatic
     public fun passesVisibilityRules(hud: Hud): Boolean {
+        if (isEditorOpen) return HudEditorVisibility.isInView(hud)
         if (!isPreviewing(hud) && ((hud.frameHidden && !drawsWhileHidden(hud)) || isSuppressed(hud))) return false
         return allowedOnScreen(hud)
     }
@@ -1086,7 +1095,7 @@ public object HudManager {
     }
 
     private fun keepsBackgroundOnly(hud: Hud): Boolean =
-        !isPreviewing(hud) && hud.frameHidden && !isSuppressed(hud) && hud.keepsHiddenBackground && allowedOnScreen(hud)
+        !isEditorOpen && !isPreviewing(hud) && hud.frameHidden && !isSuppressed(hud) && hud.keepsHiddenBackground && allowedOnScreen(hud)
 
     private class Suppression(owner: Hud, val target: String, val reason: String) : AutoCloseable {
         private val ownerRef = WeakReference(owner)
@@ -1222,7 +1231,7 @@ public object HudManager {
 
     /** Whether the current game state lets [hud] show */
     private fun allowedOnScreen(hud: Hud): Boolean {
-        if (isPreviewing(hud)) return true
+        if (isEditorOpen || isPreviewing(hud)) return true
         if (isGuiHidden) return false
         if (allHudsHiddenByKey) return false
         if (isDebugScreenVisible && !hud.showInF3) return false
@@ -1467,6 +1476,7 @@ public object HudManager {
             for (hud in activeInstances) hud.lastUpdate = Long.MIN_VALUE
         }
         refreshSuppressed()
+        HudEditorVisibility.refresh()
 
         geometrySkip = false
         val huds = selectHuds()
@@ -2187,7 +2197,7 @@ public object HudManager {
     }
 
     private fun drawHud(hud: Hud, root: RootNode, ctx: RenderContext) {
-        if (isPreviewing(hud) && (hud.effectivelyHidden || isSuppressed(hud))) {
+        if ((isEditorOpen || isPreviewing(hud)) && (hud.effectivelyHidden || isSuppressed(hud))) {
             ctx.saveLayerAlpha(HIDDEN_HUD_ALPHA)
             root.render(ctx)
             ctx.restore()
@@ -2543,7 +2553,7 @@ public object HudManager {
                     hud.setAbsolutePosition(absX, absY)
                 }
                 migrateLoaded(hud, data)
-                addInstance(hud)
+                addInstance(hud, reveal = false)
                 used.add(cls)
                 i++
             } catch (e: ClassNotFoundException) {
@@ -2589,7 +2599,7 @@ public object HudManager {
                 val hud = h.make()
                 candidate = hud
                 hud.setAbsolutePosition(dx, dy)
-                addInstance(hud)
+                addInstance(hud, reveal = false)
                 registryChanged = knownProviders.add(savedName(cls)) or registryChanged
                 LOGGER.info("Added HUD ${hud.title} at default position ($dx, $dy)")
             } catch (e: Throwable) {

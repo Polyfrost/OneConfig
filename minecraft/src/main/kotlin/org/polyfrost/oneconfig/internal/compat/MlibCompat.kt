@@ -5,6 +5,7 @@ import com.teamresourceful.resourcefulconfig.api.types.ResourcefulConfig
 import com.teamresourceful.resourcefulconfig.api.types.elements.ResourcefulConfigEntryElement
 import com.teamresourceful.resourcefulconfig.api.types.entries.ResourcefulConfigObjectEntry
 import java.lang.reflect.Field
+import java.util.IdentityHashMap
 import java.util.function.Consumer
 import me.owdding.lib.overlays.Overlay
 import me.owdding.lib.overlays.Overlays
@@ -14,6 +15,7 @@ import net.minecraft.client.gui.screens.Screen
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.event.v1.EventManager
+import org.polyfrost.oneconfig.api.hud.v1.HudEditorVisibility
 import org.polyfrost.oneconfig.api.hud.v1.OneConfigHudWrapper
 import org.polyfrost.oneconfig.api.hud.v1.events.HudEditorToggleEvent
 import org.polyfrost.oneconfig.internal.ui.hud.CompatOverlayRenderer
@@ -42,6 +44,7 @@ object MlibCompat {
     )
 
     private var initialized = false
+    private val hudIds = IdentityHashMap<Overlay, String>()
 
     @JvmStatic
     fun onRegister(overlay: Overlay) {
@@ -55,7 +58,7 @@ object MlibCompat {
             }
         }
         CompatLoader.requireTranslations(skip = true) {
-            runCatching { MlibHudWrapper(overlay).register() }
+            runCatching { MlibHudWrapper(overlay).also { it.register() }.let { hudIds[overlay] = it.id } }
                 .onFailure { LOGGER.warn("Failed to register ${overlay.modId} overlay ${overlay.name.string}", it) }
         }
     }
@@ -86,14 +89,21 @@ object MlibCompat {
         val mc = Minecraft.getInstance()
         val field = screenField
         val fake = editScreen
-        val prev = if (field != null && fake != null) {
-            val previous = field.get(mc)
-            runCatching { field.set(mc, fake) }
-            previous
-        } else null
+        val prev = field?.get(mc)
+        var current = prev
+        val hiding = HudEditorVisibility.hiding
         try {
             for (overlay in overlays) {
                 if (!overlay.enabled) continue
+                val id = if (hiding) hudIds[overlay] else null
+                if (id != null && HudEditorVisibility.isLeftOut(id)) continue
+                // it swaps in its example while this screen is open
+                val example = id == null || !HudEditorVisibility.isLive(id)
+                val wanted = if (example) fake else prev
+                if (field != null && fake != null && current !== wanted) {
+                    runCatching { field.set(mc, wanted) }
+                    current = wanted
+                }
                 val pos = overlay.position
                 val pose = ctx.pose()
                 pose.pushMatrix()
@@ -173,6 +183,9 @@ class MlibHudWrapper(private val overlay: Overlay) : OneConfigHudWrapper {
     // setX/setY clamp against bounds
     // some overlays build example ItemStacks for that, which requires bound item components
     override val placementReady: Boolean get() = runCatching { overlay.bounds }.isSuccess
+
+    override fun shouldShow(): Boolean = overlay.enabled &&
+        runCatching { overlay.bounds.let { (width, height) -> width > 0 && height > 0 } }.getOrDefault(true)
 
     override var scaledWidth: Float
         get() {

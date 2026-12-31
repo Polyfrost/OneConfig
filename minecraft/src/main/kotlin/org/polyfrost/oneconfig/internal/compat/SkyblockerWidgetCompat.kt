@@ -238,6 +238,9 @@ internal class SkyblockerWidgetWrapper(private val widget: HudWidget) : OneConfi
 
     override val ownsPlacement: Boolean get() = true
 
+    override fun shouldShow(): Boolean =
+        Utils.isOnSkyblock() && SkyblockerWidgetCompat.positioned(widget)?.widget?.shouldRender() == true
+
     override var x: Float
         get() = deferredX ?: (widget.x * SkyblockerWidgetCompat.tabHudScale())
         set(value) = place(value, null)

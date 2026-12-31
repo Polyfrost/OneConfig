@@ -8,6 +8,7 @@ import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.hud.v1.Hud
+import org.polyfrost.oneconfig.api.hud.v1.HudEditorVisibility
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.internal.ui.components.settings.bumpResetEpoch
 import org.polyfrost.oneconfig.internal.ui.hud.bumpHudUiEpoch
@@ -68,6 +69,15 @@ private fun sameLayout(a: Layout, b: Layout): Boolean {
     return true
 }
 
+/** Whether a HUD went in or out of the editor's view between [a] and [b], which can make it place itself anew */
+private fun viewChanged(a: Layout, b: Layout): Boolean = a.huds.any { (id, entry) ->
+    val other = b.huds[id]
+    other != null && entry.values.any { (path, value) -> other.values[path]?.derived != value.derived }
+}
+
+/** Whether [hud] can only have moved by itself, unlike a member of a selected group which the editor leaves out */
+private fun outOfReach(hud: Hud): Boolean = HudManager.isEditorOpen && HudEditorVisibility.isOutOfReach(hud)
+
 private fun forEachOption(tree: Tree, prefix: String = "", action: (String, Property<*>) -> Unit) {
     for ((id, child) in tree.map) {
         if (id.startsWith("reserved:")) continue
@@ -98,18 +108,19 @@ private fun capture(): Layout {
         val id = tree.id ?: continue
         val values = LinkedHashMap<String, Value>()
         val anchored = hud.isAnchored
+        val hidden = outOfReach(hud)
         forEachOption(tree) { path, prop ->
             val value = prop.get()
             values[path] = if (value == null || WrappingUtils.isSimpleClass(prop.type)) {
-                Value(value, value, anchored && path in DERIVED_WHEN_ANCHORED)
+                Value(value, value, anchored && path in DERIVED_WHEN_ANCHORED || hidden && path in POSITION_OPTIONS)
             } else {
-                Value(Config.copyDefault(prop.type, value), comparable(prop))
+                Value(Config.copyDefault(prop.type, value), comparable(prop), hidden && path in POSITION_OPTIONS)
             }
         }
         for (state in OWN_STATE) {
             if (state.id in values) continue
             val value = state.get(hud)
-            values[OWN_STATE_PREFIX + state.id] = Value(value, value, anchored && state.id in DERIVED_WHEN_ANCHORED)
+            values[OWN_STATE_PREFIX + state.id] = Value(value, value, anchored && state.id in DERIVED_WHEN_ANCHORED || hidden && state.id in POSITION_OPTIONS)
         }
         huds[id] = Entry(hud.javaClass, values)
     }
@@ -159,6 +170,7 @@ private fun revive(id: String, entry: Entry): Hud? {
 
 private fun restore(target: Layout): List<Hud> {
     val revived = ArrayList<Hud>()
+    val changedHuds = ArrayList<Hud>()
     Snapshot.withMutableSnapshot {
         for (hud in ArrayList(HudManager.activeInstances)) {
             val id = hud.tree?.id ?: continue
@@ -173,11 +185,14 @@ private fun restore(target: Layout): List<Hud> {
                 HudManager.markProviderKnown(hud)
                 revived.add(hud)
             } else if (changed) {
+                changedHuds.add(hud)
                 bumpHudUiEpoch(hud)
                 hud.updateAndRecalculate()
             }
         }
     }
+    // a step which only touched HUDs left out of the editor would look like it did nothing
+    if (changedHuds.none(HudEditorVisibility::isInView)) HudEditorVisibility.reveal(changedHuds)
     HudManager.invalidate()
     return revived
 }
@@ -195,6 +210,7 @@ internal class HudHistory {
     private var settling: Layout? = null
     private var pending: Layout? = null
     private var wasBusy = false
+    private var seenView = -1
 
     private fun reset(now: Layout) {
         undoStack.clear()
@@ -235,12 +251,28 @@ internal class HudHistory {
         }
         if (busy || sameLayout(last, now)) {
             if (!busy) pending = null
+            // a drag still has to go back to where it started
+            if (!busy) noteView(last, now)
             settling = null
             return
         }
         pending = now
         val previous = settling
         if (previous != null && sameLayout(previous, now)) record(now) else settling = now
+    }
+
+    private fun noteView(last: Layout, now: Layout) {
+        val view = HudEditorVisibility.viewRevision
+        if (seenView == view) return
+        seenView = view
+        if (viewChanged(last, now)) recorded = now
+    }
+
+    /** Takes in which HUDs are in view right now, so a move of one which just came back is compared from where it is */
+    fun noteView() {
+        val last = recorded ?: return
+        val now = capture()
+        if (last.owner === now.owner && sameLayout(last, now)) noteView(last, now)
     }
 
     fun begin() {

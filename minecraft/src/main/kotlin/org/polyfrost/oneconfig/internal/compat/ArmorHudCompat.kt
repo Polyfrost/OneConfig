@@ -19,6 +19,7 @@ import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.event.v1.EventManager
+import org.polyfrost.oneconfig.api.hud.v1.HudEditorVisibility
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudResize
 import org.polyfrost.oneconfig.api.hud.v1.OneConfigHudWrapper
@@ -38,6 +39,7 @@ object ArmorHudCompat {
 
     private val TRANSLATION_KEY_GETTERS = listOf("getTranslationKey", "getKey", "method_7359")
 
+    private const val HUD_ID = "ukus_armor_hud"
     private const val WIDGET_SHOWN = "widgetShown"
     private const val SHOWN_ALWAYS = "ALWAYS"
 
@@ -227,11 +229,16 @@ object ArmorHudCompat {
 
     @JvmStatic
     fun forcedWidgetShown(config: Any): Any? {
-        if (!HudManager.isEditing) return null
+        if (!HudManager.isEditing || HudEditorVisibility.isLeftOut(HUD_ID)) return null
         val player = callStatic("getCameraPlayer") as? Player ?: return null
         if (!armorEmpty(player)) return null
         val current = fieldValue(config, WIDGET_SHOWN) ?: return null
         return enumConstants(current)?.firstOrNull { enumName(it) == SHOWN_ALWAYS }?.takeIf { it != current }
+    }
+
+    private fun shownInGame(): Boolean {
+        val player = callStatic("getCameraPlayer") as? Player ?: return true
+        return !armorEmpty(player) || config()?.let { enumName(fieldValue(it, WIDGET_SHOWN)) } == SHOWN_ALWAYS
     }
 
     internal fun modToggle(): ModToggle? {
@@ -471,7 +478,7 @@ object ArmorHudCompat {
     }
 
     private class ArmorHudWrapper : OneConfigHudWrapper {
-        override var id: String = "ukus_armor_hud"
+        override var id: String = HUD_ID
 
         override var name: String = ModInfo.loadedMods.firstOrNull { it.id == MOD_ID }?.name ?: "uku's Armor HUD"
 
@@ -480,6 +487,8 @@ object ArmorHudCompat {
         override val ownsPlacement: Boolean get() = true
 
         override val supportsScale: Boolean get() = false
+
+        override fun shouldShow(): Boolean = shownInGame()
 
         override val resizeAxes: HudResize get() = HudResize.None
 

@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
+import org.polyfrost.oneconfig.api.hud.v1.HudEditorVisibility
 import org.polyfrost.oneconfig.api.hud.v1.HudSnapEdge
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -287,7 +288,10 @@ internal class HudDragSnapper {
         Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
     }
 
-    fun startsWith(dragged: List<Rect>): Boolean = context != null && union(dragged) == startRect
+    private var view = 0
+
+    fun isCurrent(dragged: List<Rect>): Boolean =
+        context != null && view == HudEditorVisibility.viewRevision && union(dragged) == startRect
 
     fun begin(
         dragged: List<Rect>,
@@ -297,6 +301,7 @@ internal class HudDragSnapper {
         screenHeight: Float,
     ) {
         val group = union(dragged)
+        view = HudEditorVisibility.viewRevision
         startRect = group
         grabbedRect = grabbed?.takeIf { group != null && it != group }
         val outlines = shapes.mapNotNull(::union)

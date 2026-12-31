@@ -30,11 +30,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,9 +60,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.polyfrost.design.ui.a11y.A11yRole
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.design.ui.components.ControlSize
@@ -76,7 +69,6 @@ import org.polyfrost.design.ui.components.TextButton
 import org.polyfrost.design.ui.components.control
 import org.polyfrost.design.ui.internal.components.Icon
 import org.polyfrost.design.ui.internal.components.backdropBlur
-import org.polyfrost.design.ui.internal.components.canRenderIcon
 import org.polyfrost.design.ui.internal.components.rememberInteractionSource
 import org.polyfrost.design.ui.internal.components.rememberSvgResourcePainter
 import org.polyfrost.design.ui.internal.themes.Accent
@@ -84,38 +76,17 @@ import org.polyfrost.design.ui.internal.themes.DEFAULT_PAGE_OPACITY
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.design.ui.internal.themes.surfaceOpacity
 import org.polyfrost.design.ui.theme.PolyTheme
-import org.polyfrost.oneconfig.api.hud.v1.Hud
-import org.polyfrost.oneconfig.api.hud.v1.HudGroups
+import org.polyfrost.oneconfig.api.hud.v1.HudEditorVisibility
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
-import org.polyfrost.oneconfig.api.hud.v1.HudPreset
 import org.polyfrost.oneconfig.api.ui.v1.HudEditorLauncherButton
 import org.polyfrost.oneconfig.api.ui.v1.HudEditorLauncherSlot
 import org.polyfrost.oneconfig.api.ui.v1.OneConfigUI
-import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigDestination
-import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPages
-import org.polyfrost.oneconfig.internal.ui.api.ConfigData
+import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.translated
-import org.polyfrost.oneconfig.internal.ui.hud.HudModCardData
-import org.polyfrost.oneconfig.internal.ui.hud.isCompatHud
-import org.polyfrost.oneconfig.internal.ui.hud.libraryConfigId
-import org.polyfrost.oneconfig.internal.ui.hud.modNameFor
 import org.polyfrost.oneconfig.internal.ui.navigation.HudPreferencesRoute
-import org.polyfrost.oneconfig.internal.ui.navigation.graph.KeybindsGraph
-import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
-import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
-import org.polyfrost.oneconfig.internal.ui.navigation.graph.ThemesGraph
-import org.polyfrost.oneconfig.internal.ui.navigation.settingsRouteOf
-import org.polyfrost.oneconfig.internal.ui.screens.PREFERENCES_ID
-import org.polyfrost.oneconfig.internal.ui.screens.THEMES_ID
-import org.polyfrost.oneconfig.internal.ui.search.GlobalSettingIndex
-import org.polyfrost.oneconfig.internal.ui.search.SearchCorpus
-import org.polyfrost.oneconfig.internal.ui.search.SearchRow
-import org.polyfrost.oneconfig.internal.ui.search.SearchScope
-import org.polyfrost.oneconfig.internal.ui.search.isShownKeybind
-import org.polyfrost.oneconfig.internal.ui.search.leadsTo
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.ShellController
 import kotlin.math.roundToInt
@@ -139,8 +110,6 @@ private val LAUNCHER_DIM = Color(0x1F000000)
 private const val DEFAULT_BRAND_ICON = "/assets/oneconfig/brand/oneconfig-icon.svg"
 
 internal fun brandIconPath(): String = PolyTheme.brandIconOverride ?: DEFAULT_BRAND_ICON
-
-internal enum class IslandPanel { None, Library, Search }
 
 internal class IslandDragInfo(val title: String, val x: Int, val y: Int, val shortcuts: List<Pair<String, String>>)
 
@@ -302,7 +271,6 @@ private fun IslandScaffold(
 @Composable
 internal fun IslandIdleRow(
     onAdd: () -> Unit,
-    onSearch: () -> Unit,
     onPreferences: () -> Unit,
     onCollapse: () -> Unit,
 ) {
@@ -311,9 +279,24 @@ internal fun IslandIdleRow(
         trailing = { IslandIconButton("up", translated("oneconfig.hud.island.collapse", "Hide the bar"), onCollapse) },
     ) {
         IslandButton(translated("oneconfig.hud.island.add", "Add HUD"), "plus", onAdd, Modifier.weight(1f), style = ControlStyle.Primary)
-        IslandButton(translated("oneconfig.hud.island.search", "Search"), "search", onSearch, Modifier.weight(1f), style = ControlStyle.Ghost)
+        IslandHideInactiveButton(Modifier.weight(1.2f))
         IslandButton(translated("oneconfig.hud.island.preferences", "Preferences"), "cog", onPreferences, Modifier.weight(1f), style = ControlStyle.Ghost)
     }
+}
+
+@Composable
+private fun IslandHideInactiveButton(modifier: Modifier = Modifier) {
+    val hiding = HudEditorVisibility.hideInactive
+    val count = HudEditorVisibility.hiddenCount
+    val label = when {
+        !hiding -> translated("oneconfig.hud.island.hide_inactive", "Hide inactive")
+        count == 0 -> translated("oneconfig.hud.island.show_hidden_none", "Show hidden")
+        else -> translated("oneconfig.hud.island.show_hidden", "Show %d hidden", count)
+    }
+    IslandButton(
+        label, if (hiding) "eye-off" else "eye", { OneConfigConfig.hideInactiveInHudEditor(!hiding) }, modifier,
+        style = if (hiding) ControlStyle.Secondary else ControlStyle.Ghost,
+    )
 }
 
 @Composable
@@ -511,198 +494,52 @@ internal fun IslandFooter(left: String, right: String?) {
     }
 }
 
-internal enum class IslandHitKind(val key: String, val title: String) {
-    Huds("huds", "HUDs"),
-    Mods("mods", "Mods"),
-    Settings("settings", "Settings"),
-    Keybinds("keybinds", "Keybinds"),
-    ;
-
-    val label: String get() = translated("oneconfig.hud.island.group.$key", title)
-}
-
-internal class IslandHit(
-    val key: String,
-    val kind: IslandHitKind,
-    val title: String,
-    val location: String?,
-    val icon: String,
-    val hud: Hud? = null,
-    val hudMod: Hud? = null,
-    val preset: HudPreset? = null,
-    val open: () -> Unit = {},
-)
-
-private fun islandSearchHits(query: String, providers: Collection<Hud>, hudLabel: (Hud) -> String): List<IslandHit> {
-    val known = providers.toHashSet()
-    val out = ArrayList<IslandHit>()
-    val seen = HashSet<String>()
-    for (document in SearchCorpus.search(query, setOf(SearchScope.Huds, SearchScope.Mods, SearchScope.Options, SearchScope.Keybinds))) {
-        val payload = document.payload
-        val hit = when {
-            payload is Hud && payload in known -> {
-                val onScreen = if (isCompatHud(payload)) payload in HudManager.activeInstances else HudManager.hasHudOfType(payload::class.java)
-                val mod = payload.configId?.let(::modNameFor)
-                val location = listOfNotNull(mod, if (onScreen) translated("oneconfig.hud.island.on_screen", "On screen") else null).joinToString("  ·  ")
-                IslandHit("hud:${System.identityHashCode(payload)}", IslandHitKind.Huds, hudLabel(payload), location.ifBlank { null }, "hud", hud = payload)
-            }
-            payload is HudPreset -> {
-                if (!HudGroups.canAdd(payload)) continue
-                val mod = payload.libraryConfigId?.let(::modNameFor)
-                val size = translated("oneconfig.hud.island.group_title", "%d HUDs", payload.members.size)
-                IslandHit("preset:${payload.id}", IslandHitKind.Huds, payload.name, listOfNotNull(mod, size).joinToString("  ·  "), payload.icon?.takeIf(::canRenderIcon) ?: "group", preset = payload)
-            }
-            SearchScope.Mods in document.scopes && payload is ConfigData -> {
-                val title = document.metadata.title ?: continue
-                val icon = payload.icon?.takeIf(::canRenderIcon) ?: "settings"
-                IslandHit("mod:${payload.id}", IslandHitKind.Mods, title, null, icon, hudMod = (payload as? HudModCardData)?.hud) { openMod(payload) }
-            }
-            SearchScope.Keybinds in document.scopes -> {
-                if (!isShownKeybind(payload)) continue
-                val title = document.metadata.title ?: continue
-                IslandHit("keybind:${document.id}", IslandHitKind.Keybinds, title, document.metadata.modTitle, "keyboard") { openKeybind(title) }
-            }
-            SearchScope.Options in document.scopes -> {
-                val title = document.metadata.title ?: continue
-                val row = GlobalSettingIndex.rowOf(document)?.takeIf { it.leadsTo(payload) } ?: continue
-                val location = listOfNotNull(row.modTitle, row.groupLabel?.takeIf { it.isNotBlank() }).joinToString(" › ").ifBlank { null }
-                IslandHit("option:${document.id}", IslandHitKind.Settings, title, location, "settings") { openOption(row, payload) }
-            }
-            else -> null
-        } ?: continue
-        if (seen.add(hit.key)) out += hit
-    }
-    return out.groupBy { it.kind }.toSortedMap(compareBy { it.ordinal }).values.flatten()
-}
-
 // built-in pages are opened by their internal graph route, which only open(route) takes
 @Suppress("DEPRECATION")
 internal fun openModsPage() = OneConfigUI.open(ModsGraph)
 
 // built-in pages are opened by their internal graph route, which only open(route) takes
 @Suppress("DEPRECATION")
-private fun openKeybind(title: String) {
-    ShellController.shared.navigation.searchAfterNextNavigation(title)
-    OneConfigUI.open(KeybindsGraph)
-}
-
-// built-in pages are opened by their internal graph route, which only open(route) takes
-@Suppress("DEPRECATION")
 internal fun openPreferencesPage() = OneConfigUI.open(HudPreferencesRoute)
 
-private fun openMod(mod: ConfigData) {
-    val onOpen = mod.onOpen
-    if (onOpen != null) onOpen() else OneConfigUI.open(OneConfigDestination.ModConfig(OneConfigPages.modConfig(mod.id)))
+private fun searchMainMenu(query: String) {
+    ShellController.shared.navigation.paletteAfterNextNavigation(query)
+    openModsPage()
 }
 
-// built-in pages are opened by their internal graph route, which only open(route) takes
-@Suppress("DEPRECATION")
-private fun openOption(row: SearchRow, anchor: Any?) {
-    val id = row.mod?.id ?: return
-    val route: Any? = when {
-        row.submenu != null -> ModConfigRoute(id, submenu = row.submenu)
-        settingsRouteOf(anchor) != null -> settingsRouteOf(anchor)
-        id == PREFERENCES_ID -> PreferencesGraph
-        id == THEMES_ID -> ThemesGraph
-        else -> ModConfigRoute(id)
-    }
-    anchor?.let(ShellController.shared.navigation::jumpAfterNextNavigation)
-    OneConfigUI.open(route)
-}
-
+/** Hands [query] to the main menu's search, which also covers mods, settings and keybinds */
 @Composable
-internal fun IslandSearchResults(
-    query: String,
-    providers: Collection<Hud>,
-    hudLabel: (Hud) -> String,
-    submittedQuery: String?,
-    onConsumeSubmit: () -> Unit,
-    onHud: (Hud) -> Unit,
-    onHudMod: (Hud) -> Unit,
-    onPreset: (HudPreset) -> Unit,
-    modifier: Modifier = Modifier,
-    defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
-) {
-    val theme = LocalTheme.current
-    var hits by remember { mutableStateOf(emptyList<IslandHit>()) }
-    var hitsQuery by remember { mutableStateOf<String?>("") }
-    val currentHudLabel by rememberUpdatedState(hudLabel)
-    val currentOnConsumeSubmit by rememberUpdatedState(onConsumeSubmit)
-    LaunchedEffect(query, providers, SearchCorpus.revision) {
-        hitsQuery = null
-        val label = currentHudLabel
-        hits = if (query.isBlank()) emptyList() else withContext(defaultDispatcher) { islandSearchHits(query.trim(), providers, label) }
-        hitsQuery = query
-    }
-
-    fun activate(hit: IslandHit) {
-        if (hitsQuery != query) return
-        when {
-            hit.hud != null -> onHud(hit.hud)
-            hit.hudMod != null -> onHudMod(hit.hudMod)
-            hit.preset != null -> onPreset(hit.preset)
-            else -> hit.open()
-        }
-    }
-    LaunchedEffect(submittedQuery, hitsQuery) {
-        val wanted = submittedQuery ?: return@LaunchedEffect
-        if (hitsQuery != query) return@LaunchedEffect
-        currentOnConsumeSubmit()
-        if (wanted == query) hits.firstOrNull()?.let(::activate)
-    }
-    if (query.isBlank()) return
-    if (hits.isEmpty()) {
-        Text(
-            translated("oneconfig.hud.island.no_results", "Nothing matches that search."),
-            color = theme.textColorSecondary,
-            fontSize = 12.sp,
-            modifier = modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-        )
-        return
-    }
-    LazyColumn(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        var lastKind: IslandHitKind? = null
-        for (hit in hits) {
-            if (hit.kind != lastKind) {
-                val kind = hit.kind
-                val top = if (lastKind == null) 6.dp else 12.dp
-                item(key = "header:${kind.key}") {
-                    Text(
-                        kind.label.uppercase(),
-                        color = theme.textColorSecondary,
-                        fontSize = 11.sp,
-                        modifier = Modifier.padding(start = 10.dp, top = top, bottom = 6.dp),
-                    )
-                }
-                lastKind = kind
-            }
-            item(key = hit.key) {
-                SearchHitRow(hit) { activate(hit) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchHitRow(hit: IslandHit, onClick: () -> Unit) {
+internal fun IslandMainSearchRow(query: String, onLeave: () -> Unit) {
     val theme = LocalTheme.current
     val source = rememberInteractionSource()
     val hovered by source.collectIsHoveredAsState()
+    val label = translated("oneconfig.hud.island.search_main", "Search \"%s\" in the main menu", query)
     Row(
         Modifier
             .fillMaxWidth()
-            .height(36.dp)
+            .height(32.dp)
             .clip(theme.buttonShape)
             .background(if (hovered) theme.textColor.copy(alpha = 0.07f) else Color.Transparent)
-            .control(hit.title, onClick, role = A11yRole.Button, indication = false, interactionSource = source)
-            .padding(horizontal = 10.dp),
+            .control(
+                label,
+                {
+                    onLeave()
+                    searchMainMenu(query)
+                },
+                role = A11yRole.Button,
+                indication = false,
+                interactionSource = source,
+            )
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(hit.icon, modifier = Modifier.size(16.dp), color = theme.textColor)
-        Text(hit.title, color = theme.textColor, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        Spacer(Modifier.weight(0.01f))
-        if (hit.location != null) Text(hit.location, color = theme.textColorSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon("search", modifier = Modifier.size(14.dp), color = theme.textColorSecondary)
+        Text(label, color = theme.textColor, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Text(
+            translated("oneconfig.hud.island.search_main_hint", "Mods, settings and keybinds"),
+            color = theme.textColorSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

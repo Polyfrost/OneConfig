@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.api.hud.v1
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
@@ -72,6 +73,7 @@ private class OneConfigHudCompat(val wrapper: OneConfigHudWrapper) :
     override val profileLocalTree: Boolean get() = false
 
     override fun update(): Boolean = false
+    override fun shouldShow(): Boolean = guard("shouldShow", true) { wrapper.shouldShow() }
     override fun multipleInstancesAllowed(): Boolean = false
 
     override fun deletable(): Boolean = faulted
@@ -265,6 +267,10 @@ public interface OneConfigHudWrapper {
         set(_) {}
 
     public val supportsScale: Boolean get() = true
+
+    /** Whether the other mod draws this in game right now, see [Hud.shouldShow] */
+    @ApiStatus.Experimental
+    public fun shouldShow(): Boolean = true
 
     public val placementReady: Boolean get() = true
 

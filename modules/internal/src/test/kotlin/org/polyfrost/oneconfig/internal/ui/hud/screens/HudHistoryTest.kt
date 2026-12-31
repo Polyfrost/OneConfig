@@ -28,6 +28,7 @@ package org.polyfrost.oneconfig.internal.ui.hud.screens
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -37,10 +38,12 @@ import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
+import org.polyfrost.oneconfig.api.hud.v1.HudEditorVisibility
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudPresetAction
 import org.polyfrost.oneconfig.api.hud.v1.TextHud
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedAmount
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedColor
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedOptions
@@ -116,6 +119,154 @@ class HudHistoryTest {
 
         assertNotNull(history.undo())
         assertEquals(10f, hud.x, 0.01f)
+    }
+
+    @OptIn(ExperimentalOneConfigUiApi::class)
+    @Test
+    fun hudPlacingItselfAsItComesIntoViewIsNoStep() {
+        val hud = place()
+        setEditorOpen(true)
+        try {
+            HudEditorVisibility.hideInactive = true
+            HudEditorVisibility.select(emptySet())
+            history.poll(false)
+            HudEditorVisibility.hideInactive = false
+            hud.withSystemPosition { hud.setAbsolutePosition(200f, 120f) }
+            settle()
+            assertNull(history.undo(), "it was not in view, so nobody moved it")
+
+            hud.setAbsolutePosition(50f, 60f)
+            settle()
+            assertNotNull(history.undo())
+            assertEquals(200f, hud.x, 0.01f)
+        } finally {
+            HudEditorVisibility.hideInactive = false
+            setEditorOpen(false)
+        }
+    }
+
+    @OptIn(ExperimentalOneConfigUiApi::class)
+    @Test
+    fun aHudLeavingTheViewMidDragKeepsWhereTheDragStarted() {
+        val dragged = place()
+        val other = place()
+        setEditorOpen(true)
+        try {
+            HudEditorVisibility.hideInactive = false
+            HudEditorVisibility.select(setOf(dragged))
+            history.poll(false)
+
+            dragged.setAbsolutePosition(100f, 60f)
+            history.poll(true)
+            HudEditorVisibility.hideInactive = true
+            HudEditorVisibility.select(setOf(dragged))
+            assertFalse(HudEditorVisibility.isInView(other))
+            history.poll(true)
+            dragged.setAbsolutePosition(200f, 120f)
+            history.poll(true)
+            settle()
+
+            assertNotNull(history.undo())
+            assertEquals(10f, dragged.x, 0.01f)
+            assertEquals(10f, dragged.y, 0.01f)
+        } finally {
+            HudEditorVisibility.hideInactive = false
+            setEditorOpen(false)
+        }
+    }
+
+    @OptIn(ExperimentalOneConfigUiApi::class)
+    @Test
+    fun aMoveIsKeptWhenTheHudLeavesWithTheSelection() {
+        val hud = place()
+        val inWorld = HudManager.inWorld
+        HudManager.inWorld = true
+        setEditorOpen(true)
+        try {
+            HudEditorVisibility.select(setOf(hud))
+            HudEditorVisibility.hideInactive = true
+            history.poll(false)
+            hud.setAbsolutePosition(200f, 120f)
+            history.checkpoint()
+            HudEditorVisibility.select(emptySet())
+            assertFalse(HudEditorVisibility.isInView(hud))
+            settle()
+            assertNotNull(history.undo())
+            assertEquals(10f, hud.x, 0.01f)
+
+            HudEditorVisibility.select(emptySet())
+            assertFalse(HudEditorVisibility.isInView(hud))
+            assertNotNull(history.redo())
+            assertEquals(200f, hud.x, 0.01f)
+        } finally {
+            HudEditorVisibility.hideInactive = false
+            HudManager.inWorld = inWorld
+            setEditorOpen(false)
+        }
+    }
+
+    @OptIn(ExperimentalOneConfigUiApi::class)
+    @Test
+    fun aMoveRightAfterTheHudComesBackIsUndone() {
+        val hud = place()
+        val inWorld = HudManager.inWorld
+        HudManager.inWorld = true
+        setEditorOpen(true)
+        try {
+            HudEditorVisibility.hideInactive = true
+            HudEditorVisibility.select(emptySet())
+            assertFalse(HudEditorVisibility.isInView(hud))
+            history.poll(false)
+
+            HudEditorVisibility.select(setOf(hud))
+            history.noteView()
+            hud.setAbsolutePosition(11f, 10f)
+            settle()
+            assertNotNull(history.undo())
+            assertEquals(10f, hud.x, 0.01f)
+        } finally {
+            HudEditorVisibility.hideInactive = false
+            HudManager.inWorld = inWorld
+            setEditorOpen(false)
+        }
+    }
+
+    @OptIn(ExperimentalOneConfigUiApi::class)
+    @Test
+    fun draggingAGroupUndoesItsMemberOutOfViewToo() {
+        val hidden = place()
+        val shown = place()
+        val inWorld = HudManager.inWorld
+        HudManager.inWorld = true
+        setEditorOpen(true)
+        try {
+            HudEditorVisibility.hideInactive = true
+            setLive(setOf(shown))
+            HudEditorVisibility.select(emptySet())
+            history.poll(false)
+
+            HudEditorVisibility.select(setOf(shown, hidden))
+            assertFalse(HudEditorVisibility.isInView(hidden))
+            history.noteView()
+            hidden.setAbsolutePosition(200f, 120f)
+            settle()
+            assertNotNull(history.undo())
+            assertEquals(10f, hidden.x, 0.01f)
+        } finally {
+            HudEditorVisibility.hideInactive = false
+            HudManager.inWorld = inWorld
+            setEditorOpen(false)
+        }
+    }
+
+    // which HUDs show in game is only checked as a frame is drawn
+    private fun setLive(huds: Set<Hud>) {
+        HudEditorVisibility::class.java.getDeclaredMethod("setLive", Set::class.java).apply { isAccessible = true }.invoke(HudEditorVisibility, huds)
+    }
+
+    // opening it for real posts an event, which needs a running game
+    private fun setEditorOpen(open: Boolean) {
+        HudManager::class.java.getDeclaredField("isEditorOpen").apply { isAccessible = true }.setBoolean(HudManager, open)
     }
 
     @Test

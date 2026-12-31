@@ -306,7 +306,10 @@ object SkyHanniHudCompat {
 }
 
 private class SkyHanniHudWrapper(private val internalName: String) : OneConfigHudWrapper {
-    private val position: Any? get() = SkyHanniHudCompat.position(internalName)
+    private val position: Any? get() = SkyHanniHudCompat.position(internalName)?.also { lastPosition = it }
+
+    // what SkyHanni saves, so it still says where the element is once SkyHanni forgets that it was drawn
+    private var lastPosition: Any? = SkyHanniHudCompat.position(internalName)
 
     override var id: String = "skyhanni_" + internalName.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
 
@@ -316,16 +319,19 @@ private class SkyHanniHudWrapper(private val internalName: String) : OneConfigHu
 
     override val placementReady: Boolean get() = position != null
 
+    // SkyHanni forgets the position of an element it has not drawn for 15 seconds
+    override fun shouldShow(): Boolean = position != null
+
     override var x: Float
-        get() = position?.let { SkyHanniHudCompat.absX(it).toFloat() } ?: 0f
+        get() = (position ?: lastPosition)?.let { SkyHanniHudCompat.absX(it).toFloat() } ?: 0f
         set(value) = move(value, horizontal = true)
 
     override var y: Float
-        get() = position?.let { SkyHanniHudCompat.absY(it).toFloat() } ?: 0f
+        get() = (position ?: lastPosition)?.let { SkyHanniHudCompat.absY(it).toFloat() } ?: 0f
         set(value) = move(value, horizontal = false)
 
     private fun move(value: Float, horizontal: Boolean) {
-        val position = position ?: return
+        val position = position ?: lastPosition ?: return
         val current = if (horizontal) SkyHanniHudCompat.absX(position) else SkyHanniHudCompat.absY(position)
         val delta = Math.round(value) - current
         if (delta == 0) return
@@ -337,9 +343,9 @@ private class SkyHanniHudWrapper(private val internalName: String) : OneConfigHu
     }
 
     override var scale: Float
-        get() = (position?.let { SkyHanniHudCompat.call(it, "getScale") } as? Number)?.toFloat() ?: 1f
+        get() = ((position ?: lastPosition)?.let { SkyHanniHudCompat.call(it, "getScale") } as? Number)?.toFloat() ?: 1f
         set(value) {
-            val position = position ?: return
+            val position = position ?: lastPosition ?: return
             runCatching { SkyHanniHudCompat.call(position, "setScale", value) }
             SkyHanniHudCompat.markDirty()
         }

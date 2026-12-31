@@ -10,6 +10,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Keybind
 import org.polyfrost.oneconfig.api.config.v1.annotations.Number
 import org.polyfrost.oneconfig.api.config.v1.annotations.Slider
 import org.polyfrost.oneconfig.api.config.v1.annotations.Switch
+import org.polyfrost.oneconfig.api.hud.v1.HudEditorVisibility
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen
@@ -298,6 +299,9 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
         @Include private var enableHudEditorSounds = true
 
         @Include @JvmField var hudEditorTourSeen: Boolean = false
+
+        /** Whether the HUD editor only has the HUDs which are showing in game */
+        @Include @JvmField var hudEditorHideInactive: Boolean = false
 
         @Include @JvmField var hotwireTourSeen: Boolean = false
 
@@ -713,6 +717,12 @@ open class OneConfigConfig : Config("oneconfig.json", "assets/oneconfig/brand/on
             }
             hudEditorTourSeen = true
             INSTANCE?.persist("hudEditorTourSeen", true)
+        }
+
+        fun hideInactiveInHudEditor(hide: Boolean) {
+            HudEditorVisibility.hideInactive = hide
+            hudEditorHideInactive = hide
+            INSTANCE?.persist("hudEditorHideInactive", hide)
         }
 
         fun markHotwireTourSeen() {

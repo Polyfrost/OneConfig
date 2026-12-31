@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -123,9 +124,10 @@ private class PaletteHit(
 
 @Composable
 internal fun BoxScope.CommandPaletteOverlay() {
-    val palette = LocalShell.current.palette
+    val shell = LocalShell.current
+    val palette = shell.palette
     val entry by LocalShellNavController.current.currentBackStackEntryAsState()
-    LaunchedEffect(entry?.id) { palette.hide() }
+    LaunchedEffect(entry?.id) { if (entry != null) palette.onPageChanged(shell.navigation.currentRoute) }
     DisposableEffect(Unit) { onDispose { palette.hide() } }
     AnimatedVisibility(palette.open, Modifier.matchParentSize(), enter = Motion.enter(fadeIn()), exit = Motion.exit(fadeOut())) {
         Box(
@@ -142,7 +144,7 @@ internal fun BoxScope.CommandPaletteOverlay() {
         exit = Motion.exit(fadeOut() + scaleOut(targetScale = 0.97f)),
     ) {
         EscapeCloses { palette.hide() }
-        CommandPalette { palette.hide() }
+        key(palette.handoff) { CommandPalette { palette.hide() } }
     }
 }
 
@@ -150,7 +152,7 @@ internal fun BoxScope.CommandPaletteOverlay() {
 private fun CommandPalette(defaultDispatcher: CoroutineDispatcher = Dispatchers.Default, onClose: () -> Unit) {
     val theme = LocalTheme.current
     val shell = LocalShell.current
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(shell.palette.query) }
     var hits by remember { mutableStateOf(emptyList<PaletteHit>()) }
     var queryGen by remember { mutableIntStateOf(0) }
     var hitsGen by remember { mutableIntStateOf(0) }

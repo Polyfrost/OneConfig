@@ -152,6 +152,9 @@ private const val MAX_ANCHOR_DEPTH = 16
 
 private const val MIN_VISIBLE = 12f
 
+/** Roomy enough that no HUD is squeezed when only its natural size matters */
+private const val UNBOUNDED_LAYOUT = 2000f
+
 // far enough from the Int limits that moving HUDs in front of each other cannot overflow
 internal const val MAX_Z_ORDER = 500_000_000
 
@@ -310,6 +313,18 @@ public abstract class Hud(
         } finally {
             _staticWidth.value = wasStatic
         }
+    }
+
+    /**
+     * Whether its content takes up no space, as when a list has no rows
+     *
+     * Reads the last layout unless [layout] asks for a new one, which only a HUD the frame leaves out needs
+     */
+    internal fun drawsNothing(layout: Boolean): Boolean {
+        if (this is LegacyHudMarker) return false
+        val rt = runtime
+        if (layout) rt.frame(UNBOUNDED_LAYOUT, UNBOUNDED_LAYOUT)
+        return rt.root.width <= 0f || rt.root.height <= 0f
     }
 
     /**
@@ -2269,7 +2284,7 @@ public abstract class Hud(
     }
 
     public fun updateAndRecalculate() {
-        update()
+        HudEditorVisibility.update(this)
     }
 
     public open fun setup() {}

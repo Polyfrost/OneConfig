@@ -91,6 +91,31 @@ class HudProfileIsolationTest {
     }
 
     @Test
+    fun switchingProfilesInTheEditorKeepsInactiveHudsOut() {
+        HudManager.register(ProfileTestHud())
+        launch()
+        hud().hidden = true
+        ConfigManager.active().saveAll()
+        ConfigManager.createProfile(PROFILE)
+
+        val inWorld = HudManager.inWorld
+        HudManager.inWorld = true
+        set("isEditorOpen", true)
+        HudEditorVisibility.hideInactive = true
+        try {
+            HudEditorVisibility.refresh()
+            ConfigManager.openProfile("")
+            HudEditorVisibility.refresh(System.nanoTime() + 1_000_000_000L)
+            assertTrue(hud().hidden)
+            assertFalse(HudEditorVisibility.isInView(hud()), "nobody picked it, it only came along with the profile")
+        } finally {
+            set("isEditorOpen", false)
+            HudEditorVisibility.hideInactive = false
+            HudManager.inWorld = inWorld
+        }
+    }
+
+    @Test
     fun aHudWhoseStaticSizeIsNotKnownYetKeepsItsResetDefaultOpen() {
         val provider = UnsizedHud()
         HudManager.register(provider)
