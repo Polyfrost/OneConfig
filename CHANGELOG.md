@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stella compatibility on Minecraft 26.3 and 26.4
 - API: `Hud.zOrder` sets the drawing order of a HUD, and `Hud.isChatWindow` marks the HUD which stands for the vanilla chat
 - API: `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class fits the given type
+- API: `PageGroup.SETTINGS` adds a page to Settings, and `PageGroup.ACCOUNT` opens a page from the player head in the sidebar
 - API: Handlers of `ChatEvent.Send` can change the message before it is sent
 
 ### Changed
@@ -30,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Hotwire page lists the mods Hotwire won't switch with a lock that says why, and picking a mod Hotwire can't switch right now says why instead of picking it
 - The HUD editor is faster with SkyHanni
 - The settings panel and action bar in the HUD editor hide while a HUD is moved or resized
+- Settings is a page of its own with its own sidebar and search, opened from the button next to the bell. Preferences are in it as OneConfig Menu and HUDs, next to Changelog and Credits
+- The sidebar is shorter, and pages from mods are under "Extras"
 - API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
 - API: `ClipboardHelper.setImage` can be called from any thread on macOS, where only the clipboard access itself now runs on the render thread
 - API: `@PreviousNames` and `previousNames()` now take plain old IDs from the same config or accordion rather than category paths
@@ -39,8 +42,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - Removed custom config UI and mod toggle for wWaypoints, as wWaypoints 0.9.2 and above now handles this itself
 - Removed the HUD drag opacity option. The menu still dims while a HUD behind it is dragged
+- Removed the Selection Box Animation, Selection Box Animation Duration, Animate Search Results, Page Animation Duration, Show Keybind Hints and Lower Music During Ambience options, which now always use their defaults
+- Removed the Menu, Click, Slider and HUD Editor Sounds options, which UI Sounds now covers
 
 ### Fixed
+- UI Ambience no longer silences the game's music when its volume is 0
+- Switching profiles with the menu open now applies the new profile's UI Ambience settings
 - The Scale of a HUD, or of several together, now shows the real scale, like 3x at GUI scale 3. HUDs keep their size
 - "Set every HUD to" now gives HUDs the same size when only some follow the GUI scale
 - Turning Follow GUI scale back on now returns the HUD to the GUI scale instead of keeping its size

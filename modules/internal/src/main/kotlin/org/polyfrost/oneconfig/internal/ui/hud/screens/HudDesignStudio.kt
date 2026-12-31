@@ -1551,8 +1551,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     var pendingPress by remember { mutableStateOf<PendingPress?>(null) }
     val dragSnapper = remember { HudDragSnapper() }
     var altHeld by remember { mutableStateOf(false) }
-    var gridKeyHeld by remember { mutableStateOf(false) }
-    var ghostKeyHeld by remember { mutableStateOf(false) }
+    val gridKey = remember { EditorToggleKey(Platform.compatibility().keys().keyG) }
+    val ghostKey = remember { EditorToggleKey(Platform.compatibility().keys().keyV) }
 
     var isResizing by remember { mutableStateOf(false) }
     var resizedHud by remember { mutableStateOf<Hud?>(null) }
@@ -3241,11 +3241,9 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         if (Controllers.isActive && !rootHasFocus) focusCanvas()
     }
 
-    val marqueeAnimEnabled = OneConfigConfig.marqueeSelectionAnim
-    val marqueeAnimDuration = OneConfigConfig.marqueeSelectionAnimDuration.toInt().coerceAtLeast(1)
     val marqueeAlpha by Motion.animateFloatAsState(
         if (marqueeActive) 1f else 0f,
-        tween(if (marqueeAnimEnabled) marqueeAnimDuration else 0),
+        tween(150),
         label = "marqueeAlpha",
     )
 
@@ -3395,10 +3393,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             }
             .onKeyEvent { keyEvent ->
                 if (keyEvent.key == Key.AltLeft || keyEvent.key == Key.AltRight) altHeld = keyEvent.type == KeyEventType.KeyDown
-                if (keyEvent.type == KeyEventType.KeyUp) {
-                    if (EditorToggleKeys.isGrid(keyEvent)) gridKeyHeld = false
-                    if (EditorToggleKeys.isVanillaOutlines(keyEvent)) ghostKeyHeld = false
-                }
+                val gridPressed = gridKey.pressed()
+                val ghostPressed = ghostKey.pressed()
                 if (keyEvent.type != KeyEventType.KeyDown) return@onKeyEvent false
                 if (keyEvent.key !in ARROW_KEYS && keyEvent.key !in MODIFIER_KEYS) endMoveSession()
                 if (tourBlocksEditor) {
@@ -3474,24 +3470,18 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     }
                     return@onKeyEvent true
                 }
-                if (EditorToggleKeys.isVanillaOutlines(keyEvent) && !TextInputFocus.isTyping &&
+                if (ghostPressed && !TextInputFocus.isTyping &&
                     !keyEvent.isCtrlPressed && !keyEvent.isMetaPressed && !keyEvent.isAltPressed
                 ) {
-                    if (!ghostKeyHeld) {
-                        ghostKeyHeld = true
-                        HudEditorViewport.vanillaGhostsEnabled = !HudEditorViewport.vanillaGhostsEnabled
-                    }
+                    HudEditorViewport.vanillaGhostsEnabled = !HudEditorViewport.vanillaGhostsEnabled
                     return@onKeyEvent true
 
                 }
-                if (EditorToggleKeys.isGrid(keyEvent) && !TextInputFocus.isTyping &&
+                if (gridPressed && !TextInputFocus.isTyping &&
 
                     !keyEvent.isCtrlPressed && !keyEvent.isMetaPressed && !keyEvent.isAltPressed
                 ) {
-                    if (!gridKeyHeld) {
-                        gridKeyHeld = true
-                        HudEditorViewport.gridEnabled = !HudEditorViewport.gridEnabled
-                    }
+                    HudEditorViewport.gridEnabled = !HudEditorViewport.gridEnabled
                     return@onKeyEvent true
                 }
                 if (selectedHuds.isEmpty()) return@onKeyEvent false

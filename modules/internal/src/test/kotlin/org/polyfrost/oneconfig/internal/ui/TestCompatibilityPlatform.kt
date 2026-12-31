@@ -77,14 +77,15 @@ private object TestKeys : Keys by letterKeys()
 
 private val NAMED_KEYS = listOf("LeftShift", "LeftControl", "LeftAlt", "LeftSuper", "RightShift", "RightControl", "RightAlt", "RightSuper")
 
+/** Gives every key its own code, which for a letter is the letter itself */
 private fun letterKeys() = Proxy.newProxyInstance(Keys::class.java.classLoader, arrayOf(Keys::class.java)) { _, method, _ ->
     val name = method.name.removePrefix("getKey")
     when {
         method.name == "printedKeys" -> printedKeys
-        !method.name.startsWith("getKey") -> throw UnsupportedOperationException("${method.name} is not available in tests")
+        method.returnType != Int::class.javaPrimitiveType -> "key"
         name.length == 1 -> name.single().code
         name == "Slash" -> '/'.code
         name in NAMED_KEYS -> 340 + NAMED_KEYS.indexOf(name)
-        else -> 1000 + name.hashCode() % 1000
+        else -> 1000 + Keys::class.java.methods.map { it.name }.sorted().indexOf(method.name)
     }
 } as Keys

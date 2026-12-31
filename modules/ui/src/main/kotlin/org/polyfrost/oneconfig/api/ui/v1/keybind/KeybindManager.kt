@@ -46,6 +46,7 @@ public object KeybindManager {
     private val newPresses = ArrayList<Press>()
     private var inputChanged = false
 
+    private var screenOpen = false
     private var mirroredDefaultsStale = false
     private var layoutKnown = false
     private val layoutActions = ArrayList<Runnable>()
@@ -57,7 +58,7 @@ public object KeybindManager {
             if (key == 0) return@eventHandler
             if (state == KeyInputEvent.REPEAT) return@eventHandler
             if (state == KeyInputEvent.PRESSED) {
-                refreshLayout()
+                if (screenOpen) refreshLayout()
                 downKeys += key
                 recordPress(key, isMouse = false)
             } else {
@@ -87,6 +88,7 @@ public object KeybindManager {
         }
 
         eventHandler { (screen): ScreenOpenEvent ->
+            screenOpen = screen != null
             if (screen == null) {
                 TextInputFocus.clear()
                 clearState()

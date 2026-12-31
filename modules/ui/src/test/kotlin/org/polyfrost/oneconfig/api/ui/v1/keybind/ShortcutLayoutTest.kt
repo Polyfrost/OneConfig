@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.KeyInputEvent
+import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.event.v1.events.WindowFocusEvent
 
@@ -21,6 +22,7 @@ class ShortcutLayoutTest {
         KeybindManager.unregister(undo)
         testLayout = emptyMap()
         ShortcutLayout.refresh()
+        EventManager.INSTANCE.post(ScreenOpenEvent(null))
         EventManager.INSTANCE.post(WindowFocusEvent.Lost.INSTANCE)
     }
 
@@ -35,6 +37,7 @@ class ShortcutLayoutTest {
     @Test
     fun switchingTheLayoutMovesTheShortcutOnTheNextPress() {
         KeybindManager.register(undo)
+        EventManager.INSTANCE.post(ScreenOpenEvent(Any()))
         assertEquals(listOf(true, false), press('Z'))
         testLayout = printed(AZERTY)
         assertEquals(emptyList<Boolean>(), press('Z'))
