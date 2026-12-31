@@ -66,6 +66,8 @@ import java.util.concurrent.atomic.AtomicReference
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
 import java.util.function.Predicate
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 internal fun Throwable.isFatalHudFailure(): Boolean = this is VirtualMachineError
 
@@ -180,8 +182,11 @@ public object HudManager {
         val h = guiScreenHeight
         if (w > 0f) layoutRefWidth = w
         if (h > 0f) layoutRefHeight = h
-        if (w > 0f && h > 0f) layoutRefGuiScale = Platform.compatibility().options().guiScale
+        if (w > 0f && h > 0f) layoutRefGuiScale = fixedHudsGuiScale()
     }
+
+    private fun fixedHudsGuiScale(): Float =
+        if (activeInstances.any { !it.useGuiScale }) Platform.compatibility().options().guiScale else 0f
 
     @Volatile @JvmField public var isDebugScreenVisible: Boolean = false
     @Volatile @JvmField public var isTabListVisible: Boolean = false
@@ -2446,35 +2451,41 @@ public object HudManager {
     }
 
     private fun migratePositions(screenWidth: Float, screenHeight: Float) {
-        if (screenWidth <= 0f || screenHeight <= 0f) return
+        if (screenWidth <= 0f || screenHeight <= 0f || activeInstances.none { it.posSchema < POS_SCHEMA }) return
         val gridW = screenWidth / GRID_SIZE
         val gridH = screenHeight / GRID_SIZE
-        var migrated = false
         var convertedGrid = false
-        val arrangedElsewhere = layoutRefWidth > 0f && layoutRefHeight > 0f &&
-            (layoutRefWidth != screenWidth || layoutRefHeight != screenHeight)
+        val guiScale = fixedHudsGuiScale()
+        val arrangedGuiScale = arrangedGuiScale(screenWidth, screenHeight, guiScale)
         for (hud in activeInstances) {
             if (hud.posSchema >= POS_SCHEMA) continue
+            val storedAt = if (hud.posSchema < 1 || arrangedGuiScale == 0f) guiScale else arrangedGuiScale
             if (hud.posSchema < 1) {
                 convertedGrid = true
                 hud.relativeX *= gridW
                 hud.relativeY *= gridH
-                hud.scaleOffsets(1f / hud.positionScale)
-            } else if (!arrangedElsewhere) {
-                hud.scaleOffsets(1f / hud.positionScale)
             }
+            if (!hud.useGuiScale && storedAt > 0f && hud.fixedGuiScale > 0f) hud.scaleOffsets(storedAt / hud.fixedGuiScale)
             hud.posSchema = POS_SCHEMA
-            migrated = true
         }
-        if (!migrated) return
         if (convertedGrid) {
             layoutRefWidth = screenWidth
             layoutRefHeight = screenHeight
-        }
-        if (layoutRefWidth == screenWidth && layoutRefHeight == screenHeight) {
-            layoutRefGuiScale = Platform.compatibility().options().guiScale
+            layoutRefGuiScale = guiScale
+        } else if (arrangedGuiScale > 0f) {
+            layoutRefGuiScale = arrangedGuiScale
         }
         invalidate()
+    }
+
+    private fun arrangedGuiScale(screenWidth: Float, screenHeight: Float, guiScale: Float): Float {
+        if (layoutRefWidth <= 0f || layoutRefHeight <= 0f) return 0f
+        if (layoutRefWidth == screenWidth && layoutRefHeight == screenHeight) return guiScale
+        val arranged = (screenWidth * guiScale / layoutRefWidth).roundToInt().toFloat()
+        val rounding = maxOf(arranged, guiScale)
+        val sameWindow = abs(layoutRefWidth * arranged - screenWidth * guiScale) <= rounding &&
+            abs(layoutRefHeight * arranged - screenHeight * guiScale) <= rounding
+        return if (sameWindow) arranged else 0f
     }
 
     private fun loadFromActiveProfile(prefetched: Collection<Tree>? = null) {

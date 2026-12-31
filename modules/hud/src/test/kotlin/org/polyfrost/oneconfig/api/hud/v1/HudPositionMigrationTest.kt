@@ -151,18 +151,25 @@ class HudPositionMigrationTest {
             assertEquals(150f, hud.relativeX, 0.001f)
             assertTrue(hud.isAtDefaultPosition, "stored defaults must follow a change of units")
 
-            hud.posSchema = 1
-            hud.useGuiScale = false
-            hud.fixedGuiScale = 3f
-            hud.relativeX = 100f
-            hud.anchorOffsetX = 20f
-            HudManager.layoutRefWidth = 640f
-            HudManager.layoutRefHeight = 360f
-            m.invoke(HudManager, 480f, 270f)
-            assertEquals(2, hud.posSchema)
-            assertEquals(100f, hud.relativeX, 0.001f, "a layout arranged on another screen was at the scale the HUD is fixed to")
-            assertEquals(20f, hud.anchorOffsetX, 0.001f)
+            fun migrated(fixed: Float, refW: Float, refH: Float, atGui: Float, screenW: Float, screenH: Float): Float {
+                gui = atGui
+                hud.posSchema = 1
+                hud.useGuiScale = false
+                hud.fixedGuiScale = fixed
+                hud.relativeX = 150f
+                HudManager.layoutRefWidth = refW
+                HudManager.layoutRefHeight = refH
+                m.invoke(HudManager, screenW, screenH)
+                assertEquals(2, hud.posSchema)
+                return hud.relativeX
+            }
+            assertEquals(450f, migrated(1f, 640f, 360f, 3f, 480f, 270f), 0.001f, "another window at the same GUI scale must not move the HUD")
+            assertEquals(450f, migrated(1f, 640f, 360f, 2f, 960f, 540f), 0.001f, "the same window was arranged at GUI scale 3")
+            assertEquals(100f, migrated(3f, 960f, 540f, 3f, 640f, 360f), 0.001f, "the same window was arranged at GUI scale 2")
+            assertEquals(2f, HudManager.layoutRefGuiScale)
+            gui = 2f
             hud.useGuiScale = true
+            hud.relativeX = 150f
 
             setFollowGuiScale(hud, false)
             gui = 1f
