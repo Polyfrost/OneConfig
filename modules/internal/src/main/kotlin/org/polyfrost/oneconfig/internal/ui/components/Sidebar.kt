@@ -29,9 +29,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -112,13 +114,23 @@ private object SidebarCollapse {
 
 @Composable
 fun Sidebar(background: Boolean = true) {
-    val appearance = LocalShell.current.appearance
+    val shell = LocalShell.current
+    val appearance = shell.appearance
+    val settings = showsSettingsSidebar()
+    var focusedFor by remember { mutableStateOf(settings) }
+    // Settings has its search field here and other pages in the header, and the one that goes away can take the focus with it
+    LaunchedEffect(settings) {
+        if (settings != focusedFor) {
+            focusedFor = settings
+            shell.navigation.instantSearch()
+        }
+    }
     Column(
         modifier = Modifier.fillMaxHeight()
             .width(SidebarWidth)
             .then(if (background) Modifier.background(LocalTheme.current.surfaceOpacity(LocalTheme.current.sidebarBackground, appearance.sidebarOpacity, DEFAULT_SIDEBAR_OPACITY)).rightBorder(LocalTheme.current.borderColor, 1f) else Modifier),
     ) {
-        if (showsSettingsSidebar()) SettingsNavigation(Modifier.fillMaxSize()) else MainNavigation()
+        if (settings) SettingsNavigation(Modifier.fillMaxSize()) else MainNavigation()
     }
 }
 
