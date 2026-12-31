@@ -55,7 +55,8 @@ object YACLCompat {
         val unsaved = LinkedHashSet<Slot>()
 
         var save: Runnable? = null
-        var fallbackScreen: Pair<Any?, Any>? = null
+
+        var screen: Pair<Any?, Any?>? = null
 
         var syncing = false
         var writing: Any? = null
@@ -185,7 +186,7 @@ object YACLCompat {
         val fresh = Ctx(yaclInstance, ctx.modId)
         parseYACLInstance(yaclInstance, null, fresh) ?: return
         ctx.yacl = yaclInstance
-        ctx.fallbackScreen = null
+        ctx.screen = null
         ctx.save = fresh.save
         for ((id, slot) in fresh.slots) {
             // the property's reflected methods only fit options of the class they were taken from
@@ -324,31 +325,30 @@ object YACLCompat {
     }
 
     /**
-     * A screen that returns to the current one, built by the mod where possible since its buttons can keep the parent
-     * they were built with. This moves the slots of [ctx] to the options of that screen.
+     * A screen that returns to the current one, built once for each parent. The mod builds it where possible since its
+     * buttons can keep the parent they were built with, which moves the slots of [ctx] to the options of that screen.
      */
     private fun yaclScreen(ctx: Ctx): Any? {
+        val parent = runCatching { Platform.screen().current<Any>() }.getOrNull()
+        ctx.screen?.let { (screenParent, screen) -> if (screenParent === parent) return screen }
+        return buildScreen(ctx, parent).also { ctx.screen = parent to it }
+    }
+
+    private fun buildScreen(ctx: Ctx, parent: Any?): Any? {
         val screenClass = runCatching {
             Class.forName("dev.isxander.yacl3.gui.YACLScreen", false, ctx.yacl::class.java.classLoader)
         }.getOrNull()
-        val parent = runCatching { Platform.screen().current<Any>() }.getOrNull()
         val modId = ctx.modId
         if (modId != null && !ModGates.isMasked(modId)) {
             saveEdits(modId)
             val previous = ctx.yacl
-            val pending = ctx.slots.values.filter { it !in ctx.unsaved }.mapNotNull { slot -> pendingChange(slot.option)?.let { slot to it } }
             val screen = CompatLoader.createOriginalScreen(modId, parent)
-            if (ctx.yacl !== previous) {
-                for ((slot, value) in pending) requestSet(slot.option, value)
-                if (screenClass?.isInstance(screen) == true) return screen
-            }
+            if (ctx.yacl !== previous && screenClass?.isInstance(screen) == true) return screen
             LOGGER.debug("The config screen of {} is not the one its buttons belong to", modId)
         }
-        ctx.fallbackScreen?.let { (screenParent, screen) -> if (screenParent === parent) return screen }
         return runCatching { screenClass?.constructors?.firstOrNull { it.parameterCount == 2 }?.newInstance(ctx.yacl, parent) }
             .onFailure { LOGGER.warn("Failed to create a YACL screen", it) }
             .getOrNull()
-            ?.also { ctx.fallbackScreen = parent to it }
     }
 
     private fun parseGroup(
@@ -951,18 +951,10 @@ object YACLCompat {
 
     private fun resetToSaved(option: Any) {
         val saved = option.call("binding")?.call("getValue") ?: return
-        if (saved != option.call("pendingValue")) requestSet(option, saved)
-    }
-
-    private fun pendingChange(option: Any): Any? {
-        val saved = option.call("binding")?.call("getValue") ?: return null
-        return option.call("pendingValue").takeIf { it != saved }
-    }
-
-    private fun requestSet(option: Any, value: Any) {
+        if (saved == option.call("pendingValue")) return
         runCatching {
             option.javaClass.methods.first { it.name == "requestSet" && it.parameterCount == 1 }
-                .apply { isAccessible = true }.invoke(option, value)
+                .apply { isAccessible = true }.invoke(option, saved)
         }.onFailure { LOGGER.warn("Failed to refresh a YACL option", it) }
     }
 

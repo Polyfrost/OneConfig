@@ -80,7 +80,7 @@ class YACLCompatTest {
     }
 
     @Test
-    fun aValueSetByAButtonIsKeptWhenTheNextButtonRebuildsTheScreen() {
+    fun aSecondButtonUsesTheScreenTheFirstBuilt() {
         val built = ArrayList<SavedOption>()
         var presses = 0
         fun build() {
@@ -95,7 +95,7 @@ class YACLCompatTest {
 
         val button = tree().map.values.firstNotNullOf { it.getMetadata<Runnable>("runnable") }
         repeat(2) { button.run() }
-        assertEquals(listOf<Any>(2, 3), listOf(presses, built.size))
+        assertEquals(listOf<Any>(2, 2), listOf(presses, built.size))
         assertEquals(true, built.last().pendingValue())
     }
 
