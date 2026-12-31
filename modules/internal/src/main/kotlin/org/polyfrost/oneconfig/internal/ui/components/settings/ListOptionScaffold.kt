@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -84,7 +85,7 @@ internal val ListEntryHeight = 34.dp
 internal val ListEntrySpacing = 8.dp
 
 private val ContainerPadding = 8.dp
-private val ContainerShape @Composable get() = LocalTheme.current.modCardShape
+private val ContainerShape @Composable @ReadOnlyComposable get() = LocalTheme.current.modCardShape
 private val EntryShape @Composable get() = ContainerShape.concentric(ContainerPadding)
 
 internal data class ListRowEntry<T>(val id: Int, val value: T)
@@ -108,6 +109,8 @@ internal class ListEntriesState<T>(initial: List<T>, private val onCommit: (List
     private var insertAt = -1
 
     private var pending = false
+
+    private var previous = entries
 
     fun add(value: T) {
         val at = insertAt
@@ -140,6 +143,7 @@ internal class ListEntriesState<T>(initial: List<T>, private val onCommit: (List
         insertAt = -1
         val list = entries.toMutableList()
         list.add(to, list.removeAt(from))
+        if (!pending) previous = entries
         entries = list
         pending = true
     }
@@ -147,7 +151,7 @@ internal class ListEntriesState<T>(initial: List<T>, private val onCommit: (List
     fun commitReorder() {
         if (!pending) return
         pending = false
-        apply(entries)
+        onCommit(values)
     }
 
     fun indexOf(id: Int): Int = entries.indexOfFirst { it.id == id }
@@ -193,6 +197,11 @@ internal class ListEntriesState<T>(initial: List<T>, private val onCommit: (List
         })
     }
 
+    /** Goes back to [values] in the rows from before, as a new row would take the focus from the field that is typed in */
+    fun revert(values: List<T>) {
+        if (previous.size == values.size) entries = previous.mapIndexed { index, row -> row.copy(value = values[index]) } else sync(values)
+    }
+
     fun sync(values: List<T>) {
         insertAt = -1
         pending = false
@@ -204,6 +213,7 @@ internal class ListEntriesState<T>(initial: List<T>, private val onCommit: (List
     }
 
     private fun apply(list: List<ListRowEntry<T>>) {
+        previous = entries
         entries = list
         onCommit(list.map { it.value })
     }
@@ -220,8 +230,14 @@ internal class ListRowContext(
 }
 
 @Composable
-internal fun <T> rememberListEntries(key: Any?, initial: () -> List<T>, onCommit: (List<T>) -> Unit): ListEntriesState<T> =
-    remember(key) { ListEntriesState(initial(), onCommit) }
+internal fun <T> rememberListEntries(key: Any?, stored: () -> List<T>, write: (List<T>) -> Boolean): ListEntriesState<T> =
+    remember(key) { listEntries(stored, write) }
+
+/** The rows of the list that [stored] reads and [write] stores, which returns whether the option rejected it */
+internal fun <T> listEntries(stored: () -> List<T>, write: (List<T>) -> Boolean): ListEntriesState<T> {
+    var rows: ListEntriesState<T>? = null
+    return ListEntriesState(stored()) { values -> if (write(values)) rows?.revert(stored()) }.also { rows = it }
+}
 
 @Composable
 internal fun <T> ListOptionContainer(
@@ -381,11 +397,11 @@ internal fun KeyEvent.reorderDelta(): Int {
 private fun EntryRow(
     valid: Boolean,
     dragging: Boolean,
-    modifier: Modifier,
     dragHandle: ((Modifier) -> Modifier)?,
     removable: Boolean,
     onRemove: () -> Unit,
     rowEntries: () -> List<MenuEntry>,
+    modifier: Modifier = Modifier,
     content: @Composable RowScope.(ListRowContext) -> Unit,
 ) {
     val theme = LocalTheme.current

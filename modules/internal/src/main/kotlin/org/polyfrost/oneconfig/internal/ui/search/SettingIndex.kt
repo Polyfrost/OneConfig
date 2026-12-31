@@ -21,6 +21,22 @@ internal const val PRIMARY = "primary"
 internal const val SUBMENU = "submenu"
 
 /**
+ * Metadata of a tree that lays out options from any configs, as a map from each section's title to its options
+ *
+ * The options keep their own config, which is where they are saved. OneClient sets this and the metadata below by name
+ */
+internal const val SECTIONS = "sections"
+
+/** Metadata next to [SECTIONS] with the titles of the sections that start folded */
+internal const val FOLDED_SECTIONS = "foldedSections"
+
+/** Metadata next to [SECTIONS] with the titles of the sections that show two options per row */
+internal const val PAIRED_SECTIONS = "pairedSections"
+
+/** Metadata of an option with the id of the Settings page it is on */
+internal const val SETTINGS_PAGE = "settingsPage"
+
+/**
  * One row of a settings list being a single property, an accordion with the body it expands to or a submenu
  * opening its options on a page of their own
  *
@@ -61,25 +77,22 @@ internal sealed interface ConfigListEntry {
  * [path] is where [tree] sits among the submenus and [include] can filter the elements
  */
 internal fun buildCategories(tree: Tree, path: String? = null, include: (Node) -> Boolean = { true }): List<CategoryGroup> {
+    tree.sections?.let { sections ->
+        val groups = sections.mapNotNull { (title, nodes) ->
+            val rows = nodes.filter(include).mapNotNull { settingNode(it, path) }
+            if (rows.isEmpty()) null else SubcategoryGroup(title, rows)
+        }
+        return if (groups.isEmpty()) emptyList() else listOf(CategoryGroup(ConfigVisualizer.DEFAULT_CATEGORY, groups))
+    }
     val grouped = LinkedHashMap<String, LinkedHashMap<String, MutableList<SettingNode>>>()
     tree.map.values.forEach { node ->
         if (!include(node)) return@forEach
 
+        val row = settingNode(node, path) ?: return@forEach
+
         val category = nodeGroup(node, MetaKeys.CATEGORY.name, ConfigVisualizer.DEFAULT_CATEGORY)
         val subcategory = nodeGroup(node, MetaKeys.SUBCATEGORY.name, ConfigVisualizer.DEFAULT_SUBCATEGORY)
-        val bucket = grouped.getOrPut(category) { LinkedHashMap() }.getOrPut(subcategory) { ArrayList() }
-
-        when (node) {
-            is Property<*> -> {
-                if (isRenderableProperty(node)) {
-                    bucket += SettingNode.Leaf(node)
-                }
-            }
-            is Tree -> {
-                val row = if (node.isSubmenu()) buildSubmenuNode(node, path) else buildAccordionNode(node)
-                row?.let(bucket::add)
-            }
-        }
+        grouped.getOrPut(category) { LinkedHashMap() }.getOrPut(subcategory) { ArrayList() } += row
     }
 
     return grouped.mapNotNull { (category, subcategories) ->
@@ -88,6 +101,18 @@ internal fun buildCategories(tree: Tree, path: String? = null, include: (Node) -
         }
         if (groups.isEmpty()) null else CategoryGroup(category, groups)
     }
+}
+
+internal val Tree.sections: Map<String, List<Node>>? get() = getMetadata<Map<String, List<Node>>>(SECTIONS)
+
+private fun settingNode(node: Node, path: String?): SettingNode? = when (node) {
+    is Property<*> -> if (isRenderableProperty(node)) SettingNode.Leaf(node) else null
+    is Tree -> when {
+        node.getMetadata<Any?>(MetaKeys.HIDDEN.name).let { it != null && it != false } -> null
+        node.isSubmenu() -> buildSubmenuNode(node, path)
+        else -> buildAccordionNode(node)
+    }
+    else -> null
 }
 
 internal fun buildAccordionNode(tree: Tree): SettingNode.Accordion? {
@@ -105,7 +130,7 @@ internal fun buildAccordionNode(tree: Tree): SettingNode.Accordion? {
 }
 
 private fun buildSubmenuNode(tree: Tree, parentPath: String?): SettingNode.Submenu? {
-    val path = if (parentPath == null) tree.id else "$parentPath/${tree.id}"
+    val path = if (parentPath == null) tree.id.orEmpty() else "$parentPath/${tree.id}"
     val content = submenuContent(tree, path)
     val head = groupHead(tree)
     if (content.isEmpty() && head == null) {
@@ -333,7 +358,7 @@ internal fun buildSearchIndex(
                         owners[node.tree] = row
                         node.head?.let { owners[it] = row }
                         node.body.forEach { owners[it] = row }
-                        val scope = childPath(submenu, node.tree.id)
+                        val scope = childPath(submenu, node.tree.id.orEmpty())
                         node.head?.let { indexEntries(it, scope) }
                         node.body.forEach { indexEntries(it, scope) }
                     }

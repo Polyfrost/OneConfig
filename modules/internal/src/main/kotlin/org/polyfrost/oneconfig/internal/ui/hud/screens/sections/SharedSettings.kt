@@ -30,12 +30,15 @@ import org.polyfrost.oneconfig.api.config.v1.internal.ConfigVisualizer
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudGroup
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
+import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.settings.Dropdown
+import org.polyfrost.oneconfig.internal.ui.components.settings.LimitedDropdown
 import org.polyfrost.oneconfig.internal.ui.fonts.fontFileDrop
 import org.polyfrost.oneconfig.internal.ui.hud.HudSettingsContent
 import org.polyfrost.oneconfig.internal.ui.hud.repairHudStaticSize
 import org.polyfrost.oneconfig.internal.ui.hud.screens.draggableHuds
+import org.polyfrost.oneconfig.internal.ui.hud.weightUnavailableReason
 import org.polyfrost.oneconfig.internal.ui.screens.ConfigListRow
 import org.polyfrost.oneconfig.internal.ui.screens.HudCategoryList
 import org.polyfrost.oneconfig.internal.ui.screens.HudOptionRow
@@ -47,7 +50,9 @@ import org.polyfrost.oneconfig.internal.ui.search.SettingNode
 import org.polyfrost.oneconfig.internal.ui.search.SubcategoryGroup
 import org.polyfrost.oneconfig.internal.ui.search.nodeGroup
 import org.polyfrost.oneconfig.internal.ui.themes.UiFonts
+import java.util.Locale
 import java.util.function.Consumer
+import java.util.function.Predicate
 
 /** Counts edits so rows read the HUDs again after one, since plain HUD fields cannot tell compose they changed */
 private class SharedEdits {
@@ -134,8 +139,8 @@ private fun PositionAndScale(huds: List<Hud>, query: String, group: HudGroup?) {
             if (scalable) {
                 LabeledControl("Scale") {
                     NumberField(
-                        HudGroups.scaleOf(movable), { HudGroups.setScale(movable, it) },
-                        range = HudGroups.scaleRange(movable).let { it.start..it.endInclusive }, step = 0.25f, roundToDecimals = false, fractionDigits = 2,
+                        shownScale(movable), { setShownScale(movable, it) },
+                        range = shownScaleRange(movable), step = 0.25f, roundToDecimals = false, fractionDigits = 2,
                         width = GridCol3, unit = "x", enabled = !locked, fontSize = 13.sp,
                     )
                 }
@@ -152,9 +157,9 @@ private fun PositionAndScale(huds: List<Hud>, query: String, group: HudGroup?) {
             )
         }
         if (scalable && !locked) {
-            val scale = HudGroups.scaleOf(movable)
-            if (!HudGroups.hasUniformScale(movable)) {
-                GroupRow("Set every HUD to %.2fx".format(scale), "align") { HudGroups.matchScale(movable, scale) }
+            val scale = shownScale(movable)
+            if (!matchesShownScale(movable, scale)) {
+                GroupRow("Set every HUD to %.2fx".format(Locale.getDefault(Locale.Category.FORMAT), scale), "align") { matchShownScale(movable, scale) }
             }
         }
     }
@@ -183,7 +188,7 @@ private fun SharedCard(section: SharedSection, huds: List<Hud>, query: String, e
         val cells = ArrayList<SharedOption>()
 
         @Composable
-        fun flush() {
+        fun FlushCells() {
             for (row in cells.chunked(3)) {
                 GridRow(
                     col1,
@@ -208,7 +213,7 @@ private fun SharedCard(section: SharedSection, huds: List<Hud>, query: String, e
             if (singleBackground && option.id == "borderEnabled" && huds.none { it.borderEnabled }) continue
             when {
                 option is SharedToggle -> {
-                    flush()
+                    FlushCells()
                     key(option.id) {
                         val value = option.resolve(huds)
                         SwitchRow(option.label, value.isOn(), value.isMixed()) {
@@ -218,13 +223,13 @@ private fun SharedCard(section: SharedSection, huds: List<Hud>, query: String, e
                     }
                 }
                 option is SharedChoice<*> && option.segmented -> {
-                    flush()
+                    FlushCells()
                     GridRow(col1, wide = { SharedCell(option, huds, edits, col1 + GridGap + GridCol2) })
                 }
                 else -> cells += option
             }
         }
-        flush()
+        FlushCells()
     }
 }
 
@@ -320,11 +325,11 @@ private fun SharedCell(option: SharedOption, huds: List<Hud>, edits: SharedEdits
                     ColorSwatch(
                         Color(color),
                         chroma = chroma, chromaSpeed = speed,
-                        onColorChanged = {
+                        onColorChange = {
                             option.apply(huds, it.toArgb())
                             edits.bump()
                         },
-                        onChromaChanged = { enabled, chromaSpeed ->
+                        onChromaChange = { enabled, chromaSpeed ->
                             option.applyChroma(huds, enabled, chromaSpeed)
                             edits.bump()
                         },
@@ -383,6 +388,8 @@ private fun <E : Any> SharedChoiceControl(option: SharedChoice<E>, huds: List<Hu
             ) {
                 Dropdown(values.map(option.name), selected, onSelect, width, mixed = mixed)
             }
+        } else if (option is SharedWeightChoice) {
+            LimitedDropdown(values.map(option.name), selected, onSelect, { weightUnavailableReason(huds, Weight.entries[it]) }, width, mixed)
         } else {
             Dropdown(values.map(option.name), selected, onSelect, width, mixed = mixed)
         }
@@ -408,7 +415,7 @@ private fun SharedPropertyRows(huds: List<Hud>, query: String, edits: SharedEdit
     val revision = rememberDisplayRevision(huds)
     val shared = remember(huds, revision) { SharedProperties.find(huds) }
     if (shared.isEmpty()) return
-    val proxies = remember(shared) { shared.associateWith { it.proxy(onWrite = edits::bump) } }
+    val proxies = remember(shared) { shared.associateWith { it.proxy() } }
     DisposableEffect(proxies) {
         val listeners = proxies.map { (option, proxy) ->
             Consumer<Property.Display> { proxy.revaluateDisplay() }.also { listener ->
@@ -418,6 +425,12 @@ private fun SharedPropertyRows(huds: List<Hud>, query: String, edits: SharedEdit
         onDispose {
             proxies.keys.forEachIndexed { index, option -> option.props.forEach { it.removeDisplayListener(listeners[index]) } }
         }
+    }
+    DisposableEffect(shared) {
+        val listener = Predicate<Any?> { edits.bump(); false }
+        val props = shared.flatMap { it.props }.map { Property.recast<Any?>(it) }
+        props.forEach { it.addCallback(listener) }
+        onDispose { props.forEach { it.removeCallback(listener) } }
     }
     val bySharedProp = remember(proxies) { proxies.entries.associate { (option, proxy) -> proxy to (option to proxy) } }
     val categories = remember(proxies) {

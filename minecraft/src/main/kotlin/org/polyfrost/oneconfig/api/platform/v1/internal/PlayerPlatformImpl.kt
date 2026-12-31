@@ -59,7 +59,7 @@ class PlayerPlatformImpl : PlayerPlatform {
         //return skin.texture().toString()
         //?} else {
         /*mc.player?.takeIf { it.uuid == id }?.let { return it.skin.texturePath().toString() }
-        return mc.networkHandler?.getOnlinePlayer(id)?.skinTexture?.toString()
+        return mc.connection?.getPlayerInfo(id)?.skinTexture?.toString()
         *///?}
     }
 
@@ -73,7 +73,7 @@ class PlayerPlatformImpl : PlayerPlatform {
         //return skin.capeTexture()?.toString()
         //?} else {
         /*mc.player?.takeIf { it.uuid == id }?.let { return it.capeTextureLocation?.toString() }
-        return mc.networkHandler?.getOnlinePlayer(id)?.capeTexture?.toString()
+        return mc.connection?.getPlayerInfo(id)?.capeTexture?.toString()
         *///?}
     }
 
@@ -84,7 +84,7 @@ class PlayerPlatformImpl : PlayerPlatform {
         return skin.model().name == "SLIM"
         //?} else {
         /*mc.player?.takeIf { it.uuid == id }?.let { return it.modelType == "slim" }
-        return mc.networkHandler?.getOnlinePlayer(id)?.modelType == "slim"
+        return mc.connection?.getPlayerInfo(id)?.modelType == "slim"
         *///?}
     }
 }

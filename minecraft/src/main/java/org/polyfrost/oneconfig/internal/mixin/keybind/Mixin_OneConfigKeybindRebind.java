@@ -1,7 +1,10 @@
 package org.polyfrost.oneconfig.internal.mixin.keybind;
 
+import org.jspecify.annotations.Nullable;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.LinkedHashSet;
+import java.util.Set;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindBridgeImpl;
@@ -40,14 +43,21 @@ import org.polyfrost.oneconfig.api.platform.v1.Platform;
 
 @Mixin(KeyBindsScreen.class)
 public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
-    @Shadow public KeyMapping selectedKey;
+    @Shadow
+    @Nullable
+    public KeyMapping selectedKey;
     //? if > 1.8.9
     @Shadow private KeyBindsList keyBindsList;
 
-    @Unique private final LinkedHashSet<Integer> oneconfig$keys = new LinkedHashSet<>();
-    @Unique private final LinkedHashSet<Integer> oneconfig$mouse = new LinkedHashSet<>();
-    @Unique private boolean oneconfig$recording = false;
-    @Unique private KeyMapping oneconfig$target = null;
+    @Unique
+    private final LinkedHashSet<Integer> oneconfig$keys = new LinkedHashSet<>();
+    @Unique
+    private final LinkedHashSet<Integer> oneconfig$mouse = new LinkedHashSet<>();
+    @Unique
+    private boolean oneconfig$recording = false;
+    @Unique
+    @Nullable
+    private KeyMapping oneconfig$target = null;
 
     //? if >=1.21.10 {
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
@@ -236,7 +246,7 @@ public class Mixin_OneConfigKeybindRebind implements OneConfigKeybindRecorder {
     }
 
     @Unique
-    private static int[] oneconfig$toArray(LinkedHashSet<Integer> set) {
+    private static int @Nullable [] oneconfig$toArray(Set<Integer> set) {
         if (set.isEmpty()) return null;
         int[] out = new int[set.size()];
         int i = 0;

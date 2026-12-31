@@ -3,6 +3,8 @@ package org.polyfrost.oneconfig.internal.compat
 //? if skyblock {
 import java.lang.reflect.Field
 import java.lang.reflect.Method
+import java.util.Optional
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KClass
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import org.apache.logging.log4j.LogManager
@@ -199,6 +201,7 @@ object SkyHanniHudCompat {
     private val linksByOwner: Map<Class<*>, List<String>> by lazy { collectLinks() }
 
     private fun collectLinks(): Map<Class<*>, List<String>> = runCatching {
+        // reflection only hands out Object
         @Suppress("UNCHECKED_CAST")
         val linkAnnotation = Class.forName(CONFIG_LINK) as Class<out Annotation>
         val ownerMethod = linkAnnotation.getMethod("owner")
@@ -241,6 +244,7 @@ object SkyHanniHudCompat {
             val method = compat.methods.firstOrNull {
                 it.name == "buildPropertiesForClass" && it.parameterCount == 5
             } ?: error("buildPropertiesForClass not found on $MOUL_COMPAT_SKYHANNI")
+            // reflection only hands out Object
             @Suppress("UNCHECKED_CAST")
             method.invoke(null, processor, config, owner, label, "Settings") as? List<Property<*>> ?: emptyList()
         }.getOrElse {
@@ -257,8 +261,12 @@ object SkyHanniHudCompat {
     }
 
     private fun wireDirty(property: Property<*>) {
+        // the option's value type is only known at runtime
         @Suppress("UNCHECKED_CAST")
-        (property as Property<Any?>).addCallback { markDirty(); false }
+        (property as Property<Any?>).addCallback {
+            markDirty()
+            false
+        }
     }
 
     private fun scopeToFeature(
@@ -282,10 +290,18 @@ object SkyHanniHudCompat {
     }.getOrNull()
 
     internal fun call(target: Any, name: String, vararg args: Any?): Any? {
-        val method = target.javaClass.methods.firstOrNull { it.name == name && it.parameterCount == args.size }
-            ?: return null
-        method.isAccessible = true
+        val method = methods.get(target.javaClass).computeIfAbsent("$name/${args.size}") {
+            Optional.ofNullable(
+                target.javaClass.methods.firstOrNull { m -> m.name == name && m.parameterCount == args.size }
+                    ?.apply { isAccessible = true },
+            )
+        }.orElse(null) ?: return null
         return method.invoke(target, *args)
+    }
+
+    // Class.methods copies all of them, and the HUD editor reads the bounds of every element several times a frame
+    private val methods = object : ClassValue<ConcurrentHashMap<String, Optional<Method>>>() {
+        override fun computeValue(type: Class<*>) = ConcurrentHashMap<String, Optional<Method>>()
     }
 }
 
@@ -354,7 +370,9 @@ private class SkyHanniHudWrapper(private val internalName: String) : OneConfigHu
 
     override var hidden: Boolean
         get() = enabledProperty?.get() == false
-        set(value) { enabledProperty?.set(!value) }
+        set(value) {
+            enabledProperty?.set(!value)
+        }
 
     override fun linkedProperties(): List<Property<*>> = cachedProperties
 

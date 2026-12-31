@@ -10,11 +10,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
-@Mixin(ModMenu.class) 
+@Mixin(ModMenu.class)
 public class Mixin_ModMenu {
 
     @Inject(method = "<clinit>", at = @At("RETURN"))
-    private static void init(CallbackInfo ci) {
+    private static void oneconfig$init(CallbackInfo ci) {
         ModMenuCompat.enable();
     }
 

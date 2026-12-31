@@ -42,11 +42,13 @@ object MinecraftKeybindRegistrar {
         KeybindManager.addRebindListener { old, new ->
             val prop = propByBind.remove(old) ?: return@addRebindListener
             propByBind[new] = prop
+            // the option's value type is only known at runtime
             @Suppress("UNCHECKED_CAST")
             (prop as Property<Any>).set(new)
         }
         KeybindManager.addMenuEditListener { bind ->
             val prop = propByBind[bind] ?: return@addMenuEditListener
+            // the option's value type is only known at runtime
             @Suppress("UNCHECKED_CAST")
             (prop as Property<Any>).setReferential(bind)
         }
@@ -72,6 +74,7 @@ object MinecraftKeybindRegistrar {
         else KeybindManager.register(bind)
         propByBind[bind] = prop
         if (wiredProps.put(prop, true) == null) {
+            // the option's value type is only known at runtime
             @Suppress("UNCHECKED_CAST")
             (prop as Property<Any>).addCallback { value ->
                 (value as? OneConfigKeybind)?.let { propByBind[it] = prop }

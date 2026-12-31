@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.currentBackStackEntryAsState
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.polyfrost.design.ui.a11y.A11yRole
@@ -69,7 +71,7 @@ import org.polyfrost.design.ui.internal.components.rememberInteractionSource
 import org.polyfrost.design.ui.internal.themes.Accent
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.ui.v1.keybind.trackTextInputFocus
-import org.polyfrost.oneconfig.internal.OneConfigConfig
+import org.polyfrost.oneconfig.api.ui.v1.page.PageGroup
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.resolve
@@ -78,8 +80,10 @@ import org.polyfrost.oneconfig.internal.ui.navigation.graph.KeybindsGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ThemesGraph
+import org.polyfrost.oneconfig.internal.ui.navigation.inSettings
 import org.polyfrost.oneconfig.internal.ui.navigation.pageRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.registeredPages
+import org.polyfrost.oneconfig.internal.ui.navigation.settingsRouteOf
 import org.polyfrost.oneconfig.internal.ui.screens.PREFERENCES_ID
 import org.polyfrost.oneconfig.internal.ui.screens.THEMES_ID
 import org.polyfrost.oneconfig.internal.ui.search.GlobalSettingIndex
@@ -143,7 +147,7 @@ internal fun BoxScope.CommandPaletteOverlay() {
 }
 
 @Composable
-private fun CommandPalette(onClose: () -> Unit) {
+private fun CommandPalette(defaultDispatcher: CoroutineDispatcher = Dispatchers.Default, onClose: () -> Unit) {
     val theme = LocalTheme.current
     val shell = LocalShell.current
     var query by remember { mutableStateOf("") }
@@ -162,7 +166,7 @@ private fun CommandPalette(onClose: () -> Unit) {
     LaunchedEffect(query, SearchCorpus.revision) {
         val gen = queryGen
         hitsGen = -1
-        hits = if (query.isBlank()) emptyList() else withContext(Dispatchers.Default) { paletteHits(query.trim()) }
+        hits = if (query.isBlank()) emptyList() else withContext(defaultDispatcher) { paletteHits(query.trim()) }
         hitsGen = gen
         selected = selected.coerceAtMost((hits.size - 1).coerceAtLeast(0))
         if (scrolledGen != gen) {
@@ -339,7 +343,8 @@ private fun PaletteRow(hit: PaletteHit, query: String, highlighted: Boolean, onH
     val theme = LocalTheme.current
     val source = rememberInteractionSource()
     val hovered by source.collectIsHoveredAsState()
-    LaunchedEffect(hovered) { if (hovered) onHover() }
+    val currentOnHover by rememberUpdatedState(onHover)
+    LaunchedEffect(hovered) { if (hovered) currentOnHover() }
     val fill by Motion.animateColorAsState(if (highlighted) Accent.copy(alpha = 0.18f) else Accent.copy(alpha = 0f))
     val shape = theme.buttonShape
     Row(
@@ -395,7 +400,8 @@ private fun paletteHits(query: String): List<PaletteHit> {
         val title = runCatching { page.title.resolve() }.getOrNull() ?: return@forEach
         if (!searchMatches(title, query)) return@forEach
         val route = pageRoute(page)
-        add(PaletteHit("page:${page.id}", PaletteGroup.Pages, title, null, page.icon) { nav, _ -> nav.navigate(route) })
+        val location = PageGroup.SETTINGS.title.resolve().takeIf { page.inSettings }
+        add(PaletteHit("page:${page.id}", PaletteGroup.Pages, title, location, page.icon) { nav, _ -> nav.navigate(route) })
     }
 
     val documents = SearchCorpus.search(query, setOf(SearchScope.Mods, SearchScope.Options, SearchScope.Keybinds))
@@ -449,10 +455,9 @@ private fun openOption(row: SearchRow, anchor: Any?, navigation: ShellNavigation
     anchor?.let(navigation::jumpAfterNextNavigation)
     when {
         row.submenu != null -> navigation.navigate(ModConfigRoute(id, submenu = row.submenu))
+        settingsRouteOf(anchor) != null -> settingsRouteOf(anchor)?.let { navigation.navigate(it) }
         id == PREFERENCES_ID -> navigation.navigate(PreferencesGraph)
         id == THEMES_ID -> navigation.navigate(ThemesGraph)
         else -> navigation.navigate(ModConfigRoute(id))
     }
 }
-
-internal fun paletteKeyHint(): String? = OneConfigConfig.paletteKeybind?.takeIf { it.isBound }?.displayName()

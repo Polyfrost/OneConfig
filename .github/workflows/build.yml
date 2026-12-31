@@ -35,6 +35,9 @@ jobs:
 
     runs-on: ubuntu-26.04
 
+    env:
+      POLYFROST_SARIF_CATEGORY: polyfrost-modules
+
     steps:
       - &checkout
         name: Checkout
@@ -100,6 +103,36 @@ jobs:
       - name: Lint
         run: ./gradlew :buildSrc:detekt
 
+  source:
+    name: Source checks
+
+    runs-on: ubuntu-26.04
+
+    env:
+      POLYFROST_SARIF_CATEGORY: polyfrost-source
+
+    steps:
+      - *checkout
+      - *setup-java
+      - *setup-gradle
+      - *setup-gradle-mirrors
+
+      - name: Read the pull request description
+        if: github.event.pull_request
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        # a rerun would still get the description from before an edit from the event
+        run: gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq .body > "$RUNNER_TEMP/description.md"
+
+      - name: Check
+        run: |
+          # Linux refuses to start programs with a variable over 128 KiB
+          PULL_REQUEST_DESCRIPTION="$(head -c 100000 "$RUNNER_TEMP/description.md" 2>/dev/null || true)"
+          export PULL_REQUEST_DESCRIPTION
+          ./gradlew --continue polyCheck
+
   minecraft:
     name: Build ${{ matrix.node || 'minecraft' }}
 
@@ -121,6 +154,7 @@ jobs:
 
     env:
       NODE: ${{ matrix.node }}
+      POLYFROST_SARIF_CATEGORY: polyfrost-${{ matrix.node }}
 
     steps:
       - *checkout

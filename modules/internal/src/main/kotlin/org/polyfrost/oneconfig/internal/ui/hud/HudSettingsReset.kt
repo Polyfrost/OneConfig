@@ -51,6 +51,7 @@ import org.polyfrost.oneconfig.internal.ui.components.settings.resetOption
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.hud.screens.HudAlign
 import org.polyfrost.oneconfig.internal.ui.hud.screens.alignHuds
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.setFollowGuiScale
 import org.polyfrost.oneconfig.internal.ui.hud.screens.tourString
 import kotlin.math.abs
 
@@ -189,6 +190,10 @@ private fun performHudOptionReset(hud: Hud, prop: Property<*>, optionId: String)
             val def = prop.getMetadata<Any?>("default") as? HudAnchor
             if (def != null) hud.setGrowthAnchorKeepingPosition(def) else resetOption(prop)
         }
+        "useGuiScale" -> {
+            val def = prop.getMetadata<Any?>("default") as? Boolean
+            if (def != null) setFollowGuiScale(hud, def) else resetOption(prop)
+        }
         else -> {
             if (optionId in POSITION_OPTIONS) hud.dropMergeLinks()
             resetOption(prop)
@@ -227,6 +232,8 @@ private fun resetTreeDefaults(tree: Tree, root: Boolean, seen: MutableSet<Proper
  * control also sets
  */
 @Composable
+// only one of the branches shows the content
+@Suppress("ContentSlotReused")
 fun HudSettingTarget(
     hud: Hud,
     optionId: String,
@@ -304,7 +311,7 @@ fun HudCanvasResetMenu(
     onDismiss: () -> Unit,
     targets: List<Hud> = emptyList(),
     preview: Boolean = false,
-    onMeasured: (IntSize) -> Unit = {},
+    onMeasure: (IntSize) -> Unit = {},
     /** [targets] split into what moves as one block, so a selected group aligns as a whole */
     units: List<Collection<Hud>> = emptyList(),
     onGroup: (() -> Unit)? = null,
@@ -345,10 +352,12 @@ fun HudCanvasResetMenu(
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = !preview, dismissOnClickOutside = !preview),
     ) {
-        MenuList(entries, onDismiss, Modifier.onSizeChanged(onMeasured).blockInteraction(preview, keyboard = true))
+        MenuList(entries, onDismiss, Modifier.onSizeChanged(onMeasure).blockInteraction(preview, keyboard = true))
     }
 }
 
+// the menu needs every one of these callbacks
+@Suppress("LongParameterList")
 internal fun hudCanvasMenuEntries(
     hud: Hud,
     targets: List<Hud>,
@@ -398,6 +407,8 @@ internal fun hudCanvasMenuEntries(
     addToGroups = addToGroups,
 )
 
+// the menu needs every one of these callbacks
+@Suppress("LongParameterList")
 private fun buildHudCanvasMenuEntries(
     hud: Hud,
     targets: List<Hud>,
@@ -489,6 +500,8 @@ private fun buildHudCanvasMenuEntries(
             icon = "layers",
         )
     }
+
+    hudOrderMenuEntry(actionTargets)?.let { entries += it }
 
     if (onGroup != null || onUngroup != null || onRemoveFromGroup != null || addToGroups.isNotEmpty()) {
         entries += MenuSeparator
@@ -654,4 +667,4 @@ private fun accentMenuIcon(icon: String): @Composable () -> Unit = {
 }
 
 private fun keybindHint(keybind: OneConfigKeybind?): String? =
-    if (OneConfigConfig.showKeybindHints) keybind?.takeIf { it.isBound }?.displayName() else null
+    keybind?.takeIf { it.isBound }?.displayName()

@@ -683,8 +683,8 @@ public object HudGroups {
             }
         }
         val placed = huds.indices.filter { defaults[it] != null }
-        val right = placed.maxOfOrNull { defaults[it]!!.first + sizes[it].first } ?: 0f
-        val top = placed.minOfOrNull { defaults[it]!!.second } ?: 0f
+        val right = placed.maxOfOrNull { checkNotNull(defaults[it]).first + sizes[it].first } ?: 0f
+        val top = placed.minOfOrNull { checkNotNull(defaults[it]).second } ?: 0f
         var x = right
         return huds.indices.map { i ->
             defaults[i] ?: (x to top).also { x += sizes[i].first + LAYOUT_GAP }

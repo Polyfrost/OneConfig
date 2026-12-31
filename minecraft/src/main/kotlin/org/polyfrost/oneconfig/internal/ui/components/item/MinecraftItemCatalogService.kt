@@ -1,8 +1,13 @@
+@file:OptIn(ExperimentalOneConfigUiApi::class)
+
 package org.polyfrost.oneconfig.internal.ui.components.item
 
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import org.polyfrost.compose.minecraft.mc.McItemIconHandle
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.catalog.ItemDescriptor
+import org.polyfrost.oneconfig.api.ui.v1.catalog.ItemIconHandle
 import org.polyfrost.compose.minecraft.mc.McItemIcons
 import org.polyfrost.compose.render.RenderContext
 
