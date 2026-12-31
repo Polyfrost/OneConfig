@@ -865,7 +865,7 @@ public object HudManager {
         val bounds = pointerBounds
         for (i in 0 until n) {
             val hud = list[i]
-            val z = hud.zOrder
+            val z = hud.frameZOrder
             if (pointerZ[i] != z) same = false
             pointerZ[i] = z
             val stamp = if (hud is LegacyHudMarker) -1 else hud.geometryStamp
@@ -1265,7 +1265,9 @@ public object HudManager {
         var top = Int.MIN_VALUE
         for (i in instances.indices) {
             val hud = instances[i]
-            if (hud !is LegacyHudMarker && hud.isVisible.value && inLayer(hud, layer)) top = maxOf(top, hud.zOrder)
+            if (hud is LegacyHudMarker) continue
+            val z = hud.frameZOrder
+            if (z > top && hud.isVisible.value && inLayer(hud, layer)) top = z
         }
         // hidden HUDs can leave their background behind
         for (i in frameGroups.indices) if (inLayer(frameGroups[i], layer)) top = maxOf(top, frameGroups[i].zOrder)
@@ -1392,7 +1394,10 @@ public object HudManager {
             }
             hud.setVisible(visible)
         }
-        for (hud in activeInstances) hud.setCollapsed(!isEditing && hud !is LegacyHudMarker && hud !in frameDrawn && collapsesWhenNotShown(hud))
+        for (hud in activeInstances) {
+            hud.setCollapsed(!isEditing && hud !is LegacyHudMarker && hud !in frameDrawn && collapsesWhenNotShown(hud))
+            if (hud.lastDraw != null) dropUnusedDraw(hud)
+        }
         val writes = hudStateWrites.get()
         val guiScale = prepareScale
         geometrySkip = geometryStable && !isEditing && writes == geometryWrites && drawnKey == geometryDrawn &&
@@ -1421,6 +1426,13 @@ public object HudManager {
         for (i in backgroundOnly.indices) layoutOrder.add(backgroundOnly[i])
         backgroundOnly.clear()
         return volatileContent
+    }
+
+    // a draw can hold large images, and the layer it was made for may not be rendered again
+    private fun dropUnusedDraw(hud: Hud) {
+        if (frameDrawn[hud] == true) return
+        hud.lastDraw = null
+        drawReadObserver.clear(hud)
     }
 
     private fun shouldShow(hud: Hud): Boolean = try {

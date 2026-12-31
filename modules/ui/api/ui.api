@@ -867,10 +867,12 @@ public final class org/polyfrost/oneconfig/api/ui/v1/page/OneConfigPages {
 
 public final class org/polyfrost/oneconfig/api/ui/v1/page/PageGroup {
 	public static final field $stable I
+	public static final field ACCOUNT Lorg/polyfrost/oneconfig/api/ui/v1/page/PageGroup;
 	public static final field Companion Lorg/polyfrost/oneconfig/api/ui/v1/page/PageGroup$Companion;
 	public static final field MODS_AND_OPTIONS Lorg/polyfrost/oneconfig/api/ui/v1/page/PageGroup;
 	public static final field ONECONFIG Lorg/polyfrost/oneconfig/api/ui/v1/page/PageGroup;
 	public static final field PERSONALIZATION Lorg/polyfrost/oneconfig/api/ui/v1/page/PageGroup;
+	public static final field SETTINGS Lorg/polyfrost/oneconfig/api/ui/v1/page/PageGroup;
 	public static final fun create (Ljava/lang/String;Lorg/polyfrost/oneconfig/api/ui/v1/page/PageText;I)Lorg/polyfrost/oneconfig/api/ui/v1/page/PageGroup;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId ()Ljava/lang/String;
