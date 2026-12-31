@@ -31,6 +31,7 @@ import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.ui.v1.keybind.OneConfigKeybind
+import org.polyfrost.oneconfig.utils.v1.Multithreading
 import java.io.IOException
 import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
@@ -55,6 +56,9 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
     @Volatile private var firstProfile: String? = null
     @Volatile private var dispatcher: Consumer<Runnable> = Consumer<Runnable> { it.run() }
     @Volatile private var currentProfile: String? = null
+    private val waitingSaves = LinkedHashSet<String>()
+    private val saveLock = Any()
+    @Volatile private var writesDirectly = false
 
     private fun register0(tree: Tree): Tree {
         tree.addMetadata(Backend.UI_ONLY_METADATA, true)
@@ -123,16 +127,47 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
     }
 
     override fun onProfileSaving(profile: String) {
-        if (store.hasLoadFailure(profile)) {
-            ConfigManager.LOGGER.warn(
-                    "Continuing the profile operation without rewriting unreadable compat snapshot '{}'", profile
-            )
-            return
-        }
+        if (!canRewrite(profile)) return
         if (profile != currentProfile) {
             flushForLifecycle(store, profile)
             return
         }
+        captureKnown(profile)
+        flushSnapshotThenBaseline(store, profile, baselineStore, BASELINE_BUCKET)
+    }
+
+    public fun saveInBackground(profile: String) {
+        if (profile != currentProfile || !canRewrite(profile)) return
+        captureKnown(profile)
+        synchronized(waitingSaves) { waitingSaves.add(profile) }
+        if (writesDirectly) flushWaiting() else Multithreading.submit { flushWaiting() }
+    }
+
+    internal fun writeDirectly() {
+        writesDirectly = true
+        flushWaiting()
+    }
+
+    internal fun flushWaiting() {
+        synchronized(saveLock) {
+            val profiles = synchronized(waitingSaves) { waitingSaves.toList().also { waitingSaves.clear() } }
+            for (profile in profiles) {
+                try {
+                    flushSnapshotThenBaseline(store, profile, baselineStore, BASELINE_BUCKET)
+                } catch (t: Throwable) {
+                    ConfigManager.LOGGER.error("Failed to save compat snapshot for profile '{}'", profile, t)
+                }
+            }
+        }
+    }
+
+    private fun canRewrite(profile: String): Boolean {
+        if (!store.hasLoadFailure(profile)) return true
+        ConfigManager.LOGGER.warn("Not rewriting unreadable compat snapshot '{}'", profile)
+        return false
+    }
+
+    private fun captureKnown(profile: String) {
         dispatchAndWait {
             for (tree in known.values) {
                 try {
@@ -142,7 +177,6 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
                 }
             }
         }
-        flushSnapshotThenBaseline(store, profile, baselineStore, BASELINE_BUCKET)
     }
 
     /**
@@ -530,9 +564,9 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             INSTANCE.defaults.remove(treeId)
         }
 
-        private fun flushForLifecycle(snapshotStore: CompatSnapshotStore, profile: String) {
+        private fun flushForLifecycle(snapshotStore: CompatSnapshotStore, profile: String, beforeWrite: () -> Unit = {}) {
             try {
-                snapshotStore.flushOrThrow(profile)
+                snapshotStore.flushOrThrow(profile, beforeWrite)
             } catch (e: IOException) {
                 throw IllegalStateException("Failed to save compat snapshot for profile '" + profile + "'", e)
             }
@@ -545,8 +579,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             baselineStore: CompatSnapshotStore,
             baselineProfile: String,
         ) {
-            flushForLifecycle(snapshotStore, profile)
-            flushForLifecycle(baselineStore, baselineProfile)
+            flushForLifecycle(baselineStore, baselineProfile) { flushForLifecycle(snapshotStore, profile) }
         }
 
         @JvmStatic

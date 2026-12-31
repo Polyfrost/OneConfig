@@ -242,6 +242,20 @@ class FileBackendTest {
     }
 
     @Test
+    fun theLatestRawWriteLandsWithoutWaitingForTheDisk() {
+        val backend = FileBackend(dir, RAW)
+        synchronized(backend) {
+            CompletableFuture.runAsync {
+                backend.writeInBackground("mod-order", "first".toByteArray())
+                backend.writeInBackground("mod-order", "second".toByteArray())
+            }.get(10, TimeUnit.SECONDS)
+            assertFalse(Files.exists(dir.resolve("mod-order")))
+        }
+        backend.flushWrites()
+        assertEquals("second", Files.readString(dir.resolve("mod-order")))
+    }
+
+    @Test
     fun savesDuringShutdownAreWrittenBeforeTheyReturn() {
         val backend = FileBackend(dir, RAW)
         backend.writeDirectly()

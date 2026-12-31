@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
-import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 import org.slf4j.LoggerFactory
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -87,12 +86,6 @@ object ModOrder {
     }
 
     private fun persist() {
-        try {
-            val path = file()
-            Files.createDirectories(path.parent)
-            AtomicFiles.write(path, order.joinToString("\n").toByteArray(StandardCharsets.UTF_8))
-        } catch (e: Exception) {
-            LOGGER.error("Failed to persist mod order", e)
-        }
+        ConfigManager.internal().writeInBackground(FILE_NAME, order.joinToString("\n").toByteArray(StandardCharsets.UTF_8))
     }
 }

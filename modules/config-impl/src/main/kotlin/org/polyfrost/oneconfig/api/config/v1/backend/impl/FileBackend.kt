@@ -281,6 +281,12 @@ public open class FileBackend public constructor(
         return true
     }
 
+    @ApiStatus.Internal
+    public fun writeInBackground(id: String, data: ByteArray) {
+        synchronized(pendingWrites) { enqueue(id, data, null) }
+        if (writesDirectly) flushWrites()
+    }
+
     private fun enqueue(id: String, data: ByteArray?, onFinished: BiConsumer<Boolean, Exception?>?) {
         val waiting = pendingWrites[id]?.listeners.orEmpty()
         pendingWrites[id] = PendingWrite(data, if (onFinished == null) waiting else waiting + onFinished)

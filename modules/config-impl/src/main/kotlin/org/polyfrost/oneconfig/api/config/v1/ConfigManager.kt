@@ -198,6 +198,11 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
     }
 
     @ApiStatus.Internal
+    public fun writeInBackground(id: String, data: ByteArray) {
+        backend.writeInBackground(id, data)
+    }
+
+    @ApiStatus.Internal
     public fun saveAllInBackground() {
         for (tree in trees()) saveInBackground(tree)
     }
@@ -367,6 +372,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
             Runtime.getRuntime().addShutdownHook(Thread({
                 val current = active
                 current?.onClose()
+                CompatSnapshots.INSTANCE.writeDirectly()
                 internal().backend.writeDirectly()
             }, "OneConfig Config Save"))
         }
@@ -1610,6 +1616,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
             check(!PROFILE_LIFECYCLE_LOCK.isHeldByCurrentThread && PROFILE_LIFECYCLE_LOCK.tryLock()) { "Another profile operation is already in progress" }
             PROFILE_OPERATION_DEADLINE.set(System.nanoTime() + PROFILE_OPERATION_BUDGET_NANOS)
             try {
+                CompatSnapshots.INSTANCE.flushWaiting()
                 operation.run()
             } finally {
                 PROFILE_OPERATION_DEADLINE.remove()

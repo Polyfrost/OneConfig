@@ -67,7 +67,7 @@ class HotwireLifecycle private constructor() : ModLifecycleListener {
         }
         try {
             ConfigManager.active().saveAllInBackground()
-            CompatSnapshots.INSTANCE.onProfileSaving(ConfigManager.activeProfile())
+            CompatSnapshots.INSTANCE.saveInBackground(ConfigManager.activeProfile())
         } catch (t: Throwable) {
             LOGGER.error("Failed to save the settings of {} before Hotwire turns them off", ids, t)
         }
