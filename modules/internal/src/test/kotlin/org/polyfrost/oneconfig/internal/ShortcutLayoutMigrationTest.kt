@@ -16,27 +16,32 @@ class ShortcutLayoutMigrationTest {
     fun reboundShortcutsKeepTheirKeyOnce() {
         printedKeys = AZERTY
         EventManager.INSTANCE.post(ScreenOpenEvent(Any()))
-        val file = ConfigManager.active().folder.resolve("oneconfig.json")
-        Files.writeString(file, """{"hudUndoKeybind":${stored('A')}}""")
         OneConfigConfig().preload()
-
-        assertTrue(OneConfigConfig.shortcutsFollowLayout)
-        assertArrayEquals(intArrayOf('Q'.code), OneConfigConfig.hudUndoKeybind.keyCodes)
-        assertArrayEquals(intArrayOf('A'.code), OneConfigConfig.hudUndoKeybind.physicalKeyCodes)
-        assertArrayEquals(intArrayOf('W'.code), OneConfigConfig.hudRedoKeybind.physicalKeyCodes)
-        assertArrayEquals(intArrayOf('Z'.code), OneConfigConfig.hudRedoKeybind.keyCodes)
-
-        val profile = ConfigManager.PROFILES_DIR.resolve("shortcuts-moved")
-        Files.createDirectories(profile)
-        Files.writeString(profile.resolve("oneconfig.json"), """{"shortcutsFollowLayout":true,"hudUndoKeybind":${stored('W')}}""")
+        profile("shortcuts-rebound", """{"hudUndoKeybind":${stored('A')}}""")
+        profile("shortcuts-moved", """{"shortcutsFollowLayout":true,"hudUndoKeybind":${stored('W')}}""")
         try {
+            ConfigManager.openProfile("shortcuts-rebound")
+            assertTrue(OneConfigConfig.shortcutsFollowLayout)
+            assertArrayEquals(intArrayOf('Q'.code), OneConfigConfig.hudUndoKeybind.keyCodes)
+            assertArrayEquals(intArrayOf('A'.code), OneConfigConfig.hudUndoKeybind.physicalKeyCodes)
+            assertArrayEquals(intArrayOf('W'.code), OneConfigConfig.hudRedoKeybind.physicalKeyCodes)
+            assertArrayEquals(intArrayOf('Z'.code), OneConfigConfig.hudRedoKeybind.keyCodes)
+
             ConfigManager.openProfile("shortcuts-moved")
             assertArrayEquals(intArrayOf('W'.code), OneConfigConfig.hudUndoKeybind.keyCodes)
+
+            ConfigManager.openProfile("shortcuts-rebound")
+            assertArrayEquals(intArrayOf('Q'.code), OneConfigConfig.hudUndoKeybind.keyCodes)
         } finally {
             ConfigManager.openProfile("")
             printedKeys = emptyMap()
             EventManager.INSTANCE.post(ScreenOpenEvent(Any()))
         }
+    }
+
+    private fun profile(name: String, preferences: String) {
+        val folder = Files.createDirectories(ConfigManager.PROFILES_DIR.resolve(name))
+        Files.writeString(folder.resolve("oneconfig.json"), preferences)
     }
 
     private companion object {
