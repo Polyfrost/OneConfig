@@ -1919,6 +1919,42 @@ public object HudManager {
     private fun Float.sameBound(other: Float): Boolean =
         this == other || (this.isNaN() && other.isNaN())
 
+    private val failedPreviews = ArrayList<Hud>()
+
+    @ApiStatus.Internal
+    @InternalOneConfigUiApi
+    public fun preparePreviews(first: Int, screenWidth: Float, screenHeight: Float, budgetNanos: Long): Int {
+        val start = System.nanoTime()
+        for (i in first until activeInstances.size) {
+            val hud = activeInstances[i]
+            if (hud !is LegacyHudMarker && isPreviewing(hud)) {
+                updateIfDue(hud)
+                try {
+                    layout(hud, screenWidth, screenHeight, drawScale())
+                } catch (e: Throwable) {
+                    LOGGER.warn("Failed to prepare the preview of HUD ${hud.title}", e)
+                    failedPreviews.add(hud)
+                }
+            }
+            if (System.nanoTime() - start >= budgetNanos) return i + 1
+        }
+        return -1
+    }
+
+    @ApiStatus.Internal
+    @InternalOneConfigUiApi
+    public fun resetFailedPreviews() {
+        for (hud in failedPreviews) {
+            try {
+                hud.runtimeInstance?.dispose()
+            } catch (e: Throwable) {
+                LOGGER.warn("Failed to dispose the preview of HUD ${hud.title}", e)
+            }
+            hud.runtimeInstance = null
+        }
+        failedPreviews.clear()
+    }
+
     @ApiStatus.Internal
     @InternalOneConfigUiApi
     public fun prepare(screenWidth: Float, screenHeight: Float) {

@@ -166,7 +166,7 @@ class MainMenuFpsSampler private constructor() {
         }
 
         @JvmStatic
-        fun isMainMenu(screen: Any?): Boolean = !hasOverlay() && (screen is TitleScreen || (screen is ComposeScreen && screen.javaClass.name.startsWith(POLYPLUS_PACKAGE)))
+        fun isMainMenu(screen: Any?): Boolean = screen is TitleScreen || (screen is ComposeScreen && screen.javaClass.name.startsWith(POLYPLUS_PACKAGE))
 
         @JvmStatic
         fun hasOverlay(): Boolean {

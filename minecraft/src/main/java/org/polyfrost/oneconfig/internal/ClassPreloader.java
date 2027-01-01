@@ -30,11 +30,18 @@ import jdk.jfr.Recording;
 import jdk.jfr.consumer.RecordedEvent;
 import jdk.jfr.consumer.RecordingFile;
 import net.minecraft.client.Minecraft;
+//~ if = 1.8.9 'LevelLoadingScreen' -> 'ReceivingLevelScreen'
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.client.gui.screens.ConnectScreen;
+//? if > 1.8.9 && < 1.21.9
+//import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jspecify.annotations.Nullable;
 import org.polyfrost.oneconfig.api.event.v1.EventManager;
 import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent;
 import org.polyfrost.oneconfig.api.event.v1.events.InitializationEvent;
+import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent;
 import org.polyfrost.oneconfig.api.event.v1.invoke.EventHandler;
 import org.polyfrost.oneconfig.api.platform.v1.Platform;
 import org.polyfrost.oneconfig.internal.compat.CompatLoader;
@@ -77,11 +84,56 @@ public final class ClassPreloader {
         preloader.setDaemon(true);
         preloader.setPriority(Thread.MIN_PRIORITY);
         preloader.start();
-        EventManager.register(InitializationEvent.class, init -> EventHandler.ofRemoving(FramebufferRenderEvent.End.class, e -> {
+        EventManager.register(InitializationEvent.class, init -> new WarmUp(preloader).start());
+    }
+
+    private static final class WarmUp {
+        private final Thread preloader;
+        private final EventHandler<FramebufferRenderEvent.End> frames = EventHandler.ofRemoving(FramebufferRenderEvent.End.class, e -> step());
+        private boolean stepping = false;
+
+        private WarmUp(Thread preloader) {
+            this.preloader = preloader;
+        }
+
+        private void start() {
+            EventHandler.ofRemoving(ScreenOpenEvent.class, e -> screenOpened(e.getScreen())).register();
+            screenOpened(Platform.screen().current());
+        }
+
+        private boolean screenOpened(@Nullable Object screen) {
+            if (OneConfigUIScreen.warmFinished()) return true;
+            boolean opensTitle = screen == null && Minecraft.getInstance().level == null;
+            if (!stepping && (opensTitle || isWarmScreen(screen))) {
+                stepping = true;
+                frames.register();
+            }
+            return false;
+        }
+
+        private boolean step() {
+            Object screen = Platform.screen().current();
+            if (!isWarmScreen(screen)) {
+                OneConfigUIScreen.warmStep(false);
+                stepping = false;
+                return true;
+            }
             if (preloader.isAlive() || !CompatLoader.INSTANCE.getQueuedCompatsRan()) return false;
-            boolean allowed = Minecraft.getInstance().level == null ? MainMenuFpsSampler.isMainMenu(Platform.screen().current()) : IN_WORLD;
-            return OneConfigUIScreen.warmStep(allowed);
-        }).register());
+            boolean inWorld = Minecraft.getInstance().level != null;
+            return OneConfigUIScreen.warmStep(isLoadingScreen(screen) || (inWorld ? IN_WORLD : !MainMenuFpsSampler.hasOverlay()));
+        }
+    }
+
+    private static boolean isWarmScreen(@Nullable Object screen) {
+        return isLoadingScreen(screen) || MainMenuFpsSampler.isMainMenu(screen) || (IN_WORLD && Minecraft.getInstance().level != null);
+    }
+
+    private static boolean isLoadingScreen(@Nullable Object screen) {
+        //? if > 1.8.9 && < 1.21.9 {
+        /*if (screen instanceof ReceivingLevelScreen) return true;
+        *///?}
+        //~ if = 1.8.9 'LevelLoadingScreen' -> 'ReceivingLevelScreen'
+        return screen instanceof ConnectScreen || screen instanceof LevelLoadingScreen;
     }
 
     // getDeclaredMethods() is only called to load and link each class

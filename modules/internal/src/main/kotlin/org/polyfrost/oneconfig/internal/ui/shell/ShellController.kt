@@ -32,7 +32,8 @@ import org.polyfrost.oneconfig.internal.ui.navigation.isSettingsRoute
 
 private val LOGGER = LogManager.getLogger("OneConfig/UI")
 
-class ShellController(val warming: Boolean = false) {
+// compiled PolyPlus jars link against this constructor, so the parameter has to stay
+class ShellController(@Suppress("UNUSED_PARAMETER") warming: Boolean = false) {
     val session = ShellSession()
     val search = ShellSearch()
     val appearance = ShellAppearance()
