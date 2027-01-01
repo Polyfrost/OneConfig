@@ -47,6 +47,13 @@ class VanillaHudFootprintTest {
     }
 
     @Test
+    fun `a cycle counts when its first pass draws nothing`() {
+        frame(1)
+        frame(2, hotbar)
+        assertEquals(setOf(hotbar), frame(0))
+    }
+
+    @Test
     fun `an element that stops drawing is gone after the next cycle`() {
         frame(1, hotbar)
         frame(2, chat)
@@ -56,10 +63,12 @@ class VanillaHudFootprintTest {
     }
 
     @Test
-    fun `frames between cycles are not captured`() {
+    fun `frames outside a cycle are not captured`() {
         frame(1, hotbar)
         frame(0)
         VanillaHudFootprint.begin(false, 0)
+        assertFalse(VanillaHudFootprint.isCapturing())
+        VanillaHudFootprint.begin(false, 2)
         assertFalse(VanillaHudFootprint.isCapturing())
     }
 

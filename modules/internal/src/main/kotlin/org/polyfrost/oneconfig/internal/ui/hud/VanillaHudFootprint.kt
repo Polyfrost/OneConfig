@@ -14,8 +14,6 @@ object VanillaHudFootprint {
 
     const val FULL_CAPTURE: Int = -1
 
-    private var supported = false
-
     private var capturing = false
     private var sampling = false
     private val pending = FloatArray(MAX_RECTS * 4)
@@ -39,7 +37,7 @@ object VanillaHudFootprint {
     @JvmStatic
     @JvmOverloads
     fun begin(sample: Boolean = false, pass: Int = FULL_CAPTURE) {
-        capturing = sample || pass != 0 || cycleOpen
+        capturing = sample || pass == FULL_CAPTURE || pass == 1 || cycleOpen
         sampling = sample
         capturePass = pass
         pendingCount = 0
@@ -60,7 +58,6 @@ object VanillaHudFootprint {
     @JvmStatic
     fun add(left: Float, top: Float, right: Float, bottom: Float) {
         if (!capturing || pendingCount >= MAX_RECTS || right <= left || bottom <= top) return
-        supported = true
         val i = pendingCount * 4
         pending[i] = left
         pending[i + 1] = top
@@ -75,7 +72,6 @@ object VanillaHudFootprint {
         capturing = false
         val sample = sampling
         sampling = false
-        if (!supported) return
         val maxArea = guiWidth * guiHeight * MAX_SCREEN_SHARE
         val owned = HudManager.activeInstances.filter { !it.hidden && it.renderedW > 0f && it.renderedH > 0f }
             .map { Rect(it.x, it.y, it.x + it.renderedW, it.y + it.renderedH) }

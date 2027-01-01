@@ -492,8 +492,6 @@ open class OneConfig : ClientModInitializer {
         @JvmStatic
         fun endVanillaHudCapture() {
             if (!VanillaHudFootprint.isCapturing()) return
-            //? if < 1.21.10
-            //if (readHudCacheFlag(HUD_CACHE_INJECTING)) return
             VanillaHudFootprint.end(HudManager.guiScreenWidth, HudManager.guiScreenHeight)
         }
 

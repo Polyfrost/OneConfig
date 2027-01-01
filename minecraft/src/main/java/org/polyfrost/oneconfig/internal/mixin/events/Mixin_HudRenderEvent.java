@@ -58,24 +58,13 @@ public class Mixin_HudRenderEvent {
         OneConfig.beginVanillaHudCapture();
     }
 
-    //~ if >= 26.1 'render' -> 'extractRenderState'
-    @Inject(method = "extractRenderState", at = @At("TAIL"))
-    //~ if = 1.8.9 '(GuiGraphics ctx, DeltaTracker deltaTracker' -> '(float partialTicks'
-    private void oneconfig$renderHudCallback(
-            //? if > 1.8.9 {
-            GuiGraphicsExtractor ctx,
-            //? if < 26.4
-            //DeltaTracker deltaTracker,
-            //?} else
-            //float partialTicks,
-            CallbackInfo ci
-    ) {
+    // newer versions do this from Mixin_HudBelowChat or Mixin_HudPrepareEvent, after HUD caching mods like Gnetum composite their output
+    //? if = 1.8.9 {
+    /*@Inject(method = "render", at = @At("TAIL"))
+    private void oneconfig$renderHudCallback(float partialTicks, CallbackInfo ci) {
         OneConfig.endVanillaHudCapture();
-        // newer versions submit from Mixin_HudBelowChat or Mixin_HudPrepareEvent, after HUD caching mods like Gnetum composite their output
-        //? if = 1.8.9 {
-        /*LegacyVanillaHudSampler.sample((Gui) (Object) this);
+        LegacyVanillaHudSampler.sample((Gui) (Object) this);
         OneConfig.submitHudAfterVanilla();
-        *///?}
     }
-
+    *///?}
 }
