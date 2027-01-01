@@ -85,6 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mods that save their config while it is still loading no longer overwrite its stored values
 - Creating a profile no longer makes the options of mods that save on every change disappear until a restart
 - Switching profiles no longer overwrites saved colors of mods that use other config libraries, such as YACL
+- Vanilla HUD outlines in the HUD editor no longer flicker with Gnetum, disappear with it on 1.21.1, or stay missing the first time the editor is opened
 
 ## [1.13.0] - 2026-12-25
 
@@ -140,7 +141,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `ChatEvent.Receive` now fires for messages with click events that Adventure can't convert, like opening a file. Edits to these messages are ignored
 - API: a `LegacyHud` now hides when another HUD replaces it
 - API: Canceling a chat message that a `ChatEvent.Send` listener sends no longer cancels the message it is handling too
-- Vanilla HUD outlines in the HUD editor no longer flicker with Gnetum, or disappear on 1.21.1
 
 ## [1.12.1] - 2026-12-17
 
