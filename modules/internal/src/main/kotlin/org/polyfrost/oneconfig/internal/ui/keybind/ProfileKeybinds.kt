@@ -3,7 +3,6 @@ package org.polyfrost.oneconfig.internal.ui.keybind
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
-import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.impl.OneConfigKeybindAdapter
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.ui.v1.keybind.BindNotInScreen
@@ -124,9 +123,7 @@ object ProfileKeybinds {
                 val saved = adapter.serialize(bind)
                 "${bind.mods}\t${joinInputs(saved["keyCodes"])}\t${joinInputs(saved["mouseBtns"])}\t$profile"
             }
-            val path = file()
-            Files.createDirectories(path.parent)
-            AtomicFiles.write(path, lines.joinToString("\n").toByteArray(StandardCharsets.UTF_8))
+            ConfigManager.internal().writeInBackground(FILE_NAME, lines.joinToString("\n").toByteArray(StandardCharsets.UTF_8))
         } catch (e: Exception) {
             LOGGER.error("Failed to persist profile keybinds", e)
         }

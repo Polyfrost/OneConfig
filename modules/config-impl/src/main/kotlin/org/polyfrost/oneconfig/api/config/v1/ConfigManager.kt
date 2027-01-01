@@ -66,6 +66,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.ReentrantLock
+import java.util.function.BiConsumer
 import java.util.function.Consumer
 import java.util.function.Function
 import java.util.zip.ZipEntry
@@ -175,6 +176,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
     @Throws(Exception::class)
     public fun getNoRegister(p: Path): Tree? {
         runPendingMigrations()
+        backend.flushWrites()
         return backend.load0(p, p.fileName.toString())
     }
 
@@ -182,8 +184,32 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
 
     public fun save(t: Tree): Boolean = backend.save(t)
 
+    @ApiStatus.Internal
+    @JvmOverloads
+    public fun saveInBackground(id: String, onFinished: BiConsumer<Boolean, Exception?> = BiConsumer { _, _ -> }) {
+        val tree = if (backend.exists(id)) backend.get(id) else null
+        saveInBackground(tree ?: throw IllegalArgumentException("no registered tree with ID " + id), onFinished)
+    }
+
+    @ApiStatus.Internal
+    @JvmOverloads
+    public fun saveInBackground(t: Tree, onFinished: BiConsumer<Boolean, Exception?> = BiConsumer { _, _ -> }) {
+        backend.saveInBackground(t, onFinished)
+    }
+
+    @ApiStatus.Internal
+    public fun writeInBackground(id: String, data: ByteArray) {
+        backend.writeInBackground(id, data)
+    }
+
+    @ApiStatus.Internal
+    public fun saveAllInBackground() {
+        for (tree in trees()) saveInBackground(tree)
+    }
+
     public fun saveAll() {
         backend.saveAll()
+        backend.flushWrites()
     }
 
     public val folder: Path
@@ -204,12 +230,17 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
         }
     }
 
-    public fun register(t: Tree): Backend.RegistrationResult {
+    public fun register(t: Tree): Backend.RegistrationResult = register(t, false)
+
+    @ApiStatus.Internal
+    public fun registerInBackground(t: Tree): Backend.RegistrationResult = register(t, true)
+
+    private fun register(t: Tree, background: Boolean): Backend.RegistrationResult {
         runPendingMigrations()
         if (this === active && true != t.getMetadata<Any>(CompatSnapshots.SNAPSHOT_METADATA)) {
             Config.captureDefaults(t)
         }
-        val result = backend.register(t)
+        val result = if (background) backend.registerInBackground(t) else backend.register(t)
         if (this === active) {
             val registered = result.get()
             // trees the backend never writes to their own file must not claim a top-level name another mod may own
@@ -224,6 +255,9 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
     }
 
     public fun delete(id: String?): Boolean = backend.delete(id)
+
+    @ApiStatus.Internal
+    public fun deleteInBackground(id: String?): Boolean = backend.deleteInBackground(id)
 
     /**
      * Stops tracking a tree without deleting its file, so it can be rebound to a new owner.
@@ -256,7 +290,8 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
         if (shutdown) return
         shutdown = true
         LOGGER.info("shutdown requested; saving all configs in ./{}", backend.folder.fileName)
-        backend.saveAll()
+        backend.writeDirectly()
+        saveAll()
         backend.closeWatcher()
     }
 
@@ -264,6 +299,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
     private fun close() {
         if (shutdown) return
         shutdown = true
+        backend.flushWrites()
         backend.closeWatcher()
     }
 
@@ -336,6 +372,8 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
             Runtime.getRuntime().addShutdownHook(Thread({
                 val current = active
                 current?.onClose()
+                CompatSnapshots.INSTANCE.writeDirectly()
+                internal().backend.writeDirectly()
             }, "OneConfig Config Save"))
         }
 
@@ -512,7 +550,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                 LOGGER.error("failed to back up problematic config {}", id, e)
             }
             // persist the reset values so the incompatible entries are scrubbed from the file
-            mgr.save(id)
+            mgr.saveInBackground(id)
             LOGGER.warn("reset {} incompatible option(s) in config {}: {}", options.size, id, options)
             notifyResetOptions(config, options)
         }
@@ -667,7 +705,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                 retired.add(closing)
             }
             profilesProp("activeProfile").setAs(normalizedProfile)
-            internal().save("profiles.json")
+            internal().saveInBackground("profiles.json")
             val serializers = core.backend.serializers.toTypedArray()
             val opened = if (normalizedProfile.isEmpty()) {
                 LOGGER.info("opened config manager onto root (no profile)")
@@ -977,7 +1015,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                 val sorted = ArrayList<String>(entries)
                 sorted.sortWith(String.CASE_INSENSITIVE_ORDER)
                 property.setAs(sorted.toTypedArray())
-                internal().save("profiles.json")
+                internal().saveInBackground("profiles.json")
             }
         }
 
@@ -1436,7 +1474,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                 }
                 favorites.sortWith(String.CASE_INSENSITIVE_ORDER)
                 profilesProp("favoriteProfiles").setAs(favorites.toTypedArray())
-                internal().save("profiles.json")
+                internal().saveInBackground("profiles.json")
             }
         }
 
@@ -1507,7 +1545,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
                         .sorted(java.util.Map.Entry.comparingByKey(String.CASE_INSENSITIVE_ORDER))
                         .forEach { entry -> entries.add(entry.key + "=" + entry.value) }
                 profilesProp("profileIcons").setAs(entries.toTypedArray())
-                internal().save("profiles.json")
+                internal().saveInBackground("profiles.json")
             }
         }
 
@@ -1578,6 +1616,7 @@ public class ConfigManager private constructor(onto: Path, vararg serializers: F
             check(!PROFILE_LIFECYCLE_LOCK.isHeldByCurrentThread && PROFILE_LIFECYCLE_LOCK.tryLock()) { "Another profile operation is already in progress" }
             PROFILE_OPERATION_DEADLINE.set(System.nanoTime() + PROFILE_OPERATION_BUDGET_NANOS)
             try {
+                CompatSnapshots.INSTANCE.flushWaiting()
                 operation.run()
             } finally {
                 PROFILE_OPERATION_DEADLINE.remove()

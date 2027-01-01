@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.setValue
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
-import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 import org.slf4j.LoggerFactory
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -61,15 +60,7 @@ abstract class CollapseStore(private val fileName: String, private val descripti
     fun toggle(id: String) = setCollapsed(id, !isCollapsed(id))
 
     private fun persist() {
-        try {
-            val path = file()
-            Files.createDirectories(path.parent)
-            AtomicFiles.write(
-                path,
-                overrides.entries.joinToString("\n") { "${it.key}=${it.value}" }.toByteArray(StandardCharsets.UTF_8),
-            )
-        } catch (e: Exception) {
-            LOGGER.error("Failed to persist collapsed {}", description, e)
-        }
+        val lines = overrides.entries.joinToString("\n") { "${it.key}=${it.value}" }
+        ConfigManager.internal().writeInBackground(fileName, lines.toByteArray(StandardCharsets.UTF_8))
     }
 }

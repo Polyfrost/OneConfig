@@ -27,18 +27,26 @@
 package org.polyfrost.oneconfig.api.config.v1.backend.impl.file
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import org.polyfrost.oneconfig.api.config.v1.backend.impl.FileBackend
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.FileSerializer
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NightConfigSerializer
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.function.BiConsumer
 import java.util.stream.Collectors
 
 class FileBackendTest {
@@ -98,7 +106,172 @@ class FileBackendTest {
         assertEquals(broken, Files.readString(backups[0]))
     }
 
+    @Test
+    fun backgroundSaveDoesNotWaitForTheDisk() {
+        val backend = FileBackend(dir, RAW)
+        val file = dir.resolve("slow.txt")
+        val tree = rawTree("slow.txt", "first")
+        backend.save(tree)
+
+        synchronized(backend) {
+            val saves = CompletableFuture.runAsync {
+                for (value in listOf("second", "third")) {
+                    tree.getProp("value")!!.setAs(value)
+                    backend.saveInBackground(tree, saved)
+                }
+            }
+            saves.get(10, TimeUnit.SECONDS)
+            assertEquals("first", Files.readString(file))
+        }
+
+        backend.flushWrites()
+        assertEquals("third", Files.readString(file))
+    }
+
+    @Test
+    fun laterSaveReplacesOneStillWaitingInTheBackground() {
+        val backend = FileBackend(dir, RAW)
+        val tree = rawTree("order.txt", "background")
+        synchronized(backend) {
+            backend.saveInBackground(tree, saved)
+            tree.getProp("value")!!.setAs("direct")
+            backend.save(tree)
+            backend.flushWrites()
+            assertEquals("direct", Files.readString(dir.resolve("order.txt")))
+        }
+    }
+
+    @Test
+    fun deletedConfigIsNotWrittenBackByAWaitingSave() {
+        val backend = FileBackend(dir, RAW)
+        val tree = rawTree("gone.txt", "first")
+        backend.save(tree)
+        synchronized(backend) {
+            backend.saveInBackground(tree, saved)
+            assertTrue(backend.delete("gone.txt"))
+        }
+        backend.flushWrites()
+        assertFalse(Files.exists(dir.resolve("gone.txt")))
+    }
+
+    @Test
+    fun failedBackgroundSaveIsReported() {
+        val backend = FileBackend(dir, RAW)
+        Files.writeString(Files.createDirectory(dir.resolve("blocked.txt")).resolve("keep"), "")
+        val failure = CompletableFuture<Exception?>()
+        backend.saveInBackground(rawTree("blocked.txt", "value")) { saved, e ->
+            assertFalse(saved)
+            failure.complete(e)
+        }
+        assertNotNull(failure.get(10, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun failedDeleteIsReportedToAWaitingSave() {
+        val backend = FileBackend(dir, RAW)
+        Files.writeString(Files.createDirectory(dir.resolve("blocked.txt")).resolve("keep"), "")
+        val results = CopyOnWriteArrayList<Boolean>()
+        synchronized(backend) {
+            backend.saveInBackground(rawTree("blocked.txt", "value")) { saved, _ -> results.add(saved) }
+            assertFalse(backend.delete("blocked.txt"))
+        }
+        assertEquals(listOf(false), results)
+    }
+
+    @Test
+    fun registeringAndDeletingDoNotWaitForTheDisk() {
+        val backend = FileBackend(dir, RAW)
+        val old = dir.resolve("old.txt")
+        backend.save(rawTree("old.txt", "value"))
+
+        synchronized(backend) {
+            CompletableFuture.runAsync {
+                backend.registerInBackground(rawTree("new.txt", "value"))
+                assertTrue(backend.deleteInBackground("old.txt"))
+            }.get(10, TimeUnit.SECONDS)
+            assertTrue(Files.exists(old))
+            assertFalse(Files.exists(dir.resolve("new.txt")))
+        }
+
+        backend.flushWrites()
+        assertFalse(Files.exists(old))
+        assertEquals("value", Files.readString(dir.resolve("new.txt")))
+    }
+
+    @Test
+    fun configAddedAgainAfterABackgroundDeleteStartsEmpty() {
+        val backend = FileBackend(dir, RAW)
+        backend.save(rawTree("again.txt", "old"))
+        synchronized(backend) {
+            backend.deleteInBackground("again.txt")
+            assertEquals(Backend.RegistrationResult.NEW, backend.register(rawTree("again.txt", "new")).state)
+        }
+        backend.flushWrites()
+        assertEquals("new", Files.readString(dir.resolve("again.txt")))
+    }
+
+    @Test
+    fun everySaveIsReportedWhenALaterOneReplacesIt() {
+        val backend = FileBackend(dir, RAW)
+        val tree = rawTree("shared.txt", "value")
+        val finished = AtomicInteger()
+        synchronized(backend) {
+            repeat(3) {
+                backend.saveInBackground(tree) { saved, _ -> if (saved) finished.incrementAndGet() }
+            }
+            assertEquals(0, finished.get())
+            backend.save(tree)
+            assertEquals(3, finished.get())
+        }
+    }
+
+    @Test
+    fun listenersRunWithoutTheWriteLock() {
+        val backend = FileBackend(dir, RAW)
+        val tree = rawTree("listener.txt", "value")
+        val held = CopyOnWriteArrayList<Boolean>()
+        val writes = listOf({ backend.flushWrites() }, { backend.save(tree) }, { backend.delete("listener.txt") })
+        for (write in writes) {
+            backend.saveInBackground(tree) { _, _ -> held.add(Thread.holdsLock(backend)) }
+            write()
+        }
+        backend.flushWrites()
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (held.size < 3 && System.nanoTime() < deadline) Thread.sleep(5)
+        assertEquals(listOf(false, false, false), held)
+    }
+
+    @Test
+    fun theLatestRawWriteLandsWithoutWaitingForTheDisk() {
+        val backend = FileBackend(dir, RAW)
+        synchronized(backend) {
+            CompletableFuture.runAsync {
+                backend.writeInBackground("mod-order", "first".toByteArray())
+                backend.writeInBackground("mod-order", "second".toByteArray())
+            }.get(10, TimeUnit.SECONDS)
+            assertFalse(Files.exists(dir.resolve("mod-order")))
+        }
+        backend.flushWrites()
+        assertEquals("second", Files.readString(dir.resolve("mod-order")))
+    }
+
+    @Test
+    fun savesDuringShutdownAreWrittenBeforeTheyReturn() {
+        val backend = FileBackend(dir, RAW)
+        backend.writeDirectly()
+        backend.saveInBackground(rawTree("late.txt", "value"), saved)
+        assertEquals("value", Files.readString(dir.resolve("late.txt")))
+        backend.deleteInBackground("late.txt")
+        assertFalse(Files.exists(dir.resolve("late.txt")))
+    }
+
+    private fun rawTree(id: String, value: String): Tree = Tree.tree(id).also {
+        it.put(Properties.simple("value", null, null, value, String::class.java))
+    }
+
     private companion object {
+
+        private val saved = BiConsumer<Boolean, Exception?> { saved, failure -> assertTrue(saved, failure?.toString()) }
 
         // stateless, so only the file writes race (the bundled NightConfig writers are not thread-safe)
         private val RAW = object : FileSerializer<String> {

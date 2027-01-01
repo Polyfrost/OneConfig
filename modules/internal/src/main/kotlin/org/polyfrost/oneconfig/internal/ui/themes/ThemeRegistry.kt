@@ -166,7 +166,7 @@ object ThemeRegistry {
 
     private fun saveThemeToConfig() {
         try {
-            ConfigManager.active().save(THEMES_ID)
+            ConfigManager.active().saveInBackground(THEMES_ID)
         } catch (_: Exception) {}
     }
 }

@@ -41,6 +41,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Collections
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.function.BooleanSupplier
 
@@ -264,6 +266,59 @@ class CompatSnapshotStoreTest {
             assertEquals("old", reloadedBaseline.getValue("", "tree", "value"))
         } finally {
             Files.deleteIfExists(baselineFile)
+        }
+    }
+
+    @Test
+    fun valuesCanChangeWhileAWriteIsStuck() {
+        val snapshotName = "snapshot-stuck-" + UUID.randomUUID() + ".json"
+        val baselineName = "baseline-stuck-" + UUID.randomUUID() + ".json"
+        val snapshot = CompatSnapshotStore(snapshotName)
+        val baseline = CompatSnapshotStore(baselineName)
+        val writing = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        try {
+            baseline.putValueWithoutScheduling("", "tree", "value", "old")
+            snapshot.putValueWithoutScheduling(profile, "tree", "value", "old")
+            val flush = CompletableFuture.runAsync {
+                baseline.flushOrThrow("") {
+                    snapshot.flushOrThrow(profile) {
+                        writing.countDown()
+                        release.await(10, TimeUnit.SECONDS)
+                    }
+                }
+            }
+            assertTrue(writing.await(10, TimeUnit.SECONDS))
+            CompletableFuture.runAsync {
+                snapshot.putValueWithoutScheduling(profile, "tree", "value", "new")
+                baseline.putValueWithoutScheduling("", "tree", "value", "new")
+            }.get(5, TimeUnit.SECONDS)
+            release.countDown()
+            flush.get(10, TimeUnit.SECONDS)
+            assertEquals("old", CompatSnapshotStore(baselineName).getValue("", "tree", "value"))
+
+            CompatSnapshots.flushSnapshotThenBaseline(snapshot, profile, baseline, "")
+            assertEquals("new", CompatSnapshotStore(snapshotName).getValue(profile, "tree", "value"))
+            assertEquals("new", CompatSnapshotStore(baselineName).getValue("", "tree", "value"))
+        } finally {
+            release.countDown()
+            Files.deleteIfExists(ConfigManager.profileDir("").resolve(baselineName))
+        }
+    }
+
+    @Test
+    fun aBackgroundSaveIsWrittenBeforeAProfileOperation() {
+        val treeId = "compat_background_save_test"
+        val option = Properties.simple("enabled", "Enabled", "", true)
+        CompatSnapshots.register(Tree.tree(treeId).put(option))
+        try {
+            option.setAs(false)
+            CompatSnapshots.INSTANCE.saveInBackground(profile)
+            ConfigManager.openProfile("")
+            assertEquals(false, CompatSnapshotStore().getValue(profile, treeId, "path:enabled"))
+        } finally {
+            CompatSnapshots.untrack(treeId)
+            ConfigManager.active().unregister(treeId)
         }
     }
 

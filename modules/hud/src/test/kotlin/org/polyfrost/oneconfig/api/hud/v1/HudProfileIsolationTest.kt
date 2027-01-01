@@ -831,6 +831,7 @@ class HudProfileIsolationTest {
         }
 
         private fun wipeHudState() {
+            ConfigManager.active().saveAll()
             HudManager.activeInstances.clear()
             knownProviders().clear()
             set("registryTree", null)

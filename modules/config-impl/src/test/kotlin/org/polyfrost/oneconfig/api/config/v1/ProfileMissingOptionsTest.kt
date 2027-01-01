@@ -264,6 +264,7 @@ class ProfileMissingOptionsTest {
         val stored = storeInProfile("""{ "kept": 99 }""")
 
         ConfigManager.openProfile(PROFILE)
+        ConfigManager.active().backend.flushWrites()
 
         val saved = NightConfigSerializer.JSON.deserialize(Files.readString(stored))
         assertEquals(99, saved.getProp("kept").get())
@@ -349,6 +350,7 @@ class ProfileMissingOptionsTest {
         assertEquals(Mode.A, config.mode)
 
         config.save()
+        ConfigManager.active().saveAll()
         assertTrue(Files.readString(stored).contains("gone.Size"))
         assertTrue(Files.readString(stored).contains("GONE"))
         ConfigManager.openProfile("")

@@ -26,6 +26,7 @@
 
 package org.polyfrost.oneconfig.api.config.v1.backend.impl
 
+import org.jetbrains.annotations.ApiStatus
 import org.jetbrains.annotations.UnmodifiableView
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.backend.Backend
@@ -34,6 +35,7 @@ import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
 import org.polyfrost.oneconfig.api.config.v1.serialize.impl.FileSerializer
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.oneconfig.utils.v1.Multithreading
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.nio.file.ClosedWatchServiceException
@@ -45,6 +47,7 @@ import java.nio.file.WatchService
 import java.security.MessageDigest
 import java.security.NoSuchAlgorithmException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.function.BiConsumer
 
 public open class FileBackend public constructor(
     @JvmField public val folder: Path,
@@ -54,6 +57,11 @@ public open class FileBackend public constructor(
     @Volatile private var watcherService: WatchService? = null
     private val selfEvents = ConcurrentHashMap.newKeySet<String>()
     private val knownContent = ConcurrentHashMap<String, ByteArray>()
+
+    private val pendingWrites = LinkedHashMap<String, PendingWrite>()
+    private var writerQueued = false
+    private var writing: String? = null
+    @Volatile private var writesDirectly = false
 
     init {
         for (s in serializers) {
@@ -97,7 +105,8 @@ public open class FileBackend public constructor(
                         if (deleted) {
                             LOGGER.info("config {} deleted? saving", id)
                             Platform.screen().runOnUiThread {
-                                if (watcherService === service && exists(id) && !Files.exists(folder.resolve(id))) save(id)
+                                val tree = trees.find { it.id == id }
+                                if (watcherService === service && tree != null && !Files.exists(folder.resolve(id))) saveInBackground(tree) { _, _ -> }
                             }
                         } else if (isExternalChange(id)) {
                             LOGGER.info("config {} modified externally, reloading", id)
@@ -210,7 +219,10 @@ public open class FileBackend public constructor(
     }
 
     @Throws(Exception::class)
-    override fun load0(id: String): Tree? = load0(folder.resolve(id), id)
+    override fun load0(id: String): Tree? {
+        awaitWrite(id)
+        return load0(folder.resolve(id), id)
+    }
 
     public override fun save0(tree: Tree): Boolean {
         val id = tree.id ?: throw NullPointerException("tree has no ID")
@@ -222,25 +234,143 @@ public open class FileBackend public constructor(
         }
         // saves come from both the game thread and a worker; serializing and writing under one lock keeps them
         // from sharing the .tmp file and makes the last save the one that lands on disk
-        synchronized(this) {
-            val data = serializer.serialize(tree).toByteArray(CHARSET)
-            val name = p.fileName.toString()
-            // marked first so the watcher can't see the rename before the mark exists
-            dodge(name)
-            try {
-                write(p, data)
-            } catch (e: RuntimeException) {
-                selfEvents.remove(name)
-                throw e
+        var replaced: PendingWrite? = null
+        try {
+            synchronized(this) {
+                val data = synchronized(pendingWrites) {
+                    serializer.serialize(tree).toByteArray(CHARSET).also {
+                        replaced = pendingWrites.remove(id)
+                        writing = id
+                    }
+                }
+                try {
+                    store(id, data)
+                } finally {
+                    synchronized(pendingWrites) { writing = null }
+                }
             }
-            knownContent[id] = digest(data)
+        } catch (e: Exception) {
+            finish(replaced, e)
+            throw e
         }
+        finish(replaced, null)
         return true
+    }
+
+    @ApiStatus.Internal
+    override fun saveInBackground0(tree: Tree, onFinished: BiConsumer<Boolean, Exception?>): Boolean {
+        val id = tree.id ?: throw NullPointerException("tree has no ID")
+        val p = folder.resolve(id)
+        val serializer = getSerializer(p)
+        if (serializer == null) {
+            LOGGER.error("No serializer found for saving file {}", p)
+            return false
+        }
+        synchronized(pendingWrites) {
+            enqueue(id, serializer.serialize(tree).toByteArray(CHARSET), onFinished)
+        }
+        if (writesDirectly) flushWrites()
+        return true
+    }
+
+    @ApiStatus.Internal
+    override fun deleteInBackground0(tree: Tree): Boolean {
+        val id = tree.id ?: throw NullPointerException("tree has no ID")
+        synchronized(pendingWrites) { enqueue(id, null, null) }
+        if (writesDirectly) flushWrites()
+        return true
+    }
+
+    @ApiStatus.Internal
+    public fun writeInBackground(id: String, data: ByteArray) {
+        synchronized(pendingWrites) { enqueue(id, data, null) }
+        if (writesDirectly) flushWrites()
+    }
+
+    private fun enqueue(id: String, data: ByteArray?, onFinished: BiConsumer<Boolean, Exception?>?) {
+        val waiting = pendingWrites[id]?.listeners.orEmpty()
+        pendingWrites[id] = PendingWrite(data, if (onFinished == null) waiting else waiting + onFinished)
+        if (writerQueued || writesDirectly) return
+        Multithreading.submit(Runnable {
+            synchronized(pendingWrites) { writerQueued = false }
+            flushWrites()
+        })
+        writerQueued = true
+    }
+
+    @ApiStatus.Internal
+    public fun writeDirectly() {
+        writesDirectly = true
+        flushWrites()
+    }
+
+    @ApiStatus.Internal
+    public fun flushWrites() {
+        do { val more = writeNext() } while (more)
+    }
+
+    private fun writeNext(): Boolean {
+        val finished: PendingWrite
+        var failure: Exception? = null
+        synchronized(this) {
+            val (id, write) = synchronized(pendingWrites) {
+                val entries = pendingWrites.entries.iterator()
+                if (!entries.hasNext()) return false
+                entries.next().toPair().also {
+                    entries.remove()
+                    writing = it.first
+                }
+            }
+            finished = write
+            try {
+                if (write.data != null) store(id, write.data) else remove(id)
+            } catch (e: Exception) {
+                LOGGER.error("error {} tree with ID {}!", if (write.data != null) "saving" else "deleting", id, e)
+                failure = e
+            } finally {
+                synchronized(pendingWrites) { writing = null }
+            }
+        }
+        finish(finished, failure)
+        return true
+    }
+
+    private fun awaitWrite(id: String) {
+        if (synchronized(pendingWrites) { id in pendingWrites || writing == id }) flushWrites()
+    }
+
+    private fun store(id: String, data: ByteArray) {
+        val p = folder.resolve(id)
+        val name = p.fileName.toString()
+        // marked first so the watcher can't see the rename before the mark exists
+        dodge(name)
+        try {
+            write(p, data)
+        } catch (e: RuntimeException) {
+            selfEvents.remove(name)
+            throw e
+        }
+        knownContent[id] = digest(data)
     }
 
     @Throws(Exception::class)
     override fun delete0(tree: Tree): Boolean {
         val id = tree.id ?: throw NullPointerException("tree has no ID")
+        var replaced: PendingWrite? = null
+        val removed = try {
+            synchronized(this) {
+                replaced = synchronized(pendingWrites) { pendingWrites.remove(id) }
+                remove(id)
+            }
+        } catch (e: Exception) {
+            finish(replaced, e)
+            throw e
+        }
+        finish(replaced, null)
+        return removed
+    }
+
+    private fun remove(id: String): Boolean {
         val p = folder.resolve(id)
         if (!Files.exists(p)) return false
         Files.delete(p)
@@ -257,6 +387,7 @@ public open class FileBackend public constructor(
      * Inspect all files in this directory (and optionally the given directory) and make trees of them where possible
      */
     public open fun gatherAll(sub: String?): Collection<Tree> {
+        flushWrites()
         val out = ArrayList<Tree>()
         try {
             Files.newDirectoryStream(mkdirs(if (sub != null) folder.resolve(sub) else folder)).use { stream ->
@@ -294,6 +425,7 @@ public open class FileBackend public constructor(
 
     override fun corrupt0(t: Tree): Boolean {
         val p = folder.resolve(t.id.toString())
+        flushWrites()
         try {
             Files.move(p, folder.resolve(t.id + ".corrupted"), StandardCopyOption.REPLACE_EXISTING)
             return true
@@ -311,6 +443,18 @@ public open class FileBackend public constructor(
         }
         return byExtension[path.substring(i)]
     }
+
+    private fun finish(write: PendingWrite?, failure: Exception?) {
+        for (listener in write?.listeners.orEmpty()) {
+            try {
+                listener.accept(failure == null, failure)
+            } catch (t: Throwable) {
+                LOGGER.error("Config save listener failed", t)
+            }
+        }
+    }
+
+    private class PendingWrite(val data: ByteArray?, val listeners: List<BiConsumer<Boolean, Exception?>>)
 
     public companion object {
         private val CHARSET = StandardCharsets.UTF_8

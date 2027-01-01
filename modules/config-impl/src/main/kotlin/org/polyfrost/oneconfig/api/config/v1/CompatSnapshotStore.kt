@@ -75,6 +75,7 @@ public class CompatSnapshotStore {
         t
     }
     private val pendingFlush = ConcurrentHashMap<String, ScheduledFuture<*>>()
+    private val writeLock = Any()
 
     @Synchronized
     public fun load(profile: String): MutableMap<String, MutableMap<String, Any>> {
@@ -165,15 +166,14 @@ public class CompatSnapshotStore {
         pendingFlush[profile] = next
     }
 
-    @Synchronized
     private fun flushScheduled(profile: String, expected: ScheduledFuture<*>?) {
-        if (expected != null && pendingFlush.remove(profile, expected)) flush(profile)
+        val due = synchronized(this) { expected != null && pendingFlush.remove(profile, expected) }
+        if (due) flush(profile)
     }
 
-    @Synchronized
     public fun flush(profile: String) {
         try {
-            flushInternal(profile, false)
+            flushInternal(profile, false) {}
         } catch (e: Exception) {
             ConfigManager.LOGGER.error("Failed to write compat snapshot for profile '{}'", profile, e)
         }
@@ -185,17 +185,40 @@ public class CompatSnapshotStore {
      * silently ignored delayed write.
      */
     @Throws(IOException::class)
-    @Synchronized
     public fun flushOrThrow(profile: String) {
-        flushInternal(profile, true)
+        flushOrThrow(profile) {}
     }
 
     @Throws(IOException::class)
-    private fun flushInternal(profile: String, requireProfileDirectory: Boolean) {
+    internal fun flushOrThrow(profile: String, beforeWrite: () -> Unit) {
+        flushInternal(profile, true, beforeWrite)
+    }
+
+    @Throws(IOException::class)
+    private fun flushInternal(profile: String, requireProfileDirectory: Boolean, beforeWrite: () -> Unit) {
+        synchronized(writeLock) {
+            val taken = runCatching { takeBytes(profile) }
+            beforeWrite()
+            write(profile, taken.getOrThrow() ?: return, requireProfileDirectory)
+        }
+    }
+
+    @Throws(IOException::class)
+    @Synchronized
+    private fun takeBytes(profile: String): ByteArray? {
         cancelPending(profile)
         val loadFailure = loadFailures[profile]
         if (loadFailure != null) throw poisoned(profile, loadFailure)
-        val snapshot = cache[profile] ?: return
+        val snapshot = cache[profile] ?: return null
+        try {
+            return encode(snapshot)
+        } catch (failure: Exception) {
+            throw IOException("Failed to serialize compat snapshot for profile '" + profile + "'", failure)
+        }
+    }
+
+    @Throws(IOException::class)
+    private fun write(profile: String, bytes: ByteArray, requireProfileDirectory: Boolean) {
         val profileDir = ConfigManager.profileDir(profile)
         // A delayed flush must not recreate a profile that was just renamed or deleted.
         if (profile.isNotEmpty() && !Files.isDirectory(profileDir)) {
@@ -206,12 +229,6 @@ public class CompatSnapshotStore {
         // Named profile directories are lifecycle-managed by ConfigManager. Recreating one here
         // after a concurrent rename/delete would resurrect a profile from a delayed flush.
         if (profile.isEmpty()) Files.createDirectories(file.parent)
-        val bytes: ByteArray
-        try {
-            bytes = encode(snapshot)
-        } catch (failure: Exception) {
-            throw IOException("Failed to serialize compat snapshot for profile '" + profile + "'", failure)
-        }
         AtomicFiles.write(file, bytes)
     }
 
@@ -219,8 +236,13 @@ public class CompatSnapshotStore {
     internal fun encode(snapshot: Map<String, *>): ByteArray = writer.writeToString(toConfig(snapshot)).toByteArray(StandardCharsets.UTF_8)
 
     @Throws(IOException::class)
-    @Synchronized
     public fun renameProfile(oldProfile: String, newProfile: String) {
+        synchronized(writeLock) { renameLocked(oldProfile, newProfile) }
+    }
+
+    @Throws(IOException::class)
+    @Synchronized
+    private fun renameLocked(oldProfile: String, newProfile: String) {
         cancelPending(oldProfile)
         cancelPending(newProfile)
         val loadFailure = loadFailures.remove(oldProfile)
@@ -250,11 +272,14 @@ public class CompatSnapshotStore {
         flushOrThrow(newProfile)
     }
 
-    @Synchronized
     public fun deleteProfile(profile: String) {
-        cancelPending(profile)
-        cache.remove(profile)
-        loadFailures.remove(profile)
+        synchronized(writeLock) {
+            synchronized(this) {
+                cancelPending(profile)
+                cache.remove(profile)
+                loadFailures.remove(profile)
+            }
+        }
     }
 
     private fun cancelPending(profile: String) {

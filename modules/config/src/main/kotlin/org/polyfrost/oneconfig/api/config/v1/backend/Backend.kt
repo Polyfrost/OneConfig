@@ -35,6 +35,7 @@ import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
+import java.util.function.BiConsumer
 import java.util.function.BooleanSupplier
 import java.util.function.Function
 
@@ -61,7 +62,12 @@ public abstract class Backend {
      *
      * Use the returned tree instead
      */
-    public fun register(`in`: Tree): RegistrationResult {
+    public fun register(`in`: Tree): RegistrationResult = register(`in`) { save(it) }
+
+    @ApiStatus.Internal
+    public fun registerInBackground(`in`: Tree): RegistrationResult = register(`in`) { saveInBackground(it) { _, _ -> } }
+
+    private inline fun register(`in`: Tree, store: (Tree) -> Unit): RegistrationResult {
         val id = `in`.id ?: throw IllegalArgumentException("ID must be set before registering")
         // warm storage lookup
         val current = tracked[id]
@@ -85,7 +91,7 @@ public abstract class Backend {
                 if (load(`in`)) {
                     return RegistrationResult(`in`, RegistrationResult.LOADED)
                 }
-                save(`in`)
+                store(`in`)
                 return RegistrationResult(`in`, RegistrationResult.NEW)
             }
 
@@ -94,7 +100,7 @@ public abstract class Backend {
             current.overwrite(`in`, true)
             // clear the old tree to prevent illegal usage
             `in`.clear()
-            save(current)
+            store(current)
             return RegistrationResult(current, RegistrationResult.MERGED)
         } else {
             if (isUiOnly(`in`)) {
@@ -105,7 +111,7 @@ public abstract class Backend {
             if (load(`in`)) {
                 return RegistrationResult(`in`, RegistrationResult.LOADED)
             } else {
-                save(`in`)
+                store(`in`)
                 return RegistrationResult(`in`, RegistrationResult.NEW)
             }
         }
@@ -149,7 +155,7 @@ public abstract class Backend {
         } finally {
             if (outer == null) loading.remove() else loading.set(outer)
         }
-        if (current.saveRequested) save(tree)
+        if (current.saveRequested) saveInBackground(tree) { _, _ -> }
         return t != null
     }
 
@@ -185,6 +191,14 @@ public abstract class Backend {
 
     @Throws(Exception::class)
     protected abstract fun save0(tree: Tree): Boolean
+
+    @ApiStatus.Internal
+    @Throws(Exception::class)
+    protected open fun saveInBackground0(tree: Tree, onFinished: BiConsumer<Boolean, Exception?>): Boolean {
+        if (!save0(tree)) return false
+        onFinished.accept(true, null)
+        return true
+    }
 
     /**
      * Save a tree with the given ID
@@ -231,7 +245,16 @@ public abstract class Backend {
      * @return true if the tree was saved successfully
      * @throws IllegalStateException if the tree has become synchronized with the backend
      */
-    public fun save(tree: Tree): Boolean {
+    public fun save(tree: Tree): Boolean = save(tree) { save0(tree) }
+
+    @ApiStatus.Internal
+    public fun saveInBackground(tree: Tree, onFinished: BiConsumer<Boolean, Exception?>) {
+        var handedOver = false
+        val saved = save(tree) { saveInBackground0(tree, onFinished).also { handedOver = it } }
+        if (!handedOver) onFinished.accept(saved, if (saved) null else lastSaveFailure())
+    }
+
+    private inline fun save(tree: Tree, store: () -> Boolean): Boolean {
         val id = tree.id ?: throw IllegalArgumentException("tree must be master (have a valid ID)")
         // a callback saves the tree while only some of the stored values are applied, which would overwrite the others
         val current = loading.get()
@@ -251,7 +274,7 @@ public abstract class Backend {
                 return true
             }
             if (isUiOnly(tree)) return true
-            return save0(tree)
+            return store()
         } catch (e: Exception) {
             LOGGER.error("error saving tree with ID {}!", tree.id, e)
             LAST_SAVE_FAILURE.set(e)
@@ -269,12 +292,21 @@ public abstract class Backend {
     /**
      * Untrack and permanently delete the tree with the given ID
      */
-    public fun delete(id: String?): Boolean {
+    public fun delete(id: String?): Boolean = delete(id) { delete0(it) }
+
+    @ApiStatus.Internal
+    public fun deleteInBackground(id: String?): Boolean = delete(id) { deleteInBackground0(it) }
+
+    @ApiStatus.Internal
+    @Throws(Exception::class)
+    protected open fun deleteInBackground0(tree: Tree): Boolean = delete0(tree)
+
+    private inline fun delete(id: String?, remove: (Tree) -> Boolean): Boolean {
         if (id == null) throw NullPointerException("id cannot be null")
         val tree = tracked.remove(id) ?: return false
         requireNotNull(tree.id) { "tree must be master (have a valid ID)" }
         try {
-            return delete0(tree)
+            return remove(tree)
         } catch (e: Exception) {
             LOGGER.error("error deleting tree with ID {}!", tree.id, e)
             return false

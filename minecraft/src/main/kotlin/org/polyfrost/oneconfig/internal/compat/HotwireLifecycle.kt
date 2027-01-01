@@ -66,8 +66,8 @@ class HotwireLifecycle private constructor() : ModLifecycleListener {
             LOGGER.error("Failed to note the HUDs there are before Hotwire turns {} off", ids, t)
         }
         try {
-            ConfigManager.active().saveAll()
-            CompatSnapshots.INSTANCE.onProfileSaving(ConfigManager.activeProfile())
+            ConfigManager.active().saveAllInBackground()
+            CompatSnapshots.INSTANCE.saveInBackground(ConfigManager.activeProfile())
         } catch (t: Throwable) {
             LOGGER.error("Failed to save the settings of {} before Hotwire turns them off", ids, t)
         }
