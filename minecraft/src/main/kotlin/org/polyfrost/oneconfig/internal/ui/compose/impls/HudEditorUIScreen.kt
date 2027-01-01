@@ -78,6 +78,8 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
 
     @Volatile private var everOpened = false
 
+    private var shown = false
+
     override val retainsScene: Boolean get() = true
 
     override fun wantsBackdrop(): Boolean =
@@ -147,6 +149,11 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
     private var requestOpenCallback: (() -> Unit)? = null
 
     override fun init() {
+        if (shown || Platform.screen().current<Any?>() !== this) {
+            super.init()
+            return
+        }
+        shown = true
         everOpened = true
         updateAccent()
         HudManager.onEditorScreenAdded()
@@ -162,6 +169,7 @@ class HudEditorUIScreen private constructor() : ComposeScreen(options = OneConfi
     }
 
     override fun removed() {
+        shown = false
         if (!returningToOneConfig) {
             // off by default so closing the editor leaves the last config page as the route to come back to
             if (OneConfigConfig.restoreHudEditor) ShellController.shared.navigation.recordLastRoute(HudEditorRoute)
