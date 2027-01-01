@@ -6,14 +6,13 @@ permissions:
   contents: read
 jobs:
   game:
-    name: ${{ matrix.node }} ${{ matrix.side }}
+    name: ${{ matrix.node }}
     strategy:
       fail-fast: false
       matrix:
         node: [1.8.9-ornithe, 26.2-fabric]
-        side: [base, fix]
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
@@ -37,11 +36,16 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 libegl1 libgles2 libegl-mesa0 python3-pil
-      - if: matrix.side == 'base'
-        run: git checkout dd1784a10 -- modules/hud/src/main
-      - run: bash .github/font/run.sh ${{ matrix.node }}
+      - run: bash .github/font/run.sh ${{ matrix.node }} fix
+      - if: always()
+        run: |
+          mv shots fix
+          git checkout dd1784a10 -- modules/hud/src/main
+          bash .github/font/run.sh ${{ matrix.node }} base
+      - if: always()
+        run: mkdir -p out && mv fix out/fix && mv shots out/base
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: font-${{ matrix.node }}-${{ matrix.side }}
-          path: shots
+          name: font-${{ matrix.node }}
+          path: out

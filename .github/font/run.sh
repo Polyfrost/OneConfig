@@ -3,6 +3,7 @@ set -u
 node=$1
 here=$(cd "$(dirname "$0")" && pwd)
 export LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=4.5
+rm -rf run minecraft/run minecraft/versions/$node/run
 mkdir -p shots mods-extra
 mmcp=mmcp-${node}-1.4.2.jar
 curl -sfLo "mods-extra/$mmcp" "https://maven.deftu.dev/releases/dev/deftu/mmcp-${node}/1.4.2/${mmcp}" || exit 1

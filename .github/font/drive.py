@@ -100,24 +100,36 @@ if RUN == 1:
         print(call('command_run', command='scoreboard ' + c)[:160])
     n = huds()
     scene('default')
-    print('perf without a family', call('perf_capture', seconds=15)[:900])
-    folder = ev('org.polyfrost.oneconfig.internal.ui.themes.UiFonts.INSTANCE.folder.toAbsolutePath().toString()')
-    folder = re.search(r'(/[^"]*fonts)', folder).group(1)
+    for _ in range(3):
+        print('perf without a family', call('perf_capture', seconds=15)[:900])
+    fonts = 'org.polyfrost.oneconfig.internal.ui.themes.UiFonts.INSTANCE'
+    folder = ev(f'new java.io.File(java.lang.String.valueOf({fonts}.folder)).getAbsolutePath()')
+    print('folder', folder)
+    m = re.search(r'(/[^"]*fonts)', folder)
+    if m:
+        folder = m.group(1)
+    else:
+        import glob
+        folder = [d for d in glob.glob('minecraft/**/OneConfig', recursive=True) if '/run/' in d][0] + '/fonts'
     os.makedirs(folder, exist_ok=True)
     shutil.copy('/tmp/nunito.ttf', folder + '/Nunito.ttf')
-    print('fonts in', folder)
+    print('fonts in', folder, ev(fonts + '.rescan()'))
+    time.sleep(3)
     for i in range(n):
         ev(f'huds.get({i}).setFontFamily("Nunito")')
     time.sleep(5)
     print('with a family')
     huds()
     scene('family')
-    print('perf with a family', call('perf_capture', seconds=15)[:900])
+    for _ in range(3):
+        print('perf with a family', call('perf_capture', seconds=15)[:900])
     for i in range(n):
         ev(f'huds.get({i}).save()')
     ev('org.polyfrost.oneconfig.api.config.v1.ConfigManager.active().saveAll()')
 else:
-    print(call('world_open', name='fontcheck')[:200])
+    worlds = call('world_list')
+    print('worlds', worlds[:400])
+    print(call('world_open', id=re.search(r'"id":\s*"([^"]+)"', worlds).group(1))[:200])
     shot('restart-early')
     time.sleep(10)
     print('after a restart')
