@@ -161,9 +161,9 @@ public open class NightConfigSerializer public constructor(
                     } else if (!WrappingUtils.isSimpleObject(o) && ObjectSerializer.isSerializable(o)) {
                         toConfigValue(ObjectSerializer.INSTANCE.serialize(o, true))
                     } else o
-                    if (finiteOnly && hasNonFinite(value)) {
+                    if (finiteOnly && NonFiniteNumbers.isIn(value)) {
                         ConfigManager.LOGGER.warn("Leaving NaN or infinity out of saved option {}", n.id)
-                        if (!removeNonFinite(value)) continue
+                        if (!NonFiniteNumbers.removeFrom(value)) continue
                     }
                     cfg.add(n.id, value)
                 } else {
@@ -173,27 +173,6 @@ public open class NightConfigSerializer public constructor(
                     cfg.add(n.id, child)
                 }
             }
-        }
-
-        private fun hasNonFinite(value: Any?): Boolean = when (value) {
-            is Float -> !value.isFinite()
-            is Double -> !value.isFinite()
-            is FloatArray -> value.any { !it.isFinite() }
-            is DoubleArray -> value.any { !it.isFinite() }
-            is Array<*> -> value.any(::hasNonFinite)
-            is Collection<*> -> value.any(::hasNonFinite)
-            is Config -> value.entrySet().any { hasNonFinite(it.getRawValue<Any>()) }
-            else -> false
-        }
-
-        private fun removeNonFinite(value: Any?): Boolean = when (value) {
-            is Config -> {
-                val broken = value.entrySet().filter { !removeNonFinite(it.getRawValue<Any>()) }.map { it.key }
-                for (key in broken) value.remove<Any?>(listOf(key))
-                true
-            }
-            is Collection<*> -> value.all(::removeNonFinite)
-            else -> !hasNonFinite(value)
         }
 
         // NightConfig marks null values with its NULL_OBJECT singleton

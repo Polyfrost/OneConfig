@@ -149,6 +149,24 @@ class TreeListTest {
     }
 
     @Test
+    fun aNonFiniteSettingOnlyLosesItselfInAShareCode() {
+        shapes.add(Shape().apply { width = Float.NaN; color = Color(10, 20, 30, 40) })
+        val range = Properties.simple("range", null, null, arrayListOf(1.0, Double.NaN))
+        val y = Properties.simple("y", null, null, 12.5)
+        val tree = Tree.tree("test").put(shapesProperty(), range, y)
+        val code = tree.toShareCode("t:")
+
+        shapes = ArrayList<TreeListTest.Shape>()
+        range.setAs(arrayListOf(3.0))
+        y.setAs(1.0)
+        assertEquals(ShareCodeResult.Success(listOf("shapes", "y"), emptyList()), tree.applyShareCode(code, "t:"))
+        assertEquals(2f, shapes.single().width)
+        assertEquals(Color(10, 20, 30, 40), shapes.single().color)
+        assertEquals(listOf(3.0), range.get())
+        assertEquals(12.5, y.get())
+    }
+
+    @Test
     fun nestedValuesCantPickTheClassToCreate() {
         val color = HashMap<String, Any>()
         color["class"] = Canary::class.java.name

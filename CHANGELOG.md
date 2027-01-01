@@ -85,7 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mods that save their config while it is still loading no longer overwrite its stored values
 - Creating a profile no longer makes the options of mods that save on every change disappear until a restart
 - Switching profiles no longer overwrites saved colors of mods that use other config libraries, such as YACL
-- Broken numbers (NaN or infinity) are no longer written to JSON config files, where they made the whole file reset on the next launch
+- Broken numbers (NaN or infinity) are no longer written to JSON config files or share codes, where they made the whole file reset on the next launch or the code fail to import
 
 ## [1.13.0] - 2026-12-25
 
