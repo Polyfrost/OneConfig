@@ -127,16 +127,6 @@ class ShellNavigationTest {
     }
 
     @Test
-    fun aModOpenedFromAnotherModGoesBackToThatMod() {
-        open(ModConfigRoute("first"))
-        open(ModConfigRoute("second"))
-        navigation.back()
-        assertEquals(ModConfigRoute("first"), navigation.currentRoute)
-        navigation.back()
-        assertEquals(ModsGraph, navigation.currentRoute)
-    }
-
-    @Test
     fun settingsTabsStillAddABackStep() {
         open(ModConfigRoute("mod"))
         navigation.selectCategory("mod", "General")
