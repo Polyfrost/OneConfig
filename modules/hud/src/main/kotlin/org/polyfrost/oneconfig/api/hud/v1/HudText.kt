@@ -10,6 +10,7 @@ import net.kyori.adventure.text.TranslatableComponent
 import net.kyori.adventure.text.format.Style
 import net.kyori.adventure.text.format.TextDecoration
 import org.polyfrost.compose.composables.NodeBox
+import org.polyfrost.compose.composables.PolyModifier
 import org.polyfrost.compose.composables.padding
 import org.polyfrost.compose.composables.size
 import org.polyfrost.compose.layout.PolyAlign
@@ -57,13 +58,24 @@ public fun Hud.HudCellText(lines: List<List<List<TextRun>>>, alignColumns: Boole
     HudRunText({ emptyList() }, alignColumns, { lines })
 }
 
+/**
+ * Draws one line of text in this HUD's font and text style, without its background and padding, for HUDs that lay out their own content.
+ * A run's own color replaces the HUD's text color.
+ */
+@ExperimentalOneConfigUiApi
+@Composable
+public fun Hud.HudTextLine(runs: List<TextRun>, modifier: PolyModifier = PolyModifier) {
+    NodeBox(modifier = modifier) {
+        StyledRuns({ listOf(runs) }, alignColumns = false, cells = null, align = PolyAlign.TopLeft)
+    }
+}
+
 @Composable
 internal fun Hud.HudRunText(
     lines: () -> List<List<TextRun>>,
     alignColumns: Boolean,
     cells: (() -> List<List<List<TextRun>>>)? = null,
 ) {
-    val contentAlign = alignment
     val padInsets = PolyInsets(padLeft, padTop, padRight, padBottom)
     val isStaticValid = staticWidth && staticW > 0f && staticH > 0f
     val bgModifier = hudBackground()
@@ -71,6 +83,18 @@ internal fun Hud.HudRunText(
         if (isStaticValid) bgModifier.size(staticW, staticH).padding(padInsets)
         else bgModifier.padding(padInsets)
 
+    NodeBox(modifier = outerModifier) {
+        StyledRuns(lines, alignColumns, cells, if (isStaticValid) alignment else PolyAlign.TopLeft)
+    }
+}
+
+@Composable
+private fun Hud.StyledRuns(
+    lines: () -> List<List<TextRun>>,
+    alignColumns: Boolean,
+    cells: (() -> List<List<List<TextRun>>>)?,
+    align: PolyAlign,
+) {
     val faces = HudFonts.keysOf(this)
     val spec = RunTextSpec(
         poppinsName = faces?.regular ?: if (font == Font.Poppins) getPoppinsFontName() else null,
@@ -86,20 +110,18 @@ internal fun Hud.HudRunText(
         shadowY = shadowOffsetY,
         case = caseType,
         alignColumns = alignColumns,
-        lineAlign = if (isStaticValid) horizontalFactor(contentAlign) else 0f,
+        lineAlign = horizontalFactor(align),
     )
 
-    NodeBox(modifier = outerModifier) {
-        ComposeNode<RunTextNode, PolyApplier>(
-            factory = { RunTextNode() },
-            update = {
-                set(lines) { this.lines = it }
-                set(cells) { this.cells = it }
-                set(spec) { this.spec = it }
-                set(if (isStaticValid) contentAlign else PolyAlign.TopLeft) { style.align = it }
-            },
-        )
-    }
+    ComposeNode<RunTextNode, PolyApplier>(
+        factory = { RunTextNode() },
+        update = {
+            set(lines) { this.lines = it }
+            set(cells) { this.cells = it }
+            set(spec) { this.spec = it }
+            set(align) { style.align = it }
+        },
+    )
 }
 
 private const val LINE_GAP = 2f
