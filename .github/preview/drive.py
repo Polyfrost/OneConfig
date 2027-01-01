@@ -162,6 +162,17 @@ for i, shrink in enumerate((0, 7, 1, 1, 1)):
     box = found[0]
     surface()
 
+for w, h in ((1101, 651), (1395, 803), (1280, 720)):
+    print(call('window_resize', width=w, height=h, center=False))
+    time.sleep(6)
+    call('mouse_move', x=1, y=1)
+    time.sleep(2)
+    found = measure(shot(f'window-{w}x{h}'), f'[window {w}x{h}]')
+    if not found:
+        sys.exit(1)
+    box = found[0]
+    surface()
+
 x0, y0, x1, y1 = box
 for i, (fx, fy) in enumerate(((0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75))):
     gx, gy = int((x0 + (x1 - x0) * fx) / SCALE), int((y0 + (y1 - y0) * fy) / SCALE)
