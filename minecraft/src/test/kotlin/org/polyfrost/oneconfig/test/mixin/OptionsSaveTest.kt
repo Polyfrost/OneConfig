@@ -9,6 +9,10 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
+//? if = 1.8.9 {
+/*import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assumptions.assumeTrue
+*///?}
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import sun.misc.Unsafe
@@ -80,6 +84,29 @@ class OptionsSaveTest {
         assertTrue("resourcePacks:[\"file/modern.zip\"]" in lines)
         assertTrue("oneconfig_legacy_resourcePacks:[\"legacy.zip\"]" in lines)
         assertEquals(options.keyMappings.size, lines.count { it.startsWith("key_") })
+        assertEquals(listOf("options.txt"), names())
+    }
+
+    @Test
+    fun aFailedMergeKeepsTheOldFile() {
+        val file = dir.resolve("options.txt")
+        Files.writeString(file, "unknownOption:1\n")
+        val options = Options(minecraft, dir.toFile())
+        options.save()
+        val before = Files.readAllBytes(file)
+
+        var blocked = 0
+        // vanilla has its file open when it asks for the name, so only the merge that follows is refused
+        options.keyMappings[0] = object : KeyMapping("oneconfig.test", 0, "oneconfig.test") {
+            override fun getName(): String {
+                Files.list(dir).use { files -> files.filter { it != file }.forEach { if (it.toFile().setReadOnly() && !Files.isWritable(it)) blocked++ } }
+                return super.getName()
+            }
+        }
+        options.save()
+
+        assumeTrue(blocked > 0, "this system does not enforce read-only files")
+        assertArrayEquals(before, Files.readAllBytes(file))
         assertEquals(listOf("options.txt"), names())
     }
     *///?}

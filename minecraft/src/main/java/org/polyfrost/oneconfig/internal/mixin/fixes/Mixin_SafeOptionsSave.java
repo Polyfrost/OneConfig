@@ -3,9 +3,10 @@ package org.polyfrost.oneconfig.internal.mixin.fixes;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
-import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.minecraft.client.Options;
+//? if = 1.8.9
+//import org.polyfrost.oneconfig.internal.legacy.LegacyOptionsMerger;
 import org.polyfrost.oneconfig.internal.utils.SafeOptionsFile;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -30,26 +31,33 @@ public class Mixin_SafeOptionsSave {
 
     //~ if = 1.8.9 'FileOutputStream' -> 'FileWriter' {
     @WrapOperation(method = "save", at = @At(value = "NEW", target = "(Ljava/io/File;)Ljava/io/FileOutputStream;"))
-    private FileOutputStream oneconfig$writeTemporaryFile(File file, Operation<FileOutputStream> original, @Share("temporary") LocalRef<File> temporary) {
+    private FileOutputStream oneconfig$writeTemporaryFile(File file, Operation<FileOutputStream> original, @Share("temporary") LocalRef<File> temporary, @Share("stream") LocalRef<FileOutputStream> stream) {
         File replacement = SafeOptionsFile.temporary(file);
         temporary.set(replacement);
-        return original.call(replacement == null ? file : replacement);
+        FileOutputStream opened = original.call(replacement == null ? file : replacement);
+        stream.set(opened);
+        return opened;
     }
     //~}
 
     // the first close is the one reached without an exception
     @WrapOperation(method = "save", at = @At(value = "INVOKE", target = "Ljava/io/PrintWriter;close()V", ordinal = 0))
-    private void oneconfig$replaceOptions(PrintWriter writer, Operation<Void> original, @Share("temporary") LocalRef<File> temporary, @Share(value = "saved", namespace = "oneconfig") LocalBooleanRef saved) {
+    private void oneconfig$replaceOptions(PrintWriter writer, Operation<Void> original, @Share("temporary") LocalRef<File> temporary) {
         original.call(writer);
-        boolean failed = writer.checkError();
         File written = temporary.get();
+        if (written == null) return;
+        boolean failed = writer.checkError();
+        //? if = 1.8.9
+        //failed = failed || !((LegacyOptionsMerger) this).oneconfig$mergeInto(written);
         temporary.set(null);
-        saved.set(written == null ? !failed : SafeOptionsFile.commit(written, optionsFile, failed));
+        SafeOptionsFile.commit(written, optionsFile, failed);
     }
 
+    //~ if = 1.8.9 'FileOutputStream' -> 'FileWriter' {
     @Inject(method = "save", at = @At("RETURN"))
-    private void oneconfig$discardUnfinished(CallbackInfo ci, @Share("temporary") LocalRef<File> temporary) {
+    private void oneconfig$discardUnfinished(CallbackInfo ci, @Share("temporary") LocalRef<File> temporary, @Share("stream") LocalRef<FileOutputStream> stream) {
         File unfinished = temporary.get();
-        if (unfinished != null) SafeOptionsFile.discard(unfinished);
+        if (unfinished != null) SafeOptionsFile.discard(unfinished, stream.get());
     }
+    //~}
 }

@@ -1,5 +1,6 @@
 package org.polyfrost.oneconfig.internal.utils
 
+import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -19,6 +20,7 @@ import org.apache.logging.log4j.LogManager
  */
 object SafeOptionsFile {
     private val LOGGER = LogManager.getLogger("OneConfig/Options")
+    private var failureLogged = false
 
     /** Returns the file to write instead of `file`, or null if only `file` itself can be written. */
     @JvmStatic
@@ -35,13 +37,13 @@ object SafeOptionsFile {
         null
     }
 
-    /** Replaces `file` with `temporary` and returns whether it now holds the new content. */
+    /** Replaces `file` with `temporary` unless writing either of them fails, which keeps the old content. */
     @JvmStatic
-    fun commit(temporary: File, file: File, writeFailed: Boolean): Boolean = commit(temporary, file, writeFailed) { from, to ->
+    fun commit(temporary: File, file: File, writeFailed: Boolean) = commit(temporary, file, writeFailed) { from, to ->
         Files.move(from, to, StandardCopyOption.ATOMIC_MOVE)
     }
 
-    internal fun commit(temporary: File, file: File, writeFailed: Boolean, move: (Path, Path) -> Unit): Boolean {
+    internal fun commit(temporary: File, file: File, writeFailed: Boolean, move: (Path, Path) -> Unit) {
         try {
             if (writeFailed) throw IOException("Could not write $temporary")
             val target = target(file.toPath())
@@ -56,17 +58,24 @@ object SafeOptionsFile {
                     throw failure
                 }
             }
-            return true
+            failureLogged = false
         } catch (e: IOException) {
-            LOGGER.warn("Could not save {}, keeping its previous content", file, e)
-            return false
+            // dragging a slider saves on every step
+            if (!failureLogged) LOGGER.warn("Could not save {}, keeping its previous content", file, e)
+            failureLogged = true
         } finally {
-            discard(temporary)
+            temporary.delete()
         }
     }
 
+    /** Deletes `temporary` after closing `stream`, which Windows needs first. */
     @JvmStatic
-    fun discard(temporary: File) {
+    fun discard(temporary: File, stream: Closeable?) {
+        try {
+            stream?.close()
+        } catch (_: IOException) {
+            // closing flushes what is left, which can fail again
+        }
         temporary.delete()
     }
 
@@ -80,7 +89,7 @@ object SafeOptionsFile {
         FileChannel.open(target, StandardOpenOption.WRITE).use { channel ->
             val oldSize = channel.size()
             val shared = minOf(oldSize, bytes.size.toLong()).toInt()
-            // the part that needs new disk space goes first, so running out leaves the old content whole
+            // the part that needs new disk space goes first, so on most disks running out leaves the old content whole
             try {
                 channel.writeFully(bytes, shared, bytes.size)
             } catch (e: IOException) {
