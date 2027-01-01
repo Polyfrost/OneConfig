@@ -17,18 +17,22 @@ import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
+import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import org.polyfrost.oneconfig.api.config.v1.dsl.category
 import org.polyfrost.oneconfig.api.config.v1.dsl.noCache
 import org.polyfrost.oneconfig.api.config.v1.dsl.saveFunction
 import org.polyfrost.oneconfig.api.config.v1.dsl.subcategory
 import org.polyfrost.oneconfig.api.event.v1.EventDelay
 import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
+import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent
+import org.polyfrost.oneconfig.api.event.v1.invoke.EventHandler
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.internal.compat.CompatIds.componentKey
 import org.polyfrost.oneconfig.internal.compat.CompatIds.idPart
 import org.polyfrost.oneconfig.internal.compat.CompatIds.uniqueId
 import org.polyfrost.oneconfig.internal.compat.toggle.ModGates
+import org.polyfrost.oneconfig.internal.ui.compose.impls.OneConfigUIScreen
 
 object YACLCompat {
 
@@ -37,6 +41,45 @@ object YACLCompat {
     private const val FLAG_SETTLE_FRAMES = 20
 
     private val contexts = HashMap<String, Ctx>()
+
+    // the YACL screen that is open, possibly under screens of the mod, whose Save and Cancel decide over its edits
+    private var editingScreen: Any? = null
+
+    init {
+        ScreenTracker.register()
+    }
+
+    private object ScreenTracker : EventHandler<ScreenOpenEvent>() {
+        override fun handle(event: ScreenOpenEvent): Boolean {
+            if (!event.cancelled) trackScreen(event.getScreen<Any>())
+            return false
+        }
+
+        override fun getEventClass(): Class<ScreenOpenEvent> = ScreenOpenEvent::class.java
+
+        // after the handlers that can cancel it
+        override fun getPriority(): Int = Int.MIN_VALUE
+    }
+
+    private fun trackScreen(next: Any?) {
+        val editing = editingScreen
+        editingScreen = when {
+            next == null || next is OneConfigUIScreen -> null
+            inheritsFrom(next.javaClass, "YACLScreen") -> next
+            editing != null && next === screenField(editing, "parent") -> null
+            else -> editing
+        }
+    }
+
+    private fun isBeingEdited(option: Any): Boolean {
+        val config = editingScreen?.let { screenField(it, "config") } ?: return false
+        return optionsOf(config).any { it === option }
+    }
+
+    private fun screenField(yaclScreen: Any, name: String): Any? = runCatching {
+        generateSequence<Class<*>>(yaclScreen.javaClass) { it.superclass }.first { it.simpleName == "YACLScreen" }
+            .getDeclaredField(name).apply { isAccessible = true }.get(yaclScreen)
+    }.getOrNull()
 
     /**
      * The option or placeholder category behind a property, which moves to its match on every newer screen.
@@ -54,6 +97,7 @@ object YACLCompat {
         // edited on a YACL screen, where edits can still be canceled
         val unsaved = LinkedHashSet<Slot>()
 
+        var tree: Tree? = null
         var save: Runnable? = null
         var cachedScreen: Any? = null
 
@@ -145,8 +189,9 @@ object YACLCompat {
                 val ctx = Ctx(yaclInstance)
                 val tree = parseYACLInstance(yaclInstance, mod, ctx)
                 if (tree != null) {
-                    for (slot in ctx.slots.values) listenForExternalChanges(slot, ctx)
-                    CompatSnapshots.register(tree)
+                    for (slot in ctx.slots.values) listenForExternalChanges(slot.option, slot, ctx)
+                    listenToHiddenOptions(ctx, emptyList())
+                    ctx.tree = CompatSnapshots.register(tree)
                     CompatLoader.markFirstModAsSkip()
                     if (key != null) contexts[key] = ctx
                 }
@@ -170,12 +215,16 @@ object YACLCompat {
     }
 
     private fun forgetPendingValues(yaclInstance: Any) {
-        for (category in yaclInstance.call("categories") as? Collection<*> ?: return) {
+        for (option in optionsOf(yaclInstance)) option.call("forgetPendingValue")
+    }
+
+    private fun optionsOf(yaclInstance: Any): List<Any> = buildList {
+        for (category in yaclInstance.call("categories") as? Collection<*> ?: return@buildList) {
             for (group in category?.call("groups") as? Collection<*> ?: continue) {
                 // a list is a group that is an option itself
-                group?.call("forgetPendingValue")
+                if (group != null) add(group)
                 for (option in group?.call("options") as? Collection<*> ?: continue) {
-                    option?.call("forgetPendingValue")
+                    if (option != null) add(option)
                 }
             }
         }
@@ -184,6 +233,7 @@ object YACLCompat {
     private fun retarget(yaclInstance: Any, ctx: Ctx) {
         val fresh = Ctx(yaclInstance)
         parseYACLInstance(yaclInstance, null, fresh) ?: return
+        val listening = optionsOf(ctx.yacl)
         ctx.yacl = yaclInstance
         ctx.cachedScreen = null
         ctx.save = fresh.save
@@ -192,9 +242,17 @@ object YACLCompat {
             val held = ctx.slots[id]?.takeIf { it.option.javaClass == slot.option.javaClass } ?: continue
             if (held.option === slot.option) continue
             held.option = slot.option
-            listenForExternalChanges(held, ctx)
+            listenForExternalChanges(held.option, held, ctx)
         }
+        listenToHiddenOptions(ctx, listening)
         ctx.revaluateDisplays()
+    }
+
+    private fun listenToHiddenOptions(ctx: Ctx, listening: List<Any>) {
+        for (option in optionsOf(ctx.yacl)) {
+            if (listening.any { it === option } || ctx.slots.values.any { it.option === option }) continue
+            listenForExternalChanges(option, null, ctx)
+        }
     }
 
     private fun parseYACLInstance(yaclInstance: Any, mod: ModInfo?, ctx: Ctx): Tree? {
@@ -879,21 +937,45 @@ object YACLCompat {
         root.put(property)
     }
 
-    private fun listenForExternalChanges(slot: Slot, ctx: Ctx) {
-        val property = slot.property ?: return
-        val option = slot.option
+    // a slot is only there for the options that OneConfig can show
+    private fun listenForExternalChanges(option: Any, slot: Slot?, ctx: Ctx) {
         val addListener = option::class.java.methods.firstOrNull {
             it.name == "addListener" && it.parameterCount == 1 && it.parameterTypes[0] == BiConsumer::class.java
         }?.apply { isAccessible = true } ?: return
+        var lastValue = option.call("pendingValue")
         val listener = BiConsumer<Any?, Any?> { _, _ ->
-            if (slot.option !== option || ctx.syncing || ctx.writing === option) return@BiConsumer
+            val value = option.call("pendingValue")
+            val isNewValue = value != lastValue
+            lastValue = value
+            if ((slot != null && slot.option !== option) || ctx.syncing || ctx.writing === option) return@BiConsumer
+            // a profile saves the config itself, but does not know what the mod changes along with an option
+            val applying = CompatSnapshots.isApplying()
             Platform.screen().runOnUiThread {
-                if (isYaclScreenOpen() && option.call("changed") == true) ctx.unsaved += slot else syncProperty(slot, ctx)
+                val changed = option.call("changed") == true
+                val edited = !applying && isBeingEdited(option)
+                if (changed && edited) {
+                    slot?.let { ctx.unsaved += it }
+                } else {
+                    if (changed && isNewValue) applyPending(option, ctx, applying)
+                    if (isNewValue && !applying && !edited) ctx.tree?.addMetadata(Backend.CUSTOM_SAVE_DIRTY_METADATA, true)
+                    slot?.let { syncProperty(it, ctx) }
+                }
                 ctx.revaluateDisplays()
             }
         }
         runCatching { addListener.invoke(option, listener) }
-            .onFailure { LOGGER.debug("Failed to listen to YACL option '${property.id}'", it) }
+            .onFailure { LOGGER.debug("Failed to listen to a YACL option", it) }
+    }
+
+    private fun applyPending(option: Any, ctx: Ctx, applying: Boolean) {
+        val outer = ctx.writing
+        ctx.writing = option
+        try {
+            if (option.call("applyValue") == true) ctx.pendFlags(filterFlags(resolveFlags(option), option, applying))
+            if (option.call("changed") == true) option.call("forgetPendingValue")
+        } finally {
+            ctx.writing = outer
+        }
     }
 
     // the option's value type is only known at runtime
@@ -916,10 +998,6 @@ object YACLCompat {
         ctx.unsaved.clear()
     }
 
-    // its popups, like the color picker, are screens of their own
-    private fun isYaclScreenOpen(): Boolean =
-        runCatching { Platform.screen().current<Any>() }.getOrNull()?.javaClass?.name?.startsWith("dev.isxander.yacl3.") == true
-
     private fun registerProperty(property: Property<*>, option: Any, ctx: Ctx) {
         ctx.properties.add(property)
         val slot = ctx.slotOf.getValue(option)
@@ -935,8 +1013,8 @@ object YACLCompat {
         }
     }
 
-    private fun filterFlags(flags: Collection<Any>, option: Any): Collection<Any> {
-        if (flags.isEmpty() || !CompatSnapshots.isApplying()) return flags
+    private fun filterFlags(flags: Collection<Any>, option: Any, applying: Boolean = CompatSnapshots.isApplying()): Collection<Any> {
+        if (flags.isEmpty() || !applying) return flags
         val restart = gameRestartFlag(option::class.java.classLoader) ?: return flags
         return flags.filter { it !== restart }
     }
