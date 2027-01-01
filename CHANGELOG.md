@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The menu and HUD editor no longer replay their open animation when a resource reload finishes
+- Returning to the menu or HUD editor from another screen no longer replays the open animation and sound or resets the page and search
 - UI Ambience no longer silences the game's music when its volume is 0
 - Switching profiles with the menu open now applies the new profile's UI Ambience settings
 - The Scale of a HUD, or of several together, now shows the real scale, like 3x at GUI scale 3. HUDs keep their size

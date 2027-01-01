@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.internal.ui
 
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -73,6 +74,8 @@ fun OneConfigInterface(
     initialRoute: Any = ModsGraph,
     /** Set when [initialRoute] is a page the user was already on which is put back without a transition and keeps its search */
     restoring: Boolean = false,
+    /** Set when the menu was already open before this was composed, so it shows without its open animation */
+    returning: Boolean = false,
     openRevision: Int = 0,
     onCloseRequest: () -> Unit = {},
     onCloseReady: ((requestClose: () -> Unit) -> Unit)? = null,
@@ -131,7 +134,8 @@ fun OneConfigInterface(
         }
     }
 
-    var visible by remember { mutableStateOf(false) }
+    var visible by remember { mutableStateOf(returning) }
+    var skipEnter by remember(openRevision) { mutableStateOf(returning) }
     var opened by remember { mutableStateOf(false) }
     val currentOnCloseRequest by rememberUpdatedState(onCloseRequest)
     LaunchedEffect(Unit) {
@@ -150,6 +154,7 @@ fun OneConfigInterface(
         // commit any field still being edited before configs save, but keep search focused for reopening
         if (!searchFocused.value) focusManager.clearFocus()
         visible = false
+        skipEnter = false
     }
     val requestOpen: () -> Unit = { visible = true }
 
@@ -201,7 +206,7 @@ fun OneConfigInterface(
                         val shellContent: @Composable () -> Unit = {
                             RetainedVisibility(
                                 visible = visible,
-                                enter = tween(enterMs, easing = EaseOutExpo),
+                                enter = if (skipEnter) snap() else tween(enterMs, easing = EaseOutExpo),
                                 exit = tween(exitMs, easing = EaseOutCubic),
                                 alphaMultiplier = dragAlpha,
                                 openKey = openRevision,
