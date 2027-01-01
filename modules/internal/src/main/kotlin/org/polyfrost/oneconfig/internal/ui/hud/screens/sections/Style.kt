@@ -96,7 +96,8 @@ internal fun applyShadowMode(hud: Hud, mode: ShadowMode) {
     hud.fullShadow = mode == ShadowMode.Full
     // a fully transparent color would make both modes look like Off
     if (hud.shadowColor ushr 24 == 0) {
-        (hudProperty(hud, "shadowColor")?.getMetadata<Any?>("default") as? Int)?.let { hud.shadowColor = it }
+        val default = hudProperty(hud, "shadowColor")?.getMetadata<Any?>("default") as? Int
+        hud.shadowColor = default?.takeIf { it ushr 24 != 0 } ?: 0x40000000
     }
 }
 
