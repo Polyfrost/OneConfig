@@ -8,6 +8,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+//? if = 1.8.9 {
+/*import org.polyfrost.oneconfig.internal.legacy.command.ClientCommandInternals;
+*///?}
+
 @Mixin(Minecraft.class)
 public class Mixin_InitializationEvent {
 
@@ -15,6 +19,8 @@ public class Mixin_InitializationEvent {
     @Inject(method = "<init>", at = @At("RETURN"))
     private void oneconfig$completedInit(CallbackInfo ci) {
         EventManager.INSTANCE.post(InitializationEvent.INSTANCE);
+        //? if = 1.8.9
+        //ClientCommandInternals.initializeDispatcher();
     }
 
 }
