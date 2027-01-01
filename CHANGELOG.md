@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Turning Follow GUI scale back on now returns the HUD to the GUI scale instead of keeping its size
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
 - HUDs which belong over chat no longer end up behind it on 1.21.1
+- HUDs are no longer too big or off screen when a mod such as Precise GUI Scale sets a GUI scale that isn't a whole number
 - API: Event handlers with the same priority now run in registration order, as documented
 - API: Registering the same event handler twice no longer makes it run twice. `eventHandler { }` already registers its handler, so `eventHandler { }.register()` did that
 - Config files that can't be read now show a notification naming their backup instead of resetting their settings silently
