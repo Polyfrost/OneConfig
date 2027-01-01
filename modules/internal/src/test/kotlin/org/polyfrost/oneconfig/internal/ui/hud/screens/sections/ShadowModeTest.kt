@@ -28,6 +28,8 @@ package org.polyfrost.oneconfig.internal.ui.hud.screens.sections
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.compose.backend.PolyCompose
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
@@ -37,27 +39,35 @@ import org.polyfrost.oneconfig.api.hud.v1.TextHud
 
 class ShadowModeTest {
     private val providers = mutableListOf<Hud>()
+    private val placed = mutableListOf<Hud>()
 
     @AfterEach
     fun tearDown() {
+        placed.forEach { HudManager.removeHud(it, delete = true) }
         providers.forEach { HudManager.unregister(it, true, true) }
-        HudManager.activeInstances.clear()
     }
 
     @Test
     fun `a transparent shadow color goes back to the HUD's default`() {
         val hud = place(TestHud(VISIBLE))
         hud.shadowColor = 0x00FF0000
+        hud.showShadow = true
         applyShadowMode(hud, ShadowMode.Off)
+        assertFalse(hud.showShadow)
         assertEquals(0x00FF0000, hud.shadowColor)
         applyShadowMode(hud, ShadowMode.Full)
+        assertTrue(hud.showShadow)
+        assertTrue(hud.fullShadow)
         assertEquals(VISIBLE, hud.shadowColor)
     }
 
     @Test
     fun `a transparent default still ends up visible`() {
         val hud = place(TestHud(0))
+        hud.fullShadow = true
         applyShadowMode(hud, ShadowMode.Normal)
+        assertTrue(hud.showShadow)
+        assertFalse(hud.fullShadow)
         assertEquals(0x40000000, hud.shadowColor)
     }
 
@@ -74,7 +84,7 @@ class ShadowModeTest {
         ConfigManager.active()
         HudManager.register(provider)
         providers.add(provider)
-        return provider.make()
+        return provider.make().also(placed::add)
     }
 
     private class TestHud(color: Int) : TextHud("test-shadow-mode", "Test Shadow Mode HUD", Hud.Category.INFO, "", "") {
