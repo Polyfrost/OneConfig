@@ -306,7 +306,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
     /** True when [route] is a page being put back rather than a page being opened */
     private var restoring by mutableStateOf(false)
 
-    /** False when the menu comes back from a screen it opened, which keeps its page history */
+    /** True when the menu was opened rather than returned to from a screen above it, which drops its older page history */
     private var newSession by mutableStateOf(false)
 
     private var newSessionNext = true

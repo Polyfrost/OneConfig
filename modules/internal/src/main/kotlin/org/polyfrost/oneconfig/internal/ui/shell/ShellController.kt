@@ -437,7 +437,7 @@ class ShellNavigation internal constructor(
     fun startSession() {
         backStack.clear()
         forwardStack.clear()
-        if (currentEntry.route != ModsGraph) backStack.addLast(Entry(ModsGraph))
+        if (layout.options.sidebar && currentEntry.route != ModsGraph) backStack.addLast(Entry(ModsGraph))
         updateArrows()
     }
 

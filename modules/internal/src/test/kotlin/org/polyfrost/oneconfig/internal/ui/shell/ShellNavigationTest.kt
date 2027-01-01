@@ -9,13 +9,15 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.ui.v1.OneConfigScreenOptions
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ProfilesGraph
 
 class ShellNavigationTest {
     private val host = host()
-    private val navigation = ShellController().navigation.apply { attach(host) }
+    private val shell = ShellController()
+    private val navigation = shell.navigation.apply { attach(host) }
     private val page get() = host.currentBackStackEntry!!.id
     private val pageTab get() = navigation.pageTab(page)
 
@@ -103,17 +105,25 @@ class ShellNavigationTest {
     }
 
     @Test
+    fun aModOpenedWithoutTheSidebarHasNoWayToMods() {
+        shell.layout.updateOptions(OneConfigScreenOptions.MINIMAL)
+        open(ModConfigRoute("mod"))
+        navigation.startSession()
+        assertFalse(navigation.canGoBack())
+    }
+
+    @Test
     fun modsOpenedInANewSessionHasNoHistory() {
         open(ModConfigRoute("old"))
         open(ModsGraph)
-        navigation.selectModsTab(page, "QOL")
+        navigation.selectPageTab(page, "QOL")
         navigation.startSession()
         assertFalse(navigation.canGoBack())
         assertFalse(navigation.canGoForward())
-        assertEquals("QOL", modsTab)
-        leaveModsFor(ModConfigRoute("mod"))
+        assertEquals("QOL", pageTab)
+        leaveFor(ModConfigRoute("mod"))
         navigation.back()
-        assertEquals("QOL", modsTab)
+        assertEquals("QOL", pageTab)
     }
 
     @Test
