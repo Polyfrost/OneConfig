@@ -183,11 +183,11 @@ class HudFrameCacheTest {
         hud.customScale = 2f
         assertEquals(hud.effectiveScale, hud.frameEffectiveScale, "a scale change with the menu open shows right away")
 
-        HudManager.openEditor()
+        setEditorOpen(true)
         try {
             assertEquals(-1, hud.geometryStamp, "the editor turns the cache off")
         } finally {
-            HudManager.closeEditor()
+            setEditorOpen(false)
         }
     }
 
@@ -591,6 +591,13 @@ class HudFrameCacheTest {
     }
 
     private companion object {
+
+        // openEditor posts an event, and the event manager has no platform to load here
+        private fun setEditorOpen(open: Boolean) {
+            val field = HudManager::class.java.getDeclaredField("isEditorOpen")
+            field.isAccessible = true
+            field.setBoolean(HudManager, open)
+        }
 
         private fun nextFrame() {
             val frameId = HudManager::class.java.getDeclaredField("frameId")
