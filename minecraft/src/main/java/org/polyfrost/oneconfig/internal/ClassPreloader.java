@@ -76,10 +76,19 @@ public final class ClassPreloader {
         Thread preloader = new Thread(ClassPreloader::preload, "OneConfig Class Preloader");
         preloader.setDaemon(true);
         preloader.setPriority(Thread.MIN_PRIORITY);
-        preloader.start();
         EventManager.register(InitializationEvent.class, init -> EventHandler.ofRemoving(FramebufferRenderEvent.End.class, e -> {
-            if (preloader.isAlive() || !CompatLoader.INSTANCE.getQueuedCompatsRan()) return false;
+            if (!CompatLoader.INSTANCE.getQueuedCompatsRan()) return false;
             boolean allowed = Minecraft.getInstance().level == null ? MainMenuFpsSampler.isMainMenu(Platform.screen().current()) : IN_WORLD;
+            // Reflection resolves method signatures through the mod class loader.
+            // Even at minimum priority this competes for class-loading locks and
+            // JAR lookups needed to create the window. Keep the same warmup, but
+            // start it only after a usable menu has rendered.
+            if (preloader.getState() == Thread.State.NEW) {
+                if (!allowed) return false;
+                preloader.start();
+                return false;
+            }
+            if (preloader.isAlive()) return false;
             return OneConfigUIScreen.warmStep(allowed);
         }).register());
     }
