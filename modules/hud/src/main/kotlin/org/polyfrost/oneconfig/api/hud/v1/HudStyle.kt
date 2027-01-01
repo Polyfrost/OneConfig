@@ -141,7 +141,7 @@ public object HudStyles {
     }
 
     private fun styleOf(hud: Hud): HudStyle = HudStyle(
-        font = hud.font,
+        font = hud.storedFont,
         textColor = hud.textPolyColor.copy(),
         shadow = hud.showShadow,
         shadowColor = hud.shadowPolyColor.copy(),
@@ -178,8 +178,8 @@ public object HudStyles {
         val from = previous ?: builtInStyles[hud.javaClass] ?: HudStyle()
         fun <T> kept(current: T, pick: (HudStyle) -> T): Boolean = current == pick(from)
         fun keptColor(current: PolyColor, pick: (HudStyle) -> PolyColor): Boolean = current.sameAs(pick(from))
-        if (kept(hud.fontFamily) { it.fontFamily } && (hud.fontFamily.isNotEmpty() || kept(hud.font) { it.font })) {
-            hud.font = to.font
+        if (kept(hud.storedFont) { it.font } && kept(hud.fontFamily) { it.fontFamily }) {
+            hud.storedFont = to.font
             hud.fontFamily = to.fontFamily
         }
         if (keptColor(hud.textPolyColor) { it.textColor }) hud.textPolyColor = to.textColor

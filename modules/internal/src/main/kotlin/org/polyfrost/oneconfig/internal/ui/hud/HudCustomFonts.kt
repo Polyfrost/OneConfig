@@ -22,14 +22,7 @@ class HudFontFaces : HudFontResolver {
 internal object HudCustomFonts {
     private sealed class Entry(val revision: Long)
 
-    private class Ready(private val faces: List<FontFace>, revision: Long) : Entry(revision) {
-        private val picked = ConcurrentHashMap<Int, FontFace>()
-
-        fun pick(weight: Int, italic: Boolean): FontFace? =
-            picked[key(weight, italic)] ?: pickHudFace(faces, weight, italic)?.also { picked[key(weight, italic)] = it }
-
-        private fun key(weight: Int, italic: Boolean): Int = if (italic) -weight else weight
-    }
+    private class Ready(val faces: List<FontFace>, revision: Long) : Entry(revision)
 
     private class Missing(revision: Long) : Entry(revision)
 
@@ -40,7 +33,7 @@ internal object HudCustomFonts {
     fun resolve(family: String, weight: Int, italic: Boolean): String? = face(family, weight, italic)?.key
 
     fun face(family: String, weight: Int, italic: Boolean): FontFace? =
-        (entry(family) as? Ready)?.pick(weight, italic)
+        (entry(family) as? Ready)?.let { pickHudFace(it.faces, weight, italic) }
 
     fun missing(family: String): Boolean = entry(family) is Missing
 

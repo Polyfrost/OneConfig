@@ -32,7 +32,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -1512,9 +1514,13 @@ public abstract class Hud(
     public open var staticH: Float get() = _staticH.value; set(v) { _staticH.put(v) }
 
     private var _font: MutableState<Font> = mutableStateOf(Font.Minecraft)
+
+    /** The font to draw with, which is [Font.Poppins] while [getPoppinsFontName] names a face of [fontFamily] */
     public var font: Font
-        get() = if (_fontFamily.value.isEmpty()) _font.value else Font.Poppins
+        get() = if (familyFace != null) Font.Poppins else _font.value
         set(v) { _font.value = v }
+
+    internal var storedFont: Font get() = _font.value; set(v) { _font.value = v }
 
     private var _fontFamily: MutableState<String> = mutableStateOf("")
     public var fontFamily: String get() = _fontFamily.value; set(v) { _fontFamily.value = v }
@@ -1536,6 +1542,11 @@ public abstract class Hud(
 
     private var _textWeight: MutableState<Weight> = mutableStateOf(Weight.Regular)
     public var textWeight: Weight get() = _textWeight.value; set(v) { _textWeight.value = v }
+
+    private var _familyFace: State<String?> = familyFaceState()
+    private val familyFace: String? get() = if (fontFamily.isEmpty()) null else _familyFace.value
+
+    private fun familyFaceState(): State<String?> = derivedStateOf { HudFonts.resolve(fontFamily, HudFonts.weightOf(this), textItalic) }
 
     private var _textAlign: MutableState<Int> = mutableIntStateOf(1)
     public var textAlign: Int get() = _textAlign.value; set(v) { _textAlign.value = v }
@@ -1562,7 +1573,7 @@ public abstract class Hud(
     }
 
     public fun getPoppinsFontName(): String {
-        HudFonts.regularOf(this)?.let { return it }
+        familyFace?.let { return it }
         val base = when {
             textBold || textWeight == Weight.Bold -> "poppins-bold"
             textWeight == Weight.Thin -> "poppins-thin"
@@ -2157,7 +2168,7 @@ public abstract class Hud(
                 tree["staticW"] = ktProperty(out::staticW).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["staticH"] = ktProperty(out::staticH).apply { addDisplayCondition(hideFromConfigUi) }
             }
-            tree["font"] = ktProperty(out::font).apply { addDisplayCondition(hideFromConfigUi) }
+            tree["font"] = ktProperty(out::storedFont).apply { addDisplayCondition(hideFromConfigUi) }
             tree["fontFamily"] = ktProperty(out::fontFamily).apply { addDisplayCondition(hideFromConfigUi) }
             tree["caseType"] = ktProperty(out::caseType).apply { addDisplayCondition(hideFromConfigUi) }
             tree["textScale"] = ktProperty(out::textScale).apply { addDisplayCondition(hideFromConfigUi) }
@@ -2453,7 +2464,7 @@ public abstract class Hud(
         _padRight = mutableStateOf(this@Hud.padRight)
         _staticW = mutableStateOf(this@Hud.staticW)
         _staticH = mutableStateOf(this@Hud.staticH)
-        _font = mutableStateOf(this@Hud.font)
+        _font = mutableStateOf(this@Hud.storedFont)
         _fontFamily = mutableStateOf(this@Hud.fontFamily)
         _caseType = mutableStateOf(this@Hud.caseType)
         _textScale = mutableStateOf(this@Hud.textScale)
@@ -2461,6 +2472,7 @@ public abstract class Hud(
         _textItalic = mutableStateOf(this@Hud.textItalic)
         _textUnderline = mutableStateOf(this@Hud.textUnderline)
         _textWeight = mutableStateOf(this@Hud.textWeight)
+        _familyFace = familyFaceState()
         _textAlign = mutableStateOf(this@Hud.textAlign)
         _useGuiScale = mutableStateOf(this@Hud.useGuiScale)
         _customScale = mutableStateOf(this@Hud.customScale)

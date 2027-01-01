@@ -26,12 +26,14 @@
 
 package org.polyfrost.oneconfig.api.hud.v1
 
+import androidx.compose.runtime.mutableStateMapOf
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.hud.v1.internal.HudFontResolver
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 
 class TextHudTest {
     @Test
@@ -112,24 +114,71 @@ class TextHudTest {
         assertEquals(100f, hud.scaledWidth, 0.001f)
     }
 
-    private class TestDateTimeHud(template: String) : TextHud.DateTime("Date:", template, "") {
+    @Test
+    fun fontFamilyIsUsedOnceItHasAFace() = withFonts { loaded ->
+        val hud = TestMutableTextHud("Font")
+        hud.fontFamily = "Nunito"
+        assertEquals(Font.Minecraft, hud.font)
+        assertEquals("poppins", hud.getPoppinsFontName())
 
-        fun text(): String? = getText()
+        loaded["Nunito"] = "nunito"
+        assertEquals(Font.Poppins, hud.font)
+        assertEquals("nunito-400", hud.getPoppinsFontName())
+        hud.textWeight = Weight.Medium
+        hud.textItalic = true
+        assertEquals("nunito-500-italic", hud.getPoppinsFontName())
+
+        loaded.remove("Nunito")
+        assertEquals(Font.Minecraft, hud.font)
     }
 
     @Test
-    fun fontNameFollowsTheFontFamily() {
+    fun fontFamilyOfACloneIsItsOwn() = withFonts { loaded ->
+        loaded["Nunito"] = "nunito"
         val hud = TestMutableTextHud("Font")
-        HudFonts.override = HudFontResolver { family, weight, _ -> "$family-$weight".takeIf { family == "Nunito" } }
+        hud.fontFamily = "Nunito"
+        val clone = hud.clone()
+        clone.textBold = true
+        assertEquals("nunito-700", clone.getPoppinsFontName())
+        assertEquals("nunito-400", hud.getPoppinsFontName())
+
+        clone.fontFamily = ""
+        assertEquals(Font.Minecraft, clone.font)
+        assertEquals(Font.Poppins, hud.font)
+    }
+
+    @OptIn(ExperimentalOneConfigUiApi::class)
+    @Test
+    fun changedDefaultFontReachesHudsWithTheOldFontFamily() = withFonts { loaded ->
+        loaded["Nunito"] = "nunito"
+        val hud = TestMutableTextHud("Font").also { it.configId = "font_family_style_test" }
+        HudStyles.setDefault("font_family_style_test", HudStyle(fontFamily = "Nunito"))
+        HudStyles.applyDefaultTo(hud)
+        assertEquals(Font.Poppins, hud.font)
+
+        HudManager.register(hud)
         try {
-            assertEquals("poppins", hud.getPoppinsFontName())
-            hud.fontFamily = "Nunito"
-            assertEquals("Nunito-400", hud.getPoppinsFontName())
-            hud.fontFamily = "Missing"
-            assertEquals("poppins", hud.getPoppinsFontName())
+            HudStyles.setDefault("font_family_style_test", HudStyle())
+            assertEquals("", hud.fontFamily)
+            assertEquals(Font.Minecraft, hud.font)
+        } finally {
+            HudManager.unregister(hud, true, true)
+        }
+    }
+
+    private fun withFonts(block: (MutableMap<String, String>) -> Unit) {
+        val loaded = mutableStateMapOf<String, String>()
+        HudFonts.override = HudFontResolver { family, weight, italic -> loaded[family]?.let { "$it-$weight" + if (italic) "-italic" else "" } }
+        try {
+            block(loaded)
         } finally {
             HudFonts.override = null
         }
+    }
+
+    private class TestDateTimeHud(template: String) : TextHud.DateTime("Date:", template, "") {
+
+        fun text(): String? = getText()
     }
 
     private class TestMutableTextHud(private var value: String) : TextHud("test_text_hud.yml", "Test Text Hud", Hud.Category.INFO, "Label", "") {
