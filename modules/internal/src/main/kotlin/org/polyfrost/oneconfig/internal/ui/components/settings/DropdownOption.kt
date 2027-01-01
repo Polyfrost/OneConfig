@@ -18,8 +18,8 @@ import org.polyfrost.design.ui.components.TabStyle
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.internal.ui.api.settings.DropdownOptionData
 import org.polyfrost.oneconfig.internal.ui.api.shown
-import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.components.Text
+import org.polyfrost.oneconfig.internal.ui.components.translated
 
 @Composable
 fun DropdownOption(data: DropdownOptionData) {
