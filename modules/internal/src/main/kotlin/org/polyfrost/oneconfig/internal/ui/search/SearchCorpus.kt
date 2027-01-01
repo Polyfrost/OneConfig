@@ -45,6 +45,10 @@ object SearchCorpus {
     /** What every source built only touched under [rebuildMutex] */
     private val produced = HashMap<SearchDocumentSource, List<SearchDocument<*>>>()
     private var rebuildJob: Job? = null
+    private var paused = false
+
+    @Volatile
+    private var deferred = false
 
     @Volatile
     var corpus: Map<String, SearchDocument<*>> = emptyMap()
@@ -98,17 +102,41 @@ object SearchCorpus {
     private fun schedule() {
         if (!initialized.get()) return
         synchronized(this) {
-            rebuildJob?.cancel()
-            rebuildJob = scope.launch {
-                delay(REBUILD_DEBOUNCE_MS.milliseconds)
-                rebuild()
-            }
+            if (paused && rebuildJob != null) deferred = true
+            else launchRebuild()
+        }
+    }
+
+    private fun launchRebuild() {
+        rebuildJob?.cancel()
+        rebuildJob = scope.launch {
+            delay(REBUILD_DEBOUNCE_MS.milliseconds)
+            rebuild()
+        }
+    }
+
+    fun pauseRebuilds() {
+        synchronized(this) { paused = true }
+    }
+
+    fun resumeRebuilds() {
+        synchronized(this) { paused = false }
+        runDeferredRebuild()
+    }
+
+    private fun runDeferredRebuild() {
+        if (!deferred) return
+        synchronized(this) {
+            if (!deferred) return
+            deferred = false
+            launchRebuild()
         }
     }
 
     /** Runs [query] against [scope] on the highest-priority available provider */
     fun search(query: String, scope: Set<SearchScope>): List<SearchDocument<*>> {
         if (query.isBlank()) return emptyList()
+        runDeferredRebuild()
         val provider = SearchProviderRegistry.get()
         val hits = try {
             provider.search(query, scope)
@@ -131,6 +159,7 @@ object SearchCorpus {
         grouper: (SearchDocument<*>) -> T
     ): Map<T, List<SearchDocument<*>>> {
         if (query.isBlank()) return emptyMap()
+        runDeferredRebuild()
         val provider = SearchProviderRegistry.get()
         val hits = try {
             provider.searchGrouped(query, scope, grouper)
