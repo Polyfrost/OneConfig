@@ -123,7 +123,8 @@ object ConfigRegistry {
      */
     fun loadFrom(manager: ConfigManager, source: ConfigSource) {
         val seenIds = HashSet<String>()
-        var changed = false
+        val cardIds = HashSet<String>()
+        var changed = configs.removeAll { !cardIds.add(it.id) }
         manager.trees().forEach { tree ->
             tree.id?.let(seenIds::add)
             if (registerTree(tree, source, bumpRevision = false)) changed = true
