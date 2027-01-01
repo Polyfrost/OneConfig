@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: Handlers of `ChatEvent.Send` can change the message before it is sent
 
 ### Changed
+- Shorter stutter on the title screen and on the first OneConfig menu open
 - Marked as incompatible with Hotwire versions below 0.9.8.3-beta.5
 - The Hotwire page lists the mods Hotwire won't switch with a lock that says why, and picking a mod Hotwire can't switch right now says why instead of picking it
 - The HUD editor is faster with SkyHanni

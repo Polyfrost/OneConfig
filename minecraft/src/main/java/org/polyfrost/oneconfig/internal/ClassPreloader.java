@@ -59,7 +59,11 @@ public final class ClassPreloader {
     private static final String GLYPHS = "/assets/oneconfig/open-glyphs.txt";
     private static final String RECORD = System.getProperty("oneconfig.debug.recordOpenClasses");
     private static final boolean IN_WORLD = Boolean.getBoolean("oneconfig.debug.preloadInWorld");
-    private static final String[] SKIP = {"java.", "javax.", "jdk.", "sun.", "com.sun.", "net.minecraft."};
+    private static final String[] SKIP = {
+            "java.", "javax.", "jdk.", "sun.", "com.sun.", "org.w3c.", "org.xml.",
+            "net.minecraft.", "com.mojang.blaze3d.audio.", "com.jcraft.", "com.google.", "it.unimi.", "org.apache.",
+            "net.fabricmc.", "net.kyori.",
+    };
 
     private static boolean recorded = false;
 
@@ -84,7 +88,7 @@ public final class ClassPreloader {
         }).register());
     }
 
-    // getDeclaredMethods() is only called to load and link each class
+    // the reflection calls only link each class; getDeclaredConstructors() is the cheapest but does not link interfaces
     @SuppressWarnings("ReturnValueIgnored")
     private static void preload() {
         long start = System.nanoTime();
@@ -98,7 +102,9 @@ public final class ClassPreloader {
             while ((name = reader.readLine()) != null) {
                 if (name.isEmpty()) continue;
                 try {
-                    Class.forName(name, false, loader).getDeclaredMethods();
+                    Class<?> type = Class.forName(name, false, loader);
+                    if (type.isInterface()) type.getDeclaredFields();
+                    else type.getDeclaredConstructors();
                     loaded++;
                 } catch (Exception | LinkageError ignored) {
                     missing++;
