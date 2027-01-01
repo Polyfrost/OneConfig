@@ -65,6 +65,16 @@ class YACLCompatTest {
         assertEquals(listOf<Any?>(0), reported)
     }
 
+    @Test
+    fun aValueTheModSavedItselfShowsAfterARefresh() {
+        val option = SavedOption(false)
+        open(FakeYacl("Settings", option))
+
+        option.saved = true
+        YACLCompat.refresh(MOD_ID)
+        assertEquals(true, enabled().get())
+    }
+
     private fun open(yacl: FakeYacl) = CompatLoader.withForcedModId(MOD_ID) { YACLCompat.parseYACL(yacl) }
 
     private fun tree(): Tree = checkNotNull(ConfigManager.active().get(MOD_ID))
@@ -108,6 +118,14 @@ class YACLCompatTest {
         fun addListener(listener: BiConsumer<Any?, Any?>) {
             listeners.add(listener)
         }
+    }
+
+    class SavedOption(var saved: Any) : FakeOption(saved) {
+        fun binding() = FakeBinding(this)
+    }
+
+    class FakeBinding(private val option: SavedOption) {
+        fun getValue() = option.saved
     }
 
     class CyclingOption(value: Any, private val values: List<Any>) : FakeOption(value) {

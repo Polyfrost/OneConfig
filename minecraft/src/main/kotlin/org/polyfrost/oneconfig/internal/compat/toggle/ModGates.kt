@@ -15,10 +15,14 @@ import org.polyfrost.oneconfig.api.config.v1.backend.Backend
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.toggle.v1.ModToggle
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
+import org.polyfrost.oneconfig.api.ui.v1.ReadOnlyModToggle
 //? if > 1.8.9
 import org.polyfrost.oneconfig.internal.compat.ArmorHudCompat
 import org.polyfrost.oneconfig.internal.compat.ConfigEntrypoints
+//? if yacl_compat
+import org.polyfrost.oneconfig.internal.compat.YACLCompat
 import org.polyfrost.oneconfig.internal.ui.api.ModToggleStore
 import org.polyfrost.oneconfig.internal.ui.api.PropertyModToggle
 import org.polyfrost.oneconfig.internal.ui.api.findMarkedSwitch
@@ -147,11 +151,29 @@ internal object ModGates {
         },
     )
 
+    @OptIn(ExperimentalOneConfigUiApi::class)
+    private fun register(id: String, toggle: ModToggle) {
+        val plain = toggle is PropertyModToggle || toggle is ReadOnlyModToggle
+        ModToggles.register(id, if (plain) toggle else PageRefreshingToggle(id, toggle))
+    }
+
+    private class PageRefreshingToggle(private val id: String, private val toggle: ModToggle) : ModToggle {
+        override fun isEnabled() = toggle.isEnabled
+
+        override fun needsSetup() = toggle.needsSetup()
+
+        override fun setEnabled(enabled: Boolean) {
+            toggle.setEnabled(enabled)
+            //? if yacl_compat
+            YACLCompat.refresh(id)
+        }
+    }
+
     private fun registerOwnSwitches(loaded: Set<String>) {
         for ((id, create) in ownSwitches) {
             if (id !in loaded) continue
             try {
-                create()?.let { ModToggles.register(id, it) }
+                create()?.let { register(id, it) }
             } catch (t: Throwable) {
                 LOGGER.error("Failed to wire up the switch of {}", id, t)
             }
@@ -164,7 +186,7 @@ internal object ModGates {
         for (container in FabricLoader.getInstance().getEntrypointContainers(ModToggle.ENTRYPOINT, ModToggle::class.java)) {
             val id = container.provider.metadata.id
             try {
-                ModToggles.register(id, container.entrypoint)
+                register(id, container.entrypoint)
                 provided += id
             } catch (t: Throwable) {
                 LOGGER.error("Failed to load the switch {} ships", id, t)

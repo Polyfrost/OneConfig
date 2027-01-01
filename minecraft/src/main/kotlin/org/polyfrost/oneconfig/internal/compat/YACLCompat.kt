@@ -888,7 +888,12 @@ object YACLCompat {
         val listener = BiConsumer<Any?, Any?> { _, _ ->
             if (slot.option !== option || ctx.syncing || ctx.writing === option) return@BiConsumer
             Platform.screen().runOnUiThread {
-                if (isYaclScreenOpen() && option.call("changed") == true) ctx.unsaved += slot else syncProperty(slot, ctx)
+                if (isYaclScreenOpen() && option.call("changed") == true) {
+                    ctx.unsaved += slot
+                } else {
+                    ctx.unsaved -= slot
+                    syncProperty(slot, ctx)
+                }
                 ctx.revaluateDisplays()
             }
         }
@@ -914,6 +919,25 @@ object YACLCompat {
         val ctx = contexts.values.firstOrNull { it.yacl === yaclInstance } ?: return
         ctx.unsaved.forEach { syncProperty(it, ctx) }
         ctx.unsaved.clear()
+    }
+
+    @JvmStatic
+    fun refresh(modId: String) {
+        if (ModGates.isMasked(modId)) return
+        for (ctx in contexts.filterKeys { it.startsWith("$modId|") }.values) {
+            for (slot in ctx.slots.values) {
+                if (slot !in ctx.unsaved) resetToSaved(slot.option)
+            }
+        }
+    }
+
+    private fun resetToSaved(option: Any) {
+        val saved = option.call("binding")?.call("getValue") ?: return
+        if (saved == option.call("pendingValue")) return
+        runCatching {
+            option.javaClass.methods.first { it.name == "requestSet" && it.parameterCount == 1 }
+                .apply { isAccessible = true }.invoke(option, saved)
+        }.onFailure { LOGGER.warn("Failed to refresh a YACL option", it) }
     }
 
     // its popups, like the color picker, are screens of their own

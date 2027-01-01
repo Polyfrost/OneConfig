@@ -66,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Error messages and deprecation warnings now name the mod that caused them
 - Settings screens opened by a chat command, such as `/crashpatch`, no longer close straight away
 - YACL configs: changes made in the mod's own config screen now show in OneConfig (#1588)
+- YACL configs: switching a mod on or off from its card now shows in the mod's settings
 - Live previews on config pages show at any frame rate instead of staying blank below about 4 FPS
 - Live previews are no longer far too small with VulkanMod on 1.21.11 and 26.1
 - Clicks on HUD elements, like the buttons of a media HUD, are no longer lost or sent to the wrong spot when the pointer moves quickly or the frame rate is low
