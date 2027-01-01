@@ -51,6 +51,7 @@ import org.polyfrost.oneconfig.internal.ui.components.settings.resetOption
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.hud.screens.HudAlign
 import org.polyfrost.oneconfig.internal.ui.hud.screens.alignHuds
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.setFollowGuiScale
 import org.polyfrost.oneconfig.internal.ui.hud.screens.tourString
 import kotlin.math.abs
 
@@ -188,6 +189,10 @@ private fun performHudOptionReset(hud: Hud, prop: Property<*>, optionId: String)
         "growthAnchor" -> {
             val def = prop.getMetadata<Any?>("default") as? HudAnchor
             if (def != null) hud.setGrowthAnchorKeepingPosition(def) else resetOption(prop)
+        }
+        "useGuiScale" -> {
+            val def = prop.getMetadata<Any?>("default") as? Boolean
+            if (def != null) setFollowGuiScale(hud, def) else resetOption(prop)
         }
         else -> {
             if (optionId in POSITION_OPTIONS) hud.dropMergeLinks()
@@ -662,4 +667,4 @@ private fun accentMenuIcon(icon: String): @Composable () -> Unit = {
 }
 
 private fun keybindHint(keybind: OneConfigKeybind?): String? =
-    if (OneConfigConfig.showKeybindHints) keybind?.takeIf { it.isBound }?.displayName() else null
+    keybind?.takeIf { it.isBound }?.displayName()

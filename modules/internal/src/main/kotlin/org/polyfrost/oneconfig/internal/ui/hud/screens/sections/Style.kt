@@ -42,18 +42,21 @@ import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.settings.Dropdown
+import org.polyfrost.oneconfig.internal.ui.components.settings.LimitedDropdown
 import org.polyfrost.oneconfig.internal.ui.fonts.fontFileDrop
 import org.polyfrost.oneconfig.internal.ui.hud.HudCustomFonts
 import org.polyfrost.oneconfig.internal.ui.hud.HudFontChoice
 import org.polyfrost.oneconfig.internal.ui.hud.HudSettingTarget
 import org.polyfrost.oneconfig.internal.ui.hud.HudSettingsContent
 import org.polyfrost.oneconfig.internal.ui.hud.applyHudFontChoice
+import org.polyfrost.oneconfig.internal.ui.hud.drawnWeights
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoice
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoices
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontLabel
 import org.polyfrost.oneconfig.internal.ui.hud.hudOptionsCanReset
 import org.polyfrost.oneconfig.internal.ui.hud.repairHudStaticSize
 import org.polyfrost.oneconfig.internal.ui.hud.resetHudOptions
+import org.polyfrost.oneconfig.internal.ui.hud.weightUnavailableReason
 import org.polyfrost.oneconfig.internal.ui.screens.fontReasonText
 import org.polyfrost.oneconfig.internal.ui.screens.installDroppedFonts
 import org.polyfrost.oneconfig.internal.ui.themes.UiFonts
@@ -122,7 +125,6 @@ fun Style(hud: Hud?, query: String) {
     LaunchedEffect(Unit) { UiFonts.rescan() }
 
     HudSettingsContent(hud) {
-    var fontChoice by remember { mutableStateOf(hudFontChoice(hud)) }
     var textBold by remember { mutableStateOf(hud.textBold) }
     var textItalic by remember { mutableStateOf(hud.textItalic) }
     var textUnderline by remember { mutableStateOf(hud.textUnderline) }
@@ -171,8 +173,8 @@ fun Style(hud: Hud?, query: String) {
                 first = {
                     HudSettingTarget(hud, "font", "fontFamily") {
                         LabeledControl(hudPanelText("font", "Font")) {
-                            HudFontPicker(fontChoice, col1) { choice ->
-                                Snapshot.withMutableSnapshot { fontChoice = choice; applyHudFontChoice(hud, choice) }
+                            HudFontPicker(hudFontChoice(hud), col1) { choice ->
+                                Snapshot.withMutableSnapshot { applyHudFontChoice(hud, choice) }
                             }
                         }
                     }
@@ -213,9 +215,9 @@ fun Style(hud: Hud?, query: String) {
                 first = {
                     HudSettingTarget(hud, "textWeight") {
                         LabeledControl(hudPanelText("weight", "Weight")) {
-                            Dropdown(Weight.entries.map { it.name }, textWeight.ordinal, onSelect = {
+                            LimitedDropdown(Weight.entries.map { it.name }, drawnWeights(hud).getValue(textWeight).ordinal, onSelect = {
                                 Snapshot.withMutableSnapshot { textWeight = Weight.entries[it]; hud.textWeight = textWeight }
-                            }, width = col1)
+                            }, unavailable = { weightUnavailableReason(listOf(hud), Weight.entries[it]) }, width = col1)
                         }
                     }
                 },

@@ -53,10 +53,7 @@ class TestCompatibilityPlatform : CompatibilityPlatform {
         throw UnsupportedOperationException("no game options in tests")
     }
 
-    override fun keys(): Keys = Proxy.newProxyInstance(Keys::class.java.classLoader, arrayOf(Keys::class.java)) { _, method, _ ->
-        if (method.returnType == Int::class.javaPrimitiveType) 0
-        else throw UnsupportedOperationException("${method.name} is not available in tests")
-    } as Keys
+    override fun keys(): Keys = Companion.keys
 
     override fun windowHandle(): Long = 0L
 
@@ -67,6 +64,14 @@ class TestCompatibilityPlatform : CompatibilityPlatform {
     override fun wrapPlatformComponent(component: Any): Any = component
 
     companion object {
+        /** Gives every key its own code */
+        private val keys = Proxy.newProxyInstance(Keys::class.java.classLoader, arrayOf(Keys::class.java)) { _, method, _ ->
+            when (method.returnType) {
+                Int::class.javaPrimitiveType -> 1 + Keys::class.java.methods.map { it.name }.sorted().indexOf(method.name)
+                else -> "key"
+            }
+        } as Keys
+
         /**
          * What the loader lists, which a test can change to stand for mods added or updated while the game runs
          */

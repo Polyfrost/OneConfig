@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
 import org.polyfrost.oneconfig.api.event.v1.events.KeyInputEvent
+import org.polyfrost.oneconfig.api.event.v1.events.MouseInputEvent
 import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.event.v1.events.WindowFocusEvent
 
@@ -38,6 +39,118 @@ class KeybindManagerTest {
     }
 
     @Test
+    fun modifierReleasedBeforeTheCheckStillCountsForTheKeyPressedWithIt() {
+        bind.mods = KeyModifiers.CTRL
+        for (ctrl in listOf(TestKeys.keyLeftControl, TestKeys.keyRightControl)) {
+            fired.clear()
+            key(ctrl, KeyInputEvent.PRESSED)
+            tick()
+            key(KEY_G, KeyInputEvent.PRESSED)
+            key(ctrl, KeyInputEvent.RELEASED)
+            tick()
+            assertEquals(listOf(true), fired)
+            key(KEY_G, KeyInputEvent.RELEASED)
+            tick()
+            assertEquals(listOf(true, false), fired)
+        }
+    }
+
+    @Test
+    fun modifierReleasedBeforeTheCheckStillCountsForAClick() {
+        bind.keyCodes = null
+        bind.mouseBtns = intArrayOf(BUTTON)
+        bind.mods = KeyModifiers.CTRL
+        key(TestKeys.keyLeftControl, KeyInputEvent.PRESSED)
+        tick()
+        mouse(MouseInputEvent.PRESSED)
+        key(TestKeys.keyLeftControl, KeyInputEvent.RELEASED)
+        mouse(MouseInputEvent.RELEASED)
+        frame()
+        tick()
+        assertEquals(listOf(true, false), fired)
+    }
+
+    @Test
+    fun quickTapsOnlyUseTheModifiersOfTheirOwnPress() {
+        bind.mods = KeyModifiers.CTRL
+        val ctrl = TestKeys.keyLeftControl
+        key(ctrl, KeyInputEvent.PRESSED)
+        tick()
+        tap(KEY_H)
+        key(ctrl, KeyInputEvent.RELEASED)
+        tap(KEY_G)
+        tap(ctrl)
+        repeat(2) { tick() }
+        assertEquals(emptyList<Boolean>(), fired)
+    }
+
+    @Test
+    fun quickModifierTapDoesNotTriggerAKeyPressedBeforeIt() {
+        bind.mods = KeyModifiers.CTRL
+        key(KEY_G, KeyInputEvent.PRESSED)
+        tick()
+        key(TestKeys.keyLeftControl, KeyInputEvent.PRESSED)
+        key(KEY_G, KeyInputEvent.RELEASED)
+        key(TestKeys.keyLeftControl, KeyInputEvent.RELEASED)
+        repeat(2) { tick() }
+        assertEquals(emptyList<Boolean>(), fired)
+    }
+
+    @Test
+    fun quickTapsNeitherInterruptNorProlongAHeldBind() {
+        withExactBind(KeyModifiers.NONE) {
+            key(KEY_G, KeyInputEvent.PRESSED)
+            tick()
+            tap(TestKeys.keyLeftShift)
+            tap(KEY_H)
+            tick()
+            assertEquals(listOf(true), fired)
+            key(KEY_H, KeyInputEvent.PRESSED)
+            key(KEY_G, KeyInputEvent.RELEASED)
+            tick()
+            assertEquals(listOf(true, false), fired)
+        }
+    }
+
+    @Test
+    fun aPressIsNotCheckedAgainWithoutAModifierReleasedAfterIt() {
+        withExactBind(KeyModifiers.CTRL) {
+            key(TestKeys.keyLeftControl, KeyInputEvent.PRESSED)
+            tick()
+            key(TestKeys.keyLeftShift, KeyInputEvent.PRESSED)
+            key(KEY_G, KeyInputEvent.PRESSED)
+            key(TestKeys.keyLeftShift, KeyInputEvent.RELEASED)
+            frame()
+            assertEquals(emptyList<Boolean>(), fired)
+        }
+    }
+
+    @Test
+    fun anUnrelatedReleaseDoesNotBreakACombo() {
+        bind.mods = KeyModifiers.CTRL
+        key(KEY_H, KeyInputEvent.PRESSED)
+        tick()
+        key(KEY_G, KeyInputEvent.PRESSED)
+        key(KEY_H, KeyInputEvent.RELEASED)
+        key(TestKeys.keyLeftControl, KeyInputEvent.PRESSED)
+        key(KEY_G, KeyInputEvent.RELEASED)
+        tick()
+        assertEquals(listOf(true), fired)
+    }
+
+    @Test
+    fun aKeyPressedAfterTheModifierWasReleasedIsNotPartOfTheCombo() {
+        bind.mods = KeyModifiers.CTRL
+        key(TestKeys.keyLeftControl, KeyInputEvent.PRESSED)
+        tick()
+        key(KEY_H, KeyInputEvent.PRESSED)
+        key(TestKeys.keyLeftControl, KeyInputEvent.RELEASED)
+        key(KEY_G, KeyInputEvent.PRESSED)
+        tick()
+        assertEquals(emptyList<Boolean>(), fired)
+    }
+
+    @Test
     fun releasingOneShiftKeepsShiftHeldByTheOther() {
         bind.mods = KeyModifiers.SHIFT
         key(TestKeys.keyLeftShift, KeyInputEvent.PRESSED)
@@ -60,11 +173,34 @@ class KeybindManagerTest {
 
     private fun key(code: Int, state: Int) = EventManager.INSTANCE.post(KeyInputEvent(code, 0.toChar(), state))
 
+    private fun withExactBind(mods: Byte, block: () -> Unit) {
+        val exact = object : OneConfigKeybind(intArrayOf(KEY_G), null, mods, 0L, { fired += it; true }) {
+            override fun test(downKeys: Set<Int>, downMouse: Set<Int>, currentMods: Byte) =
+                currentMods == mods && super.test(downKeys, downMouse, currentMods)
+        }
+        KeybindManager.unregister(bind)
+        KeybindManager.register(exact)
+        try {
+            block()
+        } finally {
+            KeybindManager.unregister(exact)
+        }
+    }
+
+    private fun tap(code: Int) {
+        key(code, KeyInputEvent.PRESSED)
+        key(code, KeyInputEvent.RELEASED)
+    }
+
+    private fun mouse(state: Int) = EventManager.INSTANCE.post(MouseInputEvent(BUTTON, state))
+
     private fun frame() = EventManager.INSTANCE.post(FramebufferRenderEvent.End.INSTANCE)
 
     private fun tick() = EventManager.INSTANCE.post(TickEvent.End.INSTANCE)
 
     private companion object {
         const val KEY_G = 71
+        const val KEY_H = 72
+        const val BUTTON = 3
     }
 }

@@ -155,9 +155,9 @@ open class ThemeConfig : Config("themes.json", "assets/oneconfig/brand/oneconfig
 
         private const val PREFERENCES_ID = "oneconfig.json"
 
-        private val MOVED_FROM_PREFERENCES: Array<String> = arrayOf("uiScale", "pixelGrid", "pageOpacity", "sidebarOpacity", "glowOpacity", "enableBackgroundBlur", "guiOpenAnimation", "guiClosingAnimation", "animationTime", "showPageAnimations", "pageAnimationDuration", "reducedMotion", "showOpeningPageAnimation")
+        private val MOVED_FROM_PREFERENCES: Array<String> = arrayOf("uiScale", "pixelGrid", "pageOpacity", "sidebarOpacity", "glowOpacity", "enableBackgroundBlur", "guiOpenAnimation", "guiClosingAnimation", "animationTime", "showPageAnimations", "reducedMotion", "showOpeningPageAnimation")
 
-        private val ANIMATION_OPTIONS: Array<String> = arrayOf("reducedMotion", "guiOpenAnimation", "guiClosingAnimation", "animationTime", "showPageAnimations", "pageAnimationDuration", "showOpeningPageAnimation")
+        private val ANIMATION_OPTIONS: Array<String> = arrayOf("reducedMotion", "guiOpenAnimation", "guiClosingAnimation", "animationTime", "showPageAnimations", "showOpeningPageAnimation")
 
         private val TRANSPARENCY_OPTIONS: Array<String> = arrayOf("pageOpacity", "sidebarOpacity", "glowOpacity", "enableBackgroundBlur")
 
@@ -188,8 +188,6 @@ open class ThemeConfig : Config("themes.json", "assets/oneconfig/brand/oneconfig
         @Slider(title = "oneconfig.preferences.opening_time.title", subcategory = "oneconfig.preferences.category.animations", min = 0.05f, max = 2f, step = 0.05f, description = "oneconfig.preferences.opening_time.description") @JvmField var animationTime: Float = 0.6f
 
         @Switch(title = "oneconfig.preferences.show_page_animations.title", subcategory = "oneconfig.preferences.category.animations", description = "oneconfig.preferences.show_page_animations.description") @JvmField var showPageAnimations: Boolean = true
-
-        @Slider(title = "oneconfig.preferences.page_animation_duration.title", subcategory = "oneconfig.preferences.category.animations", min = 0.1f, max = 0.6f, step = 0.05f, description = "oneconfig.preferences.page_animation_duration.description") @JvmField var pageAnimationDuration: Float = 0.3f
 
         @Switch(title = "oneconfig.preferences.show_opening_page_animation.title", subcategory = "oneconfig.preferences.category.animations", description = "oneconfig.preferences.show_opening_page_animation.description") @JvmField var showOpeningPageAnimation: Boolean = false
 

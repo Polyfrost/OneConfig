@@ -358,6 +358,9 @@ open class OneConfig : ClientModInitializer {
                 hudLayersSplit = split
                 HudManager.chatLayersSplit = split
                 dirty = true
+                // it holds on to the images it last drew
+                //? if >= 1.21.8
+                if (!split) underChatHud = null
             }
             if (!dirty) return
             //? if >= 1.21.8 {
