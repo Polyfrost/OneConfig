@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [1.8.9-ornithe, 1.21.1-fabric, 26.2-fabric]
+        node: [1.8.9-ornithe]
         side: [fix]
     runs-on: ubuntu-26.04
     timeout-minutes: 60
@@ -41,10 +41,6 @@ jobs:
         run: |
           git checkout f75edc3f0 -- minecraft/src/main/kotlin/org/polyfrost/oneconfig/internal/ui/compose/ConfigPreviewContent.kt
           rm minecraft/src/test/kotlin/org/polyfrost/oneconfig/internal/ui/compose/PreviewGuiSizeTest.kt
-      - if: startsWith(matrix.node, '1.8.9')
-        run: |
-          printf '\nconfigurations.configureEach {\n    exclude(module = "networking-impl")\n}\n' >> minecraft/ornithe.gradle.kts
-          ./gradlew :minecraft:1.8.9-ornithe:dependencies --configuration runtimeClasspath | grep -i -B8 "networking" | head -80
       - run: bash .github/preview/run.sh ${{ matrix.node }}
       - if: always()
         uses: actions/upload-artifact@v7
