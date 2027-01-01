@@ -53,6 +53,7 @@ import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.InitializationEvent
 import org.polyfrost.oneconfig.api.event.v1.events.ResourceFinishedLoading
 import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent
+import org.polyfrost.oneconfig.api.event.v1.events.ServerJoinEvent
 import org.polyfrost.oneconfig.api.event.v1.events.ShutdownEvent
 //? if = 1.8.9
 //import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
@@ -74,6 +75,7 @@ import org.polyfrost.oneconfig.internal.compat.HotwireLifecycle
 import org.polyfrost.oneconfig.internal.compat.KaleidoCompat
 import org.polyfrost.oneconfig.internal.compat.toggle.ModGates
 import org.polyfrost.oneconfig.internal.l10n.CommunityTranslations
+import org.polyfrost.oneconfig.internal.profiles.ServerProfiles
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
 import org.polyfrost.oneconfig.internal.ui.api.ConfigSource
 import org.polyfrost.oneconfig.internal.ui.api.ThirdPartyModCategories
@@ -548,6 +550,7 @@ open class OneConfig : ClientModInitializer {
 
         private fun registerEventHandlers() {
             EventManager.register(ShutdownEvent::class.java) { _ -> MinecraftKeybindProfiles.shutdown() }
+            EventManager.register(ShutdownEvent::class.java) { _ -> ServerProfiles.onShutdown() }
             EventManager.register(InitializationEvent::class.java) { _ ->
                 HudManager.setProfileReloadDispatcher { r ->
                     val mc = Minecraft.getInstance()
@@ -598,6 +601,7 @@ open class OneConfig : ClientModInitializer {
                 }
                 MinecraftKeybindProfiles.init()
                 ProfileKeybinds.init()
+                ServerProfiles.init()
                 ConfigRegistry.loadFrom(ConfigManager.active(), ConfigSource.OC)
                 BuiltinHudRegistrar.register()
                 ModGates.register()
@@ -610,6 +614,7 @@ open class OneConfig : ClientModInitializer {
             EventManager.register(WorldEvent.Load::class.java) { _ ->
                 showFirstLaunchNotification()
             }
+            EventManager.register(ServerJoinEvent::class.java) { _ -> ServerProfiles.onJoin(currentServerAddress()) }
             EventManager.register(WorldEvent.Unload::class.java) { _ -> HudManager.resetVisibilityKeys() }
             // vanilla skips the HUD while F1 hides it, so prepareHud never gets to set this
             //? if = 1.8.9
@@ -617,6 +622,21 @@ open class OneConfig : ClientModInitializer {
             // after loading finishes so translation keys are available
             EventManager.register(ResourceFinishedLoading::class.java) { _ -> SearchCorpus.init() }
             EventManager.register(ResourceFinishedLoading::class.java) { _ -> CompatLoader.onResourcesLoaded() }
+        }
+
+        //? if = 1.8.9
+        //@JvmField var directConnectAddress: String? = null
+
+        private fun currentServerAddress(): String? {
+            val mc = Minecraft.getInstance()
+            if (mc.isLocalServer) return null
+            //? if > 1.8.9 {
+            return mc.currentServer?.ip
+            //?} else {
+            /*val direct = directConnectAddress
+            directConnectAddress = null
+            return mc.currentServer?.ip ?: direct
+            *///?}
         }
 
         private val SHOWS_FIRST_LAUNCH_MESSAGE = FabricLoader.getInstance().isModLoaded("polyplus")
