@@ -5,8 +5,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.minecraft.client.Options;
-//? if = 1.8.9
-//import org.polyfrost.oneconfig.internal.legacy.LegacyOptionsMerger;
 import org.polyfrost.oneconfig.internal.utils.SafeOptionsFile;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -48,11 +46,11 @@ public class Mixin_SafeOptionsSave {
         boolean failed = writer.checkError();
         if (written == null) {
             //? if = 1.8.9
-            //if (!failed) ((LegacyOptionsMerger) this).oneconfig$mergeInto(optionsFile);
+            //if (!failed) ((Options) (Object) this).oneconfig$mergeInto(optionsFile);
             return;
         }
         //? if = 1.8.9
-        //failed = failed || !((LegacyOptionsMerger) this).oneconfig$mergeInto(written);
+        //failed = failed || !((Options) (Object) this).oneconfig$mergeInto(written);
         temporary.set(null);
         SafeOptionsFile.commit(written, optionsFile, failed);
     }

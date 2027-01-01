@@ -53,6 +53,7 @@ class OptionsSaveTest {
         val options = Options(minecraft, dir.toFile())
         val file = dir.resolve("options.txt")
         Files.writeString(file, "old")
+        // a missing key binding makes vanilla fail partway through the save
         @Suppress("UNCHECKED_CAST")
         (options.keyMappings as Array<KeyMapping?>)[options.keyMappings.size - 1] = null
         options.save()
@@ -70,6 +71,7 @@ class OptionsSaveTest {
         val options = Options(minecraft, dir.toFile())
 
         val key = options.keyMappings[0]
+        // a missing key binding makes vanilla fail partway through the save
         @Suppress("UNCHECKED_CAST")
         val mappings = options.keyMappings as Array<KeyMapping?>
         Files.writeString(file, before)
