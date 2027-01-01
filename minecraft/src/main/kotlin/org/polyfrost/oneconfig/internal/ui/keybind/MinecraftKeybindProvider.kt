@@ -207,14 +207,20 @@ object MinecraftKeybindProvider : KeybindGroupProvider {
     }
 
     private fun categoryLabel(mapping: KeyMapping): String {
+        // a mod can register a key mapping without a category, even though newer versions claim it is never null
         //? if >= 1.21.10 {
-        return runCatching { mapping.category.label().string }.getOrNull()
-            ?.takeUnless { it.isBlank() }
-            ?: mapping.category.toString()
+        return runCatching {
+            val category = mapping.category
+            category.label().string.takeUnless { it.isBlank() } ?: category.toString()
+        }.getOrNull()?.takeUnless { it.isBlank() } ?: UNCATEGORIZED
         //?} else {
-        /*return translate(mapping.category)
+        /*return runCatching { translate(mapping.category) }.getOrNull()
+            ?.takeUnless { it.isBlank() }
+            ?: UNCATEGORIZED
         *///?}
     }
+
+    private const val UNCATEGORIZED = "Uncategorized"
 
     private fun translate(key: String): String {
         val translated = runCatching { Component.translatable(key).string }.getOrNull()
