@@ -41,6 +41,8 @@ import org.polyfrost.compose.render.PolyRenderer
 import org.polyfrost.compose.render.PolyTessellator
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.event.v1.EventManager
+import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.design.ui.ExperimentalDesignUiApi
@@ -124,6 +126,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
 
         init {
             ConfigPreviewHost.content = ConfigPreviewContent.content
+            EventManager.register(ScreenOpenEvent::class.java) { e -> if (e.getScreen<Any?>() == null) lastOpened = null }
         }
 
         private var sharedScreen: OneConfigUIScreen? = null
@@ -308,6 +311,9 @@ class OneConfigUIScreen @JvmOverloads constructor(
     /** True when [route] is a page being put back rather than a page being opened */
     private var restoring by mutableStateOf(false)
 
+    /** True when the scene is built again for a menu that was already open, which shows at once */
+    private var returning by mutableStateOf(false)
+
     private var openNext = false
 
     private var resumeNext = false
@@ -380,6 +386,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
 
     private fun beginOpen() {
         lastOpened = this
+        returning = false
         val isResume = resumeNext
         resumeNext = false
         shell.layout.updateMinimal(minimalNext)
@@ -428,6 +435,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
     override fun onSceneRebuilding() {
         shell.navigation.lastRoute?.takeIf { it !== HudEditorRoute }?.let { route = it }
         restoring = true
+        returning = true
         restoreSearchFocus()
     }
 
@@ -586,6 +594,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
             containerSize.height.toFloat(),
             initialRoute = initialRoute,
             restoring = restoring,
+            returning = returning,
             openRevision = openRevision,
             onCloseRequest = { beginClose() },
             onCloseReady = { closeRequest ->
