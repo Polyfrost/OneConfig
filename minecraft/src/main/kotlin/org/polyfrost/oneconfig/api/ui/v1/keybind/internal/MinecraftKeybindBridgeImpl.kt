@@ -158,7 +158,7 @@ class MinecraftKeybindBridgeImpl : MinecraftKeybindBridge {
     fun comboTextFor(mapping: KeyMapping): Component? {
         val bind = reverse[mapping]
         if (bind == null || comboLabel(bind, Component.empty()) == null) return null
-        return Component.literal(fullComboText(bind.keyCodes, bind.mouseBtns, bind.mods))
+        return Component.literal(fullComboText(bind.physicalKeyCodes, bind.mouseBtns, bind.mods))
     }
 
     // key mappings compare by identity
@@ -175,7 +175,7 @@ class MinecraftKeybindBridgeImpl : MinecraftKeybindBridge {
         val set = TreeSet<Long>()
         val bind = reverse[mapping]
         if (bind != null) {
-            val keys = bind.keyCodes
+            val keys = bind.physicalKeyCodes
             val mouse = bind.mouseBtns
             if ((keys == null || keys.isEmpty()) && (mouse == null || mouse.isEmpty())) return null
             keys?.forEach { set.add(it.toLong()) }
@@ -202,7 +202,7 @@ class MinecraftKeybindBridgeImpl : MinecraftKeybindBridge {
     fun menuRebind(mapping: KeyMapping, rawKeys: IntArray?, mouse: IntArray?, persist: Boolean): Boolean {
         val bind = reverse[mapping] ?: return false
         val keys = splitKeys(rawKeys ?: intArrayOf(), mouse != null && mouse.isNotEmpty())
-        bind.keyCodes = keys
+        bind.keyCodes = bind.toKeyCodes(keys)
         bind.mouseBtns = mouse
         bind.mods = splitMods
         applyKeyTo(mapping, bind)
@@ -316,7 +316,7 @@ class MinecraftKeybindBridgeImpl : MinecraftKeybindBridge {
 
                 val keys = if (!actualMouse && actualValue >= 0) intArrayOf(actualValue) else null
                 val mouse = if (actualMouse) intArrayOf(actualValue) else null
-                pending.add(Runnable { KeybindManager.rebindFromMinecraft(bind, keys, mouse, KeyModifiers.NONE) })
+                pending.add(Runnable { KeybindManager.rebindFromMinecraft(bind, bind.toKeyCodes(keys), mouse, KeyModifiers.NONE) })
             }
         }
         for (r in pending) r.run()
@@ -428,7 +428,7 @@ class MinecraftKeybindBridgeImpl : MinecraftKeybindBridge {
             if (KeyModifiers.has(mods, KeyModifiers.ALT)) prefix.append("Alt + ")
             if (KeyModifiers.has(mods, KeyModifiers.META)) prefix.append("Meta + ")
 
-            val keys = bind.keyCodes
+            val keys = bind.physicalKeyCodes
             val mouse = bind.mouseBtns
             val keysPrimary = keys != null && keys.isNotEmpty()
 

@@ -53,7 +53,7 @@ class TestCompatibilityPlatform : CompatibilityPlatform {
         throw UnsupportedOperationException("no game options in tests")
     }
 
-    override fun keys(): Keys = Companion.keys
+    override fun keys(): Keys = TestKeys
 
     override fun windowHandle(): Long = 0L
 
@@ -64,17 +64,28 @@ class TestCompatibilityPlatform : CompatibilityPlatform {
     override fun wrapPlatformComponent(component: Any): Any = component
 
     companion object {
-        /** Gives every key its own code */
-        private val keys = Proxy.newProxyInstance(Keys::class.java.classLoader, arrayOf(Keys::class.java)) { _, method, _ ->
-            when (method.returnType) {
-                Int::class.javaPrimitiveType -> 1 + Keys::class.java.methods.map { it.name }.sorted().indexOf(method.name)
-                else -> "key"
-            }
-        } as Keys
-
         /**
          * What the loader lists, which a test can change to stand for mods added or updated while the game runs
          */
         var mods: Set<ModInfo> = setOf()
     }
 }
+
+var printedKeys: Map<Int, Int> = emptyMap()
+
+private object TestKeys : Keys by letterKeys()
+
+private val NAMED_KEYS = listOf("LeftShift", "LeftControl", "LeftAlt", "LeftSuper", "RightShift", "RightControl", "RightAlt", "RightSuper")
+
+/** Gives every key its own code, which for a letter is the letter itself */
+private fun letterKeys() = Proxy.newProxyInstance(Keys::class.java.classLoader, arrayOf(Keys::class.java)) { _, method, _ ->
+    val name = method.name.removePrefix("getKey")
+    when {
+        method.name == "printedKeys" -> printedKeys
+        method.returnType != Int::class.javaPrimitiveType -> "key"
+        name.length == 1 -> name.single().code
+        name == "Slash" -> '/'.code
+        name in NAMED_KEYS -> 340 + NAMED_KEYS.indexOf(name)
+        else -> 1000 + Keys::class.java.methods.map { it.name }.sorted().indexOf(method.name)
+    }
+} as Keys

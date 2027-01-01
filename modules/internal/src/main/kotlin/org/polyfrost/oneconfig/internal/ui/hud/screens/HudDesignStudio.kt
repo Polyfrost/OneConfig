@@ -1551,8 +1551,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     var pendingPress by remember { mutableStateOf<PendingPress?>(null) }
     val dragSnapper = remember { HudDragSnapper() }
     var altHeld by remember { mutableStateOf(false) }
-    var gridKeyHeld by remember { mutableStateOf(false) }
-    var ghostKeyHeld by remember { mutableStateOf(false) }
+    val gridKey = remember { EditorToggleKey(Platform.compatibility().keys().keyG) }
+    val ghostKey = remember { EditorToggleKey(Platform.compatibility().keys().keyV) }
 
     var isResizing by remember { mutableStateOf(false) }
     var resizedHud by remember { mutableStateOf<Hud?>(null) }
@@ -3392,11 +3392,9 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 false
             }
             .onKeyEvent { keyEvent ->
-                when (keyEvent.key) {
-                    Key.AltLeft, Key.AltRight -> altHeld = keyEvent.type == KeyEventType.KeyDown
-                    Key.G -> if (keyEvent.type == KeyEventType.KeyUp) gridKeyHeld = false
-                    Key.V -> if (keyEvent.type == KeyEventType.KeyUp) ghostKeyHeld = false
-                }
+                if (keyEvent.key == Key.AltLeft || keyEvent.key == Key.AltRight) altHeld = keyEvent.type == KeyEventType.KeyDown
+                val gridPressed = gridKey.pressed()
+                val ghostPressed = ghostKey.pressed()
                 if (keyEvent.type != KeyEventType.KeyDown) return@onKeyEvent false
                 if (keyEvent.key !in ARROW_KEYS && keyEvent.key !in MODIFIER_KEYS) endMoveSession()
                 if (tourBlocksEditor) {
@@ -3472,24 +3470,18 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     }
                     return@onKeyEvent true
                 }
-                if (keyEvent.key == Key.V && !TextInputFocus.isTyping &&
+                if (ghostPressed && !TextInputFocus.isTyping &&
                     !keyEvent.isCtrlPressed && !keyEvent.isMetaPressed && !keyEvent.isAltPressed
                 ) {
-                    if (!ghostKeyHeld) {
-                        ghostKeyHeld = true
-                        HudEditorViewport.vanillaGhostsEnabled = !HudEditorViewport.vanillaGhostsEnabled
-                    }
+                    HudEditorViewport.vanillaGhostsEnabled = !HudEditorViewport.vanillaGhostsEnabled
                     return@onKeyEvent true
 
                 }
-                if (keyEvent.key == Key.G && !TextInputFocus.isTyping &&
+                if (gridPressed && !TextInputFocus.isTyping &&
 
                     !keyEvent.isCtrlPressed && !keyEvent.isMetaPressed && !keyEvent.isAltPressed
                 ) {
-                    if (!gridKeyHeld) {
-                        gridKeyHeld = true
-                        HudEditorViewport.gridEnabled = !HudEditorViewport.gridEnabled
-                    }
+                    HudEditorViewport.gridEnabled = !HudEditorViewport.gridEnabled
                     return@onKeyEvent true
                 }
                 if (selectedHuds.isEmpty()) return@onKeyEvent false

@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.api.ui.v1.keybind
 
 import org.apache.logging.log4j.LogManager
+import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.oneconfig.api.event.v1.eventHandler
 import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
 import org.polyfrost.oneconfig.api.event.v1.events.KeyInputEvent
@@ -45,6 +46,11 @@ public object KeybindManager {
     private val newPresses = ArrayList<Press>()
     private var inputChanged = false
 
+    private var screenOpen = false
+    private var mirroredDefaultsStale = false
+    private var layoutKnown = false
+    private val layoutActions = ArrayList<Runnable>()
+
     init {
         eventHandler { (key, _, state): KeyInputEvent ->
             // key == 0 marks a character event not a coded key press and it never reports a release
@@ -52,6 +58,7 @@ public object KeybindManager {
             if (key == 0) return@eventHandler
             if (state == KeyInputEvent.REPEAT) return@eventHandler
             if (state == KeyInputEvent.PRESSED) {
+                if (screenOpen) refreshLayout()
                 downKeys += key
                 recordPress(key, isMouse = false)
             } else {
@@ -81,9 +88,16 @@ public object KeybindManager {
         }
 
         eventHandler { (screen): ScreenOpenEvent ->
+            screenOpen = screen != null
             if (screen == null) {
                 TextInputFocus.clear()
                 clearState()
+            } else {
+                refreshLayout()
+                refreshMirroredDefaults()
+                layoutKnown = true
+                layoutActions.forEach(Runnable::run)
+                layoutActions.clear()
             }
         }
 
@@ -142,6 +156,7 @@ public object KeybindManager {
             if (new.category == null) new.category = old.category
             if (new.defaultKeybind == null) new.defaultKeybind = old.defaultKeybind
             if (!old.mirrorToVanilla) new.mirrorToVanilla = false
+            if (old.followsLayout) new.followsLayout = true
         }
         if (old === new) {
             bridge?.sync(new)
@@ -247,7 +262,7 @@ public object KeybindManager {
     /** True when [bind] contains [key] and matches the current input state */
     @JvmStatic
     public fun isTriggeredByKey(bind: OneConfigKeybind, key: Int): Boolean =
-        bind.keyCodes?.contains(key) == true && bind.test(downKeys, downMouse, modsOf(downKeys))
+        bind.physicalKeyCodes?.contains(key) == true && bind.test(downKeys, downMouse, modsOf(downKeys))
 
     /** Keys held down right now, including ones pressed before the current screen opened */
     @JvmStatic
@@ -255,6 +270,29 @@ public object KeybindManager {
 
     @JvmStatic
     public fun builder(): KeybindHelper = KeybindHelper()
+
+    private fun refreshLayout() {
+        if (!ShortcutLayout.refresh()) return
+        mirroredDefaultsStale = true
+        for (bind in binds) if (bind.followsLayout) bridge?.sync(bind)
+    }
+
+    @OptIn(ExperimentalOneConfigUiApi::class)
+    private fun refreshMirroredDefaults() {
+        if (!mirroredDefaultsStale) return
+        mirroredDefaultsStale = false
+        for (bind in binds) {
+            if (!bind.followsLayout || !bind.mirrorToVanilla) continue
+            bridge?.unregister(bind)
+            bridge?.register(bind)
+        }
+    }
+
+    @ApiStatus.Internal
+    @JvmStatic
+    public fun whenLayoutKnown(action: Runnable) {
+        if (layoutKnown) action.run() else layoutActions += action
+    }
 
     private fun modsOf(keys: Set<Int>) = keys.fold(KeyModifiers.NONE) { acc, key -> acc or KeyModifiers.of(key) }
 
@@ -328,7 +366,7 @@ public object KeybindManager {
         val mouse = HashSet<Int>()
         var held = true
 
-        fun isPartOf(bind: OneConfigKeybind) = (if (isMouse) bind.mouseBtns else bind.keyCodes)?.contains(code) == true
+        fun isPartOf(bind: OneConfigKeybind) = (if (isMouse) bind.mouseBtns else bind.physicalKeyCodes)?.contains(code) == true
 
         fun triggers(bind: OneConfigKeybind) = bind.test(keys, mouse, modsOf(keys))
     }
