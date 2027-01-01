@@ -257,10 +257,7 @@ internal object SharedOptions {
         SharedChoice(
             "shadow", "Shadow", SharedSection.Text, ShadowMode.entries, { it.title }, null,
             { if (!it.showShadow) ShadowMode.Off else if (it.fullShadow) ShadowMode.Full else ShadowMode.Normal },
-            { h, v ->
-                h.showShadow = v != ShadowMode.Off
-                if (h.showShadow) h.fullShadow = v == ShadowMode.Full
-            },
+            ::applyShadowMode,
             segmented = true,
         ),
         SharedColor(

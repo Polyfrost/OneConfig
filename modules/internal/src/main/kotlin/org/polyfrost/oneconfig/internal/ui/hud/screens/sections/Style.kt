@@ -54,6 +54,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoice
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoices
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontLabel
 import org.polyfrost.oneconfig.internal.ui.hud.hudOptionsCanReset
+import org.polyfrost.oneconfig.internal.ui.hud.hudProperty
 import org.polyfrost.oneconfig.internal.ui.hud.repairHudStaticSize
 import org.polyfrost.oneconfig.internal.ui.hud.resetHudOptions
 import org.polyfrost.oneconfig.internal.ui.hud.weightUnavailableReason
@@ -87,6 +88,16 @@ internal enum class ShadowMode(val title: String) {
     Off("Off"),
     Normal("Normal"),
     Full("Full");
+}
+
+internal fun applyShadowMode(hud: Hud, mode: ShadowMode) {
+    hud.showShadow = mode != ShadowMode.Off
+    if (mode == ShadowMode.Off) return
+    hud.fullShadow = mode == ShadowMode.Full
+    // a fully transparent color would make both modes look like Off
+    if (hud.shadowColor ushr 24 == 0) {
+        (hudProperty(hud, "shadowColor")?.getMetadata<Any?>("default") as? Int)?.let { hud.shadowColor = it }
+    }
 }
 
 internal enum class MergeMode(val title: String) {
@@ -273,12 +284,10 @@ fun Style(hud: Hud?, query: String) {
                                 fillWidth = true,
                                 onSelect = { mode ->
                                     Snapshot.withMutableSnapshot {
-                                        showShadow = mode != ShadowMode.Off
-                                        hud.showShadow = showShadow
-                                        if (showShadow) {
-                                            fullShadow = mode == ShadowMode.Full
-                                            hud.fullShadow = fullShadow
-                                        }
+                                        applyShadowMode(hud, mode)
+                                        showShadow = hud.showShadow
+                                        fullShadow = hud.fullShadow
+                                        shadowColor = Color(hud.shadowColor)
                                     }
                                 },
                             )
