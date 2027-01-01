@@ -98,9 +98,9 @@ if RUN == 1:
     time.sleep(10)
     for c in ('objectives add Sphinx dummy', 'objectives setdisplay sidebar Sphinx', 'objectives setdisplay list Sphinx', 'players set Quartz Sphinx 3', 'players set Judge Sphinx 2', 'players set Vow Sphinx 1'):
         print(call('command_run', command='scoreboard ' + c)[:160])
-    n = huds()
+    count = huds()
     scene('default')
-    for _ in range(3):
+    for _ in range(5):
         print('perf without a family', call('perf_capture', seconds=15)[:900])
     fonts = 'org.polyfrost.oneconfig.internal.ui.themes.UiFonts.INSTANCE'
     folder = ev(f'new java.io.File(java.lang.String.valueOf({fonts}.folder)).getAbsolutePath()')
@@ -115,22 +115,28 @@ if RUN == 1:
     shutil.copy('/tmp/nunito.ttf', folder + '/Nunito.ttf')
     print('fonts in', folder, ev(fonts + '.rescan()'))
     time.sleep(3)
-    for i in range(n):
+    for i in range(count):
         ev(f'huds.get({i}).setFontFamily("Nunito")')
     time.sleep(5)
     print('with a family')
     huds()
     scene('family')
-    for _ in range(3):
+    for _ in range(5):
         print('perf with a family', call('perf_capture', seconds=15)[:900])
-    for i in range(n):
+    for i in range(count):
         ev(f'huds.get({i}).save()')
     ev('org.polyfrost.oneconfig.api.config.v1.ConfigManager.active().saveAll()')
 else:
     worlds = call('world_list')
     print('worlds', worlds[:400])
-    print(call('world_open', id=re.search(r'"id":\s*"([^"]+)"', worlds).group(1))[:200])
-    shot('restart-early')
+    world = re.search(r'"id":\s*"([^"]+)"', worlds).group(1)
+    for join in range(6):
+        call('world_open', id=world)
+        for i in range(6):
+            shot(f'join-{join}-{i}')
+        if join < 5:
+            call('world_leave')
+            time.sleep(3)
     time.sleep(10)
     print('after a restart')
     huds()

@@ -36,14 +36,16 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 libegl1 libgles2 libegl-mesa0 python3-pil
-      - run: bash .github/font/run.sh ${{ matrix.node }} fix
-      - if: always()
-        run: |
-          mv shots fix
+      - run: |
           git checkout dd1784a10 -- modules/hud/src/main
           bash .github/font/run.sh ${{ matrix.node }} base
       - if: always()
-        run: mkdir -p out && mv fix out/fix && mv shots out/base
+        run: |
+          mv shots base
+          git checkout HEAD -- modules/hud/src/main
+          bash .github/font/run.sh ${{ matrix.node }} fix
+      - if: always()
+        run: mkdir -p out && mv base out/base && mv shots out/fix
       - if: always()
         uses: actions/upload-artifact@v7
         with:
