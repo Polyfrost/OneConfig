@@ -45,8 +45,12 @@ public class Mixin_SafeOptionsSave {
     private void oneconfig$replaceOptions(PrintWriter writer, Operation<Void> original, @Share("temporary") LocalRef<File> temporary) {
         original.call(writer);
         File written = temporary.get();
-        if (written == null) return;
         boolean failed = writer.checkError();
+        if (written == null) {
+            //? if = 1.8.9
+            //if (!failed) ((LegacyOptionsMerger) this).oneconfig$mergeInto(optionsFile);
+            return;
+        }
         //? if = 1.8.9
         //failed = failed || !((LegacyOptionsMerger) this).oneconfig$mergeInto(written);
         temporary.set(null);

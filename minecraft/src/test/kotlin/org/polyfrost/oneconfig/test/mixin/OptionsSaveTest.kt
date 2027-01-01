@@ -88,6 +88,24 @@ class OptionsSaveTest {
     }
 
     @Test
+    fun unknownLinesAreKeptWhenOnlyTheFileItselfCanBeWritten() {
+        val file = dir.resolve("options.txt")
+        Files.writeString(file, "unknownOption:1\n")
+        val options = Options(minecraft, dir.toFile())
+        dir.toFile().setWritable(false)
+        try {
+            assumeTrue(!Files.isWritable(dir), "this system does not enforce read-only folders")
+            options.save()
+        } finally {
+            dir.toFile().setWritable(true)
+        }
+
+        val lines = Files.readAllLines(file)
+        assertTrue("unknownOption:1" in lines)
+        assertEquals(options.keyMappings.size, lines.count { it.startsWith("key_") })
+    }
+
+    @Test
     fun aFailedMergeKeepsTheOldFile() {
         val file = dir.resolve("options.txt")
         Files.writeString(file, "unknownOption:1\n")

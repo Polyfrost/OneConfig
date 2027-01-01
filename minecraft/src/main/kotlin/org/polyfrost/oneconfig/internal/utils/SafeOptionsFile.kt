@@ -21,6 +21,7 @@ import org.apache.logging.log4j.LogManager
 object SafeOptionsFile {
     private val LOGGER = LogManager.getLogger("OneConfig/Options")
     private var failureLogged = false
+    private var unresolvedLogged = false
 
     /** Returns the file to write instead of `file`, or null if only `file` itself can be written. */
     @JvmStatic
@@ -33,7 +34,8 @@ object SafeOptionsFile {
             folder.resolve(".${target.fileName}.${UUID.randomUUID()}.tmp").toFile()
         }
     } catch (e: IOException) {
-        LOGGER.warn("Could not resolve {}, writing it directly", file, e)
+        if (!unresolvedLogged) LOGGER.warn("Could not resolve {}, writing it directly", file, e)
+        unresolvedLogged = true
         null
     }
 
