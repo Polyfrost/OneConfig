@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.internal.ui.hud
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.geometry.Rect
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -52,6 +53,14 @@ class VanillaHudFootprintTest {
         frame(1, hotbar)
         frame(2)
         assertEquals(setOf(hotbar), frame(0))
+    }
+
+    @Test
+    fun `frames between cycles are not captured`() {
+        frame(1, hotbar)
+        frame(0)
+        VanillaHudFootprint.begin(false, 0)
+        assertFalse(VanillaHudFootprint.isCapturing())
     }
 
     @Test

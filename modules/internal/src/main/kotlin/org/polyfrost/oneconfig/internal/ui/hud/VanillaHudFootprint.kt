@@ -39,7 +39,7 @@ object VanillaHudFootprint {
     @JvmStatic
     @JvmOverloads
     fun begin(sample: Boolean = false, pass: Int = FULL_CAPTURE) {
-        capturing = true
+        capturing = sample || pass != 0 || cycleOpen
         sampling = sample
         capturePass = pass
         pendingCount = 0
