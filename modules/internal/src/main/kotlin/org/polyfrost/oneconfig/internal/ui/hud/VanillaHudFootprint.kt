@@ -120,6 +120,11 @@ object VanillaHudFootprint {
     @JvmStatic
     fun reset() {
         dropCycle()
+        clearSamples()
+    }
+
+    @JvmStatic
+    fun clearSamples() {
         if (sampleRects.isNotEmpty()) Snapshot.withMutableSnapshot { sampleRects = emptyList() }
     }
 }

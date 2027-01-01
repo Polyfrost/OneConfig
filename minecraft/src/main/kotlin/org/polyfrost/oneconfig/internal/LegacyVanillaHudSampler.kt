@@ -132,7 +132,7 @@ object LegacyVanillaHudSampler {
     fun sample(gameGui: Gui) {
         if (!HudManager.isEditorOpen) {
             inlineCount = 0
-            VanillaHudFootprint.reset()
+            VanillaHudFootprint.clearSamples()
             return
         }
         if (frame++ % SAMPLE_INTERVAL != 0) return

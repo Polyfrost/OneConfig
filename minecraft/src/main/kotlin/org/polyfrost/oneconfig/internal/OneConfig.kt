@@ -176,8 +176,10 @@ open class OneConfig : ClientModInitializer {
         private const val CONTROLLER_CATEGORY = "oneconfig.controller.category"
         private var initialized = false
         private val HUD_CACHE_LOADED = FabricLoader.getInstance().isModLoaded("gnetum")
+
         //? if >= 1.21.10 {
         private val HUD_CACHE_RENDERING: Field? = if (HUD_CACHE_LOADED) findHudCacheField("rendering", Boolean::class.javaPrimitiveType) else null
+
         //?} else {
         /*private val HUD_CACHE_RENDERING: Field? = null
         private val HUD_CACHE_INJECTING: Field? = if (HUD_CACHE_LOADED) findHudCacheField("renderingGuiInjection", Boolean::class.javaPrimitiveType) else null
@@ -489,6 +491,7 @@ open class OneConfig : ClientModInitializer {
 
         @JvmStatic
         fun endVanillaHudCapture() {
+            if (!VanillaHudFootprint.isCapturing()) return
             //? if < 1.21.10
             //if (readHudCacheFlag(HUD_CACHE_INJECTING)) return
             VanillaHudFootprint.end(HudManager.guiScreenWidth, HudManager.guiScreenHeight)
@@ -599,6 +602,7 @@ open class OneConfig : ClientModInitializer {
             }
             EventManager.register(HudEditorToggleEvent::class.java) { e ->
                 if (e.open) {
+                    VanillaHudFootprint.reset()
                     if (!isHudEditor(Platform.screen().current<Any>())) {
                         Platform.screen().display(HudEditorUIScreen.open(Platform.screen().current<Any>() is OneConfigUIScreen))
                     }

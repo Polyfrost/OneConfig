@@ -47,7 +47,7 @@ object VanillaHudSampler {
     //~ if < 26.2 'hud: Hud' -> 'hud: Gui'
     fun sample(hud: Hud) {
         if (!HudManager.isEditorOpen) {
-            VanillaHudFootprint.reset()
+            VanillaHudFootprint.clearSamples()
             return
         }
         if (frame++ % SAMPLE_INTERVAL != 0) return
