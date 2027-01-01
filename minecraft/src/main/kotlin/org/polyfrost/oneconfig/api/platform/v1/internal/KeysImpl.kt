@@ -4,13 +4,32 @@ import com.mojang.blaze3d.platform.InputConstants
 import org.polyfrost.oneconfig.api.platform.v1.Keys
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindCodec
 
+//? if !sdl {
+/*import com.mojang.blaze3d.platform.Window
+import java.util.Locale
+import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
+*///?}
+
 //? if = 1.8.9
 //import org.polyfrost.oneconfig.internal.legacy.KeyCodes
 
 open class KeysImpl : Keys {
     override fun keyName(key: Int): String {
         val input = MinecraftKeybindCodec.keysym(key)
-        return if (input === InputConstants.UNKNOWN) "None" else input.displayName.string
+        if (input === InputConstants.UNKNOWN) return "None"
+        //? if !sdl {
+        /*val minecraft: Minecraft? = Minecraft.getInstance()
+        val window: Window? = minecraft?.window
+        if (window == null) {
+            val name = input.name
+            val translated = Component.translatable(name).string
+            if (translated != name) return translated
+            val suffix = name.substringAfterLast('.')
+            return if (suffix.length == 1) suffix.uppercase(Locale.ROOT) else translated
+        }
+        *///?}
+        return input.displayName.string
     }
 
     override fun mouseName(button: Int): String {

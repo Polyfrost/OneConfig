@@ -404,7 +404,7 @@ class MinecraftKeybindBridgeImpl : MinecraftKeybindBridge {
             if (KeyModifiers.has(mods, KeyModifiers.SHIFT)) parts.add("Shift")
             if (KeyModifiers.has(mods, KeyModifiers.ALT)) parts.add("Alt")
             if (KeyModifiers.has(mods, KeyModifiers.META)) parts.add("Meta")
-            keys?.forEach { parts.add(MinecraftKeybindCodec.keysym(it).displayName.string) }
+            keys?.forEach { parts.add(Platform.compatibility().keys().keyName(it)) }
             mouse?.forEach { parts.add(Platform.compatibility().keys().mouseName(it)) }
             return if (parts.isEmpty()) "None" else parts.joinToString(" + ")
         }
@@ -435,7 +435,7 @@ class MinecraftKeybindBridgeImpl : MinecraftKeybindBridge {
             val extra = ArrayList<String>()
             if (keys != null) {
                 for (i in (if (keysPrimary) 1 else 0) until keys.size) {
-                    extra.add(MinecraftKeybindCodec.keysym(keys[i]).displayName.string)
+                    extra.add(Platform.compatibility().keys().keyName(keys[i]))
                 }
             }
             if (mouse != null) {
