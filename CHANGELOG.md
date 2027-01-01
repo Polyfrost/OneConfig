@@ -36,7 +36,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `ObjectSerializer.deserialize(Map)` now only builds enums and types with a registered adapter, returning other objects as their map. Trees from `ConfigManager.load`, `get` and `getNoRegister` give such values as maps until they are applied to a property
 - API: `ClipboardHelper.setImage` can be called from any thread on macOS, where only the clipboard access itself now runs on the render thread
 - API: `@PreviousNames` and `previousNames()` now take plain old IDs from the same config or accordion rather than category paths
-- Switched to OSL commands API on 1.8.9, OSL 0.29.0 or newer is required
 - The HUD editor grays out the text weights a HUD's font doesn't have, and says so when hovering them
 
 ### Removed
@@ -87,7 +86,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mods that save their config while it is still loading no longer overwrite its stored values
 - Creating a profile no longer makes the options of mods that save on every change disappear until a restart
 - Switching profiles no longer overwrites saved colors of mods that use other config libraries, such as YACL
-- On 1.8.9, tab completion no longer stops working when a server ignores a request
 
 ## [1.13.0] - 2026-12-25
 

@@ -127,6 +127,13 @@ internal object ConfigPreviewContent {
         private var undrawnFrames = RELEASE_FRAMES
         private var layoutWidth = 0
         private var layoutHeight = 0
+        private var sizeChanged = false
+        private var pixelRatio = 0f
+        private var guiScale = 0
+        private var guiWidth = 0
+        private var guiHeight = 0
+        private var blitWidth = 0f
+        private var blitHeight = 0f
 
         val origin = FloatArray(2)
         private var offscreen: PolyOffscreen? = null
@@ -138,8 +145,11 @@ internal object ConfigPreviewContent {
             val at = coordinates.localToRoot(Offset.Zero)
             origin[0] = at.x / root.width
             origin[1] = at.y / root.height
-            layoutWidth = coordinates.size.width
-            layoutHeight = coordinates.size.height
+            val size = coordinates.size
+            if (size.width == layoutWidth && size.height == layoutHeight) return
+            layoutWidth = size.width
+            layoutHeight = size.height
+            sizeChanged = true
         }
 
         fun draw(scope: DrawScope) {
@@ -157,10 +167,7 @@ internal object ConfigPreviewContent {
             }
             undrawnFrames = 0
             val target = offscreen ?: return
-            val pixelRatio = McWindow.pixelRatio()
-            val w = target.width / pixelRatio
-            val h = target.height / pixelRatio
-            scope.drawPoly { with(target) { it.blit(0f, 0f, w, h) } }
+            scope.drawPoly { with(target) { it.blit(0f, 0f, blitWidth, blitHeight) } }
         }
 
         fun tick() {
@@ -176,11 +183,18 @@ internal object ConfigPreviewContent {
         }
 
         private fun renderPreview() {
-            if (layoutWidth <= 0 || layoutHeight <= 0) return
-            val pixelRatio = McWindow.pixelRatio()
+            val ratio = McWindow.pixelRatio()
+            if (layoutWidth <= 0 || layoutHeight <= 0 || ratio <= 0f) return
             val scale = McWindow.guiScale().coerceAtLeast(1)
-            val guiWidth = previewGuiSize(layoutWidth, pixelRatio, scale)
-            val guiHeight = previewGuiSize(layoutHeight, pixelRatio, scale)
+            if (sizeChanged || ratio != pixelRatio || scale != guiScale) {
+                sizeChanged = false
+                pixelRatio = ratio
+                guiScale = scale
+                guiWidth = previewGuiSize(layoutWidth, ratio, scale)
+                guiHeight = previewGuiSize(layoutHeight, ratio, scale)
+                blitWidth = guiWidth * scale / ratio
+                blitHeight = guiHeight * scale / ratio
+            }
             val width = guiWidth * scale
             val height = guiHeight * scale
             val target = offscreen ?: PolyOffscreen(width, height).also { offscreen = it }

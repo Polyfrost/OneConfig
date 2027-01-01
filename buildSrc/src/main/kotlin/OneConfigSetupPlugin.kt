@@ -329,7 +329,6 @@ class OneConfigSetupPlugin : Plugin<Project> {
                             put("polycompose", ">=$polyComposeVersion")
                             if (isOrnithe) {
                                 put("pylon", ">=0.2.4")
-                                put("osl-commands", ">=0.2.3")
                                 put("osl-core", ">=0.10.0")
                                 put("osl-executors", ">=0.1.0")
                                 put("osl-config", ">=0.6.2")
