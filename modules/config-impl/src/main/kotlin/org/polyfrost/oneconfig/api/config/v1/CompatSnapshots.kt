@@ -239,6 +239,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
 
     private fun applyProfile0(tree: Tree, profile: String, replaceLive: Boolean) {
         if (gateClosed(tree)) return
+        refreshLive(tree)
         captureDefaults(tree)
         ensureKeys(tree)
         val treeId = idOf(tree)
@@ -346,6 +347,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
 
     private fun captureAll0(tree: Tree, profile: String, neverApplied: Boolean) {
         if (gateClosed(tree)) return
+        refreshLive(tree)
         captureDefaults(tree)
         ensureKeys(tree)
         val treeId = idOf(tree)
@@ -385,6 +387,7 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
 
     private fun restoreDefaults(tree: Tree) {
         if (gateClosed(tree)) return
+        refreshLive(tree)
         if (runCustomReset(tree)) return
         val snapshot = defaults[idOf(tree)] ?: return
         val changed: BooleanArray = booleanArrayOf(false)
@@ -517,6 +520,17 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
             liveValueScope.accept(id, action)
         }
 
+        @ApiStatus.Internal
+        @JvmStatic
+        public fun <T> showLive(property: Property<T>, value: T) {
+            INSTANCE.applying.add(property)
+            try {
+                property.setReferential(value)
+            } finally {
+                INSTANCE.applying.remove(property)
+            }
+        }
+
         @JvmStatic
         public fun register(tree: Tree): Tree = INSTANCE.register0(tree)
 
@@ -634,8 +648,14 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         private const val ACTION_META = "runnable"
         public const val NO_SNAPSHOT_META: String = "oc_no_snapshot"
         public const val GATE_METADATA: String = "oc_snapshot_gate"
+
+        public const val REFRESH_METADATA: String = "oc_snapshot_refresh"
         private const val PATH_KEY_PREFIX = "path:"
         private val LEGACY_KEY = Pattern.compile("^(\\d+)\\|")
+
+        private fun refreshLive(tree: Tree) {
+            (tree.getMetadata<Any>(REFRESH_METADATA) as? Runnable)?.run()
+        }
 
         private fun gateClosed(tree: Tree): Boolean {
             val gate = tree.getMetadata<Any>(GATE_METADATA)

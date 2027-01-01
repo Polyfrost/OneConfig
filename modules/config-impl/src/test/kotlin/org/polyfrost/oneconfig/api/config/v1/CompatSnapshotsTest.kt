@@ -85,6 +85,20 @@ class CompatSnapshotsTest {
     }
 
     @Test
+    fun aValueTheModChangedIsShownWithoutMarkingTheTreeDirty() {
+        val property = Properties.simple("enabled", "Enabled", "", true)
+        val tree = Tree.tree(TREE_ID + "_live").put(property)
+        val wire = CompatSnapshots::class.java.getDeclaredMethod("wire", Tree::class.java)
+        wire.isAccessible = true
+        wire.invoke(CompatSnapshots.INSTANCE, tree)
+
+        CompatSnapshots.showLive(property, false)
+
+        assertEquals(false, property.get())
+        assertNull(tree.getMetadata<Any>(Backend.CUSTOM_SAVE_DIRTY_METADATA))
+    }
+
+    @Test
     fun aModsOwnResetHookWinsOverTheCapturedDefaults() {
         val property = Properties.simple("enabled", "Enabled", "", true)
         val tree = Tree.tree(TREE_ID).put(property)
@@ -150,6 +164,42 @@ class CompatSnapshotsTest {
         CompatSnapshots::class.java.getDeclaredMethod("applyProfile", Tree::class.java, String::class.java, Boolean::class.java)
             .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, Tree.tree(treeId).put(property), profile, false)
         return store.load(profile)[treeId]?.get("path:" + property.id)
+    }
+
+    @Test
+    fun restoringDefaultsReplacesAValueTheModChangedItself() {
+        val property = Properties.simple("enabled", "Enabled", "", true)
+        val tree = Tree.tree("compat_restore_test_$run").put(property)
+        val snapshots = CompatSnapshots::class.java
+        snapshots.getDeclaredMethod("captureDefaults", Tree::class.java).also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree)
+        val seen = ArrayList<Any?>()
+        property.addCallback {
+            seen.add(it)
+            false
+        }
+        tree.addMetadata(CompatSnapshots.REFRESH_METADATA, Runnable { CompatSnapshots.showLive(property, false) })
+
+        snapshots.getDeclaredMethod("restoreDefaults", Tree::class.java).also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree)
+
+        assertEquals(listOf<Any?>(false, true), seen)
+    }
+
+    @Test
+    fun aProfileReadsTheValueTheModHoldsNow() {
+        val field = CompatSnapshots::class.java.getDeclaredField("store").also { it.isAccessible = true }
+        val store = field.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
+        val profile = ConfigManager.activeProfile()
+        for (method in listOf("applyProfile", "captureAll")) {
+            val property = Properties.simple("enabled", "Enabled", "", true)
+            val treeId = "compat_refresh_test_$method$run"
+            val tree = Tree.tree(treeId).put(property)
+            tree.addMetadata(CompatSnapshots.REFRESH_METADATA, Runnable { CompatSnapshots.showLive(property, false) })
+
+            CompatSnapshots::class.java.getDeclaredMethod(method, Tree::class.java, String::class.java)
+                .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree, profile)
+
+            assertEquals(false, store.load(profile)[treeId]?.get("path:enabled"), method)
+        }
     }
 
     // as after an update of the mod, or in a profile from a player with another version of it

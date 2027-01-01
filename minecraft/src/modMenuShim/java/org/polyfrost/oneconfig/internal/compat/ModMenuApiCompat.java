@@ -40,7 +40,8 @@ public final class ModMenuApiCompat {
                     return Unit.INSTANCE;
                 }
                 Screen screen = createScreen(modId, factory);
-                if (screen != null && !CompatLoader.INSTANCE.getNativeLoadedConfigs().contains(modId) && !hasRegisteredTree(modId)) {
+                if (screen != null && !CompatLoader.INSTANCE.getNativeLoadedConfigs().contains(modId) && !hasRegisteredTree(modId)
+                        && !OptionsScreenCompat.load(modId, screen, () -> createScreen(modId, factory))) {
                     registerFallbackTree(modId, factory, screen);
                 }
                 return Unit.INSTANCE;
