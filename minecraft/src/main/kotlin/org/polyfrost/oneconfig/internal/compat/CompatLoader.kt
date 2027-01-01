@@ -11,6 +11,7 @@ import org.polyfrost.oneconfig.api.event.v1.events.FramebufferRenderEvent
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.platform.v1.internal.CompatibilityPlatformImpl
+import org.polyfrost.oneconfig.internal.ui.search.SearchCorpus
 import org.polyfrost.compose.minecraft.render.GpuBackend
 import org.polyfrost.compose.minecraft.render.gl.resyncTextureBindCache
 
@@ -157,6 +158,7 @@ object CompatLoader {
     private val screenWarmupScheduled = AtomicBoolean(false)
 
     fun queueScreenWarmup(block: () -> Unit) {
+        SearchCorpus.pauseRebuilds()
         screenWarmups.add(block)
         if (!screenWarmupScheduled.compareAndSet(false, true)) return
         EventManager.register(FramebufferRenderEvent.End::class.java) { _ -> runNextScreenWarmup() }
@@ -166,6 +168,7 @@ object CompatLoader {
         val warmup = screenWarmups.poll() ?: return
         if (!GpuBackend.isVulkan) runCatching { resyncTextureBindCache() }
         runCatching { warmup() }.onFailure { LOGGER.warn("Config screen warmup failed", it) }
+        if (screenWarmups.isEmpty()) SearchCorpus.resumeRebuilds()
     }
 
     private val list: MutableList<Pair<Int, () -> Unit>> = mutableListOf()
