@@ -68,7 +68,7 @@ private fun encodeTree(tree: Tree, include: (Property<*>) -> Boolean): Config? {
     tree.onAll { key, node ->
         val value = when (node) {
             is Tree -> encodeTree(node, include)
-            is Property<*> -> if (isButton(node) || node.holdsSecure || !include(node)) null else exportValue(node)
+            is Property<*> -> if (isButton(node) || node.isStoredOnly || node.holdsSecure || !include(node)) null else exportValue(node)
             else -> null
         }
         if (value != null) out.add(listOf(key), value)
@@ -76,7 +76,8 @@ private fun encodeTree(tree: Tree, include: (Property<*>) -> Boolean): Config? {
     return if (out.isEmpty) null else out
 }
 
-private fun isButton(prop: Property<*>): Boolean = prop.type == Void.TYPE || prop.type == Void::class.java
+internal fun isButton(prop: Property<*>): Boolean =
+    prop.type == Void.TYPE || prop.type == Void::class.java || Runnable::class.java.isAssignableFrom(prop.type)
 
 private fun exportValue(prop: Property<*>): Any? {
     val value = prop.get() ?: return if (prop.type.isPrimitive || prop.unappliedStoredValue != null) null else NullObject.NULL_OBJECT
@@ -86,7 +87,7 @@ private fun exportValue(prop: Property<*>): Any? {
 private fun encodeValue(prop: Property<*>, value: Any): Any? = runCatching {
     val list = TreeList.of(prop)
     when {
-        list != null -> toJsonValue(list.encode(value))
+        list != null -> toJsonValue(prop.withoutUndeclared(list.encode(value)))
         value is Float && !value.isFinite() -> null
         value is Double && !value.isFinite() -> null
         value is Enum<*> -> value.name
@@ -210,7 +211,11 @@ private fun applyNull(prop: Property<Any?>, current: Any?): Boolean {
 private fun applyKeybind(prop: Property<Any?>, current: OneConfigKeybind, imported: OneConfigKeybind): Boolean {
     val next = current.copyWith(imported.keyCodes, imported.mouseBtns, imported.mods)
     next.durationNanos = imported.durationNanos
-    if (prop.set(next)) return false
+    if (prop.set(next)) {
+        // Minecraft's mapping already got the rejected keys
+        KeybindManager.refreshMinecraftBinding(current)
+        return false
+    }
     val applied = prop.get() as? OneConfigKeybind ?: next
     applied.mergeOverwrite(imported)
     KeybindManager.replace(current, applied)
@@ -286,7 +291,7 @@ private fun deserializeTagged(target: Class<*>, map: Map<String, Any?>, cls: Cla
     val allowed = if (target == Any::class.java) cls.isEnum || adapterFor(cls)?.getTargetClass() == cls else target.isAssignableFrom(cls)
     require(allowed) { "${cls.name} is not a ${target.name}" }
     // as the class that was checked, which looking its name up again might not give
-    return ObjectSerializer.INSTANCE.deserialize(map, cls)
+    return ObjectSerializer.INSTANCE.deserializeAs(map, cls)
 }
 
 private fun enumConstant(type: Class<*>, value: Any): Any {

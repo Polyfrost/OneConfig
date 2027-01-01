@@ -253,48 +253,85 @@ public open class ObjectSerializer private constructor() {
     }
 
     /**
-     * Deserialize the given complex object map
+     * Deserialize the given complex object map without knowing the type it is meant for
      *
-     * The map must contain the class field
+     * Only enums and types with a registered [Adapter] are built, any other object is returned as the given map
+     * so that it can be built with [deserialize] once its type is known
      *
-     * @param in the map
-     * @return the completed object
+     * @param in the map, which must contain the class field
+     * @return the completed object, or the given map if it cannot be built yet
      */
-    public open fun deserialize(`in`: Map<String, @JvmSuppressWildcards Any?>?): Any? {
+    public open fun deserialize(`in`: Map<String, @JvmSuppressWildcards Any?>?): Any? = deserialize(`in`, null)
+
+    /**
+     * Deserialize the given complex object map into a value of the given type
+     *
+     * The class named by the map is neither initialized nor built unless it is a subtype of `type`. As every class
+     * is a subtype of [Any], that type only gets enums and types with a registered [Adapter]
+     *
+     * @param in   the map, which must contain the class field
+     * @param type the type the value is for, or null if it is not known yet (see the overload without it)
+     * @return the completed object, or the given map if `type` is null and it cannot be built yet
+     * @throws SerializationException if the class does not exist or does not fit `type`
+     */
+    public open fun deserialize(`in`: Map<String, @JvmSuppressWildcards Any?>?, type: Class<*>?): Any? {
         if (`in` == null) return null
         val clsName = `in`["class"] as String?
         if (clsName == null) {
-            LOGGER.error("Offending map: {}", `in`)
-            stderrMap(`in`)
+            // logs get shared and the values may be secret
+            LOGGER.error("Keys of the offending map: {}", `in`.keys)
             throw SerializationException("Cannot deserialize object: missing class field (internal error)!")
         }
         val cls = runningClass.apply(clsName)
-            ?: throw SerializationException("Failed to deserialize object: Class " + clsName + " not found, potential classloading issue?")
-        return deserialize(`in`, cls)
+        if (cls == null) {
+            if (type == null) return `in`
+            throw SerializationException("Failed to deserialize object: Class " + clsName + " not found, potential classloading issue?")
+        }
+        // the name comes from the file, so nothing of the class may run before it is known to be wanted
+        if (!allows(type ?: Any::class.java, cls)) {
+            if (type == null) return `in`
+            throw SerializationException("Failed to deserialize object: " + clsName + " is not a " + type.name)
+        }
+        if (type == null || type == Any::class.java) return build(`in`, cls)
+        val out = deserializeAs(`in`, cls)
+        // a subtype without an adapter of its own is read by its parent's
+        if (!declared(type).isInstance(out)) throw SerializationException("Failed to deserialize object: " + out.javaClass.name + " is not a " + type.name)
+        return out
     }
 
     /**
-     * Deserialize the given complex object map as the class that its class field was found to name, for a caller
-     * that has to look at that class first
+     * Deserialize the given complex object map as the given class, whatever its class field names, for a caller that
+     * has checked that class or knows it without the map
      */
     @ApiStatus.Internal
-    @Suppress("UNCHECKED_CAST") // serialized config data is untyped
-    public open fun deserialize(`in`: Map<String, @JvmSuppressWildcards Any?>, cls: Class<*>): Any {
+    public open fun deserializeAs(`in`: Map<String, @JvmSuppressWildcards Any?>, cls: Class<*>): Any {
         try {
             // only found so far, and initializing it may be what registers its adapter
             Class.forName(cls.name, true, cls.classLoader)
         } catch (e: ClassNotFoundException) {
             throw SerializationException("Failed to deserialize object: Class " + cls.name + " not found, potential classloading issue?", e)
         }
+        return build(`in`, cls)
+    }
+
+    @Suppress("UNCHECKED_CAST") // serialized config data is untyped
+    private fun build(`in`: Map<String, Any?>, cls: Class<*>): Any {
         val ad = getAdapter(cls) as Adapter<Any, Any?>?
         if (ad != null) {
             val value = `in`["value"] ?: `in`
             val out: Any? = ad.deserialize(richCast(value, ad.getOutputClass()))
-            if (out == null) throw SerializationException("Failed to deserialize " + value + ": adapter for it (" + cls + ") returned null")
+            if (out == null) throw SerializationException("Failed to deserialize object: adapter for " + cls + " returned null")
             return out
         }
         return deserializeFields(`in`, cls)
     }
+
+    private fun allows(type: Class<*>, cls: Class<*>): Boolean =
+        if (type == Any::class.java) getAdapter(cls) != null || Enum::class.java.isAssignableFrom(cls)
+        else declared(type).isAssignableFrom(cls)
+
+    // a constant with a body has a class of its own, but is saved under its enum's
+    private fun declared(type: Class<*>): Class<*> = type.superclass?.takeIf { it.isEnum } ?: type
 
     // serialized config data is untyped, and enum classes found at runtime are raw
     @Suppress("UNCHECKED_CAST")
@@ -324,7 +361,7 @@ public open class ObjectSerializer private constructor() {
                     var adapted: Any? = null
                     if (m["class"] is String && getAdapter(f.type) != null) {
                         try {
-                            adapted = deserialize(m)
+                            adapted = deserialize(m, f.type)
                         } catch (e: Exception) {
                             LOGGER.warn("Failed to read field {} of {} through its adapter", f.name, cls.name, e)
                         }
@@ -426,12 +463,6 @@ public open class ObjectSerializer private constructor() {
         @JvmStatic
         public fun fieldStream(cls: Class<*>): Stream<Field> = Arrays.stream(getAllFields(cls))
 
-        private fun stderrMap(map: Map<String, Any?>) {
-            for (e in map.entries) {
-                LOGGER.error("  {}: {}", e.key, e.value)
-            }
-        }
-
         // serialized config data is untyped, and each throw is a different reason to replace the value instead
         @Suppress("UNCHECKED_CAST", "ThrowsCount")
         @JvmStatic
@@ -495,6 +526,33 @@ public open class ObjectSerializer private constructor() {
             }
 
             return self
+        }
+
+        /** Remembers what [overwrite] can change in [value], or returns null if it can't change it */
+        @Suppress("UNCHECKED_CAST") // the elements come from the same collection or map
+        internal fun contentRestorer(value: Any): Runnable? = when {
+            value.javaClass.isArray -> {
+                val length = ReflectArray.getLength(value)
+                val copy = ReflectArray.newInstance(value.javaClass.componentType, length)
+                System.arraycopy(value, 0, copy, 0, length)
+                Runnable { System.arraycopy(copy, 0, value, 0, length) }
+            }
+            // unmodifiable ones still have their content
+            value is MutableCollection<*> -> ArrayList(value).let { copy ->
+                Runnable { if (ArrayList(value) != copy) (value as MutableCollection<Any?>).run { clear(); addAll(copy) } }
+            }
+            value is MutableMap<*, *> -> LinkedHashMap(value).let { copy ->
+                Runnable { if (value != copy) (value as MutableMap<Any?, Any?>).run { clear(); putAll(copy) } }
+            }
+            else -> try {
+                // also transient ones, which a merge can change
+                val fields = generateSequence<Class<*>>(value.javaClass) { it.superclass }.flatMap { it.declaredFields.asSequence() }
+                    .filterNot { Modifier.isStatic(it.modifiers) }
+                    .associateWith { it.setAccessible().get(value) }
+                Runnable { for ((field, content) in fields) if (field.get(value) !== content) field.set(value, content) }
+            } catch (_: Exception) {
+                null
+            }
         }
     }
 }

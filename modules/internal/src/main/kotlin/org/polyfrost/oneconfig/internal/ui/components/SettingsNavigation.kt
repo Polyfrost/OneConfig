@@ -1,0 +1,102 @@
+package org.polyfrost.oneconfig.internal.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.currentBackStackEntryAsState
+import org.polyfrost.design.ui.components.ControlSize
+import org.polyfrost.design.ui.components.NavItem
+import org.polyfrost.design.ui.components.ScrollContainer
+import org.polyfrost.design.ui.components.SectionHeader
+import org.polyfrost.design.ui.components.SectionHeaderDefaults
+import org.polyfrost.design.ui.internal.components.Icon
+import org.polyfrost.design.ui.internal.themes.LocalTheme
+import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPage
+import org.polyfrost.oneconfig.api.ui.v1.page.PageGroup
+import org.polyfrost.oneconfig.internal.ui.navigation.aboutPages
+import org.polyfrost.oneconfig.internal.ui.navigation.addedByMod
+import org.polyfrost.oneconfig.internal.ui.navigation.currentPage
+import org.polyfrost.oneconfig.internal.ui.navigation.filtersItself
+import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
+import org.polyfrost.oneconfig.internal.ui.navigation.inSettings
+import org.polyfrost.oneconfig.internal.ui.navigation.pageRoute
+import org.polyfrost.oneconfig.internal.ui.navigation.registeredPages
+import org.polyfrost.oneconfig.internal.ui.navigation.settingsPages
+import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
+import org.polyfrost.oneconfig.internal.ui.shell.LocalShellNavController
+import org.polyfrost.oneconfig.internal.ui.shell.ShellController
+
+/** Whether Settings is open, which has a sidebar of its own */
+@Composable
+internal fun showsSettingsSidebar(): Boolean {
+    val entry by LocalShellNavController.current.currentBackStackEntryAsState()
+    return LocalShell.current.layout.options.sidebar && entry.currentPage()?.inSettings == true
+}
+
+/** Whether the open page of Settings is showing what was found on all of them instead of itself */
+@Composable
+internal fun showsSettingsSearch(): Boolean {
+    val page = LocalShellNavController.current.currentBackStackEntryAsState().value.currentPage() ?: return false
+    return page.inSettings && !page.filtersItself && LocalShell.current.search.query.isNotBlank()
+}
+
+/** The sidebar of Settings: the way back, a search field and the pages, which stay where they are whatever is open */
+@Composable
+internal fun SettingsNavigation(modifier: Modifier = Modifier) {
+    val shell = LocalShell.current
+    val entry by LocalShellNavController.current.currentBackStackEntryAsState()
+    val searching = showsSettingsSearch()
+    val open = entry.currentPage()?.takeUnless { searching }
+    val (added, own) = settingsPages().partition { it.addedByMod }
+    Column(modifier.fillMaxWidth().padding(top = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        NavItem(false, PageGroup.SETTINGS.title.resolve(), { shell.leaveSettings() }, Modifier.width(SidebarEntryWidth), icon = "left-arrow")
+        GlobalSearchBar(
+            leading = { Icon("search", color = LocalTheme.current.textColorSecondary, modifier = Modifier.width(15.dp)) },
+            modifier = Modifier.padding(top = 8.dp, bottom = 10.dp).width(SidebarEntryWidth),
+            size = ControlSize.Regular,
+        )
+        ScrollContainer(rememberScrollState(), Modifier.fillMaxWidth().weight(1f).leavesFocusOnPress(), fadingEdges = true) {
+            Column(
+                Modifier.padding(start = (SidebarWidth - SidebarEntryWidth) / 2, top = 4.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                own.forEach { SettingsEntry(it, open) { shell.openPage(pageRoute(it)) } }
+                if (added.isNotEmpty()) {
+                    SettingsHeading(translated("oneconfig.sidebar.extras", "Extras"))
+                    added.forEach { SettingsEntry(it, open) { shell.openPage(pageRoute(it)) } }
+                }
+                SettingsHeading(translated("oneconfig.settings.about", "About"))
+                aboutPages().forEach { SettingsEntry(it, open) { shell.openPage(pageRoute(it)) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsHeading(title: String) = SectionHeader(
+    title,
+    Modifier.width(SidebarEntryWidth),
+    contentPadding = PaddingValues(start = 12.dp, top = 10.dp, bottom = 2.dp),
+    textStyle = SectionHeaderDefaults.labelStyle,
+    color = LocalTheme.current.textColorSecondary,
+)
+
+@Composable
+private fun SettingsEntry(page: OneConfigPage, current: OneConfigPage?, onSelect: () -> Unit) {
+    NavItem(page.id == current?.id, page.title.resolve(), onSelect, Modifier.width(SidebarEntryWidth), icon = page.icon)
+}
+
+private fun ShellController.leaveSettings() {
+    val inside = registeredPages().filter { it.inSettings }.map(::pageRoute)
+    search.clear()
+    navigation.navigate(navigation.lastRouteOutside { it in inside } ?: ModsGraph)
+}

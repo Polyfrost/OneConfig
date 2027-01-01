@@ -57,6 +57,7 @@ import org.polyfrost.oneconfig.api.event.v1.events.ShutdownEvent
 //? if = 1.8.9
 //import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
 import org.polyfrost.oneconfig.api.event.v1.events.WorldEvent
+import org.polyfrost.oneconfig.api.hud.v1.HudClickInput
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.HudViewport
 import org.polyfrost.oneconfig.api.hud.v1.events.HudEditorToggleEvent
@@ -66,6 +67,7 @@ import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.platform.v1.ScreenPlatform
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.compat.CompatLoader
 import org.polyfrost.oneconfig.internal.compat.ConfigEntrypoints
 import org.polyfrost.oneconfig.internal.compat.HotwireLifecycle
@@ -110,11 +112,6 @@ import org.polyfrost.oneconfig.internal.compat.PauseMenuButton
 
 //? if fabric {
 import org.polyfrost.oneconfig.internal.compat.ModMenuShimLoader
-//?}
-
-//? if wwaypoints_compat {
-import org.polyfrost.oneconfig.internal.compat.WWaypointsCompat
-
 //?}
 
 open class OneConfig : ClientModInitializer {
@@ -316,7 +313,9 @@ open class OneConfig : ClientModInitializer {
          * Runs the offscreen passes before vanilla extracts the HUD to maintain compatibility with Gnetum
          */
         @JvmStatic
+        @OptIn(ExperimentalOneConfigUiApi::class) // clicks on HUDs are still experimental
         fun prepareHud() {
+            HudClickInput.markDrawn()
             hudSubmitted = false
             if (GlHost.unavailableReason() != null) return
 
@@ -359,6 +358,9 @@ open class OneConfig : ClientModInitializer {
                 hudLayersSplit = split
                 HudManager.chatLayersSplit = split
                 dirty = true
+                // it holds on to the images it last drew
+                //? if >= 1.21.8
+                if (!split) underChatHud = null
             }
             if (!dirty) return
             //? if >= 1.21.8 {
@@ -491,13 +493,19 @@ open class OneConfig : ClientModInitializer {
             layer: Int,
         ) {
             val under = layer == HudManager.LAYER_UNDER_CHAT
-            if (!under && (!HudManager.isConfigUiOpen || !GlHost.drawsGuiOverScreen)) {
+            val composeDrawn = GlHost.unavailableReason() == null && !HudManager.isConfigUiOpen
+            if (composeDrawn) {
+                //~ if = 1.8.9 '(graphics, ' -> '('
+                LegacyHudRenderer.renderLive(graphics, layer, false)
+            } else if (!under && (!HudManager.isConfigUiOpen || !GlHost.drawsGuiOverScreen)) {
                 //~ if = 1.8.9 '(graphics)' -> '()'
                 LegacyHudRenderer.renderLive(graphics)
             }
-            if (GlHost.unavailableReason() != null || HudManager.isConfigUiOpen) return
+            if (!composeDrawn) return
             // a HudViewport is in framebuffer pixels, so drop the pose the caller drew the vanilla HUD with
             //? if >= 1.21.8 {
+            // PolyCompose only places the first element of a layer over what is already drawn, the rest could end up behind it
+            graphics.nextStratum()
             val absolute = HudManager.viewport != null
             if (absolute) graphics.pose().pushMatrix().identity()
             try {
@@ -507,7 +515,8 @@ open class OneConfig : ClientModInitializer {
                 if (absolute) graphics.pose().popMatrix()
             }
             //?} elif > 1.8.9 {
-            /*val absolute = HudManager.viewport != null
+            /*LegacyHudRenderer.clearDepth(graphics)
+            val absolute = HudManager.viewport != null
             if (absolute) {
                 graphics.pose().pushPose()
                 graphics.pose().setIdentity()
@@ -519,8 +528,15 @@ open class OneConfig : ClientModInitializer {
                 if (absolute) graphics.pose().popPose()
             }
             *///?} else {
-            /*if (under) underChatHud().blit()
+            /*LegacyHudRenderer.clearDepth()
+            if (under) underChatHud().blit()
             else GlHost.blitHud()
+            *///?}
+            //~ if = 1.8.9 '(graphics, ' -> '('
+            LegacyHudRenderer.renderLive(graphics, layer, true)
+            //? if < 1.21.8 {
+            /*//~ if = 1.8.9 '(graphics)' -> '()'
+            if (under) LegacyHudRenderer.clearDepth(graphics)
             *///?}
         }
 
@@ -587,8 +603,6 @@ open class OneConfig : ClientModInitializer {
                 ModGates.register()
                 //? if > 1.8.9
                 ArmorHudCompat.register()
-                //? if wwaypoints_compat
-                WWaypointsCompat.register()
                 ThemeRegistry.loadFromConfig()
                 // names Hotwire's types, so it cannot be loaded without Hotwire
                 if (FabricLoader.getInstance().isModLoaded("hotwire")) HotwireLifecycle.register()
