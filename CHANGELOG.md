@@ -128,6 +128,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mods using other config libraries no longer re-save on every launch
 - Your own player head no longer shows the previous account after switching accounts
 - SkyHanni 9.9.0+ no longer fails to start on 26.x without the standalone Hypixel Mod API (nested Hypixel Mod API is now 1.0.3)
+- Going back from a mod's settings returns to the Mods tab it was opened from, not All
+- The back button no longer goes to pages from the last time the menu was open
 - Resetting a setting for several HUDs at once now gives each HUD its own default
 - Sliders placed below their title now fill the row
 - Option rows now update when their option is changed from somewhere else while the config page is open

@@ -73,6 +73,7 @@ fun OneConfigInterface(
     initialRoute: Any = ModsGraph,
     /** Set when [initialRoute] is a page the user was already on which is put back without a transition and keeps its search */
     restoring: Boolean = false,
+    newSession: Boolean = false,
     openRevision: Int = 0,
     onCloseRequest: () -> Unit = {},
     onCloseReady: ((requestClose: () -> Unit) -> Unit)? = null,
@@ -126,6 +127,7 @@ fun OneConfigInterface(
                         .onFailure { UiErrors.error("Failed to open the OneConfig UI on the mods page", it) }
                 }
             }
+            if (newSession && !restoring) shell.navigation.startSession()
         } finally {
             shell.transitions.finishOpening()
         }

@@ -5,6 +5,7 @@ import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -88,6 +89,41 @@ class ShellNavigationTest {
         navigation.attach(host())
         navigation.attach(host)
         assertEquals("QOL", pageTab)
+    }
+
+    @Test
+    fun aModOpenedInANewSessionGoesBackToMods() {
+        open(ModConfigRoute("old"))
+        open(ModConfigRoute("mod"))
+        navigation.startSession()
+        assertEquals(ModConfigRoute("mod"), navigation.currentRoute)
+        navigation.back()
+        assertEquals(ModsGraph, navigation.currentRoute)
+        assertFalse(navigation.canGoBack())
+    }
+
+    @Test
+    fun modsOpenedInANewSessionHasNoHistory() {
+        open(ModConfigRoute("old"))
+        open(ModsGraph)
+        navigation.selectModsTab(page, "QOL")
+        navigation.startSession()
+        assertFalse(navigation.canGoBack())
+        assertFalse(navigation.canGoForward())
+        assertEquals("QOL", modsTab)
+        leaveModsFor(ModConfigRoute("mod"))
+        navigation.back()
+        assertEquals("QOL", modsTab)
+    }
+
+    @Test
+    fun aModOpenedFromAnotherModGoesBackToThatMod() {
+        open(ModConfigRoute("first"))
+        open(ModConfigRoute("second"))
+        navigation.back()
+        assertEquals(ModConfigRoute("first"), navigation.currentRoute)
+        navigation.back()
+        assertEquals(ModsGraph, navigation.currentRoute)
     }
 
     @Test
