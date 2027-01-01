@@ -159,7 +159,10 @@ private val REDRAW_GETTERS = arrayOf("getAlwaysRedraw", "getBorderEnabled", "get
 
 private val BORDER_OPTIONS = arrayOf("border", "borderEnabled", "borderColor", "borderChroma", "borderChromaSpeed", "borderSize")
 
-internal const val POS_SCHEMA = 1
+internal const val POS_SCHEMA = 2
+
+internal fun fixedSectionOffset(relative: Float, fixedGuiScale: Float, guiScale: Float): Float =
+    if (guiScale > 0f) Math.round(relative * fixedGuiScale) / guiScale else Math.round(relative).toFloat()
 
 /** Mirrors `MinecraftKeybindRegistrar.NO_MIRROR_METADATA` which this module cannot see */
 private const val NO_MC_MIRROR_METADATA = "oc_no_mc_mirror"
@@ -671,6 +674,12 @@ public abstract class Hud(
         get() = HudManager.layoutRefHeight
         set(v) { if (v > 0f) HudManager.layoutRefHeight = v }
 
+    @get:ApiStatus.Internal
+    @set:ApiStatus.Internal
+    public var layoutRefGuiScale: Float
+        get() = HudManager.layoutRefGuiScale
+        set(v) { if (v > 0f) HudManager.layoutRefGuiScale = v }
+
     private var _renderedW: MutableState<Float> = mutableFloatStateOf(0f)
     public open var renderedW: Float get() = _renderedW.value; set(v) { _renderedW.put(v) }
 
@@ -755,8 +764,11 @@ public abstract class Hud(
     /** Screen-space Y of [point] on this HUD's box */
     public fun anchorPointY(point: HudAnchor): Float = y + fracY(point) * scaledHeight
 
-    private fun sectionX(sw: Float): Float {
-        val secPos = Math.round(relativeX).toFloat()
+    private fun sectionOffset(relative: Float, guiScale: Float): Float =
+        if (useGuiScale) Math.round(relative).toFloat() else fixedSectionOffset(relative, fixedGuiScale, if (guiScale > 0f) guiScale else currentGuiScale)
+
+    private fun sectionX(sw: Float, guiScale: Float = 0f): Float {
+        val secPos = sectionOffset(relativeX, guiScale)
         return when (section) {
             Section.TopLeft, Section.CenterLeft, Section.BottomLeft -> secPos
             Section.TopCenter, Section.Center, Section.BottomCenter -> sw / 2f + secPos
@@ -764,8 +776,8 @@ public abstract class Hud(
         }
     }
 
-    private fun sectionY(sh: Float): Float {
-        val secPos = Math.round(relativeY).toFloat()
+    private fun sectionY(sh: Float, guiScale: Float = 0f): Float {
+        val secPos = sectionOffset(relativeY, guiScale)
         return when (section) {
             Section.TopLeft, Section.TopCenter, Section.TopRight -> secPos
             Section.CenterLeft, Section.Center, Section.CenterRight -> sh / 2f + secPos
@@ -777,30 +789,38 @@ public abstract class Hud(
 
     private val screenY: Float get() = sectionY(HudManager.guiScreenHeight)
 
-    internal fun layoutX(sw: Float): Float {
+    internal fun lengthRatio(guiScale: Float): Float {
+        if (useGuiScale || guiScale <= 0f) return 1f
+        val current = currentGuiScale
+        return if (current > 0f) current / guiScale else 1f
+    }
+
+    internal fun layoutX(sw: Float, guiScale: Float = 0f): Float {
+        val ratio = lengthRatio(guiScale)
         resolvedAnchorX?.let { a ->
             resolvingAnchor = true
             try {
-                return a.parent.layoutX(sw) + a.parent.fracX(a.targetPoint) * a.parent.scaledWidth +
-                    a.offset - pinnedFracX(a.selfPoint) * scaledWidth
+                return a.parent.layoutX(sw, guiScale) + a.parent.fracX(a.targetPoint) * a.parent.scaledWidth * a.parent.lengthRatio(guiScale) +
+                    (a.offset - pinnedFracX(a.selfPoint) * scaledWidth) * ratio
             } finally {
                 resolvingAnchor = false
             }
         }
-        return sectionX(sw) - anchorFracX * scaledWidth
+        return sectionX(sw, guiScale) - anchorFracX * scaledWidth * ratio
     }
 
-    internal fun layoutY(sh: Float): Float {
+    internal fun layoutY(sh: Float, guiScale: Float = 0f): Float {
+        val ratio = lengthRatio(guiScale)
         resolvedAnchorY?.let { a ->
             resolvingAnchor = true
             try {
-                return a.parent.layoutY(sh) + a.parent.fracY(a.targetPoint) * a.parent.scaledHeight +
-                    a.offset - pinnedFracY(a.selfPoint) * scaledHeight
+                return a.parent.layoutY(sh, guiScale) + a.parent.fracY(a.targetPoint) * a.parent.scaledHeight * a.parent.lengthRatio(guiScale) +
+                    (a.offset - pinnedFracY(a.selfPoint) * scaledHeight) * ratio
             } finally {
                 resolvingAnchor = false
             }
         }
-        return sectionY(sh) - anchorFracY * scaledHeight
+        return sectionY(sh, guiScale) - anchorFracY * scaledHeight * ratio
     }
 
     internal val rawX: Float get() = rawX(resolvedAnchorX, scaledWidth)
@@ -877,7 +897,7 @@ public abstract class Hud(
             val pin = absX + pinnedFracX(a.selfPoint) * scaledWidth
             resolvingAnchor = true
             try {
-                val offset = pin - a.parent.anchorPointX(a.targetPoint)
+                val offset = (pin - a.parent.anchorPointX(a.targetPoint)) / positionScale
                 val link = mergeLinkX
                 if (a.fromMerge && link != null) mergeLinkX = link.withOffset(offset)
                 else anchorOffsetX = offset
@@ -887,7 +907,7 @@ public abstract class Hud(
         }
         // kept up to date even while anchored so dropping the anchor (or losing the target HUD)
         // leaves the HUD exactly where it was instead of jumping back to a stale screen position
-        relativeX = relativeXFor(absX, sw).let { if (HudManager.systemReposition) it else it.coerceIn(-sw, sw * 2f) }
+        relativeX = relativeXFor(absX, sw).let { if (HudManager.systemReposition) it else it.coerceIn(-sw, sw * 2f) } / positionScale
         posSchema = POS_SCHEMA
         HudManager.noteLayoutArranged()
         notePositionWrite()
@@ -899,7 +919,7 @@ public abstract class Hud(
             val pin = absY + pinnedFracY(a.selfPoint) * scaledHeight
             resolvingAnchor = true
             try {
-                val offset = pin - a.parent.anchorPointY(a.targetPoint)
+                val offset = (pin - a.parent.anchorPointY(a.targetPoint)) / positionScale
                 val link = mergeLinkY
                 if (a.fromMerge && link != null) mergeLinkY = link.withOffset(offset)
                 else anchorOffsetY = offset
@@ -907,7 +927,7 @@ public abstract class Hud(
                 resolvingAnchor = false
             }
         }
-        relativeY = relativeYFor(absY, sh).let { if (HudManager.systemReposition) it else it.coerceIn(-sh, sh * 2f) }
+        relativeY = relativeYFor(absY, sh).let { if (HudManager.systemReposition) it else it.coerceIn(-sh, sh * 2f) } / positionScale
         posSchema = POS_SCHEMA
         HudManager.noteLayoutArranged()
         notePositionWrite()
@@ -1308,12 +1328,12 @@ public abstract class Hud(
         if (resolvingAnchor) return null
         anchorParent?.let { parent ->
             val self = selfAnchorPoint.takeUnless { it == HudAnchor.Auto } ?: effectiveGrowthAnchor
-            val offset = if (axis == MergeAxis.X) anchorOffsetX else anchorOffsetY
+            val offset = (if (axis == MergeAxis.X) anchorOffsetX else anchorOffsetY) * positionScale
             return ResolvedAnchor(parent, anchorPoint, self, offsetPastCollapsed(parent, anchorPoint, self, offset, axis), false)
         }
         val link = mergeLink(axis) ?: return null
         if (link.parent === this) return null
-        return ResolvedAnchor(link.parent, link.targetPoint, link.selfPoint, offsetPastCollapsed(link.parent, link.targetPoint, link.selfPoint, link.offset, axis), true)
+        return ResolvedAnchor(link.parent, link.targetPoint, link.selfPoint, offsetPastCollapsed(link.parent, link.targetPoint, link.selfPoint, link.offset * positionScale, axis), true)
     }
 
     private fun offsetPastCollapsed(parent: Hud, target: HudAnchor, self: HudAnchor, offset: Float, axis: MergeAxis): Float {
@@ -1356,32 +1376,61 @@ public abstract class Hud(
         if (existing != null && existing.parent === parent &&
             existing.selfPoint == selfPoint && existing.targetPoint == targetPoint
         ) return
+        val refGui = HudManager.layoutRefGuiScale
+        val ratio = lengthRatio(refGui)
+        val parentRatio = parent.lengthRatio(refGui)
         if (axis == MergeAxis.X) {
             val refW = HudManager.layoutRefWidth.takeIf { it > 0f } ?: HudManager.guiScreenWidth
-            val offset = layoutX(refW) + pinnedFracX(selfPoint) * scaledWidth -
-                (parent.layoutX(refW) + parent.fracX(targetPoint) * parent.scaledWidth)
-            mergeLinkX = MergeLink(parent, selfPoint, targetPoint, offset)
+            val offset = layoutX(refW, refGui) + pinnedFracX(selfPoint) * scaledWidth * ratio -
+                (parent.layoutX(refW, refGui) + parent.fracX(targetPoint) * parent.scaledWidth * parentRatio)
+            mergeLinkX = MergeLink(parent, selfPoint, targetPoint, offset / (positionScale * ratio))
         } else {
             val refH = HudManager.layoutRefHeight.takeIf { it > 0f } ?: HudManager.guiScreenHeight
-            val offset = layoutY(refH) + pinnedFracY(selfPoint) * scaledHeight -
-                (parent.layoutY(refH) + parent.fracY(targetPoint) * parent.scaledHeight)
-            mergeLinkY = MergeLink(parent, selfPoint, targetPoint, offset)
+            val offset = layoutY(refH, refGui) + pinnedFracY(selfPoint) * scaledHeight * ratio -
+                (parent.layoutY(refH, refGui) + parent.fracY(targetPoint) * parent.scaledHeight * parentRatio)
+            mergeLinkY = MergeLink(parent, selfPoint, targetPoint, offset / (positionScale * ratio))
         }
     }
 
     internal fun clearMergeLink() = clearMergeLinks(clearX = true, clearY = true)
 
-    internal fun keepMergedPosition() {
+    @ApiStatus.Internal
+    public fun changeGuiScaleMode(change: () -> Unit) {
+        if (changingGuiScaleMode || posSchema < POS_SCHEMA) return change()
+        val before = positionScale
+        changingGuiScaleMode = true
+        try {
+            change()
+        } finally {
+            changingGuiScaleMode = false
+        }
+        scaleOffsets(before / positionScale)
+        capturePositionDefaults()
+        HudManager.noteLayoutArranged()
+    }
+
+    @Transient private var changingGuiScaleMode = false
+
+    internal fun scaleOffsets(ratio: Float) {
+        relativeX *= ratio
+        relativeY *= ratio
+        anchorOffsetX *= ratio
+        anchorOffsetY *= ratio
+        mergeLinkX?.let { mergeLinkX = it.withOffset(it.offset * ratio) }
+        mergeLinkY?.let { mergeLinkY = it.withOffset(it.offset * ratio) }
+    }
+
+    internal fun keepMergedPosition(followed: (Hud) -> Boolean = { true }) {
         if (anchorParent != null) return
         val linkX = mergeLinkX
         val linkY = mergeLinkY
-        if (linkX != null && linkX.parent !== this) {
+        if (linkX != null && linkX.parent !== this && followed(linkX.parent)) {
             val sw = HudManager.guiScreenWidth
-            relativeX = relativeXFor(layoutX(sw), sw)
+            relativeX = relativeXFor(layoutX(sw), sw) / positionScale
         }
-        if (linkY != null && linkY.parent !== this) {
+        if (linkY != null && linkY.parent !== this && followed(linkY.parent)) {
             val sh = HudManager.guiScreenHeight
-            relativeY = relativeYFor(layoutY(sh), sh)
+            relativeY = relativeYFor(layoutY(sh), sh) / positionScale
         }
     }
 
@@ -1539,7 +1588,11 @@ public abstract class Hud(
     public var textAlign: Int get() = _textAlign.value; set(v) { _textAlign.value = v }
 
     private var _useGuiScale: MutableState<Boolean> = mutableStateOf(true)
-    public var useGuiScale: Boolean get() = _useGuiScale.value; set(v) { _useGuiScale.put(v) }
+    public var useGuiScale: Boolean
+        get() = _useGuiScale.value
+        set(v) { if (tree == null) storedUseGuiScale = v else if (v != useGuiScale) changeGuiScaleMode { storedUseGuiScale = v } }
+
+    internal var storedUseGuiScale: Boolean get() = _useGuiScale.value; set(v) { _useGuiScale.put(v) }
 
     private var _customScale: MutableState<Float> = mutableFloatStateOf(1f)
     public open var customScale: Float get() = _customScale.value; set(v) { _customScale.put(v) }
@@ -1549,15 +1602,23 @@ public abstract class Hud(
     /** Minecraft's GUI scale when this HUD stopped following it, so it keeps its size while [useGuiScale] is off */
     @get:ApiStatus.Internal
     @set:ApiStatus.Internal
-    public var fixedGuiScale: Float get() = _fixedGuiScale.value; set(v) { _fixedGuiScale.put(v) }
+    public var fixedGuiScale: Float
+        get() = _fixedGuiScale.value
+        set(v) { if (tree == null) storedFixedGuiScale = v else if (v != fixedGuiScale) changeGuiScaleMode { storedFixedGuiScale = v } }
+
+    internal var storedFixedGuiScale: Float get() = _fixedGuiScale.value; set(v) { _fixedGuiScale.put(v) }
 
     public val effectiveScale: Float
         get() = if (useGuiScale) customScale else scaleAtFixedGuiScale(customScale, fixedGuiScale)
 
+    internal val positionScale: Float get() = if (useGuiScale) 1f else scaleAtFixedGuiScale(1f, fixedGuiScale)
+
     private fun scaleAtFixedGuiScale(scale: Float, fixed: Float): Float {
-        val gui = Platform.compatibility().options().guiScale
+        val gui = currentGuiScale
         return if (gui > 0f) scale * fixed / gui else scale
     }
+
+    private val currentGuiScale: Float get() = Platform.compatibility().options().guiScale
 
     public fun getPoppinsFontName(): String {
         val base = when {
@@ -2105,6 +2166,7 @@ public abstract class Hud(
                 tree["posSchema"] = ktProperty(out::posSchema).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["layoutRefW"] = ktProperty(out::layoutRefW).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["layoutRefH"] = ktProperty(out::layoutRefH).apply { addDisplayCondition(hideFromConfigUi) }
+                tree["layoutRefGuiScale"] = ktProperty(out::layoutRefGuiScale).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["anchorTargetId"] = ktProperty(out::anchorTargetId).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["anchorPoint"] = ktProperty(out::anchorPoint).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["selfAnchorPoint"] = ktProperty(out::selfAnchorPoint).apply { addDisplayCondition(hideFromConfigUi) }
@@ -2163,11 +2225,11 @@ public abstract class Hud(
             tree["textUnderline"] = ktProperty(out::textUnderline).apply { addDisplayCondition(hideFromConfigUi) }
             tree["textWeight"] = ktProperty(out::textWeight).apply { addDisplayCondition(hideFromConfigUi) }
             tree["textAlign"] = ktProperty(out::textAlign).apply { addDisplayCondition(hideFromConfigUi) }
-            tree["useGuiScale"] = ktProperty(out::useGuiScale).apply {
+            tree["useGuiScale"] = ktProperty(out::storedUseGuiScale).apply {
                 description = "Scale this HUD with Minecraft's GUI scale. Turn this off to keep it the same size at any GUI scale."
                 addDisplayCondition(hideFromConfigUi)
             }
-            tree["fixedGuiScale"] = ktProperty(out::fixedGuiScale).apply { addDisplayCondition(hideFromConfigUi) }
+            tree["fixedGuiScale"] = ktProperty(out::storedFixedGuiScale).apply { addDisplayCondition(hideFromConfigUi) }
             if (out.persistOwnState) {
                 tree["customScale"] = ktProperty(out::customScale).apply { addDisplayCondition(hideFromConfigUi) }
             }

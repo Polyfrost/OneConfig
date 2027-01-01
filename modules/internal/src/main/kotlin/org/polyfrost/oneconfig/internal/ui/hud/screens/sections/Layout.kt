@@ -385,6 +385,8 @@ internal fun matchShownScale(huds: Collection<Hud>, scale: Float, guiScale: Floa
 
 internal fun setFollowGuiScale(hud: Hud, follow: Boolean, guiScale: Float = currentGuiScale()) {
     if (hud.useGuiScale == follow) return
-    if (follow) hud.customScale = 1f else hud.fixedGuiScale = guiScale
-    hud.useGuiScale = follow
+    hud.changeGuiScaleMode {
+        if (follow) hud.customScale = 1f else hud.fixedGuiScale = guiScale
+        hud.useGuiScale = follow
+    }
 }

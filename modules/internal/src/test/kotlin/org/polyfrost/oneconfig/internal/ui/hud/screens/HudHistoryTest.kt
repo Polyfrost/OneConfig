@@ -108,6 +108,22 @@ class HudHistoryTest {
     }
 
     @Test
+    fun undoneFollowGuiScaleRestoresTheResetPosition() {
+        val hud = place()
+        hud.changeGuiScaleMode {
+            hud.fixedGuiScale = 2f
+            hud.useGuiScale = false
+        }
+        history.poll(false)
+        hud.changeGuiScaleMode { hud.useGuiScale = true }
+        settle()
+
+        assertNotNull(history.undo())
+        assertEquals(10f, hud.x, 0.01f)
+        assertEquals(5f, hud.tree.getProp("relativeX")!!.getMetadata<Float>("default")!!, 0.01f)
+    }
+
+    @Test
     fun changeNotYetSettledIsStillUndone() {
         val hud = place()
         history.poll(false)

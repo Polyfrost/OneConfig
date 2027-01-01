@@ -107,7 +107,7 @@ private fun treeHasResettableDefaults(tree: Tree, root: Boolean): Boolean {
 fun resetAllHudProperties(hud: Hud) {
     val tree = hud.tree ?: return
     resetHudStaticSize(hud)
-    resetTreeDefaults(tree, root = true)
+    hud.changeGuiScaleMode { resetTreeDefaults(tree, root = true) }
     finishHudReset(hud)
 }
 
@@ -192,7 +192,7 @@ private fun performHudOptionReset(hud: Hud, prop: Property<*>, optionId: String)
         }
         "useGuiScale" -> {
             val def = prop.getMetadata<Any?>("default") as? Boolean
-            if (def != null) setFollowGuiScale(hud, def) else resetOption(prop)
+            if (def != null) setFollowGuiScale(hud, def) else hud.changeGuiScaleMode { resetOption(prop) }
         }
         else -> {
             if (optionId in POSITION_OPTIONS) hud.dropMergeLinks()

@@ -6,6 +6,10 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.platform.v1.CompatibilityPlatform
+import org.polyfrost.oneconfig.api.platform.v1.Options
+import org.polyfrost.oneconfig.api.platform.v1.Platform
+import java.lang.reflect.Proxy
 
 class HudBackgroundMergeTest {
     class PlainHud(id: String) : TextHud(id, "Merge Hud", Hud.Category.INFO, "", "") {
@@ -122,7 +126,97 @@ class HudBackgroundMergeTest {
         assertTrue(HudManager.backgroundStylesMatch(a, b))
     }
 
+    @Test
+    fun fixedSizeLinkedChildKeepsPixelsAcrossGuiScales() {
+        val field = Platform::class.java.getDeclaredField("compatibilityPlatform")
+        field.isAccessible = true
+        val saved = field.get(null)
+        field.set(null, fakeCompat())
+        guiScale = 3f
+        try {
+            screen()
+            val top = fixed("fixed-top", 0f, 100f, 60f, 20f)
+            val bottom = fixed("fixed-bottom", 15f, 120f, 30f, 20f)
+            assertEquals(1, link(listOf(top, bottom)))
+            for (gui in floatArrayOf(4f, 2f, 1f, 3f)) {
+                rescale(gui, top, bottom)
+                assertEquals(45f, bottom.x * gui, 0.01f, "child x in pixels at gui $gui")
+                assertEquals(360f, bottom.y * gui, 0.01f, "child y in pixels at gui $gui")
+                bottom.keepMergedPosition()
+            }
+            rescale(4f, top, bottom)
+            bottom.keepMergedPosition()
+            bottom.dropMergeLinks()
+            assertEquals(45f, bottom.x * 4f, 0.01f, "unlinked child keeps its pixels")
+        } finally {
+            field.set(null, saved)
+            guiScale = 3f
+        }
+    }
+
+    @Test
+    fun fixedSizePairsStayMergedAcrossGuiScales() {
+        val field = Platform::class.java.getDeclaredField("compatibilityPlatform")
+        field.isAccessible = true
+        val saved = field.get(null)
+        field.set(null, fakeCompat())
+        guiScale = 4f
+        try {
+            screen()
+            val top = fixed("pixel-top", 10f, 9f, 60f, 17f)
+            val bottom = fixed("pixel-bottom", 10f, 26f, 60f, 20f)
+            val left = fixed("cross-left", 0f, 100f, 80f, 20f)
+            val center = fixed("cross-center", 0f, 100f, 80f, 20f)
+            for (hud in listOf(top, bottom, left, center)) hud.fixedGuiScale = 4f
+            left.section = Section.TopLeft
+            left.relativeX = 400f
+            center.section = Section.TopCenter
+            center.relativeX = 0f
+            HudManager.layoutRefGuiScale = 4f
+            for (gui in floatArrayOf(1f, 3f)) {
+                rescale(gui, top, bottom, left, center)
+                assertEquals(1, HudBackgroundMerge.computeGroups(listOf(left, center), 960f, 540f).size, "other section at gui $gui")
+                assertEquals(1, HudBackgroundMerge.computeGroups(listOf(top, bottom), 960f, 540f).size, "stacked at gui $gui")
+            }
+            rescale(1f, top, bottom)
+            top.relativeY = 9f / 4f
+            bottom.relativeY = 26f / 4f
+            assertEquals(9f, top.y, 0.01f)
+            assertEquals(26f, bottom.y, 0.01f)
+        } finally {
+            HudManager.layoutRefGuiScale = 0f
+            field.set(null, saved)
+            guiScale = 3f
+        }
+    }
+
     private companion object {
+        private var guiScale = 3f
+
+        private fun fakeCompat(): Any {
+            val options = object : Options {
+                override val guiScale: Float get() = Companion.guiScale
+            }
+            return Proxy.newProxyInstance(CompatibilityPlatform::class.java.classLoader, arrayOf(CompatibilityPlatform::class.java)) { _, method, _ ->
+                if (method.name == "options") options else throw UnsupportedOperationException(method.name)
+            }
+        }
+
+        private fun fixed(id: String, x: Float, y: Float, w: Float, h: Float): PlainHud {
+            val hud = place(id, HudAnchor.TopLeft, x, y, w, h)
+            hud.useGuiScale = false
+            hud.fixedGuiScale = 3f
+            return hud
+        }
+
+        private fun rescale(gui: Float, vararg huds: PlainHud) {
+            val old = guiScale
+            guiScale = gui
+            for (hud in huds) {
+                hud.renderedW = hud.renderedW * old / gui
+                hud.renderedH = hud.renderedH * old / gui
+            }
+        }
 
         private fun corners(rects: List<FloatArray>, vararg radii: Float): Map<String, Float> {
             val loops = HudBackgroundMerge.outlines(rects, radii)

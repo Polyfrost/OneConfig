@@ -371,6 +371,58 @@ class HudFrameCacheTest {
     }
 
     @Test
+    fun hiddenMergedHudKeepsItsStoredPlaceOnAnotherScreenSize() {
+        ConfigManager.active()
+        HudManager.guiScreenWidth = 960f
+        HudManager.guiScreenHeight = 540f
+        HudManager.isGuiScreenOpen = false
+        val left = StaticSizeHud()
+        val right = StaticSizeHud()
+        val shown = StaticSizeHud()
+        for (hud in arrayOf(left, right, shown)) {
+            hud.side = 40f
+            hud.staticWidth = true
+            hud.renderedW = hud.staticW
+            hud.renderedH = hud.staticH
+        }
+        left.setAbsolutePosition(270f, 10f)
+        right.setAbsolutePosition(310f, 10f)
+        shown.setAbsolutePosition(10f, 300f)
+        assertTrue(left.section != right.section, "setup: the two must sit in different sections")
+        val huds = Arrays.asList(left, right, shown)
+        HudManager.activeInstances.addAll(huds)
+        try {
+            val groups = HudManager::class.java.getDeclaredMethod("updateBackgroundGroups", List::class.java, Float::class.java, Float::class.java, Float::class.java)
+            groups.isAccessible = true
+            groups.invoke(HudManager, huds, 960f, 540f, 1f)
+            val linked = if (right.mergeLinkX != null) right else left
+            assertTrue(linked.mergeLinkX != null, "setup: the two must be merged")
+            val stored = linked.relativeX
+
+            HudManager.guiScreenWidth = 480f
+            HudManager.guiScreenHeight = 270f
+            groups.invoke(HudManager, listOf(shown), 480f, 270f, 1f)
+            assertTrue(linked.mergeLinkX != null, "a hidden HUD must stay merged")
+            assertEquals(stored, linked.relativeX, 0.001f)
+
+            val parent = if (linked === right) left else right
+            HudManager.guiScreenWidth = 960f
+            HudManager.guiScreenHeight = 540f
+            linked.applyMergeLink(shown, HudAnchor.TopLeft, HudAnchor.BottomLeft, MergeAxis.Y)
+            shown.setAbsolutePosition(10f, 350f)
+            linked.keepMergedPosition { it !== parent }
+            assertEquals(stored, linked.relativeX, 0.001f)
+            val y = linked.y
+            linked.releaseMergeLinks(clearX = false, clearY = true)
+            assertEquals(y, linked.y, 0.6f, "an axis with a shown parent keeps its place")
+        } finally {
+            HudManager.guiScreenWidth = 960f
+            HudManager.guiScreenHeight = 540f
+            HudManager.activeInstances.removeAll(huds)
+        }
+    }
+
+    @Test
 
     fun releasedHudDoesNotDragHudItTouchedWhileStale() {
         ConfigManager.active()

@@ -49,8 +49,8 @@ class TestCompatibilityPlatform : CompatibilityPlatform {
 
     override fun loader(): String = "test"
 
-    override fun options(): Options {
-        throw UnsupportedOperationException("no game options in tests")
+    override fun options(): Options = object : Options {
+        override val guiScale: Float get() = 1f
     }
 
     override fun keys(): Keys = Companion.keys

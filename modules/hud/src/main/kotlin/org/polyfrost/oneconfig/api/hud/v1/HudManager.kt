@@ -66,6 +66,8 @@ import java.util.concurrent.atomic.AtomicReference
 import java.util.function.BooleanSupplier
 import java.util.function.Consumer
 import java.util.function.Predicate
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 internal fun Throwable.isFatalHudFailure(): Boolean = this is VirtualMachineError
 
@@ -155,6 +157,8 @@ public object HudManager {
 
     @Volatile @JvmField public var layoutRefHeight: Float = 0f
 
+    @Volatile @JvmField internal var layoutRefGuiScale: Float = 0f
+
     @get:ApiStatus.Experimental
     @JvmStatic
     public val layoutReferenceWidth: Float get() = layoutRefWidth
@@ -178,7 +182,11 @@ public object HudManager {
         val h = guiScreenHeight
         if (w > 0f) layoutRefWidth = w
         if (h > 0f) layoutRefHeight = h
+        if (w > 0f && h > 0f) layoutRefGuiScale = fixedHudsGuiScale()
     }
+
+    private fun fixedHudsGuiScale(): Float =
+        if (activeInstances.any { !it.useGuiScale }) Platform.compatibility().options().guiScale else 0f
 
     @Volatile @JvmField public var isDebugScreenVisible: Boolean = false
     @Volatile @JvmField public var isTabListVisible: Boolean = false
@@ -1620,9 +1628,13 @@ public object HudManager {
             else zOrdered(activeInstances.filter { it in mergeable || it in collapsed }, byZOrder = false) {
                 floatArrayOf(it.x, it.y, it.scaledWidth, it.scaledHeight)
             }
+            val laidOut = Collections.newSetFromMap(IdentityHashMap<Hud, Boolean>()).apply {
+                addAll(huds)
+                addAll(collapsed)
+            }
             var groups = HudBackgroundMerge.computeGroups(linkable, refW, refH)
-            if (releaseStaleMergeLinks(groups)) groups = HudBackgroundMerge.computeGroups(linkable, refW, refH)
-            updateMergeLinks(groups)
+            if (releaseStaleMergeLinks(groups, laidOut)) groups = HudBackgroundMerge.computeGroups(linkable, refW, refH)
+            updateMergeLinks(groups, laidOut)
             groups
         }
         val fusedGroups = if (collapsed.isEmpty()) linkGroups else HudBackgroundMerge.computeGroups(mergeable, refW, refH)
@@ -1748,23 +1760,23 @@ public object HudManager {
      * Holds every HUD in a fused shape against the neighbour it touches at the point where the two meet
      * so a HUD which grows keeps the shape flush
      *
-     * These links live only as long as the merge does
+     * These links live as long as the merge does, and stay while either HUD isn't laid out
      *
      * A HUD which stops being merged is let go and stays where it was left
      */
-    private fun updateMergeLinks(groups: List<HudBackgroundMerge.Group>) {
+    private fun updateMergeLinks(groups: List<HudBackgroundMerge.Group>, laidOut: Set<Hud>) {
         Snapshot.withMutableSnapshot {
             for (group in groups) {
                 for (link in group.links) {
                     link.child.applyMergeLink(link.parent, link.childPoint, link.parentPoint, link.axis)
                 }
             }
-            releaseStaleMergeLinks(groups)
-            for (hud in activeInstances) hud.keepMergedPosition()
+            releaseStaleMergeLinks(groups, laidOut)
+            for (hud in activeInstances) if (hud in laidOut) hud.keepMergedPosition { it in laidOut }
         }
     }
 
-    private fun releaseStaleMergeLinks(groups: List<HudBackgroundMerge.Group>): Boolean {
+    private fun releaseStaleMergeLinks(groups: List<HudBackgroundMerge.Group>, laidOut: Set<Hud>): Boolean {
         val linkedX = Collections.newSetFromMap(IdentityHashMap<Hud, Boolean>())
         val linkedY = Collections.newSetFromMap(IdentityHashMap<Hud, Boolean>())
         for (group in groups) {
@@ -1773,8 +1785,9 @@ public object HudManager {
         var released = false
         Snapshot.withMutableSnapshot {
             for (hud in activeInstances) {
-                val clearX = hud !in linkedX && hud.mergeLinkX != null
-                val clearY = hud !in linkedY && hud.mergeLinkY != null
+                if (hud !in laidOut) continue
+                val clearX = hud !in linkedX && hud.mergeLinkX?.parent?.let { it in laidOut } == true
+                val clearY = hud !in linkedY && hud.mergeLinkY?.parent?.let { it in laidOut } == true
                 if (!clearX && !clearY) continue
                 hud.releaseMergeLinks(clearX, clearY)
                 released = true
@@ -2438,21 +2451,41 @@ public object HudManager {
     }
 
     private fun migratePositions(screenWidth: Float, screenHeight: Float) {
-        if (screenWidth <= 0f || screenHeight <= 0f) return
+        if (screenWidth <= 0f || screenHeight <= 0f || activeInstances.none { it.posSchema < POS_SCHEMA }) return
         val gridW = screenWidth / GRID_SIZE
         val gridH = screenHeight / GRID_SIZE
-        var migrated = false
+        var convertedGrid = false
+        val guiScale = fixedHudsGuiScale()
+        val arrangedGuiScale = arrangedGuiScale(screenWidth, screenHeight, guiScale)
         for (hud in activeInstances) {
             if (hud.posSchema >= POS_SCHEMA) continue
-            hud.relativeX *= gridW
-            hud.relativeY *= gridH
+            val storedAt = if (hud.posSchema < 1 || arrangedGuiScale == 0f) guiScale else arrangedGuiScale
+            if (hud.posSchema < 1) {
+                convertedGrid = true
+                hud.relativeX *= gridW
+                hud.relativeY *= gridH
+            }
+            if (!hud.useGuiScale && storedAt > 0f && hud.fixedGuiScale > 0f) hud.scaleOffsets(storedAt / hud.fixedGuiScale)
             hud.posSchema = POS_SCHEMA
-            migrated = true
         }
-        if (!migrated) return
-        layoutRefWidth = screenWidth
-        layoutRefHeight = screenHeight
+        if (convertedGrid) {
+            layoutRefWidth = screenWidth
+            layoutRefHeight = screenHeight
+            layoutRefGuiScale = guiScale
+        } else if (arrangedGuiScale > 0f) {
+            layoutRefGuiScale = arrangedGuiScale
+        }
         invalidate()
+    }
+
+    private fun arrangedGuiScale(screenWidth: Float, screenHeight: Float, guiScale: Float): Float {
+        if (layoutRefWidth <= 0f || layoutRefHeight <= 0f) return 0f
+        if (layoutRefWidth == screenWidth && layoutRefHeight == screenHeight) return guiScale
+        val arranged = (screenWidth * guiScale / layoutRefWidth).roundToInt().toFloat()
+        val rounding = maxOf(arranged, guiScale)
+        val sameWindow = abs(layoutRefWidth * arranged - screenWidth * guiScale) <= rounding &&
+            abs(layoutRefHeight * arranged - screenHeight * guiScale) <= rounding
+        return if (sameWindow) arranged else 0f
     }
 
     private fun loadFromActiveProfile(prefetched: Collection<Tree>? = null) {
@@ -2460,6 +2493,7 @@ public object HudManager {
         loadingLayout = true
         layoutRefWidth = 0f
         layoutRefHeight = 0f
+        layoutRefGuiScale = 0f
         try {
             loadHuds(now, prefetched)
         } finally {

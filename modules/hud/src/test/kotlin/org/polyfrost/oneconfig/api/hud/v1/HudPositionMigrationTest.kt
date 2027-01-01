@@ -7,7 +7,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.platform.v1.CompatibilityPlatform
+import org.polyfrost.oneconfig.api.platform.v1.Options
+import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import java.lang.reflect.Field
+import java.lang.reflect.Proxy
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.stream.Collectors
@@ -17,6 +23,11 @@ class HudPositionMigrationTest {
     class MigHud : TextHud("mig-hud", "Mig Hud", Hud.Category.INFO, "", "") {
         override fun showByDefault(): Boolean = true
         public override fun getText(): String = "hi"
+        override fun defaultPosition(): Pair<Float, Float>? = default ?: super.defaultPosition()
+
+        companion object {
+            var default: Pair<Float, Float>? = null
+        }
     }
 
     class AnchorHud : TextHud("anchor-hud", "Anchor Hud", Hud.Category.INFO, "", "") {
@@ -65,7 +76,7 @@ class HudPositionMigrationTest {
         for (line in lines) {
             val t = line.trim { it <= ' ' }
             // emulate a config written before POS_SCHEMA existed
-            if (t.startsWith("posSchema:") || t.startsWith("layoutRefW:") || t.startsWith("layoutRefH:")) continue
+            if (t.startsWith("posSchema:") || t.startsWith("layoutRefW:") || t.startsWith("layoutRefH:") || t.startsWith("layoutRefGuiScale:")) continue
             if (t.startsWith("relativeX:")) { out.add("relativeX: 0.5"); continue }
             if (t.startsWith("relativeY:")) { out.add("relativeY: 0.25"); continue }
             out.add(line)
@@ -90,10 +101,118 @@ class HudPositionMigrationTest {
         System.out.println("AFTER MIGRATE posSchema=" + hud.posSchema +
                 " relativeX=" + hud.relativeX + " relativeY=" + hud.relativeY)
 
-        assertEquals(1, hud.posSchema, "migration must stamp the current schema")
+        assertEquals(2, hud.posSchema, "migration must stamp the current schema")
         assertEquals(200f, hud.relativeX, 0.001f, "0.5 of a 400px grid cell is 200px")
         assertEquals(50f, hud.relativeY, 0.001f, "0.25 of a 200px grid cell is 50px")
         assertTrue(HudManager.layoutRefWidth > 0f, "migration must record the window it converted at")
+    }
+
+    @OptIn(ExperimentalOneConfigUiApi::class) // checking for the default position is still experimental
+    @Test
+    fun schemaOneFixedSizeHudIsConvertedToFixedUnits() {
+        HudManager.initialize()
+        val hud = HudManager.getHudsOfType(MigHud::class.java)[0]
+        val compat = Platform::class.java.getDeclaredField("compatibilityPlatform")
+        compat.isAccessible = true
+        val saved = compat.get(null)
+        var gui = 2f
+        val options = object : Options {
+            override val guiScale: Float get() = gui
+        }
+        compat.set(
+            null,
+            Proxy.newProxyInstance(CompatibilityPlatform::class.java.classLoader, arrayOf(CompatibilityPlatform::class.java)) { _, method, _ ->
+                if (method.name == "options") options else null
+            },
+        )
+        try {
+            hud.clearAnchor()
+            hud.posSchema = 1
+            hud.useGuiScale = false
+            hud.fixedGuiScale = 3f
+            hud.section = Section.TopLeft
+            hud.relativeX = 150f
+            hud.relativeY = 60f
+            hud.anchorOffsetX = 30f
+            val treeField = findField(hud.javaClass, "tree")
+            treeField.isAccessible = true
+            val tree = treeField.get(hud) as Tree
+            MigHud.default = Pair(150f, 60f)
+
+            val m = HudManager::class.java.getDeclaredMethod("migratePositions", Float::class.java, Float::class.java)
+            m.isAccessible = true
+            m.invoke(HudManager, 960f, 540f)
+
+            assertEquals(2, hud.posSchema)
+            assertEquals(100f, hud.relativeX, 0.001f)
+            assertEquals(20f, hud.anchorOffsetX, 0.001f)
+
+            hud.changeGuiScaleMode { hud.useGuiScale = true }
+            assertEquals(150f, hud.relativeX, 0.001f)
+            assertTrue(hud.isAtDefaultPosition, "stored defaults must follow a change of units")
+
+            fun migrated(fixed: Float, refW: Float, refH: Float, atGui: Float, screenW: Float, screenH: Float): Float {
+                gui = atGui
+                hud.posSchema = 1
+                hud.useGuiScale = false
+                hud.fixedGuiScale = fixed
+                hud.relativeX = 150f
+                HudManager.layoutRefWidth = refW
+                HudManager.layoutRefHeight = refH
+                m.invoke(HudManager, screenW, screenH)
+                assertEquals(2, hud.posSchema)
+                return hud.relativeX
+            }
+            assertEquals(450f, migrated(1f, 640f, 360f, 3f, 480f, 270f), 0.001f, "another window at the same GUI scale must not move the HUD")
+            assertEquals(450f, migrated(1f, 640f, 360f, 2f, 960f, 540f), 0.001f, "the same window was arranged at GUI scale 3")
+            assertEquals(100f, migrated(3f, 960f, 540f, 3f, 640f, 360f), 0.001f, "the same window was arranged at GUI scale 2")
+            assertEquals(2f, HudManager.layoutRefGuiScale)
+            gui = 2f
+            hud.useGuiScale = true
+            hud.relativeX = 150f
+
+            setFollowGuiScale(hud, false)
+            gui = 1f
+            setFollowGuiScale(hud, true)
+            assertEquals(150f, defaultX(tree), 0.001f, "defaults must not compound across toggles")
+
+            gui = 3f
+            hud.relativeX = 150f
+            hud.fixedGuiScale = 1f
+            hud.configId = "scale-test"
+            HudStyles.applyToAll("scale-test") { it.useGuiScale = false }
+            assertEquals(150f, hud.relativeX * hud.positionScale, 0.001f, "a mod that switches the mode itself must not move the HUD")
+            HudStyles.applyToAll("scale-test") { it.useGuiScale = true }
+            assertEquals(150f, hud.relativeX, 0.001f)
+        } finally {
+            MigHud.default = null
+            hud.useGuiScale = true
+            hud.anchorOffsetX = 0f
+            ConfigManager.active().saveAll()
+            compat.set(null, saved)
+        }
+    }
+
+    @Test
+    fun schemaOneHudKeepsTheSizeItsLayoutWasArrangedAt() {
+        HudManager.initialize()
+        val hud = HudManager.getHudsOfType(MigHud::class.java)[0]
+        for (active in HudManager.activeInstances) active.posSchema = 1
+        hud.useGuiScale = true
+        hud.relativeX = 150f
+        hud.relativeY = 60f
+        HudManager.layoutRefWidth = 960f
+        HudManager.layoutRefHeight = 540f
+
+        val m = HudManager::class.java.getDeclaredMethod("migratePositions", Float::class.java, Float::class.java)
+        m.isAccessible = true
+        m.invoke(HudManager, 480f, 270f)
+
+        assertEquals(2, hud.posSchema)
+        assertEquals(150f, hud.relativeX, 0.001f)
+        assertEquals(60f, hud.relativeY, 0.001f)
+        assertEquals(960f, HudManager.layoutRefWidth)
+        assertEquals(540f, HudManager.layoutRefHeight)
     }
 
     @Test
@@ -212,9 +331,30 @@ class HudPositionMigrationTest {
         }
     }
 
+    @Test
+    fun fixedSizeOffsetKeepsPixelsAtEveryGuiScale() {
+        val fixed = 3f
+        for (i in 0..400) {
+            val relative = i * 0.25f
+            val pixels = Math.round(relative * fixed).toFloat()
+            for (gui in 1..4) {
+                assertEquals(pixels, fixedSectionOffset(relative, fixed, gui.toFloat()) * gui, 0.001f, "relative $relative at gui $gui")
+            }
+        }
+    }
+
     private companion object {
 
         private var registered = false
+
+        private fun setFollowGuiScale(hud: Hud, follow: Boolean) {
+            hud.changeGuiScaleMode {
+                if (!follow) hud.fixedGuiScale = Platform.compatibility().options().guiScale
+                hud.useGuiScale = follow
+            }
+        }
+
+        private fun defaultX(tree: Tree): Float = (tree.getProp("relativeX")?.getMetadata<Any?>("default") as Number).toFloat()
 
         private fun resetManager() {
             HudManager.activeInstances.clear()
