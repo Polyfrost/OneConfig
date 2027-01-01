@@ -53,6 +53,7 @@ import org.polyfrost.oneconfig.api.event.v1.EventManager
 import org.polyfrost.oneconfig.api.event.v1.events.InitializationEvent
 import org.polyfrost.oneconfig.api.event.v1.events.ResourceFinishedLoading
 import org.polyfrost.oneconfig.api.event.v1.events.ScreenOpenEvent
+import org.polyfrost.oneconfig.api.event.v1.events.ServerJoinEvent
 import org.polyfrost.oneconfig.api.event.v1.events.ShutdownEvent
 //? if = 1.8.9
 //import org.polyfrost.oneconfig.api.event.v1.events.TickEvent
@@ -607,9 +608,7 @@ open class OneConfig : ClientModInitializer {
                 // names Hotwire's types, so it cannot be loaded without Hotwire
                 if (FabricLoader.getInstance().isModLoaded("hotwire")) HotwireLifecycle.register()
             }
-            EventManager.register(WorldEvent.Load::class.java) { _ ->
-                showFirstLaunchNotification()
-            }
+            EventManager.register(ServerJoinEvent::class.java) { _ -> showFirstLaunchNotification() }
             EventManager.register(WorldEvent.Unload::class.java) { _ -> HudManager.resetVisibilityKeys() }
             // vanilla skips the HUD while F1 hides it, so prepareHud never gets to set this
             //? if = 1.8.9

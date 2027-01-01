@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Turning Follow GUI scale back on now returns the HUD to the GUI scale instead of keeping its size
 - Config files, including those in shared profiles, can no longer create objects of any class they name for an option
 - HUDs which belong over chat no longer end up behind it on 1.21.1
+- The first launch message now shows when you join a world, not when a mod creates a world while the game loads, so it no longer shows raw translation keys or comes back on every launch
 - API: Event handlers with the same priority now run in registration order, as documented
 - API: Registering the same event handler twice no longer makes it run twice. `eventHandler { }` already registers its handler, so `eventHandler { }.register()` did that
 - Config files that can't be read now show a notification naming their backup instead of resetting their settings silently
