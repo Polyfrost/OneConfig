@@ -26,6 +26,7 @@
 
 package org.polyfrost.oneconfig.internal.ui.hud
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateObserver
 import org.junit.jupiter.api.AfterEach
@@ -36,9 +37,12 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.Config
+import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
+import org.polyfrost.oneconfig.api.hud.v1.OneConfigHudWrapper
 import org.polyfrost.oneconfig.api.hud.v1.TextHud
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.api.ConfigRegistry
@@ -201,6 +205,32 @@ class HudModCardDataTest {
     }
 
     @Test
+    fun compatHudCardTogglesTheHud() {
+        val wrapper = ArmorTestWrapper()
+        wrapper.register()
+        val armorHud = HudManager.activeInstances.first { it.id == wrapper.id }
+
+        try {
+            val toggle = hudModCardConfigs().first { (it as HudModCardData).hud === armorHud }.toggle!!
+            val enabled = derivedStateOf { toggle.isEnabled() }
+            assertTrue(enabled.value)
+
+            armorHud.hidden = true
+            assertFalse(enabled.value)
+
+            toggle.setEnabled(true)
+            assertFalse(wrapper.hidden)
+            assertTrue(enabled.value)
+        } finally {
+            HudManager.unregister(armorHud, false, false)
+            HudManager.activeInstances.remove(armorHud)
+            val treeId = armorHud.tree?.id
+            ConfigManager.active().unregister(treeId)
+            CompatSnapshots.untrack(treeId)
+        }
+    }
+
+    @Test
     fun hudsOwnedByAHiddenModAreNotShownAsModCards() {
         HudManager.register(hud, HIDDEN_OWNER_ID)
 
@@ -246,6 +276,17 @@ class HudModCardDataTest {
     private class CompatTestHud : TextHud("compat-hud-card-test", "Compat HUD Card Test", Hud.Category.COMPAT, "Test", "") {
 
         override fun getText(): String = "HUD"
+    }
+
+    private class ArmorTestWrapper : OneConfigHudWrapper {
+        override var id = "ukus_armor_hud"
+        override var name = "Armor HUD Card Test"
+        override var x = 0f
+        override var y = 0f
+        override var scale = 1f
+        override var scaledWidth = 10f
+        override var scaledHeight = 10f
+        override var hidden = false
     }
 
     private class TestConfigData(override val id: String, override val title: Any, override val icon: String) : ConfigData {

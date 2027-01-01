@@ -117,7 +117,7 @@ internal class HudModCardData(
     private fun placed(): List<Hud> =
         if (activeInstancesSnapshot().any { it === hud }) listOf(hud) else HudManager.getHudsOfType(hud::class.java)
 
-    override val toggle: ModToggle? = if (isCompatHud(hud)) null else object : ModToggle {
+    override val toggle: ModToggle = object : ModToggle {
         override fun isEnabled(): Boolean {
             HudManager.revision
             HudManager.instancesRevision.intValue
