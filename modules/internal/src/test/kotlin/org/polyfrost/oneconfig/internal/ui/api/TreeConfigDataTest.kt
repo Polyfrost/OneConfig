@@ -110,6 +110,17 @@ class TreeConfigDataTest {
         assertSame(toggle, TreeConfigData(tree, ConfigSource.Compat, null).toggle)
     }
 
+    @Test
+    fun aCardWithAnotherIdShowsTheSwitchItsModRegistered() {
+        installed("1.0")
+        val toggle = ModToggles.handle("probe")
+        ModToggles.register("probe", toggle)
+        val tree = Tree.tree("tcd-legacy.json")
+        tree.title = "Probe"
+
+        assertSame(toggle, TreeConfigData(tree, ConfigSource.OC, null).toggle)
+    }
+
     private companion object {
         private fun installed(version: String) {
             TestCompatibilityPlatform.mods = setOf(ModInfo("probe", "Probe", version, null, null))
