@@ -57,6 +57,7 @@ import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyPressMode
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeyPressState
 import org.polyfrost.oneconfig.utils.v1.MHUtils
 import java.lang.ref.WeakReference
+import java.nio.file.Files
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.concurrent.ConcurrentHashMap
@@ -283,6 +284,10 @@ public object HudManager {
 
     @ApiStatus.Internal
     public val editorOpenRevision: MutableIntState = mutableIntStateOf(0)
+
+    /** Bumped when [pendingSelection] is set while the editor is open, which [editorOpenRevision] does not cover */
+    @ApiStatus.Internal
+    public val selectionRevision: MutableIntState = mutableIntStateOf(0)
 
     /** Compose cannot see writes to [guiScreenWidth] and [guiScreenHeight] so this is bumped when either changes */
     @ApiStatus.Internal
@@ -688,6 +693,70 @@ public object HudManager {
         hud.capturePositionDefaults()
     }
 
+    /** Whether the active profile's HUDs are loaded, which [createHud] needs. It happens while the game starts */
+    @get:JvmName("isLoaded")
+    @JvmStatic
+    public val isLoaded: Boolean get() = init && !loadingLayout
+
+    /**
+     * Adds a new HUD of the [registered][register] type [hudClass] to the active profile, as if the player had picked it
+     * in the HUD editor, and saves it
+     *
+     * [setup] runs before the HUD is shown or saved, to set its options and [position][Hud.setAbsolutePosition]. It
+     * starts out at its [Hud.defaultPosition], or in the top left corner without one. If [setup] throws, no HUD is left
+     * behind.
+     *
+     * Call this on the render thread. Switching profiles replaces every HUD, so look yours up with [getHudsOfType]
+     * instead of keeping it.
+     *
+     * @return the new HUD, or `null` if its type is not registered, or allows one HUD and already has it
+     * @throws IllegalStateException if HUDs are not loaded yet, see [isLoaded]
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun <T : Hud> createHud(hudClass: Class<T>, setup: Consumer<T> = Consumer {}): T? {
+        // a type registered just now reloads every HUD on the next frame, which would replace the new one
+        applyPendingProfileReload()
+        check(isLoaded) { "HUDs are not loaded yet, so ${hudClass.name} cannot be created" }
+        val provider = hudProviders[hudClass]?.takeUnless { it in parked } ?: return null
+        val single = !provider.multipleInstancesAllowed()
+        if (provider.isReal || single && hasHudOfType(hudClass)) return null
+        val hadFile = single && Files.exists(ConfigManager.active().folder.resolve(provider.singletonTreeId))
+        val hud = checkNotNull(hudClass.cast(provider.make()))
+        try {
+            hud.withSystemPosition {
+                val (x, y) = hud.defaultPosition() ?: (10f to 10f)
+                hud.setAbsolutePosition(x, y)
+                setup.accept(hud)
+            }
+            // the size is only a guess until the content is laid out, which the position must not depend on
+            if (hud.isPlacedOnScreen) {
+                hud.pinCorner(HudAnchor.TopLeft)
+                hud.unpinCorner()
+            }
+            addInstance(hud)
+            if (hud !is LegacyHudMarker) layOutNew(hud)
+        } catch (failure: Throwable) {
+            if (!hadFile) ConfigManager.active().delete(hud.tree?.id)
+            discard(hud)
+            throw failure
+        }
+        markProviderKnown(hud)
+        hud.save()
+        invalidate()
+        return hud
+    }
+
+    private fun layOutNew(hud: Hud) {
+        try {
+            updateIfDue(hud)
+            layout(hud, guiScreenWidth, guiScreenHeight, 1f)
+        } catch (failure: Throwable) {
+            if (failure.isFatalHudFailure()) throw failure
+            LOGGER.error("Failed to lay out HUD ${hud.title}", failure)
+        }
+    }
+
     public fun hasHudOfType(hudClass: Class<out Hud>): Boolean = activeInstances.any { it::class.java == hudClass }
 
     public fun getProvider(hudClass: Class<out Hud>): Hud? = hudProviders[hudClass]
@@ -709,6 +778,11 @@ public object HudManager {
         }
     }
 
+    /**
+     * Takes [hud] off the screen
+     *
+     * With [delete] its saved settings go too, as when the player deletes it. Without, it is back the next time HUDs load
+     */
     public fun removeHud(hud: Hud, delete: Boolean = false) {
         if (!hud.isReal) LOGGER.warn("Removing HUD ${hud.title}, which has no config tree")
         if (activeInstances.remove(hud)) instancesRevision.intValue++
@@ -2209,6 +2283,15 @@ public object HudManager {
         EventManager.INSTANCE.post(HudEditorToggleEvent.OPEN)
     }
 
+    /** Opens the HUD editor with [selected] selected and its settings open. If the editor is open already, it selects it there */
+    @JvmStatic
+    public fun openEditor(selected: Hud) {
+        pendingAdd = null
+        pendingSelection = selected
+        if (isEditorOpen) selectionRevision.intValue++
+        openEditor()
+    }
+
     @ApiStatus.Internal
     public fun closeEditor() {
         if (!isEditorOpen) return
@@ -2476,30 +2559,31 @@ public object HudManager {
         }
     }
 
+    /** Drops a HUD that could not be added, leaving its file as it is */
+    private fun discard(candidate: Hud?) {
+        if (candidate == null) return
+        val treeId = candidate.tree?.id
+        if (treeId != null) {
+            try {
+                ConfigManager.active().unregister(treeId)
+            } catch (failure: Throwable) {
+                LOGGER.error("Failed to untrack broken HUD tree $treeId", failure)
+            }
+        }
+        if (activeInstances.remove(candidate)) instancesRevision.intValue++
+        try {
+            disposeHud(candidate, delete = false)
+        } catch (failure: Throwable) {
+            candidate.detachTree()
+            LOGGER.error("Failed to dispose broken HUD ${candidate.title}", failure)
+        }
+    }
+
     private fun loadHuds(now: Long, prefetched: Collection<Tree>?) {
         val used = HashSet<Class<out Hud>>(hudProviders.size)
         val failedProviders = HashSet<Class<out Hud>>()
         val failed = HashMap<String, Int>(8)
         var i = 0
-
-        fun rollback(candidate: Hud?) {
-            if (candidate == null) return
-            val treeId = candidate.tree?.id
-            if (treeId != null) {
-                try {
-                    ConfigManager.active().unregister(treeId)
-                } catch (failure: Throwable) {
-                    LOGGER.error("Failed to untrack broken HUD tree $treeId", failure)
-                }
-            }
-            if (activeInstances.remove(candidate)) instancesRevision.intValue++
-            try {
-                disposeHud(candidate, delete = false)
-            } catch (failure: Throwable) {
-                candidate.detachTree()
-                LOGGER.error("Failed to dispose broken HUD ${candidate.title}", failure)
-            }
-        }
 
         loadRegistry()
 
@@ -2547,12 +2631,12 @@ public object HudManager {
                 used.add(cls)
                 i++
             } catch (e: ClassNotFoundException) {
-                rollback(candidate)
+                discard(candidate)
                 providerClass?.let(failedProviders::add)
                 val cls = e.message?.substringAfter(':')?.trim() ?: "unknown"
                 failed[cls] = failed.getOrDefault(cls, 0) + 1
             } catch (e: Throwable) {
-                rollback(candidate)
+                discard(candidate)
                 providerClass?.let(failedProviders::add)
                 if (e.isFatalHudFailure()) throw e
                 LOGGER.error("Failed to load HUD from ${data.id}", e)
@@ -2593,7 +2677,7 @@ public object HudManager {
                 registryChanged = knownProviders.add(savedName(cls)) or registryChanged
                 LOGGER.info("Added HUD ${hud.title} at default position ($dx, $dy)")
             } catch (e: Throwable) {
-                rollback(candidate)
+                discard(candidate)
                 if (e.isFatalHudFailure()) throw e
                 LOGGER.error("Failed to add default HUD ${h.title}", e)
             }
