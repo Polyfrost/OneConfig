@@ -4,9 +4,8 @@ package org.polyfrost.oneconfig.internal.mixin.events;
 import org.polyfrost.oneconfig.api.hud.v1.HudManager;
 //? if = 1.8.9 {
 /*import org.polyfrost.oneconfig.internal.LegacyVanillaHudSampler;
-import org.polyfrost.oneconfig.internal.OneConfig;
 *///?}
-import org.polyfrost.oneconfig.internal.ui.hud.VanillaHudFootprint;
+import org.polyfrost.oneconfig.internal.OneConfig;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -56,27 +55,16 @@ public class Mixin_HudRenderEvent {
             ci.cancel();
             return;
         }
-        if (HudManager.INSTANCE.isEditorOpen()) VanillaHudFootprint.begin();
+        OneConfig.beginVanillaHudCapture();
     }
 
-    //~ if >= 26.1 'render' -> 'extractRenderState'
-    @Inject(method = "extractRenderState", at = @At("TAIL"))
-    //~ if = 1.8.9 '(GuiGraphics ctx, DeltaTracker deltaTracker' -> '(float partialTicks'
-    private void oneconfig$renderHudCallback(
-            //? if > 1.8.9 {
-            GuiGraphicsExtractor ctx,
-            //? if < 26.4
-            //DeltaTracker deltaTracker,
-            //?} else
-            //float partialTicks,
-            CallbackInfo ci
-    ) {
-        VanillaHudFootprint.end(HudManager.guiScreenWidth, HudManager.guiScreenHeight);
-        // newer versions submit from Mixin_HudBelowChat or Mixin_HudPrepareEvent, after HUD caching mods like Gnetum composite their output
-        //? if = 1.8.9 {
-        /*LegacyVanillaHudSampler.sample((Gui) (Object) this);
+    // newer versions do this from Mixin_HudBelowChat or Mixin_HudPrepareEvent, after HUD caching mods like Gnetum composite their output
+    //? if = 1.8.9 {
+    /*@Inject(method = "render", at = @At("TAIL"))
+    private void oneconfig$renderHudCallback(float partialTicks, CallbackInfo ci) {
+        OneConfig.endVanillaHudCapture();
+        LegacyVanillaHudSampler.sample((Gui) (Object) this);
         OneConfig.submitHudAfterVanilla();
-        *///?}
     }
-
+    *///?}
 }

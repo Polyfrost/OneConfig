@@ -1,6 +1,7 @@
 package org.polyfrost.oneconfig.internal.ui.hud
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -11,13 +12,15 @@ object VanillaHudFootprint {
     private const val MAX_RECTS = 1024
     private const val MAX_SCREEN_SHARE = 0.4f
 
-    var supported: Boolean = false
-        private set
+    const val FULL_CAPTURE: Int = -1
 
     private var capturing = false
     private var sampling = false
     private val pending = FloatArray(MAX_RECTS * 4)
     private var pendingCount = 0
+    private var capturePass = FULL_CAPTURE
+    private var cycleOpen = false
+    private val cycle = LinkedHashSet<Rect>()
 
     var rects: List<Rect> by mutableStateOf(emptyList())
         private set
@@ -25,18 +28,20 @@ object VanillaHudFootprint {
     var sampleRects: List<Rect> by mutableStateOf(emptyList())
         private set
 
-    var measuredWidth: Float = 0f
+    var measuredWidth: Float by mutableFloatStateOf(0f)
         private set
 
-    var measuredHeight: Float = 0f
+    var measuredHeight: Float by mutableFloatStateOf(0f)
         private set
 
     @JvmStatic
     @JvmOverloads
-    fun begin(sample: Boolean = false) {
-        capturing = true
+    fun begin(sample: Boolean = false, pass: Int = FULL_CAPTURE) {
+        capturing = sample || pass == FULL_CAPTURE || pass == 1 || cycleOpen
         sampling = sample
+        capturePass = pass
         pendingCount = 0
+        if (!sample && pass == FULL_CAPTURE) dropCycle()
     }
 
     @JvmStatic
@@ -53,7 +58,6 @@ object VanillaHudFootprint {
     @JvmStatic
     fun add(left: Float, top: Float, right: Float, bottom: Float) {
         if (!capturing || pendingCount >= MAX_RECTS || right <= left || bottom <= top) return
-        supported = true
         val i = pendingCount * 4
         pending[i] = left
         pending[i + 1] = top
@@ -68,7 +72,6 @@ object VanillaHudFootprint {
         capturing = false
         val sample = sampling
         sampling = false
-        if (!supported) return
         val maxArea = guiWidth * guiHeight * MAX_SCREEN_SHARE
         val owned = HudManager.activeInstances.filter { !it.hidden && it.renderedW > 0f && it.renderedH > 0f }
             .map { Rect(it.x, it.y, it.x + it.renderedW, it.y + it.renderedH) }
@@ -84,9 +87,36 @@ object VanillaHudFootprint {
             if (next != sampleRects) Snapshot.withMutableSnapshot { sampleRects = next }
             return
         }
-        measuredWidth = guiWidth
-        measuredHeight = guiHeight
-        if (next != rects) Snapshot.withMutableSnapshot { rects = next }
+        if (capturePass == FULL_CAPTURE) {
+            publish(next, guiWidth, guiHeight)
+            return
+        }
+        if (capturePass <= 1) {
+            if (cycleOpen) publish(cycle.toList(), guiWidth, guiHeight)
+            cycle.clear()
+            cycleOpen = capturePass == 1
+        }
+        if (cycleOpen) cycle.addAll(next)
+    }
+
+    private fun publish(next: List<Rect>, guiWidth: Float, guiHeight: Float) {
+        if (next == rects && guiWidth == measuredWidth && guiHeight == measuredHeight) return
+        Snapshot.withMutableSnapshot {
+            measuredWidth = guiWidth
+            measuredHeight = guiHeight
+            rects = next
+        }
+    }
+
+    private fun dropCycle() {
+        cycleOpen = false
+        cycle.clear()
+    }
+
+    @JvmStatic
+    fun reset() {
+        dropCycle()
+        clearSamples()
     }
 
     @JvmStatic

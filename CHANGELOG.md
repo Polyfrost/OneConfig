@@ -85,6 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mods that save their config while it is still loading no longer overwrite its stored values
 - Creating a profile no longer makes the options of mods that save on every change disappear until a restart
 - Switching profiles no longer overwrites saved colors of mods that use other config libraries, such as YACL
+- Vanilla HUD outlines in the HUD editor no longer flicker with Gnetum, disappear with it on 1.21.1, or stay missing the first time the editor is opened
 
 ## [1.13.0] - 2026-12-25
 

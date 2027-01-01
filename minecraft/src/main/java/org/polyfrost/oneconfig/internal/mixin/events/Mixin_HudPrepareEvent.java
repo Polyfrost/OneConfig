@@ -46,6 +46,8 @@ public class Mixin_HudPrepareEvent {
     *///? }
     private void oneconfig$prepareHudCallback(CallbackInfo ci) {
         OneConfig.prepareHud();
+        //? if < 1.21.10
+        //OneConfig.beginHudCacheCapture();
     }
 
     //? if >= 26.2 {
@@ -58,6 +60,7 @@ public class Mixin_HudPrepareEvent {
             target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
             shift = At.Shift.AFTER))
     private void oneconfig$afterHudCallback(CallbackInfo ci, @Local(name = "graphics") GuiGraphicsExtractor graphics) {
+        OneConfig.endVanillaHudCapture();
         VanillaHudSampler.sample(hud);
         OneConfig.submitHudAfterVanilla(graphics);
     }
@@ -66,6 +69,7 @@ public class Mixin_HudPrepareEvent {
             target = "Lnet/minecraft/client/gui/Gui;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
             shift = At.Shift.AFTER))
     private void oneconfig$afterHudCallback(CallbackInfo ci, @Local(name = "graphics") GuiGraphicsExtractor graphics) {
+        OneConfig.endVanillaHudCapture();
         VanillaHudSampler.sample(Minecraft.getInstance().gui);
         OneConfig.submitHudAfterVanilla(graphics);
     }
@@ -74,6 +78,7 @@ public class Mixin_HudPrepareEvent {
             target = "Lnet/minecraft/client/gui/Gui;render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V",
             shift = At.Shift.AFTER))
     private void oneconfig$afterHudCallback(CallbackInfo ci, @Local GuiGraphics graphics) {
+        OneConfig.endVanillaHudCapture();
         VanillaHudSampler.sample(Minecraft.getInstance().gui);
         OneConfig.submitHudAfterVanilla(graphics);
     }
