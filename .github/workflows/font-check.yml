@@ -1,0 +1,47 @@
+name: Font check
+on:
+  push:
+    branches: ['support/hud-font-family-check']
+permissions:
+  contents: read
+jobs:
+  game:
+    name: ${{ matrix.node }} ${{ matrix.side }}
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [1.8.9-ornithe, 26.2-fabric]
+        side: [base, fix]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          mvn-mirrors:
+            central-mirror:https://maven-central.storage-download.googleapis.com/maven2/:central
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+      - run: echo 'org.gradle.mirror.maven.settings=true' >> gradle.properties
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            **/loom-cache
+            **/prebundled-jars
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 libegl1 libgles2 libegl-mesa0 python3-pil
+      - if: matrix.side == 'base'
+        run: git checkout dd1784a10 -- modules/hud/src/main
+      - run: bash .github/font/run.sh ${{ matrix.node }}
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: font-${{ matrix.node }}-${{ matrix.side }}
+          path: shots
