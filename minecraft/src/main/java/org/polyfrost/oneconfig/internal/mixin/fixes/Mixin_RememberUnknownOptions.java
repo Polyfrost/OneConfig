@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 import org.polyfrost.oneconfig.api.ui.v1.keybind.internal.MinecraftKeybindBridgeImpl;
 import org.lwjgl.opengl.DisplayMode;
 import org.polyfrost.oneconfig.internal.legacy.LegacyOptionsFormat;
+import org.polyfrost.oneconfig.internal.legacy.LegacyOptionsMerger;
 import org.polyfrost.oneconfig.internal.utils.ArgentumFullscreen;
 import org.polyfrost.oneconfig.internal.utils.LegacyVideoModeFormat;
 import org.polyfrost.oneconfig.internal.utils.MacExclusiveFullscreenReset;
@@ -30,8 +31,6 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.charset.Charset;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -41,7 +40,7 @@ import java.util.Map;
 import java.util.Set;
 
 @Mixin(Options.class)
-public abstract class Mixin_RememberUnknownOptions {
+public abstract class Mixin_RememberUnknownOptions implements LegacyOptionsMerger {
     @Unique
     private static final String oneconfig$KEY_PREFIX = "key_";
 
@@ -185,12 +184,12 @@ public abstract class Mixin_RememberUnknownOptions {
         return false;
     }
 
-    @Inject(method = "save", at = @At("RETURN"))
-    private void oneconfig$writeRememberedLines(CallbackInfo ci) {
-        if (oneconfig$loadedLines.isEmpty() || optionsFile == null || !optionsFile.exists()) return;
+    @Override
+    public boolean oneconfig$mergeInto(File written) {
+        if (oneconfig$loadedLines.isEmpty()) return true;
 
         Map<String, String> saved = new LinkedHashMap<>();
-        try (BufferedReader reader = new BufferedReader(new FileReader(optionsFile, Charset.defaultCharset()))) {
+        try (BufferedReader reader = new BufferedReader(new FileReader(written, Charset.defaultCharset()))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 String key = oneconfig$keyOf(line);
@@ -201,9 +200,9 @@ public abstract class Mixin_RememberUnknownOptions {
                 if (key != null) saved.put(key, LegacyOptionsFormat.toModernLine(line, oneconfig$dataVersion));
             }
         } catch (IOException e) {
-            return;
+            return false;
         }
-        if (saved.isEmpty()) return;
+        if (saved.isEmpty()) return true;
         Boolean argentumExclusive = ArgentumFullscreen.isExclusive();
         if (argentumExclusive != null) saved.put("exclusiveFullscreen", "exclusiveFullscreen:" + argentumExclusive);
 
@@ -232,19 +231,15 @@ public abstract class Mixin_RememberUnknownOptions {
 
         merged.addAll(saved.values());
 
-        File temp = new File(optionsFile.getParentFile(), optionsFile.getName() + ".ocfg-tmp");
-        try (PrintWriter writer = new PrintWriter(new FileWriter(temp, Charset.defaultCharset()))) {
+        try {
+            PrintWriter writer = new PrintWriter(new FileWriter(written, Charset.defaultCharset()));
             for (String line : merged) {
                 writer.println(line);
             }
+            writer.close();
+            return !writer.checkError();
         } catch (IOException e) {
-            temp.delete();
-            return;
-        }
-        try {
-            Files.move(temp.toPath(), optionsFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            temp.delete();
+            return false;
         }
     }
 

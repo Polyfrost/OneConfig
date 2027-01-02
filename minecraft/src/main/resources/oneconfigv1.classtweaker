@@ -35,6 +35,7 @@ classTweaker v1 official
 #transitive-inject-interface net/minecraft/client/player/AbstractClientPlayer org/polyfrost/oneconfig/internal/legacy/compat/ClientPlayerCompat
 #transitive-inject-interface net/minecraft/client/resource/skin/SkinManager org/polyfrost/oneconfig/internal/legacy/compat/SkinManagerCompat
 #transitive-inject-interface net/minecraft/world/item/ItemStack org/polyfrost/oneconfig/internal/legacy/compat/ItemStackCompat
+#inject-interface net/minecraft/client/Options org/polyfrost/oneconfig/internal/legacy/LegacyOptionsMerger
 #?}
 
 #? if < 1.21.8 && > 1.8.9 {
