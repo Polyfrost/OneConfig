@@ -231,7 +231,8 @@ public abstract class Mixin_RememberUnknownOptions implements LegacyOptionsMerge
 
         merged.addAll(saved.values());
 
-        try (PrintWriter writer = new PrintWriter(new FileWriter(written, Charset.defaultCharset()))) {
+        try {
+            PrintWriter writer = new PrintWriter(new FileWriter(written, Charset.defaultCharset()));
             for (String line : merged) {
                 writer.println(line);
             }
