@@ -156,6 +156,12 @@ object CompatLoader {
     private val screenWarmups = ConcurrentLinkedDeque<() -> Unit>()
     private val screenWarmupScheduled = AtomicBoolean(false)
 
+    @Volatile
+    private var warmupThread: Thread? = null
+
+    @JvmStatic
+    fun isWarmingUpScreen(): Boolean = warmupThread === Thread.currentThread()
+
     fun queueScreenWarmup(block: () -> Unit) {
         screenWarmups.add(block)
         if (!screenWarmupScheduled.compareAndSet(false, true)) return
@@ -165,7 +171,9 @@ object CompatLoader {
     private fun runNextScreenWarmup() {
         val warmup = screenWarmups.poll() ?: return
         if (!GpuBackend.isVulkan) runCatching { resyncTextureBindCache() }
+        warmupThread = Thread.currentThread()
         runCatching { warmup() }.onFailure { LOGGER.warn("Config screen warmup failed", it) }
+        warmupThread = null
     }
 
     private val list: MutableList<Pair<Int, () -> Unit>> = mutableListOf()
