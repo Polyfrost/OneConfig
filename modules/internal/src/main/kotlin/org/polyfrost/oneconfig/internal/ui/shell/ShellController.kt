@@ -433,6 +433,14 @@ class ShellNavigation internal constructor(
         updateArrows()
     }
 
+    /** Drops the steps of the previous session, which outlive a close with the retained scene, so back leads to Mods */
+    fun startSession() {
+        backStack.clear()
+        forwardStack.clear()
+        if (layout.options.sidebar && currentEntry.route != ModsGraph) backStack.addLast(Entry(ModsGraph))
+        updateArrows()
+    }
+
     private fun readyHost(): NavHostController? = if (isReady) host else null
 
     /** Whether the last navigation went into, out of or around Settings, where pages replace each other without sliding */

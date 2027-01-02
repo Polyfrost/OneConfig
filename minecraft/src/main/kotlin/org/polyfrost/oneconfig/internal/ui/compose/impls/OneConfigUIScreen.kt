@@ -138,6 +138,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         @JvmStatic
         fun forRoute(route: Any?): OneConfigUIScreen = shared().also {
             it.initialRoute = route
+            it.newSessionNext = true
             it.resumeNext = false
             it.minimalNext = false
             it.screenOptions = OneConfigScreenOptions.FULL
@@ -155,6 +156,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         fun resume(): OneConfigUIScreen =
             if (shell.layout.minimal) minimal() else forRoute(null).also {
                 it.resumeNext = true
+                it.newSessionNext = false
                 it.screenOptions = shell.layout.options
             }
 
@@ -305,6 +307,11 @@ class OneConfigUIScreen @JvmOverloads constructor(
     /** True when [route] is a page being put back rather than a page being opened */
     private var restoring by mutableStateOf(false)
 
+    /** True when the menu was opened rather than returned to from a screen above it, which drops its older page history */
+    private var newSession by mutableStateOf(false)
+
+    private var newSessionNext = true
+
     private var resumeNext = false
 
     private var minimalNext = false
@@ -316,6 +323,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
     @Volatile private var everOpened = false
 
     private fun markClosed() {
+        newSessionNext = true
         shell.session.markClosed(System.currentTimeMillis())
     }
 
@@ -328,6 +336,8 @@ class OneConfigUIScreen @JvmOverloads constructor(
         // what Hotwire's own screen changed, such as an update it queued for the next launch, tells the Hotwire pages nothing
         HotwireBridge.invalidate()
 
+        newSession = newSessionNext
+        newSessionNext = false
         val isResume = resumeNext
         resumeNext = false
         shell.layout.updateMinimal(minimalNext)
@@ -557,6 +567,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
             containerSize.height.toFloat(),
             initialRoute = initialRoute,
             restoring = restoring,
+            newSession = newSession,
             openRevision = openRevision,
             onCloseRequest = { beginClose() },
             onCloseReady = { closeRequest ->

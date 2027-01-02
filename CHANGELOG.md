@@ -86,6 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Creating a profile no longer makes the options of mods that save on every change disappear until a restart
 - Switching profiles no longer overwrites saved colors of mods that use other config libraries, such as YACL
 - Going back to the Mods, Profiles or Hotwire page returns to the tab or filters it was left on
+- Opening a mod's settings from outside the menu and pressing back goes to Mods, not to a page from the last time the menu was open
 
 ## [1.13.0] - 2026-12-25
 
