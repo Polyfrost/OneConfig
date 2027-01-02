@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Tree
+import org.polyfrost.oneconfig.api.config.v1.migrate.MigrationJson
 
 class NightConfigNonFiniteTest {
     class Box {
@@ -78,6 +79,12 @@ class NightConfigNonFiniteTest {
         val boxes = read.getProp("boxes")?.get() as List<*>
         assertEquals(listOf("hud", "box"), boxes.map { (it as Map<*, *>)["name"] })
         assertEquals(false, "width" in (boxes[0] as Map<*, *>))
+    }
+
+    @Test
+    fun migrationsLeaveOutOnlyTheNonFiniteFields() {
+        val json = mapOf("scale" to Double.NaN, "size" to 2.0, "hud" to mapOf("x" to Float.POSITIVE_INFINITY, "name" to "hud"))
+        assertEquals(mapOf("size" to 2.0, "hud" to mapOf("name" to "hud")), MigrationJson.parse(MigrationJson.write(json)))
     }
 
     @Test
