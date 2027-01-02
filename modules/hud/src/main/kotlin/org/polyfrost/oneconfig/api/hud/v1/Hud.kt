@@ -1580,14 +1580,13 @@ public abstract class Hud(
     /** The face to draw text with when it has its own [bold] and [italic] instead of [textBold] and [textItalic] */
     public fun getPoppinsFontName(bold: Boolean, italic: Boolean): String {
         _familyFaces.value?.let { return it.pick(bold, italic) }
-        val base = when {
-            bold || textWeight == Weight.Bold -> "poppins-bold"
-            textWeight == Weight.Thin -> "poppins-thin"
-            textWeight == Weight.Medium -> "poppins-medium"
-            textWeight == Weight.Black -> "poppins-black"
-            else -> "poppins"
+        return when {
+            bold || textWeight == Weight.Bold -> if (italic) "poppins-bold-italic" else "poppins-bold"
+            textWeight == Weight.Thin -> if (italic) "poppins-thin-italic" else "poppins-thin"
+            textWeight == Weight.Medium -> if (italic) "poppins-medium-italic" else "poppins-medium"
+            textWeight == Weight.Black -> if (italic) "poppins-black-italic" else "poppins-black"
+            else -> if (italic) "poppins-italic" else "poppins"
         }
-        return if (italic) "$base-italic" else base
     }
 
     private var _showBackground: MutableState<Boolean> = mutableStateOf(true)
