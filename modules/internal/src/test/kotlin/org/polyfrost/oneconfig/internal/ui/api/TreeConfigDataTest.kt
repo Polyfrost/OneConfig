@@ -29,6 +29,7 @@ package org.polyfrost.oneconfig.internal.ui.api
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -108,6 +109,17 @@ class TreeConfigDataTest {
         tree.addMetadata(CompatSnapshots.OWNER_METADATA, "tcd-owner")
 
         assertSame(toggle, TreeConfigData(tree, ConfigSource.Compat, null).toggle)
+    }
+
+    @Test
+    fun aCompatCardDoesNotShowTheSwitchOfAModWithItsTitle() {
+        installed("1.0")
+        ModToggles.register("probe", ModToggles.handle("probe"))
+        val tree = Tree.tree("tcd_other_owner")
+        tree.title = "Probe"
+        tree.addMetadata(CompatSnapshots.OWNER_METADATA, "tcd-other-owner")
+
+        assertNull(TreeConfigData(tree, ConfigSource.Compat, null).toggle)
     }
 
     @Test

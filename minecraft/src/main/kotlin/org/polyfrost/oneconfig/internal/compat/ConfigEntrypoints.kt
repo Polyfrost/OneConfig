@@ -31,6 +31,7 @@ import net.fabricmc.loader.api.ModContainer
 import net.fabricmc.loader.api.entrypoint.EntrypointContainer
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
+import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.Config
 import org.polyfrost.oneconfig.api.config.v1.ConfigEntrypoint
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
@@ -493,8 +494,9 @@ object ConfigEntrypoints {
             val owner = CompatLoader.findFirstMod()
             if (owner == null || current == providerOf(owner.id)) treeOwners.putIfAbsent(id, current)
         }
-        val modId = treeOwners[id]
-        if (modId == null || tree.getMetadata<Any>(CompatLoader.OPEN_ORIGINAL_SCREEN) != null) return
+        val modId = treeOwners[id] ?: return
+        addOwner(tree, modId)
+        if (tree.getMetadata<Any>(CompatLoader.OPEN_ORIGINAL_SCREEN) != null) return
         attachOpener(tree, modId)
     }
 
@@ -512,6 +514,10 @@ object ConfigEntrypoints {
         // this config is not nested in one at the same depth or deeper, so their constructors have returned
         pending.values.removeIf { c -> c.depth >= construction.depth }
         pending[config] = construction
+    }
+
+    private fun addOwner(tree: Tree, modId: String) {
+        if (tree.getMetadata<String>(CompatSnapshots.OWNER_METADATA) == null) tree.addMetadata(CompatSnapshots.OWNER_METADATA, modId)
     }
 
     private fun attachOpener(tree: Tree, modId: String) {
@@ -542,7 +548,10 @@ object ConfigEntrypoints {
             earlierConfigs.remove(config.id)
             // the tree normally only exists once the config initializes, where onTreeRegistered picks it up
             val tree = config.tree
-            if (tree != null) attachOpener(tree, modId)
+            if (tree != null) {
+                addOwner(tree, modId)
+                attachOpener(tree, modId)
+            }
             return config
         }
 

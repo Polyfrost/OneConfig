@@ -71,8 +71,7 @@ class TreeConfigData(
 
     override val toggle: ModToggle?
         get() = ModToggles.toggleFor(id)
-            ?: tree.getMetadata<String>(CompatSnapshots.OWNER_METADATA)?.let(ModToggles::toggleFor)
-            ?: modId?.let(ModToggles::toggleFor)
+            ?: (tree.getMetadata<String>(CompatSnapshots.OWNER_METADATA) ?: modId)?.let(ModToggles::toggleFor)
             ?: tree.findMasterSwitch()?.let(::PropertyModToggle)
 
     /** The id of the mod this card belongs to, found by its id or else by its title */
