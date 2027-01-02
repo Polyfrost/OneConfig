@@ -257,7 +257,7 @@ class TinyFdApiImpl : TinyFdApi {
         messageBox(sanitizeText(title), sanitizeText(message), dialog, icon, if (defaultValue) 1 else 0) != 0
     }
 
-    override fun showNotification(title: String, message: String, icon: String?): Int = open("show notification", 1, takesFocus = false) {
+    override fun showNotification(title: String, message: String, icon: String?): Int = open("show notification", 1) {
         if (TinyFileDialogs.tinyfd_notifyPopup(sanitizeText(title), sanitizeText(message), icon.orEmpty()) == 1) 0 else 1
     }
     *///?}
@@ -434,8 +434,8 @@ class TinyFdApiImpl : TinyFdApi {
 
         // description is what the dialog does for logging such as "open file selector"
         // fallback is returned if no dialog can be shown or it failed
-        private fun <T> open(description: String, fallback: T, takesFocus: Boolean = true, dialog: () -> T): T {
-            val hold = WINDOWS && takesFocus && minecraftOrNull()?.window != null
+        private fun <T> open(description: String, fallback: T, dialog: () -> T): T {
+            val hold = WINDOWS && minecraftOrNull()?.window?.isFullscreen == true
             if (hold) CompletableFuture.runAsync(::holdFullscreen) { onRenderThread(it) }.join()
             DIALOG_LOCK.lock()
             try {
