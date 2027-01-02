@@ -30,6 +30,7 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.util.Locale
 import java.util.concurrent.CompletableFuture
 import net.minecraft.client.Minecraft
 import org.lwjgl.system.MemoryStack
@@ -100,7 +101,7 @@ import org.lwjgl.system.Pointer.POINTER_SIZE
 /*import org.polyfrost.oneconfig.api.platform.v1.Platform
 import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi.Companion.INFO_ICON
 import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi.Companion.OK_DIALOG
-import java.util.Locale
+import org.polyfrost.oneconfig.internal.ui.keybind.minecraftOrNull
 import java.util.concurrent.locks.ReentrantLock
 import org.lwjgl.PointerBuffer
 import org.lwjgl.glfw.GLFW.GLFW_AUTO_ICONIFY
@@ -151,6 +152,7 @@ class TinyFdApiImpl : TinyFdApi {
             // SDL dialogs must be opened from its main thread, the render thread (also the process main thread on macOS
             // due to -XstartOnFirstThread), but they return right away and hand the result to the callback later
             onRenderThread {
+                holdFullscreen()
                 val props = SDL_CreateProperties()
                 dialogOpened()
                 try {
@@ -179,6 +181,7 @@ class TinyFdApiImpl : TinyFdApi {
                 memFree(filters.pattern())
                 filters.free()
             }
+            onRenderThread(::releaseFullscreen)
         }
     }
 
@@ -254,27 +257,28 @@ class TinyFdApiImpl : TinyFdApi {
         messageBox(sanitizeText(title), sanitizeText(message), dialog, icon, if (defaultValue) 1 else 0) != 0
     }
 
-    override fun showNotification(title: String, message: String, icon: String?): Int = open("show notification", 1) {
+    override fun showNotification(title: String, message: String, icon: String?): Int = open("show notification", 1, takesFocus = false) {
         if (TinyFileDialogs.tinyfd_notifyPopup(sanitizeText(title), sanitizeText(message), icon.orEmpty()) == 1) 0 else 1
     }
     *///?}
 
     companion object {
         private val LOGGER = LoggerFactory.getLogger("OneConfig/Dialogs")
+        private val OS = System.getProperty("os.name", "").lowercase(Locale.ROOT)
+        private val WINDOWS = OS.contains("win")
 
         private var fullscreenHolds = 0
         private var restoreMinimizeOnFocusLoss: () -> Unit = {}
 
         private fun holdFullscreen() {
-            CompletableFuture.runAsync({
-                if (fullscreenHolds++ == 0) restoreMinimizeOnFocusLoss = disableMinimizeOnFocusLoss()
-            }, { onRenderThread(it) }).join()
+            if (!WINDOWS) return
+            if (fullscreenHolds == 0) restoreMinimizeOnFocusLoss = disableMinimizeOnFocusLoss()
+            fullscreenHolds++
         }
 
         private fun releaseFullscreen() {
-            onRenderThread {
-                if (--fullscreenHolds == 0) restoreMinimizeOnFocusLoss()
-            }
+            if (!WINDOWS) return
+            if (--fullscreenHolds == 0) restoreMinimizeOnFocusLoss()
         }
 
         // Minecraft#execute queues the task when called from inside another one and the caller would then wait on itself
@@ -302,7 +306,6 @@ class TinyFdApiImpl : TinyFdApi {
         }
 
         private fun <T> open(description: String, fallback: T, dialog: () -> T): T {
-            holdFullscreen()
             try {
                 return dialog()
             } catch (t: Throwable) {
@@ -313,8 +316,6 @@ class TinyFdApiImpl : TinyFdApi {
                     LOGGER.error("Failed to notify about the dialog failure", t2)
                 }
                 return fallback
-            } finally {
-                releaseFullscreen()
             }
         }
 
@@ -339,6 +340,7 @@ class TinyFdApiImpl : TinyFdApi {
             // unlike file dialogs these are synchronous and SDL requires them on the main thread which is the render thread
             // so it stays blocked until the message box is closed
             onRenderThread {
+                holdFullscreen()
                 try {
                     MemoryStack.stackPush().use { stack ->
                         // the first button accepts and every other one declines
@@ -373,6 +375,8 @@ class TinyFdApiImpl : TinyFdApi {
                     }
                 } catch (t: Throwable) {
                     result.completeExceptionally(t)
+                } finally {
+                    releaseFullscreen()
                 }
             }
             return result.join()
@@ -411,9 +415,7 @@ class TinyFdApiImpl : TinyFdApi {
             }
         }
         //?} else {
-        /*private val OS = System.getProperty("os.name", "").lowercase(Locale.ROOT)
-        private val WINDOWS = OS.contains("win")
-        private val MAC = OS.contains("mac") || OS.contains("darwin")
+        /*private val MAC = OS.contains("mac") || OS.contains("darwin")
 
         private const val SHELL_METACHARACTERS = "'\"`\$\\\r\u0000"
 
@@ -432,8 +434,9 @@ class TinyFdApiImpl : TinyFdApi {
 
         // description is what the dialog does for logging such as "open file selector"
         // fallback is returned if no dialog can be shown or it failed
-        private fun <T> open(description: String, fallback: T, dialog: () -> T): T {
-            holdFullscreen()
+        private fun <T> open(description: String, fallback: T, takesFocus: Boolean = true, dialog: () -> T): T {
+            val hold = WINDOWS && takesFocus && minecraftOrNull()?.window != null
+            if (hold) CompletableFuture.runAsync(::holdFullscreen) { onRenderThread(it) }.join()
             DIALOG_LOCK.lock()
             try {
                 if (noGraphicalBackend()) return fallback
@@ -443,7 +446,7 @@ class TinyFdApiImpl : TinyFdApi {
                 return fallback
             } finally {
                 DIALOG_LOCK.unlock()
-                releaseFullscreen()
+                if (hold) onRenderThread(::releaseFullscreen)
             }
         }
 
