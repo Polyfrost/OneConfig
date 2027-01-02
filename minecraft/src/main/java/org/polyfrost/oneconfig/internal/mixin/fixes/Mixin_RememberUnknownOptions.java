@@ -235,6 +235,7 @@ public abstract class Mixin_RememberUnknownOptions implements LegacyOptionsMerge
             for (String line : merged) {
                 writer.println(line);
             }
+            writer.close();
             return !writer.checkError();
         } catch (IOException e) {
             return false;

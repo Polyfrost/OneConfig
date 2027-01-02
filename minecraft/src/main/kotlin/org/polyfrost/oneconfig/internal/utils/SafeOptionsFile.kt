@@ -94,11 +94,11 @@ object SafeOptionsFile {
             // the part that needs new disk space goes first, so on most disks running out leaves the old content whole
             try {
                 channel.writeFully(bytes, shared, bytes.size)
+                channel.writeFully(bytes, 0, shared)
             } catch (e: IOException) {
                 channel.truncate(oldSize)
                 throw e
             }
-            channel.writeFully(bytes, 0, shared)
             channel.truncate(bytes.size.toLong())
         }
     }
