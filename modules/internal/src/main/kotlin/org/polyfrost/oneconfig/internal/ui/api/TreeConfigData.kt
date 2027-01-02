@@ -71,7 +71,7 @@ class TreeConfigData(
             ?: modInfo?.description?.nonBlankOrNull()
 
     override val toggle: ModToggle?
-        @Suppress("UNCHECKED_CAST")
+        @Suppress("UNCHECKED_CAST") // findMarkedSwitch only returns boolean properties
         get() = ModToggles.toggleFor(id)
             ?: tree.getMetadata<String>(CompatSnapshots.OWNER_METADATA).let { owner ->
                 if (owner != null) ModToggles.toggleFor(owner)
