@@ -5,7 +5,6 @@ import io.github.notenoughupdates.moulconfig.gui.editors.GuiOptionEditorSlider;
 import io.github.notenoughupdates.moulconfig.processor.ProcessedOption;
 import org.polyfrost.oneconfig.internal.compat.GuiOptionEditorSliderAccessor;
 import org.polyfrost.oneconfig.relocator.annotations.MoulConfig;
-import org.polyfrost.oneconfig.relocator.annotations.RelocatedMixin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
@@ -15,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
 @MoulConfig
-@RelocatedMixin
 @Mixin(value = GuiOptionEditorSlider.class, remap = false)
 public class Mixin_GuiOptionEditorSlider implements GuiOptionEditorSliderAccessor {
 
@@ -27,24 +25,24 @@ public class Mixin_GuiOptionEditorSlider implements GuiOptionEditorSliderAccesso
     private float oneconfig$minStep;
 
     @Inject(method = "<init>", at = @At("RETURN"), require = 0)
-    public void meow(ProcessedOption option, float minValue, float maxValue, float minStep, CallbackInfo ci) {
+    public void oneconfig$meow(ProcessedOption option, float minValue, float maxValue, float minStep, CallbackInfo ci) {
         this.oneconfig$minValue = minValue;
         this.oneconfig$maxValue = maxValue;
         this.oneconfig$minStep = minStep;
     }
 
     @Override
-    public float getOneconfig$minValue() {
+    public float oneconfig$getMinValue() {
         return oneconfig$minValue;
     }
 
     @Override
-    public float getOneconfig$maxValue() {
+    public float oneconfig$getMaxValue() {
         return oneconfig$maxValue;
     }
 
     @Override
-    public float getOneconfig$minStep() {
+    public float oneconfig$getMinStep() {
         return oneconfig$minStep;
     }
 }

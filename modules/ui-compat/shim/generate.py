@@ -36,6 +36,7 @@ EXTRA_TYPES = {"NotificationType": "notifications.v1", "PageText": "page"}
 LISTS = {"List", "Collection", "Iterable"}
 REMOVAL = "This will be removed in a later release."
 LEGACY = "Part of the old OneConfig UI kit. " + REMOVAL
+SUPPRESS_DEPRECATION = '// keeps the deprecated UI kit working on top of design-ui\n@file:Suppress("DEPRECATION")'
 
 
 def rename(s):
@@ -526,14 +527,22 @@ class FileGen:
         parts += self.members(d, newfull, "kit", True, live=True)
         sup = " : " + d.supers.strip() if d.supers.strip() else ""
         parts.insert(0, "internal constructor(kit: %s%s) : this(kit, Unit)" % (ref, d.type_params))
-        return "%s class %s%s private constructor(\n    internal val kit: %s%s,\n    @Suppress(\"UNUSED_PARAMETER\") marker: Unit,\n)%s %s" % (
+        return "%s class %s%s private constructor(\n    internal val kit: %s%s,\n    // the marker only tells this constructor apart from the public one\n    @Suppress(\"UNUSED_PARAMETER\") marker: Unit,\n)%s %s" % (
             self.head(d), d.name, d.type_params, ref, d.type_params, sup, self.body(parts))
 
-    def render(self, decls, hand):
+    def render(self, decls, hand=()):
+        by_key = {k: text for k, _, text in hand}
+        names = {name for _, name, _ in hand}
+        placed = set()
         out = []
         kept = []
         for d in decls:
-            if hand and hand_key(d) in hand:
+            k = hand_key(d)
+            if k in by_key:
+                # a hand-written public declaration takes the place of the generated one
+                if d.visibility == "public":
+                    out.append(by_key[k])
+                    placed.add(k)
                 continue
             before = len(self.g.report["kept"])
             r = self.top(d)
@@ -542,9 +551,9 @@ class FileGen:
                 if len(self.g.report["kept"]) > before:
                     kept.append(r)
         private = [d for d in decls if d.visibility != "public" and d.kind in ("fun", "val", "var", "class", "object")
-                   and not (hand and hand_key(d) in hand)]
+                   and hand_key(d) not in by_key and d.name not in names]
         used = set()
-        kept = list(out)
+        kept = out + [text for _, _, text in hand]
         changed = True
         while changed:
             changed = False
@@ -555,6 +564,7 @@ class FileGen:
                     kept.append(d.text)
                     changed = True
         out += [d.text for d in private if id(d) in used]
+        out += [text for k, _, text in hand if k not in placed]
         return out
 
 
@@ -694,6 +704,12 @@ def write_file(path, file_ann, pkg, imports, decls, shim_imports=True):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     head = "\n".join(file_ann)
     body = "\n\n".join(decls)
+    lines = body.split("\n")
+    for idx in range(len(lines) - 1, -1, -1):
+        # suppressions copied from the old kit carry no reason of their own
+        if lines[idx].strip() == SUPPRESS_DEPRECATION.split("\n")[1].replace("@file:", "@") and not (idx and lines[idx - 1].strip().startswith("//")):
+            lines.insert(idx, lines[idx][:len(lines[idx]) - len(lines[idx].lstrip())] + SUPPRESS_DEPRECATION.split("\n")[0])
+    body = "\n".join(lines)
     words = set(re.findall(r"\w+\b(?!\s*:(?!:))", body + head))
     kept = set()
     for i in imports:
@@ -732,26 +748,25 @@ def main():
     for rel, (pkg, imports, fann, decls) in sorted(old_files.items()):
         fg = FileGen(g, rel, pkg, imports, fann)
         hand = hand_files.pop(rel, None)
-        hand_keys, hand_decls = set(), []
+        hand_decls = []
         if hand:
             hp, himps, hfann, hds = parse_file(hand)
-            hand_keys = {hand_key(d) for d in hds}
             fg.imports |= set(himps)
             fg.file_ann += [a for a in hfann if a not in fg.file_ann and not a.startswith("@file:Suppress")]
-            hand_decls = [fg.deprecated(d, d.text) for d in hds]
-        decls_out = fg.render(decls, hand_keys) + hand_decls
-        ann = fg.file_ann + ['@file:Suppress("DEPRECATION")']
+            hand_decls = [(hand_key(d), d.name, fg.deprecated(d, d.text)) for d in hds]
+        decls_out = fg.render(decls, hand_decls)
+        ann = fg.file_ann + [SUPPRESS_DEPRECATION]
         write_file(os.path.join(base_old, *rel.split("/")), ann, pkg, fg.imports, decls_out)
         written.add(rel)
     imports, lines = conversions(g)
     lines = [('@Deprecated("%s")\n' % LEGACY + l) if re.match(r"(?:@[^\n]*\n)*public ", l) else l for l in lines]
     write_file(os.path.join(base_old, "internal", "compat", "Conversions.kt"),
-               ["@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)", '@file:Suppress("DEPRECATION")'],
+               ["@file:OptIn(ExperimentalOneConfigUiApi::class, ExperimentalDesignUiApi::class)", SUPPRESS_DEPRECATION],
                COMPAT, imports | {OLD + ".ExperimentalOneConfigUiApi", NEW + ".ExperimentalDesignUiApi"}, lines)
     for rel, text in hand_files.items():
         path = os.path.join(out, *rel.split("/")) if rel.startswith("org/") else os.path.join(base_old, *rel.split("/"))
         hp, himps, hfann, hds = parse_file(text)
-        ann = [a for a in hfann if not a.startswith("@file:Suppress")] + ['@file:Suppress("DEPRECATION")']
+        ann = [a for a in hfann if not a.startswith("@file:Suppress")] + [SUPPRESS_DEPRECATION]
         write_file(path, ann, hp, set(himps), [deprecate_plain(d) for d in hds], shim_imports=False)
     r = g.report
     print("forwarded %d, kept %d, hand types %d, deprecated %d" % (r["forwarded"], len(r["kept"]), len(r["hand"]), r["deprecated"]))

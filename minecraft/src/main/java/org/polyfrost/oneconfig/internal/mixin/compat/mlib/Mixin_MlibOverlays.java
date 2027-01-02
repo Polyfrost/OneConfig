@@ -16,12 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class Mixin_MlibOverlays {
 
     @Inject(method = "register", at = @At("TAIL"), require = 0)
-    private void registerHudCompat(Overlay overlay, CallbackInfo ci) {
+    private void oneconfig$registerHudCompat(Overlay overlay, CallbackInfo ci) {
         MlibCompat.onRegister(overlay);
     }
 
     @Inject(method = "onHudRender", at = @At("HEAD"), cancellable = true, require = 0)
-    private void suppressWhileEditing(CallbackInfo ci) {
+    private void oneconfig$suppressWhileEditing(CallbackInfo ci) {
         if (CompatOverlayRenderer.oneConfigScreenOpen()) {
             ci.cancel();
         }

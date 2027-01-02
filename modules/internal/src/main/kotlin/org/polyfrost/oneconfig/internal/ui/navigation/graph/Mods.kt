@@ -5,6 +5,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
+import org.polyfrost.oneconfig.internal.ui.components.ContentSlide.SwappedPage
 import org.polyfrost.oneconfig.internal.ui.screens.ModConfig
 import org.polyfrost.oneconfig.internal.ui.screens.Mods
 
@@ -22,11 +23,11 @@ data class ModConfigRoute(val id: String, val category: String? = null, val subm
 fun NavGraphBuilder.modsGraph() {
     navigation<ModsGraph>(startDestination = ModsRoute) {
         composable<ModsRoute> {
-            Mods()
+            SwappedPage { Mods() }
         }
         composable<ModConfigRoute> { backStackEntry ->
             val route = backStackEntry.toRoute<ModConfigRoute>()
-            ModConfig(route.id, route.category, route.submenu)
+            SwappedPage { ModConfig(route.id, route.category, route.submenu) }
         }
     }
 }

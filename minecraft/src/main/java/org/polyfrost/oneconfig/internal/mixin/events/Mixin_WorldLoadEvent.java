@@ -38,7 +38,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class Mixin_WorldLoadEvent {
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void worldLoadCallback(CallbackInfo ci) {
+    private void oneconfig$worldLoadCallback(CallbackInfo ci) {
         EventManager.INSTANCE.post(new WorldEvent.Load(this));
     }
 

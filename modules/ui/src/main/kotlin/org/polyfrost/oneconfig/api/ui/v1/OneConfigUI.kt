@@ -129,6 +129,11 @@ public object OneConfigUI {
 
     @ExperimentalOneConfigUiApi
     @JvmStatic
+    public fun createScreen(route: Any?, options: OneConfigScreenOptions): Any? =
+        bridge?.createScreen(normalizeRoute(route), options)
+
+    @ExperimentalOneConfigUiApi
+    @JvmStatic
     public fun isOneConfigScreen(screen: Any?): Boolean = bridge?.isOneConfigScreen(screen) ?: false
 
     @ExperimentalOneConfigUiApi

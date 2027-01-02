@@ -69,11 +69,16 @@ object ThemeRegistry {
         ConfigManager.addProfileChangeListener {
             Platform.screen().runOnUiThread {
                 loadFromConfig()
-                UiSounds.syncAmbienceTheme()
+                UiSounds.refreshAmbience()
             }
         }
     }
 
+    val usesDefaultTheme: Boolean
+        get() = selectedTheme === PolyfrostedDark
+
+    // calling it loads the object, which registers the themes
+    @Suppress("EmptyFunctionBlock")
     fun init() {}
 
     fun register(theme: UITheme) {

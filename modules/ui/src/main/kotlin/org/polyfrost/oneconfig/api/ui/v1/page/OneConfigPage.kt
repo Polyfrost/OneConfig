@@ -9,6 +9,7 @@ public abstract class OneConfigPage(public val id: String, public val title: Pag
         OneConfigPages.requireNamespacedId(id)
     }
 
+    /** Where the page is in its [group], lowest first. A page in [PageGroup.SETTINGS] with 0 or less is listed under "Extras" */
     public open val order: Int get() = 0
 
     public open val showInSidebar: Boolean get() = true

@@ -4,6 +4,7 @@ import java.lang.reflect.Field;
 import org.apache.logging.log4j.LogManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -18,6 +19,7 @@ public class Mixin_EffectTimerPlusLocation {
         oneconfig$reset("timerLocation", "defaultTimerLocation");
     }
 
+    @Unique
     private void oneconfig$reset(String fieldName, String defaultFieldName) {
         try {
             Class<?> cls = getClass();
@@ -35,6 +37,7 @@ public class Mixin_EffectTimerPlusLocation {
                     fieldName, value, defaultValue
             );
         } catch (Throwable ignored) {
+            // an EffectTimerPlus build without these fields needs no reset
         }
     }
 }

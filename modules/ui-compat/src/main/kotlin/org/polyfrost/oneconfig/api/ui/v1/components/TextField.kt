@@ -1,4 +1,5 @@
 @file:OptIn(ExperimentalOneConfigUiApi::class)
+// keeps the deprecated UI kit working on top of design-ui
 @file:Suppress("DEPRECATION")
 
 package org.polyfrost.oneconfig.api.ui.v1.components
@@ -65,6 +66,7 @@ public object TextFieldDefaults {
 }
 
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextField. This will be removed in a later release.", ReplaceWith("TextField(value = value, onValueChange = onValueChange, modifier = modifier, placeholder = placeholder, enabled = enabled, invalid = invalid, singleLine = singleLine, size = size, label = label, leadingIcon = leadingIcon, leading = leading, trailing = trailing, masked = masked, maxLength = maxLength, framed = framed, fontSize = fontSize, focusRequester = focusRequester, onSubmit = onSubmit, interactionSource = interactionSource, visualTransformation = visualTransformation, hidePlaceholderWhenFocused = hidePlaceholderWhenFocused)", "org.polyfrost.design.ui.components.TextField"))
+// keeps the deprecated UI kit working on top of design-ui
 @Suppress("DEPRECATION")
 @ExperimentalOneConfigUiApi
 @Composable
@@ -95,6 +97,7 @@ public fun TextField(
 }
 
 @Deprecated("Moved to design-ui as org.polyfrost.design.ui.components.TextField. This will be removed in a later release.", ReplaceWith("TextField(value = value, onValueChange = onValueChange, modifier = modifier, placeholder = placeholder, enabled = enabled, invalid = invalid, singleLine = singleLine, size = size, label = label, leadingIcon = leadingIcon, leading = leading, trailing = trailing, masked = masked, maxLength = maxLength, framed = framed, fontSize = fontSize, focusRequester = focusRequester, onSubmit = onSubmit, interactionSource = interactionSource, visualTransformation = visualTransformation, hidePlaceholderWhenFocused = hidePlaceholderWhenFocused)", "org.polyfrost.design.ui.components.TextField"))
+// keeps the deprecated UI kit working on top of design-ui
 @Suppress("DEPRECATION")
 @ExperimentalOneConfigUiApi
 @Composable

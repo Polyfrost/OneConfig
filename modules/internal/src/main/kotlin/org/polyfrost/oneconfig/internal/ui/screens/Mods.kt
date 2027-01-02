@@ -421,7 +421,7 @@ private val ModGridCacheWindow = LazyLayoutCacheWindow(aheadFraction = 1f, behin
 private val LocalModEnabledStates = staticCompositionLocalOf<MutableMap<String, Boolean>?> { null }
 
 @Composable
-private fun ModTypeHeader(entry: ModGridEntry.Header, modifier: Modifier = Modifier, onToggle: () -> Unit) {
+private fun ModTypeHeader(entry: ModGridEntry.Header, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val secondary = LocalTheme.current.textColorSecondary
     val title = localizedLabel(entry.type.title) ?: entry.type.title
     val icon = remember(entry.type.icon) { entry.type.icon?.takeIf(::canRenderIcon) }
@@ -892,7 +892,8 @@ private fun FavoriteStar(
             onDrawBehind { if (glow > 0f) drawCircle(brush, radius = radius, alpha = glow) }
         },
         shape = cardCornerShape(),
-    ) { ModFavorites.toggle(mod.id) }
+        onClick = { ModFavorites.toggle(mod.id) },
+    )
 }
 
 private const val FavoriteGlowCore = 0.6f
@@ -914,7 +915,8 @@ private fun HideToggle(
         emphasized = hidden,
         interactive = interactive,
         modifier = modifier,
-    ) { ModHidden.toggle(mod.id) }
+        onClick = { ModHidden.toggle(mod.id) },
+    )
 }
 
 @Composable
@@ -925,9 +927,9 @@ private fun CardCornerToggle(
     shown: Boolean,
     emphasized: Boolean,
     interactive: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = IconButtonDefaults.shape(IconButtonStyle.Ghost),
-    onClick: () -> Unit,
 ) {
     val source = remember { InteractionStateSource() }
     val hovered = source.hovered

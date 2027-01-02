@@ -3,6 +3,7 @@ package org.polyfrost.oneconfig.internal.ui.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -17,11 +18,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
 import org.apache.logging.log4j.LogManager
+import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.ui.v1.page.ModConfigTarget
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPage
 import org.polyfrost.oneconfig.api.ui.v1.page.OneConfigPages
 import org.polyfrost.oneconfig.api.ui.v1.page.PageGroup
 import org.polyfrost.oneconfig.api.ui.v1.page.PageText
+import org.polyfrost.oneconfig.internal.ui.components.ContentSlide.SwappedPage
 import org.polyfrost.oneconfig.internal.ui.components.resolve
 import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ChangeLogGraph
@@ -37,12 +40,17 @@ import org.polyfrost.oneconfig.internal.ui.navigation.graph.ThemesGraph
 import org.polyfrost.oneconfig.internal.ui.screens.Changelog
 import org.polyfrost.oneconfig.internal.ui.screens.Credits
 import org.polyfrost.oneconfig.internal.ui.screens.Hotwire
+import org.polyfrost.oneconfig.internal.ui.screens.HudPreferences
 import org.polyfrost.oneconfig.internal.ui.screens.Keybinds
 import org.polyfrost.oneconfig.internal.ui.screens.Mods
 import org.polyfrost.oneconfig.internal.ui.screens.Preferences
 import org.polyfrost.oneconfig.internal.ui.screens.Profiles
+import org.polyfrost.oneconfig.internal.ui.screens.SettingsPage
 import org.polyfrost.oneconfig.internal.ui.screens.Themes
 import org.polyfrost.oneconfig.internal.ui.screens.isHotwireInstalled
+import org.polyfrost.oneconfig.internal.ui.search.SETTINGS_PAGE
+import org.polyfrost.oneconfig.internal.ui.search.SearchCorpus
+import org.polyfrost.oneconfig.internal.ui.search.SearchDocument
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -58,6 +66,7 @@ internal class BuiltinPage(
     group: PageGroup,
     override val order: Int,
     val route: Any,
+    val fromMod: Boolean = false,
     private val content: @Composable () -> Unit,
 ) : OneConfigPage(
     "oneconfig:$key",
@@ -72,16 +81,20 @@ internal class BuiltinPage(
     override fun Content() = content()
 }
 
+/** The page of Settings with the options for every HUD, which needs no graph as nothing opens from it */
+internal val HudPreferencesRoute = PageRoute("oneconfig:huds")
+
 object BuiltinPages {
     internal val all: List<BuiltinPage> = listOfNotNull(
         BuiltinPage("mods", "Mods", "settings", PageGroup.MODS_AND_OPTIONS, 100, ModsGraph) { Mods() },
         BuiltinPage("profiles", "Profiles", "profiles", PageGroup.MODS_AND_OPTIONS, 200, ProfilesGraph) { Profiles() },
         BuiltinPage("keybinds", "Keybinds", "keyboard", PageGroup.MODS_AND_OPTIONS, 300, KeybindsGraph) { Keybinds() },
         // the Hotwire page only does anything with Hotwire installed
-        BuiltinPage("hotwire", "Hotwire", "lightning-01", PageGroup.MODS_AND_OPTIONS, 400, HotwireGraph) { Hotwire() }
+        BuiltinPage("hotwire", "Hotwire", "lightning-01", PageGroup.MODS_AND_OPTIONS, 400, HotwireGraph, fromMod = true) { Hotwire() }
             .takeIf { isHotwireInstalled },
-        BuiltinPage("themes", "Themes", "paintbrush", PageGroup.PERSONALIZATION, 100, ThemesGraph) { Themes() },
-        BuiltinPage("preferences", "Preferences", "cog", PageGroup.PERSONALIZATION, 200, PreferencesGraph) { Preferences() },
+        BuiltinPage("themes", "Themes", "paintbrush", PageGroup.MODS_AND_OPTIONS, 350, ThemesGraph) { Themes() },
+        BuiltinPage("preferences", "OneConfig Menu", "grid", PageGroup.SETTINGS, 200, PreferencesGraph) { Preferences() },
+        BuiltinPage("huds", "HUDs", "hud", PageGroup.SETTINGS, 250, HudPreferencesRoute) { HudPreferences() },
         BuiltinPage("changelog", "Changelog", "refresh", PageGroup.ONECONFIG, 100, ChangeLogGraph) { Changelog() },
         BuiltinPage("credits", "Credits", "star", PageGroup.ONECONFIG, 200, CreditsGraph) { Credits() },
     )
@@ -220,7 +233,11 @@ fun NavGraphBuilder.pageDestinations() {
         val id = entry.toRoute<PageRoute>().pageId
         val page = OneConfigPages.byId(id)
         if (page != null) {
-            PageArguments.Deliver(id) { page.Content() }
+            SwappedPage {
+                PageArguments.Deliver(id) {
+                    if (page.inSettings && !page.filtersItself) SettingsPage { page.Content() } else page.Content()
+                }
+            }
             return@composable
         }
         val shell = LocalShell.current
@@ -249,7 +266,40 @@ fun NavBackStackEntry?.currentPage(): OneConfigPage? {
     return registeredPages().firstOrNull { it is BuiltinPage && entry.isOn(it.route) }
 }
 
-val OneConfigPage.inAboutMenu: Boolean get() = this is BuiltinPage && group == PageGroup.ONECONFIG
+/** Changelog and Credits, which come last in Settings */
+val OneConfigPage.inAbout: Boolean get() = this is BuiltinPage && group == PageGroup.ONECONFIG
+
+val OneConfigPage.inSettings: Boolean get() = group == PageGroup.SETTINGS || inAbout
+
+fun isSettingsRoute(route: Any): Boolean = registeredPages().any { it.inSettings && pageRoute(it) == route }
+
+fun aboutPages(): List<OneConfigPage> = registeredPages().filter { it.inAbout && it.showInSidebar }
+
+/** The pages of Settings, except the ones in [aboutPages] */
+fun settingsPages(): List<OneConfigPage> = registeredPages().filter { it.group == PageGroup.SETTINGS && it.showInSidebar }
+
+fun settingsRoute(): Any = settingsPages().firstOrNull { !it.addedByMod }?.let(::pageRoute) ?: PreferencesGraph
+
+/** Whether a page of Settings is listed under "Extras", which is any that does not say where it goes */
+val OneConfigPage.addedByMod: Boolean get() = this !is BuiltinPage && order <= 0
+
+/** The pages of Settings with options its search finds */
+private val searchedPages: Set<String> by derivedStateOf {
+    SearchCorpus.revision
+    pagesOf(SearchCorpus.corpus.values)
+}
+
+internal fun pagesOf(documents: Collection<SearchDocument<*>>): Set<String> =
+    documents.mapNotNullTo(HashSet()) { (it.payload as? Node)?.getMetadata<String>(SETTINGS_PAGE) }
+
+/** Whether a page's search field filters that page instead of searching all of Settings, which would not find its options */
+val OneConfigPage.filtersItself: Boolean get() = if (this is BuiltinPage) group != PageGroup.SETTINGS else id !in searchedPages
+
+/** The page of Settings [option] is on, where search takes the player instead of to its config's own page */
+fun settingsRouteOf(option: Any?): Any? = (option as? Node)?.getMetadata<String>(SETTINGS_PAGE)?.let(OneConfigPages::byId)?.let(::pageRoute)
+
+/** The page the player head opens */
+fun accountPage(): OneConfigPage? = registeredPages().firstOrNull { it.group == PageGroup.ACCOUNT && it.showInSidebar }
 
 class SidebarEntry(val icon: String, val label: String, val route: Any)
 
@@ -281,7 +331,9 @@ fun searchPlaceholder(entry: NavBackStackEntry?): String {
     if (entry?.destination?.hasRoute(HotwireAddRoute::class) == true) {
         return translated("oneconfig.page.hotwire.add.search", "Search mods...")
     }
-    return searchPlaceholder(entry.currentPage(), entry.currentPageTitle())
+    val page = entry.currentPage()
+    if (page?.inSettings == true && !page.filtersItself) return translated("oneconfig.settings.search", "Search settings")
+    return searchPlaceholder(page, entry.currentPageTitle())
 }
 
 fun searchPlaceholder(page: OneConfigPage?, title: String?): String {

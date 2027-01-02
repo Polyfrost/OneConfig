@@ -11,6 +11,7 @@ import org.polyfrost.oneconfig.api.hud.v1.LegacyHudMarker
 import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.internal.ui.hud.HudFontChoice
 import org.polyfrost.oneconfig.internal.ui.hud.applyHudFontChoice
+import org.polyfrost.oneconfig.internal.ui.hud.drawnWeights
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoice
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoices
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontLabel
@@ -171,7 +172,7 @@ internal open class SharedChoice<E : Any>(
     appliesTo: (Hud) -> Boolean = ::drawsAppearance,
     shownWhen: (Hud) -> Boolean = { true },
 ) : SharedOption(id, label, section, appliesTo, shownWhen) {
-    fun resolve(huds: Collection<Hud>): SharedValue<E> = resolveShared(huds, read)
+    open fun resolve(huds: Collection<Hud>): SharedValue<E> = resolveShared(huds, read)
 
     fun apply(huds: Collection<Hud>, value: E) = setShared(huds, value, write)
 
@@ -209,6 +210,17 @@ internal class SharedFontChoice : SharedChoice<HudFontChoice>(
     fun applyFamily(huds: Collection<Hud>, family: String) = apply(huds, HudFontChoice.Family(family))
 }
 
+internal class SharedWeightChoice : SharedChoice<Weight>(
+    "textWeight", "Weight", SharedSection.Text, Weight.entries, { it.name }, null,
+    { drawnWeights(it).getValue(it.textWeight) }, { h, v -> h.textWeight = v },
+) {
+    /** A weight set for every HUD shows as picked even if some of their fonts are drawn in another one */
+    override fun resolve(huds: Collection<Hud>): SharedValue<Weight> {
+        val drawn = super.resolve(huds)
+        return if (drawn is SharedValue.Mixed) resolveShared(huds) { it.textWeight } else drawn
+    }
+}
+
 internal object SharedOptions {
     /** The options in the order they are drawn */
     @JvmField
@@ -230,7 +242,7 @@ internal object SharedOptions {
                 SharedFlag("Underline", "underline", { it.textUnderline }, { h, v -> h.textUnderline = v }),
             ),
         ),
-        enumChoice<Weight>("textWeight", "Weight", SharedSection.Text, read = { it.textWeight }, write = { h, v -> h.textWeight = v }),
+        SharedWeightChoice(),
         enumChoice<CaseType>(
             "caseType", "Case", SharedSection.Text, { it.icon },
             read = { CaseType.entries[it.caseType.coerceIn(0, CaseType.entries.lastIndex)] },
@@ -339,7 +351,7 @@ internal object SharedOptions {
  */
 internal class SharedProperty(val id: String, val props: List<Property<*>>) {
     /** The property standing in for all of them, which shows the first HUD's value and writes to every HUD */
-    fun proxy(onWrite: () -> Unit = {}): Property<Any?> = SharedProperties.proxy(this, onWrite)
+    fun proxy(): Property<Any?> = SharedProperties.proxy(this)
 
     fun resolve(): SharedValue<Any?> {
         val values = props.map(::comparable)
@@ -429,12 +441,13 @@ internal object SharedProperties {
     /**
      * A property that shows the first HUD's value and writes every HUD's own property when it is set
      *
-     * Each HUD is written through its property rather than its field so the option's callbacks run, and
-     * [onWrite] runs once they all have
+     * Each HUD is written through its property rather than its field so the option's callbacks run. It has no
+     * default of its own, as the HUDs can each have a different one, so resetting it resets every HUD's property
      */
     @JvmStatic
+    // the option's value type is only known at runtime
     @Suppress("UNCHECKED_CAST")
-    fun proxy(shared: SharedProperty, onWrite: () -> Unit = {}): Property<Any?> {
+    fun proxy(shared: SharedProperty): Property<Any?> {
         val first = shared.props.first() as Property<Any?>
         val proxy = Properties.functional(
             Supplier { first.get() },
@@ -444,14 +457,16 @@ internal object SharedProperties {
                         (prop as Property<Any?>).setAs(Config.copyDefault(prop.type, value))
                     }
                 }
-                onWrite()
             },
             first.id,
             first.title,
             first.description,
             first.type as Class<Any?>,
         )
-        first.getMetadata()?.let { proxy.addMetadata(it) }
+        first.metadata?.let { proxy.addMetadata(it) }
+        proxy.removeMetadata("default")
+        proxy.removeMetadata("defaultNull")
+        proxy.addMetadata("resetWith", shared.props)
         proxy.addDisplayCondition(Supplier { worstDisplay(shared) })
         return proxy
     }

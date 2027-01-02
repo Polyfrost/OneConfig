@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,7 +68,7 @@ import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.localizedString
 import java.util.Locale
 
-val PickerTileShape @Composable get() = LocalTheme.current.shapes.field
+val PickerTileShape @Composable @ReadOnlyComposable get() = LocalTheme.current.shapes.field
 
 val PickerTileSize = 44.dp
 
@@ -322,7 +323,7 @@ fun <T : PickerEntry> TilePicker(
     val theme = LocalTheme.current
     var query by remember { mutableStateOf("") }
     val filtered = remember(entries, query) { filterEntries(entries, query) }
-    val selected = normalizeIds(selected)
+    val selectedIds = normalizeIds(selected)
 
     Column(
         modifier = modifier,
@@ -350,7 +351,7 @@ fun <T : PickerEntry> TilePicker(
                         }
                         if (maxEntries > 0) {
                             Text(
-                                "${selected.size}/$maxEntries",
+                                "${selectedIds.size}/$maxEntries",
                                 color = theme.textColorSecondary,
                                 fontSize = 10.sp,
                             )
@@ -391,8 +392,8 @@ fun <T : PickerEntry> TilePicker(
                     TileGrid(
                         entries = filtered,
                         icon = icon,
-                        selected = { it.id in selected },
-                        enabled = { canSelect(selected, it.id, maxEntries) },
+                        selected = { it.id in selectedIds },
+                        enabled = { canSelect(selectedIds, it.id, maxEntries) },
                         modifier = Modifier.fillMaxSize(),
                         cellSize = cellSize,
                         maxHeight = gridMaxHeight,

@@ -27,7 +27,7 @@ public class Mixin_FramebufferRenderEvent {
             *///?} else
             //target = "Lorg/lwjgl/opengl/Display;update()V"
     ))
-    private void preFramebufferRenderCallback(CallbackInfo ci) {
+    private void oneconfig$preFramebufferRenderCallback(CallbackInfo ci) {
         EventManager.INSTANCE.post(FramebufferRenderEvent.Start.INSTANCE);
     }
 
@@ -48,7 +48,7 @@ public class Mixin_FramebufferRenderEvent {
             //target = "Lorg/lwjgl/opengl/Display;update()V",
             shift = At.Shift.AFTER
     ))
-    private void postFramebufferRenderCallback(CallbackInfo ci) {
+    private void oneconfig$postFramebufferRenderCallback(CallbackInfo ci) {
         EventManager.INSTANCE.post(FramebufferRenderEvent.End.INSTANCE);
     }
 

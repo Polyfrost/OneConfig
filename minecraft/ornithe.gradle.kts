@@ -1,18 +1,9 @@
+import org.polyfrost.gradle.FeatherOverrides
+
 plugins {
     id("net.fabricmc.fabric-loom-remap")
     id("ploceus")
     id("oneconfig-fabric")
-}
-
-repositories {
-    maven("https://maven.cloverclient.com/releases") {
-        content { includeGroup("pl.tomgirl") }
-    }
-    // Mojang's library repository only has STB natives for the platforms vanilla ships
-    exclusiveContent {
-        forRepository { mavenCentral() }
-        filter { includeModule("org.lwjgl", "lwjgl-stb") }
-    }
 }
 
 ploceus {
@@ -29,7 +20,7 @@ dependencies {
     // since Loom doesn't order the generation of nested layered mappings
     mappings(ploceus.layeredMappings {
         mappings("net.ornithemc:feather-gen2:${versionedCatalog.versions["minecraft"].requiredVersion}+build.${versionedCatalog.versions["feather.build"].requiredVersion}:v2")
-        mappings(rootProject.file("mappings/feather-overrides.tiny"))
+        mappings(FeatherOverrides.file(project))
     })
     ploceus.dependOsl(versionedCatalog.versions["osl"].requiredVersion)
 

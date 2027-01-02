@@ -86,6 +86,7 @@ public object Properties {
      *
      * for the inverse where a property is backed by a property see `KtConfig`
      */
+    // ktProperty stays for mods built against the deprecated KtProperty
     @Suppress("DEPRECATION")
     @JvmSynthetic
     public inline fun <reified T> ktProperty(

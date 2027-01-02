@@ -42,18 +42,21 @@ import org.polyfrost.oneconfig.api.hud.v1.Weight
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.settings.Dropdown
+import org.polyfrost.oneconfig.internal.ui.components.settings.LimitedDropdown
 import org.polyfrost.oneconfig.internal.ui.fonts.fontFileDrop
 import org.polyfrost.oneconfig.internal.ui.hud.HudCustomFonts
 import org.polyfrost.oneconfig.internal.ui.hud.HudFontChoice
 import org.polyfrost.oneconfig.internal.ui.hud.HudSettingTarget
 import org.polyfrost.oneconfig.internal.ui.hud.HudSettingsContent
 import org.polyfrost.oneconfig.internal.ui.hud.applyHudFontChoice
+import org.polyfrost.oneconfig.internal.ui.hud.drawnWeights
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoice
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontChoices
 import org.polyfrost.oneconfig.internal.ui.hud.hudFontLabel
 import org.polyfrost.oneconfig.internal.ui.hud.hudOptionsCanReset
 import org.polyfrost.oneconfig.internal.ui.hud.repairHudStaticSize
 import org.polyfrost.oneconfig.internal.ui.hud.resetHudOptions
+import org.polyfrost.oneconfig.internal.ui.hud.weightUnavailableReason
 import org.polyfrost.oneconfig.internal.ui.screens.fontReasonText
 import org.polyfrost.oneconfig.internal.ui.screens.installDroppedFonts
 import org.polyfrost.oneconfig.internal.ui.themes.UiFonts
@@ -70,6 +73,8 @@ private val BACKGROUND_OPTIONS = listOf(
 enum class CaseType(val icon: String) {
     Aa("capitalized"),
     AA("uppercase"),
+    // the constant names show the casing they stand for
+    @Suppress("EnumNaming")
     aa("lowercase");
 }
 enum class Modifiers(val icon: String) {
@@ -120,7 +125,6 @@ fun Style(hud: Hud?, query: String) {
     LaunchedEffect(Unit) { UiFonts.rescan() }
 
     HudSettingsContent(hud) {
-    var fontChoice by remember { mutableStateOf(hudFontChoice(hud)) }
     var textBold by remember { mutableStateOf(hud.textBold) }
     var textItalic by remember { mutableStateOf(hud.textItalic) }
     var textUnderline by remember { mutableStateOf(hud.textUnderline) }
@@ -169,8 +173,8 @@ fun Style(hud: Hud?, query: String) {
                 first = {
                     HudSettingTarget(hud, "font", "fontFamily") {
                         LabeledControl(hudPanelText("font", "Font")) {
-                            HudFontPicker(fontChoice, col1) { choice ->
-                                Snapshot.withMutableSnapshot { fontChoice = choice; applyHudFontChoice(hud, choice) }
+                            HudFontPicker(hudFontChoice(hud), col1) { choice ->
+                                Snapshot.withMutableSnapshot { applyHudFontChoice(hud, choice) }
                             }
                         }
                     }
@@ -211,9 +215,9 @@ fun Style(hud: Hud?, query: String) {
                 first = {
                     HudSettingTarget(hud, "textWeight") {
                         LabeledControl(hudPanelText("weight", "Weight")) {
-                            Dropdown(Weight.entries.map { it.name }, textWeight.ordinal, onSelect = {
+                            LimitedDropdown(Weight.entries.map { it.name }, drawnWeights(hud).getValue(textWeight).ordinal, onSelect = {
                                 Snapshot.withMutableSnapshot { textWeight = Weight.entries[it]; hud.textWeight = textWeight }
-                            }, width = col1)
+                            }, unavailable = { weightUnavailableReason(listOf(hud), Weight.entries[it]) }, width = col1)
                         }
                     }
                 },
@@ -238,10 +242,10 @@ fun Style(hud: Hud?, query: String) {
                             ColorSwatch(
                                 textColor,
                                 chroma = textChroma, chromaSpeed = textChromaSpeed,
-                                onColorChanged = {
+                                onColorChange = {
                                     Snapshot.withMutableSnapshot { textColor = it; hud.textColor = it.toArgb() }
                                 },
-                                onChromaChanged = { en, sp ->
+                                onChromaChange = { en, sp ->
                                     Snapshot.withMutableSnapshot {
                                         textChroma = en; hud.textChroma = en
                                         textChromaSpeed = sp; hud.textChromaSpeed = sp
@@ -288,10 +292,10 @@ fun Style(hud: Hud?, query: String) {
                                 ColorSwatch(
                                     shadowColor,
                                     chroma = shadowChroma, chromaSpeed = shadowChromaSpeed,
-                                    onColorChanged = {
+                                    onColorChange = {
                                         Snapshot.withMutableSnapshot { shadowColor = it; hud.shadowColor = it.toArgb() }
                                     },
-                                    onChromaChanged = { en, sp ->
+                                    onChromaChange = { en, sp ->
                                         Snapshot.withMutableSnapshot {
                                             shadowChroma = en; hud.shadowChroma = en
                                             shadowChromaSpeed = sp; hud.shadowChromaSpeed = sp
@@ -333,10 +337,10 @@ fun Style(hud: Hud?, query: String) {
                             ColorSwatch(
                                 bgColor,
                                 chroma = bgChroma, chromaSpeed = bgChromaSpeed,
-                                onColorChanged = {
+                                onColorChange = {
                                     Snapshot.withMutableSnapshot { bgColor = it; hud.bgColor = it.toArgb() }
                                 },
-                                onChromaChanged = { en, sp ->
+                                onChromaChange = { en, sp ->
                                     Snapshot.withMutableSnapshot {
                                         bgChroma = en; hud.bgChroma = en
                                         bgChromaSpeed = sp; hud.bgChromaSpeed = sp
@@ -379,10 +383,10 @@ fun Style(hud: Hud?, query: String) {
                                     ColorSwatch(
                                         borderColor,
                                         chroma = borderChroma, chromaSpeed = borderChromaSpeed,
-                                        onColorChanged = {
+                                        onColorChange = {
                                             Snapshot.withMutableSnapshot { borderColor = it; hud.borderColor = it.toArgb() }
                                         },
-                                        onChromaChanged = { en, sp ->
+                                        onChromaChange = { en, sp ->
                                             Snapshot.withMutableSnapshot {
                                                 borderChroma = en; hud.borderChroma = en
                                                 borderChromaSpeed = sp; hud.borderChromaSpeed = sp
@@ -492,16 +496,16 @@ internal fun ModifierButtons(toggles: List<ModifierToggle>) {
 @Composable
 internal fun ColorSwatch(
     color: Color,
+    onColorChange: (Color) -> Unit,
     chroma: Boolean = false,
     chromaSpeed: Float = 1f,
-    onColorChanged: (Color) -> Unit,
-    onChromaChanged: (Boolean, Float) -> Unit = { _, _ -> },
+    onChromaChange: (Boolean, Float) -> Unit = { _, _ -> },
 ) {
     ColorSwatchButton(
         PolyColor(color.toArgb(), chroma, chromaSpeed),
         onColorChanged = { picked ->
-            onColorChanged(Color(picked.rawArgb))
-            onChromaChanged(picked.chroma, picked.chromaSpeed)
+            onColorChange(Color(picked.rawArgb))
+            onChromaChange(picked.chroma, picked.chromaSpeed)
         },
         chromaCapable = true,
     )

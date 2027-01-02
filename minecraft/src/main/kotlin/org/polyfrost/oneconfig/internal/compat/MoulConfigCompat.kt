@@ -7,7 +7,14 @@ import io.github.notenoughupdates.moulconfig.Config as MoulConfig
 import io.github.notenoughupdates.moulconfig.annotations.ConfigEditorBoolean
 import io.github.notenoughupdates.moulconfig.annotations.ConfigLink
 import io.github.notenoughupdates.moulconfig.common.KeyboardConstants
-import io.github.notenoughupdates.moulconfig.gui.editors.*
+import io.github.notenoughupdates.moulconfig.gui.editors.GuiOptionEditorAccordion
+import io.github.notenoughupdates.moulconfig.gui.editors.GuiOptionEditorBoolean
+import io.github.notenoughupdates.moulconfig.gui.editors.GuiOptionEditorButton
+import io.github.notenoughupdates.moulconfig.gui.editors.GuiOptionEditorColour
+import io.github.notenoughupdates.moulconfig.gui.editors.GuiOptionEditorDraggableList
+import io.github.notenoughupdates.moulconfig.gui.editors.GuiOptionEditorInfoText
+import io.github.notenoughupdates.moulconfig.gui.editors.GuiOptionEditorKeybind
+import io.github.notenoughupdates.moulconfig.gui.editors.GuiOptionEditorText
 import io.github.notenoughupdates.moulconfig.processor.MoulConfigProcessor
 import io.github.notenoughupdates.moulconfig.processor.ProcessedCategory
 import io.github.notenoughupdates.moulconfig.processor.ProcessedOption
@@ -25,7 +32,15 @@ import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
-import org.polyfrost.oneconfig.api.config.v1.Visualizer.*
+import org.polyfrost.oneconfig.api.config.v1.Visualizer.ButtonVisualizer
+import org.polyfrost.oneconfig.api.config.v1.Visualizer.ColorVisualizer
+import org.polyfrost.oneconfig.api.config.v1.Visualizer.DraggableListVisualizer
+import org.polyfrost.oneconfig.api.config.v1.Visualizer.DropdownVisualizer
+import org.polyfrost.oneconfig.api.config.v1.Visualizer.InfoVisualizer
+import org.polyfrost.oneconfig.api.config.v1.Visualizer.KeybindVisualizer
+import org.polyfrost.oneconfig.api.config.v1.Visualizer.SliderVisualizer
+import org.polyfrost.oneconfig.api.config.v1.Visualizer.SwitchVisualizer
+import org.polyfrost.oneconfig.api.config.v1.Visualizer.TextVisualizer
 import org.polyfrost.oneconfig.api.config.v1.dsl.category
 import org.polyfrost.oneconfig.api.config.v1.dsl.noCache
 import org.polyfrost.oneconfig.api.config.v1.dsl.saveFunction
@@ -79,7 +94,7 @@ data object MoulConfigCompat {
         this.saveFunction = Runnable { config.saveNow() }
         this.noCache = true
         this.title = mod?.name?.takeIf { it.isNotBlank() } ?: config::class.java.simpleName.takeIf { it.isNotBlank() }
-                ?: "MoulConfig"
+            ?: "MoulConfig"
         mod?.extractIconFile()?.let {
             this.addMetadata("icon_path", it)
         }
@@ -167,6 +182,8 @@ data object MoulConfigCompat {
         parentTarget.put(built)
     }
 
+    // one branch per option type of the mod's config library
+    @Suppress("CyclomaticComplexMethod")
     private fun buildOptionProperty(
         config: MoulConfig,
         children: ProcessedOption,
@@ -178,6 +195,7 @@ data object MoulConfigCompat {
     ): Property<*>? {
         val property = MoulPropertyBuilder(children)
 
+        // MoulConfig hands buttons over as runnable ids and colours as legacy strings
         @Suppress("DEPRECATION")
         val visualizer: Class<out Visualizer> = when (val editor = children.editor) {
             is GuiOptionEditorAccordion -> return null
@@ -225,9 +243,13 @@ data object MoulConfigCompat {
                 property.defaultMapper = ::toPolyColor
                 property.setter = setter@{
                     val (argb, millis) = when (it) {
-                        is PolyColor -> it.rawArgb to (if (!it.chroma) 0 else
-                            (PolyColor.CHROMA_CYCLE_SECONDS * 1000 / it.chromaSpeed.coerceAtLeast(0.01f)).roundToInt().coerceIn(1000, 60000))
+                        is PolyColor -> it.rawArgb to (
+                            if (!it.chroma) 0 else
+                                (PolyColor.CHROMA_CYCLE_SECONDS * 1000 / it.chromaSpeed.coerceAtLeast(0.01f)).roundToInt().coerceIn(1000, 60000)
+                            )
+
                         is Int -> it to (toChroma(children.get())?.timeForFullRotationInMillis ?: 0)
+
                         else -> return@setter
                     }
                     val awtColor = Color(argb, true)
@@ -257,8 +279,9 @@ data object MoulConfigCompat {
                 fun getIndex(): Int = indexOf(children.get())
 
                 fun setIndex(index: Int) {
-                    if (editor.`oneconfig$constants`() != null) {
-                        children.set(editor.`oneconfig$constants`()[index])
+                    val constants = editor.`oneconfig$constants`()
+                    if (constants != null) {
+                        children.set(constants[index])
                     } else if (editor.`oneconfig$useOrdinal`()) {
                         children.set(index)
                     } else {
@@ -278,12 +301,11 @@ data object MoulConfigCompat {
                 DropdownVisualizer::class.java
             }
 
-
             is GuiOptionEditorSliderAccessor -> {
-                property.metadata["min"] = editor.`oneconfig$minValue`
-                property.metadata["max"] = editor.`oneconfig$maxValue`
-                property.metadata["step"] = editor.`oneconfig$minStep`
-                property.getter = { (children.get() as? Number)?.toFloat() ?: editor.`oneconfig$minValue` }
+                property.metadata["min"] = editor.`oneconfig$getMinValue`()
+                property.metadata["max"] = editor.`oneconfig$getMaxValue`()
+                property.metadata["step"] = editor.`oneconfig$getMinStep`()
+                property.getter = { (children.get() as? Number)?.toFloat() ?: editor.`oneconfig$getMinValue`() }
                 property.defaultMapper = { (it as? Number)?.toFloat() }
                 property.setter = setter@{ value ->
                     val numberValue = value as? Number ?: return@setter
@@ -340,13 +362,14 @@ data object MoulConfigCompat {
             }
 
             is GuiOptionEditorText -> TextVisualizer::class.java
+
             is GuiOptionEditorDraggableList -> {
                 val labels = MoulPropertyBuilder.readMember(editor, "exampleText", "getExampleText") as? Map<*, *> ?: return null
                 val keys: List<Any> = (MoulPropertyBuilder.readMember(editor, "enumConstants", "getEnumConstants") as? Array<*>)
                     ?.filterNotNull()
                     ?: labels.keys.filterIsInstance<Int>().sorted()
                 fun nameOf(value: Any?): String? = (value as? Enum<*>)?.name ?: value?.toString()
-                val byName = keys.associateBy { nameOf(it)!! }
+                val byName = keys.associateBy { checkNotNull(nameOf(it)) }
                 fun namesOf(value: Any?): Array<String> =
                     (value as? List<*>)?.mapNotNull(::nameOf)?.filter(byName::containsKey)?.toTypedArray() ?: emptyArray()
 
@@ -354,16 +377,22 @@ data object MoulConfigCompat {
                 property.defaultMapper = ::namesOf
                 property.setter = setter@{ value ->
                     val ordered = (value as? Array<*>)?.mapNotNullTo(ArrayList()) { (it as? String)?.let(byName::get) } ?: return@setter
+
+                    // the option's value type is only known at runtime
                     @Suppress("UNCHECKED_CAST")
                     val current = children.get() as? MutableList<Any?>
-                    if (current != null && runCatching { current.clear(); current.addAll(ordered) }.isSuccess) {
+                    if (current != null && runCatching {
+                            current.clear()
+                            current.addAll(ordered)
+                        }.isSuccess
+                    ) {
                         children.explicitNotifyChange()
                     } else {
                         children.set(ordered)
                     }
                 }
-                property.metadata["options"] = keys.map { nameOf(it)!! }.toTypedArray()
-                property.metadata["optionLabels"] = keys.map { resolveText(labels[it]) ?: nameOf(it)!! }
+                property.metadata["options"] = keys.map { checkNotNull(nameOf(it)) }.toTypedArray()
+                property.metadata["optionLabels"] = keys.map { resolveText(labels[it]) ?: checkNotNull(nameOf(it)) }
                 property.metadata["checkable"] = MoulPropertyBuilder.readMember(editor, "enableDeleting", "getEnableDeleting") == true
                 DraggableListVisualizer::class.java
             }
@@ -471,6 +500,5 @@ data object MoulConfigCompat {
             else -> fromGetText.toString()
         }
     }
-
 }
 //? }

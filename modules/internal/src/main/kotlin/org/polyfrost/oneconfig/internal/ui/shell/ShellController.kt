@@ -3,6 +3,8 @@ package org.polyfrost.oneconfig.internal.ui.shell
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,12 +20,15 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import org.apache.logging.log4j.LogManager
 import org.polyfrost.design.ui.internal.components.AnimationsMotionScale
+import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
+import org.polyfrost.oneconfig.api.ui.v1.OneConfigScreenOptions
 import org.polyfrost.oneconfig.internal.OneConfigConfig
 import org.polyfrost.oneconfig.internal.ThemeConfig
 import org.polyfrost.oneconfig.internal.ui.navigation.PageArguments
 import org.polyfrost.oneconfig.internal.ui.navigation.PageRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
+import org.polyfrost.oneconfig.internal.ui.navigation.isSettingsRoute
 
 private val LOGGER = LogManager.getLogger("OneConfig/UI")
 
@@ -154,15 +159,15 @@ class ShellPalette {
 
 class ShellAppearance {
     /** Content-panel background opacity from 0 to 100 mirrored from config so slider changes apply live */
-    var pageOpacity by mutableStateOf(88f)
+    var pageOpacity by mutableFloatStateOf(88f)
         private set
 
     /** Sidebar background opacity from 0 to 100 mirrored from config so slider changes apply live */
-    var sidebarOpacity by mutableStateOf(80f)
+    var sidebarOpacity by mutableFloatStateOf(80f)
         private set
 
     /** Accent glow opacity from 0 to 100 for the two blurred circles behind the shell */
-    var glowOpacity by mutableStateOf(25f)
+    var glowOpacity by mutableFloatStateOf(25f)
         private set
 
     fun update(pageOpacity: Float, sidebarOpacity: Float, glowOpacity: Float) {
@@ -172,6 +177,7 @@ class ShellAppearance {
     }
 }
 
+@OptIn(ExperimentalOneConfigUiApi::class)
 class ShellLayout {
     var hudDragging by mutableStateOf(false)
         private set
@@ -189,6 +195,13 @@ class ShellLayout {
     /** True while the menu shows only the search bar and its results, cleared by any navigation */
     var minimal by mutableStateOf(false)
         private set
+
+    var options by mutableStateOf(OneConfigScreenOptions.FULL)
+        private set
+
+    fun updateOptions(options: OneConfigScreenOptions) {
+        this.options = options
+    }
 
     fun updateMinimal(minimal: Boolean) {
         this.minimal = minimal
@@ -268,6 +281,7 @@ class ShellScroll {
     }
 }
 
+@OptIn(ExperimentalOneConfigUiApi::class)
 class ShellNavigation internal constructor(
     private val search: ShellSearch,
     private val transitions: ShellTransitions,
@@ -297,7 +311,7 @@ class ShellNavigation internal constructor(
 
     // Bumped on every history mutation so composition can observe the (non-snapshot) deques
     // below; the deques stay ArrayDeque and remain the single source of truth.
-    private var historyRevisionState by mutableStateOf(0)
+    private var historyRevisionState by mutableIntStateOf(0)
 
     /** Read during composition to subscribe to history changes, then query [canGoBack]/[canGoForward] */
     val historyRevision: Int get() = historyRevisionState
@@ -376,6 +390,9 @@ class ShellNavigation internal constructor(
 
     fun selectedCategory(pageKey: String): String? = selectedCategories[pageKey]
 
+    /** The page last shown for which [matches] is false, for leaving a group of pages in one step */
+    fun lastRouteOutside(matches: (Any) -> Boolean): Any? = backStack.lastOrNull { !matches(it.route) }?.route
+
     fun canGoBack(): Boolean = backStack.isNotEmpty()
 
     fun canGoForward(): Boolean = forwardStack.isNotEmpty()
@@ -394,6 +411,14 @@ class ShellNavigation internal constructor(
 
     private fun readyHost(): NavHostController? = if (isReady) host else null
 
+    /** Whether the last navigation went into, out of or around Settings, where pages replace each other without sliding */
+    var swapsPages = false
+        private set
+
+    private fun prepareSwap(to: Any) {
+        swapsPages = isSettingsRoute(currentEntry.route) || isSettingsRoute(to)
+    }
+
     /** [clearSearch] is off when the navigation only restores a page the user was already on */
     fun navigate(route: Any, clearSearch: Boolean = true, animate: Boolean = ThemeConfig.showPageAnimations) {
         pendingJump = queuedJump
@@ -407,10 +432,12 @@ class ShellNavigation internal constructor(
         }
         val host = readyHost() ?: return
         val query = if (clearSearch) "" else search.query
+        prepareSwap(route)
         transitions.prepare(animate, back = false)
         host.navigate(route)
         forwardStack.clear()
-        backStack.addLast(currentEntry.withCurrentState())
+        if (!layout.options.sidebar && transitions.awaitingInitialRoute) backStack.clear()
+        else backStack.addLast(currentEntry.withCurrentState())
         currentEntry = Entry(route, searchQuery = query)
         lastRoute = route
         seedRouteCategory(route)
@@ -478,6 +505,7 @@ class ShellNavigation internal constructor(
         // popUpTo here: popping the outgoing entry drops its content mid-transition, so the page snaps
         // instead of animating. The host is rebuilt every time the menu opens, which bounds the growth
         // to one session; this wrapper's stacks are the real history.
+        prepareSwap(previous.route)
         transitions.prepare(ThemeConfig.showPageAnimations, back = true)
         restoreArgument(previous)
         runCatching { host.navigate(previous.route) }.onFailure {
@@ -499,6 +527,7 @@ class ShellNavigation internal constructor(
         pendingJump = null
         val next = forwardStack.lastOrNull() ?: return
         val samePage = next.route == currentEntry.route
+        prepareSwap(next.route)
         val host = if (samePage) null else (readyHost() ?: return)
         forwardStack.removeLast()
         backStack.addLast(currentEntry.withCurrentState())
@@ -518,7 +547,8 @@ class ShellNavigation internal constructor(
         instantSearch()
     }
 
-    private fun instantSearch() {
+    /** Lets the player type a search right away, which opening a page does already */
+    fun instantSearch() {
         if (OneConfigConfig.instantSearch) search.requestFocus(SearchFocus.SelectAll)
     }
 
