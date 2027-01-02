@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.internal.ui.api
 
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
 import org.polyfrost.oneconfig.api.config.v1.Config
+import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.toggle.v1.ModToggle
@@ -70,8 +71,12 @@ class TreeConfigData(
             ?: modInfo?.description?.nonBlankOrNull()
 
     override val toggle: ModToggle?
+        @Suppress("UNCHECKED_CAST") // findMarkedSwitch only returns boolean properties
         get() = ModToggles.toggleFor(id)
-            ?: tree.getMetadata<String>(CompatSnapshots.OWNER_METADATA)?.let(ModToggles::toggleFor)
+            ?: tree.getMetadata<String>(CompatSnapshots.OWNER_METADATA).let { owner ->
+                if (owner != null) ModToggles.toggleFor(owner)
+                else tree.findMarkedSwitch()?.let { PropertyModToggle(it as Property<Boolean>) } ?: modId?.let(ModToggles::toggleFor)
+            }
             ?: tree.findMasterSwitch()?.let(::PropertyModToggle)
 
     /** The id of the mod this card belongs to, found by its id or else by its title */

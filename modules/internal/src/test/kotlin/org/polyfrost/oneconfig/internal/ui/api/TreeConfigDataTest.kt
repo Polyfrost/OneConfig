@@ -29,10 +29,12 @@ package org.polyfrost.oneconfig.internal.ui.api
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
+import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
@@ -108,6 +110,40 @@ class TreeConfigDataTest {
         tree.addMetadata(CompatSnapshots.OWNER_METADATA, "tcd-owner")
 
         assertSame(toggle, TreeConfigData(tree, ConfigSource.Compat, null).toggle)
+    }
+
+    @Test
+    fun aCompatCardDoesNotShowTheSwitchOfAModWithItsTitle() {
+        installed("1.0")
+        ModToggles.register("probe", ModToggles.handle("probe"))
+        val tree = Tree.tree("tcd_other_owner")
+        tree.title = "Probe"
+        tree.addMetadata(CompatSnapshots.OWNER_METADATA, "tcd-other-owner")
+
+        assertNull(TreeConfigData(tree, ConfigSource.Compat, null).toggle)
+    }
+
+    @Test
+    fun aCardWithAnotherIdShowsTheSwitchItsModRegistered() {
+        installed("1.0")
+        val toggle = ModToggles.handle("probe")
+        ModToggles.register("probe", toggle)
+        val tree = Tree.tree("tcd-legacy.json")
+        tree.title = "Probe"
+
+        assertSame(toggle, TreeConfigData(tree, ConfigSource.OC, null).toggle)
+    }
+
+    @Test
+    fun aCardKeepsItsMarkedSwitchOverOneFoundByItsTitle() {
+        installed("1.0")
+        ModToggles.register("probe", ModToggles.handle("probe"))
+        val marked = Properties.simple("active", "active", null, true, Boolean::class.javaObjectType)
+        marked.addMetadata(MASTER_TOGGLE, true)
+        val tree = Tree.tree("tcd-marked.json").put(marked)
+        tree.title = "Probe"
+
+        assertSame(marked, (TreeConfigData(tree, ConfigSource.OC, null).toggle as PropertyModToggle).property)
     }
 
     private companion object {
