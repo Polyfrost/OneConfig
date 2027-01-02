@@ -85,6 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mods that save their config while it is still loading no longer overwrite its stored values
 - Creating a profile no longer makes the options of mods that save on every change disappear until a restart
 - Switching profiles no longer overwrites saved colors of mods that use other config libraries, such as YACL
+- Images in the config screens of YACL mods, such as Zoomify's previews, no longer take up memory before their screen is opened
 
 ## [1.13.0] - 2026-12-25
 
