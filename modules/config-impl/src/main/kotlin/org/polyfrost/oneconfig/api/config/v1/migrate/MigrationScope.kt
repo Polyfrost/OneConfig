@@ -6,6 +6,7 @@ import com.electronwill.nightconfig.json.JsonFormat
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
 import org.jetbrains.annotations.ApiStatus
+import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NonFiniteNumbers
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -145,7 +146,7 @@ internal object MigrationJson {
 
     fun parse(text: String): MutableMap<String, Any?> = fromConfig(format.createParser().parse(text))
 
-    fun write(json: Map<String, Any?>): String = format.createWriter().writeToString(toConfig(json))
+    fun write(json: Map<String, Any?>): String = format.createWriter().writeToString(toConfig(json).also(NonFiniteNumbers::removeFrom))
 
     private fun fromConfig(config: Config): MutableMap<String, Any?> {
         val out = LinkedHashMap<String, Any?>()

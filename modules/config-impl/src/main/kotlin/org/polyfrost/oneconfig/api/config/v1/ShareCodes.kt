@@ -9,6 +9,7 @@ import com.electronwill.nightconfig.json.JsonFormat
 import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.oneconfig.api.config.v1.serialize.ObjectSerializer
 import org.polyfrost.oneconfig.api.config.v1.serialize.adapter.Adapter
+import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NonFiniteNumbers
 import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.api.ui.v1.OptionWidgets
 import org.polyfrost.oneconfig.api.ui.v1.keybind.KeybindManager
@@ -88,8 +89,6 @@ private fun encodeValue(prop: Property<*>, value: Any): Any? = runCatching {
     val list = TreeList.of(prop)
     when {
         list != null -> toJsonValue(prop.withoutUndeclared(list.encode(value)))
-        value is Float && !value.isFinite() -> null
-        value is Double && !value.isFinite() -> null
         value is Enum<*> -> value.name
         value is Char -> value.toString()
         WrappingUtils.isSimpleObject(value) -> value
@@ -102,7 +101,7 @@ private fun encodeValue(prop: Property<*>, value: Any): Any? = runCatching {
             }
         }
     }
-}.getOrNull()
+}.getOrNull()?.takeIf(NonFiniteNumbers::removeFrom)
 
 internal fun toJsonValue(value: Any?): Any? = when (value) {
     null -> null

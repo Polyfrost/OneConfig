@@ -121,6 +121,19 @@ class TreeListTest {
     }
 
     @Test
+    fun aNonFiniteSettingOnlyLosesItselfInJson() {
+        shapes.add(Shape().apply { width = Float.NaN; color = Color(10, 20, 30, 40) })
+        shapes.add(Shape().apply { width = 5f; color = Color(50, 60, 70, 80) })
+        val prop = shapesProperty()
+        val file = NightConfigSerializer.JSON.serialize(Tree.tree("test.json").put(prop))
+
+        shapes = ArrayList<TreeListTest.Shape>()
+        prop.setAs(NightConfigSerializer.JSON.deserialize(file).getProp("shapes")?.get())
+        assertEquals(listOf(2f, 5f), shapes.map { it.width })
+        assertEquals(listOf(Color(10, 20, 30, 40), Color(50, 60, 70, 80)), shapes.map { it.color })
+    }
+
+    @Test
     fun entriesSurviveAShareCodeIntoAnEmptyList() {
         val shape = Shape()
         shape.width = 0f
@@ -133,6 +146,24 @@ class TreeListTest {
         assertTrue(tree.applyShareCode(code, "t:").isSuccess)
         assertEquals(1, shapes.size)
         assertEquals(0f, shapes[0].width)
+    }
+
+    @Test
+    fun aNonFiniteSettingOnlyLosesItselfInAShareCode() {
+        shapes.add(Shape().apply { width = Float.NaN; color = Color(10, 20, 30, 40) })
+        val range = Properties.simple("range", null, null, arrayListOf(1.0, Double.NaN))
+        val y = Properties.simple("y", null, null, 12.5)
+        val tree = Tree.tree("test").put(shapesProperty(), range, y)
+        val code = tree.toShareCode("t:")
+
+        shapes = ArrayList<TreeListTest.Shape>()
+        range.setAs(arrayListOf(3.0))
+        y.setAs(1.0)
+        assertEquals(ShareCodeResult.Success(listOf("shapes", "y"), emptyList()), tree.applyShareCode(code, "t:"))
+        assertEquals(2f, shapes.single().width)
+        assertEquals(Color(10, 20, 30, 40), shapes.single().color)
+        assertEquals(listOf(3.0), range.get())
+        assertEquals(12.5, y.get())
     }
 
     @Test

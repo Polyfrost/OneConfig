@@ -26,6 +26,7 @@
 
 package org.polyfrost.oneconfig.api.config.v1
 
+import com.electronwill.nightconfig.json.JsonFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -37,6 +38,7 @@ import java.awt.Color
 import java.time.DayOfWeek
 import java.util.Arrays
 import java.util.concurrent.TimeUnit
+import com.electronwill.nightconfig.core.Config as NightConfig
 
 class CompatSnapshotsTest {
 
@@ -171,6 +173,24 @@ class CompatSnapshotsTest {
         val color = Properties.simple("color", "Color", "", Color(0))
         apply(color, mapOf("class" to Tint::class.java.name, "value" to listOf(1, 2, 3, 4)))
         assertEquals(Color(1, 2, 3, 4), color.get())
+    }
+
+    @Test
+    fun nonFiniteValuesAreNotSaved() {
+        val treeId = "compat_non_finite_test$run"
+        val tree = Tree.tree(treeId).put(
+            Properties.simple("x", null, null, Float.NaN),
+            Properties.simple("max", null, null, Double.POSITIVE_INFINITY),
+            Properties.simple("range", null, null, floatArrayOf(1f, Float.NEGATIVE_INFINITY)),
+            Properties.simple("y", null, null, 12.5),
+        )
+        val field = CompatSnapshots::class.java.getDeclaredField("store").also { it.isAccessible = true }
+        val store = field.get(CompatSnapshots.INSTANCE) as CompatSnapshotStore
+        val profile = ConfigManager.activeProfile()
+        CompatSnapshots::class.java.getDeclaredMethod("captureAll", Tree::class.java, String::class.java, Boolean::class.java)
+            .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree, profile, false)
+        val saved = JsonFormat.fancyInstance().createParser().parse(String(store.encode(store.load(profile)), Charsets.UTF_8))
+        assertEquals(mapOf<String, Any>("path:y" to 12.5), saved.get<NightConfig>(listOf(treeId)).entrySet().associate { it.key to it.getRawValue<Any>() })
     }
 
     @Test
