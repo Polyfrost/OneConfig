@@ -656,10 +656,26 @@ public abstract class Config {
         return p;
     }
 
+    /**
+     * Save this config, and update which options are shown, as they may depend on fields that were set directly
+     */
     public void save() {
-        if (tree == null) return;
+        Tree saved = tree;
+        if (saved == null) return;
         ConfigManager manager = ConfigManager.active();
-        if (!manager.save(tree)) ConfigManager.notifyWriteFailed(this, manager.backend.lastSaveFailure());
+        if (!manager.save(saved)) ConfigManager.notifyWriteFailed(this, manager.backend.lastSaveFailure());
+        revaluateDisplays(saved);
+    }
+
+    private static void revaluateDisplays(Tree tree) {
+        tree.onAll((id, node) -> {
+            if (node instanceof Tree subtree) revaluateDisplays(subtree);
+            else if (node instanceof Property<?> prop) {
+                prop.revaluateDisplay();
+                TreeList<?> list = TreeList.of(prop);
+                if (list != null) list.builtTrees().forEach(Config::revaluateDisplays);
+            }
+        });
     }
 
     /**

@@ -56,6 +56,10 @@ public class TreeList<T> private constructor(
         return trees
     }
 
+    @JvmName("builtTrees")
+    @Synchronized
+    internal fun builtTrees(): List<Tree> = trees + loaded.values
+
     /**
      * Notices that the entries changed without going through [property], such as a mod replacing its list after
      * loading a preset, and tells the listeners. Returns whether they changed since the last time this looked
