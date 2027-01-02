@@ -38,7 +38,9 @@ dependencies {
         stbNatives("$lwjglStb:natives-$natives")
     }
 
-    api("com.mojang:brigadier:1.3.11")
+    val brigadier = "com.mojang:brigadier:1.0.18"
+    api(brigadier)
+    "bundle"(brigadier)
 }
 
 // embedded rather than declared: Mojang's repo lacks some STB natives, and consumers resolve the

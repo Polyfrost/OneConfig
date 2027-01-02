@@ -48,7 +48,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -163,6 +162,7 @@ import org.polyfrost.oneconfig.internal.ui.components.isEmptyText
 import org.polyfrost.oneconfig.internal.ui.components.localizedDescription
 import org.polyfrost.oneconfig.internal.ui.components.localizedTitle
 import org.polyfrost.oneconfig.internal.ui.components.scrollFade
+import org.polyfrost.oneconfig.internal.ui.components.settings.LocalChoiceButtons
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOptionEnabled
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOptionWidth
 import org.polyfrost.oneconfig.internal.ui.components.settings.LocalOptionWidthOrNull
@@ -183,6 +183,8 @@ import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.search.CategoryGroup
 import org.polyfrost.oneconfig.internal.ui.search.ConfigListEntry
+import org.polyfrost.oneconfig.internal.ui.search.FOLDED_SECTIONS
+import org.polyfrost.oneconfig.internal.ui.search.PAIRED_SECTIONS
 import org.polyfrost.oneconfig.internal.ui.search.SearchCorpus
 import org.polyfrost.oneconfig.internal.ui.search.SearchDocument
 import org.polyfrost.oneconfig.internal.ui.search.SearchRow
@@ -201,6 +203,7 @@ import org.polyfrost.oneconfig.internal.ui.search.isBooleanHead
 import org.polyfrost.oneconfig.internal.ui.search.isSubmenu
 import org.polyfrost.oneconfig.internal.ui.search.searchMatches
 import org.polyfrost.oneconfig.internal.ui.search.searchNode
+import org.polyfrost.oneconfig.internal.ui.search.sections
 import org.polyfrost.oneconfig.internal.ui.search.submenuContent
 import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
@@ -262,6 +265,7 @@ private fun ConfigScreenContent(
         if (tree.isSubmenu()) submenuContent(tree, submenu) else buildCategories(tree)
     }
     val localSearchQuery = pageSearchQuery().trim()
+    val sectioned = tree.sections != null
     val navigation = LocalShell.current.navigation
     val groupOff = rememberSwitchValue(tree.takeIf { it.isSubmenu() }?.enableToggle) == false
     val locksAll = locked && lockExempt?.isMarkedSwitch() != false && !tree.isLockExempt()
@@ -319,11 +323,20 @@ private fun ConfigScreenContent(
                 when {
                     localSearchQuery.isBlank() ->
                         category?.let(::filterHiddenNodes)?.let(::flattenEntries).orEmpty()
+                    // options from several configs, which the search by config doesn't cover
+                    sectioned -> flattenSearchEntries(filterCategories(visibleCategories, localSearchQuery).mapNotNull(::filterHiddenNodes))
                     results == null -> emptyList()
                     else -> flattenSearchEntries(searchCategories(results))
                 }
             }
-            val rows = remember(entries) { groupSections(entries, "$pageKey/${category?.name.orEmpty()}") }
+            val rows = remember(entries) {
+                groupSections(
+                    entries,
+                    "$pageKey/${category?.name.orEmpty()}",
+                    tree.getMetadata<Set<String>>(FOLDED_SECTIONS).orEmpty(),
+                    tree.getMetadata<Set<String>>(PAIRED_SECTIONS).orEmpty(),
+                )
+            }
 
             // each category keeps its own place in the list
             val lazyListState = rememberRestorableLazyListState(
@@ -339,10 +352,10 @@ private fun ConfigScreenContent(
                 val at = rows.indexOfFirst { it is PageRow.Section && it.items.any { item -> item.node.holds(target) } }
                 if (at < 0) return@LaunchedEffect
                 val section = rows[at] as PageRow.Section
-                SectionCollapse.expand(section.id)
+                SectionCollapse.expand(section)
                 val itemIndex = section.items.indexOfFirst { it.node.holds(target) }
                 val listKeys = pageListKeys(rows, header != null, false, localSearchQuery.isNotBlank())
-                val listIndex = listKeys.indexOf(sectionItemKey(at, itemIndex))
+                val listIndex = listKeys.indexOf(sectionItemKey(at, section.lineOf(itemIndex)))
                 // clearing the jump restarts this effect, so the scroll and highlight run in a scope that outlives it
                 highlightScope.launch {
                     try {
@@ -419,7 +432,7 @@ private fun ConfigScreenContent(
                     rows.forEachIndexed { rowIndex, row ->
                         val topGap = if (rowIndex == 0 && header == null) 0.dp else PAGE_ROW_GAP
                         val decorate: @Composable (@Composable () -> Unit) -> Unit = { content ->
-                            CompositionLocalProvider(LocalSearchExpands provides searching) {
+                            CompositionLocalProvider(LocalSearchExpands provides searching, LocalChoiceButtons provides sectioned) {
                                 Box(slide) { content() }
                             }
                         }
@@ -433,16 +446,27 @@ private fun ConfigScreenContent(
                                     }
                                 }
                             }
-                            is PageRow.Section -> groupedSection(
+                            is PageRow.Section -> if (row.paired) groupedSection(
+                                key = sectionKey(rowIndex),
+                                title = row.title,
+                                items = row.items.chunked(2),
+                                collapsed = !searching && SectionCollapse.isCollapsed(row),
+                                collapsible = !searching,
+                                first = rowIndex == 0,
+                                topGap = topGap,
+                                countLabel = { optionCountLabel(row.items.size) },
+                                onToggle = { SectionCollapse.toggle(row) },
+                                decorate = decorate,
+                            ) { pair -> PairedRow(pair) } else groupedSection(
                                 key = sectionKey(rowIndex),
                                 title = row.title,
                                 items = row.items,
-                                collapsed = !searching && SectionCollapse.isCollapsed(row.id),
+                                collapsed = !searching && SectionCollapse.isCollapsed(row),
                                 collapsible = !searching,
                                 first = rowIndex == 0,
                                 topGap = topGap,
                                 dimmed = locksAll || groupOff,
-                                onToggle = { SectionCollapse.toggle(row.id) },
+                                onToggle = { SectionCollapse.toggle(row) },
                                 decorate = decorate,
                             ) { item ->
                                 val lock = locksAll && !item.isLockExempt(lockExempt)
@@ -525,53 +549,30 @@ private fun CategoryTabs(
 
 private class ConfigEmpty(val title: String, val icon: String?, val state: LoadState = LoadState.Idle)
 
-private sealed interface PageRow {
-    class Heading(val entry: ConfigListEntry.CategoryHeader) : PageRow
-
-    class Section(val id: String, val title: String?, val items: List<ConfigListEntry.Item>) : PageRow
-}
-
-private fun groupSections(entries: List<ConfigListEntry>, scope: String): List<PageRow> {
-    val rows = ArrayList<PageRow>()
-    var category = scope
-    var title: String? = null
-    var items = ArrayList<ConfigListEntry.Item>()
-    fun flush() {
-        if (items.isNotEmpty()) rows += PageRow.Section("$category/${title.orEmpty()}", title, items)
-        items = ArrayList()
-        title = null
-    }
-    for (entry in entries) {
-        when (entry) {
-            is ConfigListEntry.CategoryHeader -> {
-                flush()
-                category = "$scope/${entry.title}"
-                rows += PageRow.Heading(entry)
+/** Two options side by side, with their descriptions in a tooltip as there is no room for them */
+@Composable
+private fun PairedRow(pair: List<ConfigListEntry.Item>) {
+    CompositionLocalProvider(LocalOptionWidth provides PAIRED_OPTION_WIDTH, LocalChoiceButtons provides false) {
+        Row(Modifier.fillMaxWidth()) {
+            pair.forEach { item ->
+                Box(Modifier.weight(1f)) {
+                    val prop = (item.node as? SettingNode.Leaf)?.prop
+                    if (prop == null) {
+                        ConfigListRow(item)
+                    } else {
+                        val display = rememberDisplay(prop)
+                        Box(Modifier.padding(vertical = 8.dp).jumpHighlightOf(prop)) {
+                            SettingContent(prop, nested = true, enabled = display != Property.Display.DISABLED)
+                        }
+                    }
+                }
             }
-            is ConfigListEntry.SubcategoryHeader -> {
-                flush()
-                title = entry.title
-            }
-            is ConfigListEntry.Item -> items += entry
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
         }
     }
-    flush()
-    return rows
 }
 
-private object SectionCollapse {
-    private val collapsed = mutableStateMapOf<String, Boolean>()
-
-    fun isCollapsed(id: String): Boolean = collapsed[id] == true
-
-    fun toggle(id: String) {
-        collapsed[id] = !isCollapsed(id)
-    }
-
-    fun expand(id: String) {
-        collapsed.remove(id)
-    }
-}
+private val PAIRED_OPTION_WIDTH = 150.dp
 
 private val SECTION_GAP = 14.dp
 private val SECTION_HEADING_GAP = 8.dp
@@ -587,7 +588,7 @@ private fun SectionBlock(
     dimmed: Boolean,
     item: @Composable (ConfigListEntry.Item) -> Unit,
 ) {
-    val collapsed = collapsible && SectionCollapse.isCollapsed(section.id)
+    val collapsed = collapsible && SectionCollapse.isCollapsed(section)
     Column(Modifier.fillMaxWidth()) {
         section.title?.let {
             SectionHeading(
@@ -599,7 +600,7 @@ private fun SectionBlock(
                 modifier = Modifier
                     .padding(top = if (first) 0.dp else SECTION_GAP)
                     .then(if (dimmed) Modifier.alpha(LocalTheme.current.disabledAlpha) else Modifier),
-                onToggle = { SectionCollapse.toggle(section.id) },
+                onToggle = { SectionCollapse.toggle(section) },
             )
         }
         AnimatedVisibility(visible = !collapsed, enter = foldEnter(), exit = foldExit()) {
@@ -630,7 +631,7 @@ private fun pageListKeys(rows: List<PageRow>, hasHeader: Boolean, hasEmpty: Bool
             is PageRow.Heading -> add(headingKey(rowIndex))
             is PageRow.Section -> {
                 if (row.title != null) add("${sectionKey(rowIndex)}:title")
-                if (searching || !SectionCollapse.isCollapsed(row.id)) row.items.indices.forEach { add(sectionItemKey(rowIndex, it)) }
+                if (searching || !SectionCollapse.isCollapsed(row)) repeat(row.lines) { add(sectionItemKey(rowIndex, it)) }
             }
         }
     }

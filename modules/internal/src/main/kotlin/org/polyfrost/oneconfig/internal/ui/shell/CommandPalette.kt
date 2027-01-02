@@ -71,6 +71,7 @@ import org.polyfrost.design.ui.internal.components.rememberInteractionSource
 import org.polyfrost.design.ui.internal.themes.Accent
 import org.polyfrost.design.ui.internal.themes.LocalTheme
 import org.polyfrost.oneconfig.api.ui.v1.keybind.trackTextInputFocus
+import org.polyfrost.oneconfig.api.ui.v1.page.PageGroup
 import org.polyfrost.oneconfig.internal.ui.api.ConfigData
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.resolve
@@ -79,8 +80,10 @@ import org.polyfrost.oneconfig.internal.ui.navigation.graph.KeybindsGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModConfigRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ThemesGraph
+import org.polyfrost.oneconfig.internal.ui.navigation.inSettings
 import org.polyfrost.oneconfig.internal.ui.navigation.pageRoute
 import org.polyfrost.oneconfig.internal.ui.navigation.registeredPages
+import org.polyfrost.oneconfig.internal.ui.navigation.settingsRouteOf
 import org.polyfrost.oneconfig.internal.ui.screens.PREFERENCES_ID
 import org.polyfrost.oneconfig.internal.ui.screens.THEMES_ID
 import org.polyfrost.oneconfig.internal.ui.search.GlobalSettingIndex
@@ -397,7 +400,8 @@ private fun paletteHits(query: String): List<PaletteHit> {
         val title = runCatching { page.title.resolve() }.getOrNull() ?: return@forEach
         if (!searchMatches(title, query)) return@forEach
         val route = pageRoute(page)
-        add(PaletteHit("page:${page.id}", PaletteGroup.Pages, title, null, page.icon) { nav, _ -> nav.navigate(route) })
+        val location = PageGroup.SETTINGS.title.resolve().takeIf { page.inSettings }
+        add(PaletteHit("page:${page.id}", PaletteGroup.Pages, title, location, page.icon) { nav, _ -> nav.navigate(route) })
     }
 
     val documents = SearchCorpus.search(query, setOf(SearchScope.Mods, SearchScope.Options, SearchScope.Keybinds))
@@ -451,6 +455,7 @@ private fun openOption(row: SearchRow, anchor: Any?, navigation: ShellNavigation
     anchor?.let(navigation::jumpAfterNextNavigation)
     when {
         row.submenu != null -> navigation.navigate(ModConfigRoute(id, submenu = row.submenu))
+        settingsRouteOf(anchor) != null -> settingsRouteOf(anchor)?.let { navigation.navigate(it) }
         id == PREFERENCES_ID -> navigation.navigate(PreferencesGraph)
         id == THEMES_ID -> navigation.navigate(ThemesGraph)
         else -> navigation.navigate(ModConfigRoute(id))
