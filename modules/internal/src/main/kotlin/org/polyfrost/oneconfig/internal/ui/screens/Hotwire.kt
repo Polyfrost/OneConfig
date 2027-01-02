@@ -419,6 +419,7 @@ private data class HotwireFilters(val onlyUpdates: Boolean = false, val showLibr
 /** Every mod Hotwire can switch, in a denser grid than the mods page, where picked mods are turned on or off live */
 @Composable
 fun Hotwire() {
+    val entryId = rememberPageTabEntry()
     val bridge = HotwireBridge.instance ?: return HotwireUnavailable()
 
     // read again once Hotwire changed anything, as it may have been accepted in Hotwire's own screen
@@ -439,7 +440,6 @@ fun Hotwire() {
     DisposableEffect(Unit) { onDispose { HotwireUpdates.dismissReview() } }
     val availableUpdates = HotwireUpdates.modIds
     val navigation = LocalShell.current.navigation
-    val entryId = rememberPageTabEntry()
     val filters = navigation.pageTab(entryId) as? HotwireFilters ?: HotwireFilters()
     val onlyUpdates = filters.onlyUpdates
     // hidden unless asked for, as Hotwire's own list does, since they're only there for other mods

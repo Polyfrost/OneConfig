@@ -84,6 +84,7 @@ private data class AddTabs(
  */
 @Composable
 fun HotwireAdd(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
+    val entryId = rememberPageTabEntry()
     val bridge = HotwireBridge.instance ?: return HotwireUnavailable()
     // Forward still leads here from the Hotwire page, whose button for it is off while a search runs
     val search = remember(HotwireBridge.revision) { bridge.brokenModSearch() }
@@ -98,7 +99,6 @@ fun HotwireAdd(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
 
     val scope = rememberCoroutineScope()
     val navigation = LocalShell.current.navigation
-    val entryId = rememberPageTabEntry()
     val tabs = navigation.pageTab(entryId) as? AddTabs ?: AddTabs()
     val source = tabs.source
     val browse = remember { ModrinthBrowse() }
