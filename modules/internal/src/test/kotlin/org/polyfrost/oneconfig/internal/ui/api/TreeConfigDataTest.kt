@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.CompatSnapshots
+import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
 import org.polyfrost.oneconfig.api.ui.v1.ModToggles
@@ -131,6 +132,18 @@ class TreeConfigDataTest {
         tree.title = "Probe"
 
         assertSame(toggle, TreeConfigData(tree, ConfigSource.OC, null).toggle)
+    }
+
+    @Test
+    fun aCardKeepsItsMarkedSwitchOverOneFoundByItsTitle() {
+        installed("1.0")
+        ModToggles.register("probe", ModToggles.handle("probe"))
+        val marked = Properties.simple("active", "active", null, true, Boolean::class.javaObjectType)
+        marked.addMetadata(MASTER_TOGGLE, true)
+        val tree = Tree.tree("tcd-marked.json").put(marked)
+        tree.title = "Probe"
+
+        assertSame(marked, (TreeConfigData(tree, ConfigSource.OC, null).toggle as PropertyModToggle).property)
     }
 
     private companion object {
