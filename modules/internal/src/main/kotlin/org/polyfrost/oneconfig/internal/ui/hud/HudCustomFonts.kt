@@ -13,10 +13,15 @@ import org.polyfrost.oneconfig.api.hud.v1.internal.HudFontResolver
 import org.polyfrost.oneconfig.internal.ui.screens.fontChoices
 import org.polyfrost.oneconfig.internal.ui.themes.UiFonts
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
 
 class HudFontFaces : HudFontResolver {
     override fun resolve(family: String, weight: Int, italic: Boolean): String? = HudCustomFonts.resolve(family, weight, italic)
+
+    override fun onChange(listener: () -> Unit) {
+        HudCustomFonts.listeners += listener
+    }
 }
 
 internal object HudCustomFonts {
@@ -29,6 +34,12 @@ internal object HudCustomFonts {
     private val entries = mutableStateMapOf<String, Entry>()
 
     private val loading: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    internal val listeners: MutableList<() -> Unit> = CopyOnWriteArrayList()
+
+    internal fun changed() {
+        for (listener in listeners) listener()
+    }
 
     fun resolve(family: String, weight: Int, italic: Boolean): String? = face(family, weight, italic)?.key
 
@@ -64,6 +75,7 @@ internal object HudCustomFonts {
             UiFonts.ui.execute {
                 loading.remove(family)
                 entries[family] = if (faces.isEmpty()) Missing(revision) else Ready(faces, revision)
+                changed()
             }
         }
     }

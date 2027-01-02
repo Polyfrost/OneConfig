@@ -26,7 +26,6 @@
 
 package org.polyfrost.oneconfig.api.hud.v1
 
-import androidx.compose.runtime.mutableStateMapOf
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -122,6 +121,7 @@ class TextHudTest {
         assertEquals("poppins", hud.getPoppinsFontName())
 
         loaded["Nunito"] = "nunito"
+        HudFonts.refreshAll()
         assertEquals(Font.Poppins, hud.font)
         assertEquals("nunito-400", hud.getPoppinsFontName())
         hud.textWeight = Weight.Medium
@@ -129,7 +129,26 @@ class TextHudTest {
         assertEquals("nunito-500-italic", hud.getPoppinsFontName())
 
         loaded.remove("Nunito")
+        HudFonts.refreshAll()
         assertEquals(Font.Minecraft, hud.font)
+    }
+
+    @Test
+    fun drawingDoesNotResolveTheFontFamily() {
+        var resolves = 0
+        HudFonts.override = HudFontResolver { _, _, _ -> resolves++; "nunito" }
+        try {
+            val hud = TestMutableTextHud("Font")
+            hud.fontFamily = "Nunito"
+            val before = resolves
+            repeat(100) {
+                hud.font
+                hud.getPoppinsFontName()
+            }
+            assertEquals(before, resolves)
+        } finally {
+            HudFonts.override = null
+        }
     }
 
     @Test
@@ -167,7 +186,7 @@ class TextHudTest {
     }
 
     private fun withFonts(block: (MutableMap<String, String>) -> Unit) {
-        val loaded = mutableStateMapOf<String, String>()
+        val loaded = HashMap<String, String>()
         HudFonts.override = HudFontResolver { family, weight, italic -> loaded[family]?.let { "$it-$weight" + if (italic) "-italic" else "" } }
         try {
             block(loaded)

@@ -32,9 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -1513,17 +1511,19 @@ public abstract class Hud(
     private var _staticH: MutableState<Float> = mutableFloatStateOf(48f)
     public open var staticH: Float get() = _staticH.value; set(v) { _staticH.put(v) }
 
+    private var _familyFace: MutableState<String?> = mutableStateOf(null)
+
     private var _font: MutableState<Font> = mutableStateOf(Font.Minecraft)
 
     /** The font to draw with, which is [Font.Poppins] while [getPoppinsFontName] names a face of [fontFamily] */
     public var font: Font
-        get() = if (familyFace != null) Font.Poppins else _font.value
+        get() = if (_familyFace.value != null) Font.Poppins else _font.value
         set(v) { _font.value = v }
 
     internal var storedFont: Font get() = _font.value; set(v) { _font.value = v }
 
     private var _fontFamily: MutableState<String> = mutableStateOf("")
-    public var fontFamily: String get() = _fontFamily.value; set(v) { _fontFamily.value = v }
+    public var fontFamily: String get() = _fontFamily.value; set(v) { _fontFamily.value = v; refreshFace() }
 
     private var _caseType: MutableState<Int> = mutableIntStateOf(0)
     public var caseType: Int get() = _caseType.value; set(v) { _caseType.value = v }
@@ -1532,21 +1532,22 @@ public abstract class Hud(
     public var textScale: Float get() = _textScale.value; set(v) { _textScale.value = v }
 
     private var _textBold: MutableState<Boolean> = mutableStateOf(false)
-    public var textBold: Boolean get() = _textBold.value; set(v) { _textBold.value = v }
+    public var textBold: Boolean get() = _textBold.value; set(v) { _textBold.value = v; refreshFace() }
 
     private var _textItalic: MutableState<Boolean> = mutableStateOf(false)
-    public var textItalic: Boolean get() = _textItalic.value; set(v) { _textItalic.value = v }
+    public var textItalic: Boolean get() = _textItalic.value; set(v) { _textItalic.value = v; refreshFace() }
 
     private var _textUnderline: MutableState<Boolean> = mutableStateOf(false)
     public var textUnderline: Boolean get() = _textUnderline.value; set(v) { _textUnderline.value = v }
 
     private var _textWeight: MutableState<Weight> = mutableStateOf(Weight.Regular)
-    public var textWeight: Weight get() = _textWeight.value; set(v) { _textWeight.value = v }
+    public var textWeight: Weight get() = _textWeight.value; set(v) { _textWeight.value = v; refreshFace() }
 
-    private var _familyFace: State<String?> = familyFaceState()
-    private val familyFace: String? get() = if (fontFamily.isEmpty()) null else _familyFace.value
-
-    private fun familyFaceState(): State<String?> = derivedStateOf { HudFonts.resolve(fontFamily, HudFonts.weightOf(this), textItalic) }
+    internal fun refreshFace() {
+        val family = fontFamily
+        if (family.isNotEmpty()) HudFonts.track(this)
+        _familyFace.value = HudFonts.resolve(family, HudFonts.weightOf(this), textItalic)
+    }
 
     private var _textAlign: MutableState<Int> = mutableIntStateOf(1)
     public var textAlign: Int get() = _textAlign.value; set(v) { _textAlign.value = v }
@@ -1573,7 +1574,7 @@ public abstract class Hud(
     }
 
     public fun getPoppinsFontName(): String {
-        familyFace?.let { return it }
+        _familyFace.value?.let { return it }
         val base = when {
             textBold || textWeight == Weight.Bold -> "poppins-bold"
             textWeight == Weight.Thin -> "poppins-thin"
@@ -2472,7 +2473,8 @@ public abstract class Hud(
         _textItalic = mutableStateOf(this@Hud.textItalic)
         _textUnderline = mutableStateOf(this@Hud.textUnderline)
         _textWeight = mutableStateOf(this@Hud.textWeight)
-        _familyFace = familyFaceState()
+        _familyFace = mutableStateOf(null)
+        refreshFace()
         _textAlign = mutableStateOf(this@Hud.textAlign)
         _useGuiScale = mutableStateOf(this@Hud.useGuiScale)
         _customScale = mutableStateOf(this@Hud.customScale)

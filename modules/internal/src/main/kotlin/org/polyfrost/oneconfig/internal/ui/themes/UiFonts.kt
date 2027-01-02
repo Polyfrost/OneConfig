@@ -18,6 +18,7 @@ import org.polyfrost.design.ui.theme.LoadedFonts
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
 import org.polyfrost.oneconfig.api.platform.v1.DesktopHelper
 import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.oneconfig.internal.ui.hud.HudCustomFonts
 import org.polyfrost.oneconfig.utils.v1.Multithreading
 import java.lang.ref.WeakReference
 import java.nio.file.Files
@@ -134,6 +135,7 @@ object UiFonts {
         if (scan.order <= revision) return
         revision = scan.order
         families = scan.families
+        HudCustomFonts.changed()
     }
 
     internal class InstallFailure(val file: String, val reason: FontProblemReason)

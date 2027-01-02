@@ -3,13 +3,14 @@ package org.polyfrost.oneconfig.api.hud.v1
 import org.polyfrost.oneconfig.api.hud.v1.internal.HudFontResolver
 import java.util.ServiceConfigurationError
 import java.util.ServiceLoader
+import java.util.WeakHashMap
 
 internal object HudFonts {
     private const val BOLD_WEIGHT = 700
 
     private val service: HudFontResolver? by lazy {
         try {
-            ServiceLoader.load(HudFontResolver::class.java, HudFontResolver::class.java.classLoader).firstOrNull()
+            ServiceLoader.load(HudFontResolver::class.java, HudFontResolver::class.java.classLoader).firstOrNull()?.also { it.onChange(::refreshAll) }
         } catch (_: ServiceConfigurationError) {
             null
         }
@@ -17,6 +18,17 @@ internal object HudFonts {
 
     @Volatile
     var override: HudFontResolver? = null
+
+    private val tracked = WeakHashMap<Hud, Unit>()
+
+    fun track(hud: Hud) {
+        synchronized(tracked) { tracked[hud] = Unit }
+    }
+
+    fun refreshAll() {
+        val huds = synchronized(tracked) { tracked.keys.toList() }
+        for (hud in huds) hud.refreshFace()
+    }
 
     fun resolve(family: String, weight: Int, italic: Boolean): String? {
         if (family.isEmpty()) return null
