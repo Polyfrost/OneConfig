@@ -149,6 +149,7 @@ import org.polyfrost.oneconfig.internal.ui.shell.LocalShell
 import org.polyfrost.oneconfig.internal.ui.shell.PageGutter
 import org.polyfrost.oneconfig.internal.ui.shell.ShellNavigation
 import org.polyfrost.oneconfig.internal.ui.shell.pageSearchQuery
+import org.polyfrost.oneconfig.internal.ui.shell.rememberPageTabEntry
 import org.polyfrost.oneconfig.internal.ui.shell.rememberRestorableLazyGridState
 import org.polyfrost.oneconfig.utils.v1.ClipboardHelper
 
@@ -193,7 +194,9 @@ private fun DecoratedModsPage(decorators: List<ModsPageDecorator>, index: Int) {
 
 @Composable
 private fun ModsPage() {
-    var activeCategory by remember { mutableStateOf(ModCategory.All) }
+    val navigation = LocalShell.current.navigation
+    val entryId = rememberPageTabEntry()
+    val activeCategory = navigation.pageTab(entryId) as? ModCategory ?: ModCategory.All
 
     Column(verticalArrangement = Arrangement.spacedBy(19.dp)) {
         val cards = ConfigRegistry.modCardConfigs
@@ -210,7 +213,7 @@ private fun ModsPage() {
             TabStrip(
                 tabs,
                 activeCategory,
-                { activeCategory = it },
+                { navigation.selectPageTab(entryId, it) },
                 Modifier.padding(horizontal = PageGutter),
             )
         }

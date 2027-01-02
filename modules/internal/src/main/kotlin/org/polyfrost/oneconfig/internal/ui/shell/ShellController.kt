@@ -2,6 +2,7 @@ package org.polyfrost.oneconfig.internal.ui.shell
 
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -302,6 +303,7 @@ class ShellNavigation internal constructor(
         val category: String? = null,
         val searchQuery: String = "",
         val pageArgument: Any? = null,
+        val pageTab: Any? = null,
     )
 
     private var host: NavHostController? = null
@@ -318,6 +320,28 @@ class ShellNavigation internal constructor(
 
     /** Last selected settings tab per page key restored when a page is reopened or navigated back to */
     private val selectedCategories = mutableStateMapOf<String, String>()
+
+    /** The tab picked on each page still being shown, by its nav entry id */
+    private val pageTabs = mutableStateMapOf<String, Any>()
+
+    fun pageTab(entryId: String): Any? = pageTabs[entryId]
+
+    fun selectPageTab(entryId: String, tab: Any) {
+        pageTabs[entryId] = tab
+    }
+
+    fun forgetPageTab(entryId: String) {
+        pageTabs.remove(entryId)
+    }
+
+    private fun recordPageTab() {
+        currentEntry = currentEntry.copy(pageTab = host?.currentBackStackEntry?.id?.let(pageTabs::get))
+    }
+
+    private fun restorePageTab(host: NavHostController, entry: Entry) {
+        val id = host.currentBackStackEntry?.id ?: return
+        entry.pageTab?.let { pageTabs[id] = it }
+    }
 
     /**
      * The option or group the page just opened should scroll to and highlight, see [jumpTo]
@@ -434,6 +458,7 @@ class ShellNavigation internal constructor(
         val query = if (clearSearch) "" else search.query
         prepareSwap(route)
         transitions.prepare(animate, back = false)
+        recordPageTab()
         host.navigate(route)
         forwardStack.clear()
         if (!layout.options.sidebar && transitions.awaitingInitialRoute) backStack.clear()
@@ -508,6 +533,7 @@ class ShellNavigation internal constructor(
         prepareSwap(previous.route)
         transitions.prepare(ThemeConfig.showPageAnimations, back = true)
         restoreArgument(previous)
+        recordPageTab()
         runCatching { host.navigate(previous.route) }.onFailure {
             LOGGER.error("Failed to navigate back to {}", previous.route, it)
             (previous.route as? PageRoute)?.let { route -> PageArguments.clear(route.pageId) }
@@ -517,6 +543,7 @@ class ShellNavigation internal constructor(
         forwardStack.addLast(currentEntry.withCurrentState())
         currentEntry = backStack.removeLast()
         applyCategory(currentEntry)
+        restorePageTab(host, currentEntry)
         search.bind(host.currentBackStackEntry?.id, currentEntry.searchQuery)
         lastRoute = currentEntry.route
         instantSearch()
@@ -530,6 +557,7 @@ class ShellNavigation internal constructor(
         prepareSwap(next.route)
         val host = if (samePage) null else (readyHost() ?: return)
         forwardStack.removeLast()
+        if (host != null) recordPageTab()
         backStack.addLast(currentEntry.withCurrentState())
         currentEntry = next
         if (host != null) seedRouteCategory(next.route)
@@ -543,6 +571,7 @@ class ShellNavigation internal constructor(
         updateArrows()
         restoreArgument(next)
         host.navigate(next.route)
+        restorePageTab(host, next)
         search.bind(host.currentBackStackEntry?.id, next.searchQuery)
         instantSearch()
     }
@@ -574,6 +603,16 @@ class ShellNavigation internal constructor(
         val argument = entry.pageArgument ?: return
         PageArguments.offer(route.pageId, argument)
     }
+}
+
+@Composable
+fun rememberPageTabEntry(): String {
+    val navigation = LocalShell.current.navigation
+    val entryId = (LocalLifecycleOwner.current as? NavBackStackEntry)?.id.orEmpty()
+    DisposableEffect(entryId) {
+        onDispose { navigation.forgetPageTab(entryId) }
+    }
+    return entryId
 }
 
 @Composable
