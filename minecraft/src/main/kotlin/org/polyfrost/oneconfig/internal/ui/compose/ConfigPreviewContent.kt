@@ -20,7 +20,6 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import com.mojang.blaze3d.pipeline.RenderTarget
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
@@ -57,6 +56,12 @@ import net.minecraft.client.renderer.CachedOrthoProjectionMatrixBuffer
 
 //? if >= 1.21.8 && < 26.2
 //import net.minecraft.client.renderer.fog.FogRenderer
+
+internal fun previewGuiSize(layoutSize: Int, viewportWidth: Int, windowWidth: Int, guiScale: Int): Int {
+    val pixels = layoutSize.toLong() * viewportWidth
+    val unit = windowWidth.toLong() * guiScale
+    return ((pixels + unit - 1) / unit).toInt()
+}
 
 internal object ConfigPreviewContent {
     private val LOGGER = LogManager.getLogger("OneConfig/UI")
@@ -123,8 +128,15 @@ internal object ConfigPreviewContent {
 
         // game frames since the UI last drew this preview, which it only does while the preview is visible
         private var undrawnFrames = RELEASE_FRAMES
-        private var fractionW = 0f
-        private var fractionH = 0f
+        private var layoutWidth = 0
+        private var layoutHeight = 0
+        private var sizeChanged = false
+        private var pixelRatio = 0f
+        private var guiScale = 0
+        private var guiWidth = 0
+        private var guiHeight = 0
+        private var blitWidth = 0f
+        private var blitHeight = 0f
 
         val origin = FloatArray(2)
         private var offscreen: PolyOffscreen? = null
@@ -136,8 +148,11 @@ internal object ConfigPreviewContent {
             val at = coordinates.localToRoot(Offset.Zero)
             origin[0] = at.x / root.width
             origin[1] = at.y / root.height
-            fractionW = coordinates.size.width.toFloat() / root.width
-            fractionH = coordinates.size.height.toFloat() / root.height
+            val size = coordinates.size
+            if (size.width == layoutWidth && size.height == layoutHeight) return
+            layoutWidth = size.width
+            layoutHeight = size.height
+            sizeChanged = true
         }
 
         fun draw(scope: DrawScope) {
@@ -155,9 +170,7 @@ internal object ConfigPreviewContent {
             }
             undrawnFrames = 0
             val target = offscreen ?: return
-            val w = scope.size.width
-            val h = scope.size.height
-            scope.drawPoly { with(target) { it.blit(0f, 0f, w, h) } }
+            scope.drawPoly { with(target) { it.blit(0f, 0f, blitWidth, blitHeight) } }
         }
 
         fun tick() {
@@ -173,13 +186,26 @@ internal object ConfigPreviewContent {
         }
 
         private fun renderPreview() {
-            val width = ceil(fractionW * McWindow.viewportWidth()).toInt()
-            val height = ceil(fractionH * McWindow.viewportHeight()).toInt()
-            if (width <= 0 || height <= 0) return
+            val viewportWidth = McWindow.viewportWidth()
+            val windowWidth = McWindow.windowWidth()
+            if (layoutWidth <= 0 || layoutHeight <= 0 || viewportWidth <= 0 || windowWidth <= 0) return
+            val ratio = viewportWidth.toFloat() / windowWidth
+            val scale = McWindow.guiScale().coerceAtLeast(1)
+            if (sizeChanged || ratio != pixelRatio || scale != guiScale) {
+                sizeChanged = false
+                pixelRatio = ratio
+                guiScale = scale
+                guiWidth = previewGuiSize(layoutWidth, viewportWidth, windowWidth, scale)
+                guiHeight = previewGuiSize(layoutHeight, viewportWidth, windowWidth, scale)
+                blitWidth = guiWidth * scale / ratio
+                blitHeight = guiHeight * scale / ratio
+            }
+            val width = guiWidth * scale
+            val height = guiHeight * scale
             val target = offscreen ?: PolyOffscreen(width, height).also { offscreen = it }
             target.resize(width, height)
             try {
-                target.render { target.renderTarget?.let { render(preview, it, width, height, origin) } }
+                target.render { target.renderTarget?.let { render(preview, it, guiWidth, guiHeight, scale, origin) } }
             } catch (t: Throwable) {
                 failed = true
                 LOGGER.error("Config preview failed; hiding it", t)
@@ -195,11 +221,7 @@ internal object ConfigPreviewContent {
 
     private const val RELEASE_FRAMES = 60
 
-    private fun render(preview: ConfigPreview, target: RenderTarget, width: Int, height: Int, origin: FloatArray) {
-        val scale = McWindow.guiScale().coerceAtLeast(1)
-        val guiWidth = width / scale
-        val guiHeight = height / scale
-        if (guiWidth <= 0 || guiHeight <= 0) return
+    private fun render(preview: ConfigPreview, target: RenderTarget, guiWidth: Int, guiHeight: Int, scale: Int, origin: FloatArray) {
         val mx = mouseX - (origin[0] * McWindow.guiWidth()).roundToInt()
         val my = mouseY - (origin[1] * McWindow.guiHeight()).roundToInt()
         val tickDelta = partialTick()
