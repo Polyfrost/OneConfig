@@ -185,6 +185,36 @@ private val externalStaticSize = object : ClassValue<Boolean>() {
 
 internal val hudStateWrites = AtomicInteger()
 
+private class HudWriteCounter(private val writes: AtomicInteger) : (Any) -> Unit {
+    override fun invoke(state: Any) {
+        writes.incrementAndGet()
+    }
+}
+
+private const val PENDING_WRITE_TTL_NANOS = 10_000_000_000L
+
+private class PendingHudWrites(private val writes: AtomicInteger) : (Set<Any>, Snapshot) -> Unit {
+    private class PendingWrite(hud: Hud) : WeakReference<Hud>(hud) {
+        val at = System.nanoTime()
+    }
+
+    private val pending = WeakHashMap<Any, PendingWrite>()
+
+    fun add(state: Any, hud: Hud) {
+        synchronized(pending) { pending[state] = PendingWrite(hud) }
+    }
+
+    override fun invoke(changed: Set<Any>, snapshot: Snapshot) {
+        if (changed.isNotEmpty()) writes.incrementAndGet()
+        synchronized(pending) {
+            if (pending.isEmpty()) return
+            for (state in changed) pending.remove(state)?.get()?.bumpRevision()
+            val cutoff = System.nanoTime() - PENDING_WRITE_TTL_NANOS
+            pending.values.removeIf { it.at - cutoff < 0 }
+        }
+    }
+}
+
 private val externalRedraw = object : ClassValue<Boolean>() {
     override fun computeValue(type: Class<*>): Boolean = type.overrides("getAlwaysRedraw")
 }
@@ -1786,14 +1816,14 @@ public abstract class Hud(
 
     internal val stateRevision: Int get() = revision.get()
 
-    private fun bumpRevision() {
+    internal fun bumpRevision() {
         revision.incrementAndGet()
     }
 
     private fun <T> MutableState<T>.put(v: T) {
         if (Snapshot.withoutReadObservation { value } == v) return
         value = v
-        if (Snapshot.isInSnapshot) synchronized(pendingWrites) { pendingWrites[this] = PendingWrite(this@Hud) }
+        if (Snapshot.isInSnapshot) pendingWrites.add(this, this@Hud)
         else bumpRevision()
     }
 
@@ -2498,13 +2528,7 @@ public abstract class Hud(
     }
 
     private companion object {
-        private class PendingWrite(hud: Hud) : WeakReference<Hud>(hud) {
-            val at = System.nanoTime()
-        }
-
-        private const val PENDING_WRITE_TTL_NANOS = 10_000_000_000L
-
-        private val pendingWrites = WeakHashMap<Any, PendingWrite>()
+        private val pendingWrites = PendingHudWrites(hudStateWrites)
 
         private var instancesRevisionCache = 0
         private var instancesRevisionWrites = -1
@@ -2519,16 +2543,8 @@ public abstract class Hud(
         }
 
         init {
-            Snapshot.registerGlobalWriteObserver { hudStateWrites.incrementAndGet() }
-            Snapshot.registerApplyObserver { changed, _ ->
-                if (changed.isNotEmpty()) hudStateWrites.incrementAndGet()
-                synchronized(pendingWrites) {
-                    if (pendingWrites.isEmpty()) return@registerApplyObserver
-                    for (state in changed) pendingWrites.remove(state)?.get()?.bumpRevision()
-                    val cutoff = System.nanoTime() - PENDING_WRITE_TTL_NANOS
-                    pendingWrites.values.removeIf { it.at - cutoff < 0 }
-                }
-            }
+            Snapshot.registerGlobalWriteObserver(HudWriteCounter(hudStateWrites))
+            Snapshot.registerApplyObserver(pendingWrites)
         }
 
         private fun sanitizeHudCapturedDefaults(tree: Tree) {
