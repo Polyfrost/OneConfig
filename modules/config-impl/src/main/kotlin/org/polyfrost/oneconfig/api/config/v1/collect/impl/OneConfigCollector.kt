@@ -55,6 +55,7 @@ import org.polyfrost.oneconfig.api.config.v1.annotations.Submenu
 import org.polyfrost.oneconfig.api.config.v1.annotations.Text
 import org.polyfrost.oneconfig.api.config.v1.annotations.TranslatedDefault
 import org.polyfrost.oneconfig.utils.v1.MHUtils
+import org.polyfrost.oneconfig.utils.v1.MHUtils.setAccessible
 import java.lang.reflect.Array
 import java.lang.reflect.Field
 import java.lang.reflect.Method
@@ -133,7 +134,7 @@ public open class OneConfigCollector : ReflectiveCollector(4) {
             val t = Tree.tree(f.name)
             try {
                 t.addMetadata(MHUtils.getAnnotationValues(a).getOrThrow())
-                handle(t, MHUtils.instantiate(f.type, true).getOrThrow(), maxDepth)
+                handle(t, f.setAccessible().get(src) ?: MHUtils.instantiate(f.type, true).getOrThrow(), maxDepth)
             } catch (e: Throwable) {
                 throw IllegalStateException("Failed to collect accordion-type field " + f.name, e)
             }
