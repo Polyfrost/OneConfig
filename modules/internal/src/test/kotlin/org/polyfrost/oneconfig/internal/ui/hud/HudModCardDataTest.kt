@@ -152,6 +152,7 @@ class HudModCardDataTest {
         HudManager.register(hud, NAMESPACED_OWNER_ID)
 
         assertEquals("/assets/namespaced/icon.svg", generatedCardFor(TestHud::class.java).icon)
+        assertEquals(NAMESPACED_OWNER_ID + "/main.json", configForHud(NAMESPACED_OWNER_ID)?.id)
     }
 
     @Test
@@ -167,6 +168,7 @@ class HudModCardDataTest {
 
         assertEquals("hud", card.icon)
         assertNull(card.authors)
+        assertNull(configForHud(UNKNOWN_OWNER_ID + "/hud"))
     }
 
     @Test
