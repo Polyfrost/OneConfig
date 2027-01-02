@@ -341,7 +341,7 @@ private fun SharedCell(option: SharedOption, huds: List<Hud>, edits: SharedEdits
                 ModifierButtons(
                     option.flags.map { flag ->
                         val value = flag.resolve(huds)
-                        ModifierToggle(flag.icon, hudPanelText(flag.icon, flag.label), value.isOn()) {
+                        ModifierToggle(flag.icon, hudPanelText(flag.icon, flag.label), value.isOn(), value.isMixed()) {
                             flag.apply(huds, !value.isOn())
                             edits.bump()
                         }

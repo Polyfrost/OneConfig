@@ -32,6 +32,8 @@ import org.polyfrost.compose.render.PolyColor
 import org.polyfrost.design.ui.components.ColorSwatchButton
 import org.polyfrost.design.ui.components.ControlSize
 import org.polyfrost.design.ui.components.IconButton
+import org.polyfrost.design.ui.components.IconButtonDefaults
+import org.polyfrost.design.ui.components.IconButtonStyle
 import org.polyfrost.design.ui.components.NumberField
 import org.polyfrost.design.ui.components.RadioGroup
 import org.polyfrost.design.ui.components.Switch
@@ -43,6 +45,7 @@ import org.polyfrost.oneconfig.api.ui.v1.ExperimentalOneConfigUiApi
 import org.polyfrost.oneconfig.internal.ui.components.Text
 import org.polyfrost.oneconfig.internal.ui.components.settings.Dropdown
 import org.polyfrost.oneconfig.internal.ui.components.settings.LimitedDropdown
+import org.polyfrost.oneconfig.internal.ui.components.translated
 import org.polyfrost.oneconfig.internal.ui.fonts.fontFileDrop
 import org.polyfrost.oneconfig.internal.ui.hud.HudCustomFonts
 import org.polyfrost.oneconfig.internal.ui.hud.HudFontChoice
@@ -461,12 +464,13 @@ fun Style(hud: Hud?, query: String) {
     }
 }
 
-internal class ModifierToggle(val icon: String, val label: String, val selected: Boolean, val onToggle: () -> Unit)
+internal class ModifierToggle(val icon: String, val label: String, val selected: Boolean, val mixed: Boolean = false, val onToggle: () -> Unit)
 
 /** A row of icon switches that light up while on */
 @Composable
 internal fun ModifierButtons(toggles: List<ModifierToggle>) {
     val theme = LocalTheme.current
+    val mixedShape = IconButtonDefaults.shape(IconButtonStyle.Ghost)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -481,10 +485,11 @@ internal fun ModifierButtons(toggles: List<ModifierToggle>) {
             for (toggle in toggles) {
                 IconButton(
                     toggle.icon,
-                    toggle.label,
-                    modifier = Modifier.size(28.dp),
+                    if (toggle.mixed) "${toggle.label} (${translated("oneconfig.control.mixed", "Mixed")})" else toggle.label,
+                    modifier = Modifier.size(28.dp).background(theme.accentBrush, mixedShape, alpha = if (toggle.mixed) 0.5f else 0f),
                     size = ControlSize.Large,
                     selected = toggle.selected,
+                    restTint = if (toggle.mixed) theme.textColor else Color.Unspecified,
                     onClick = toggle.onToggle,
                 )
             }
