@@ -30,6 +30,9 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.util.Locale
+import java.util.concurrent.CompletableFuture
+import net.minecraft.client.Minecraft
 import org.lwjgl.system.MemoryStack
 import org.polyfrost.oneconfig.api.notifications.v1.Notifications
 import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi
@@ -43,13 +46,11 @@ import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi.Companion.OK_CANCEL_DIALO
 import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi.Companion.YES_NO_CANCEL_DIALOG
 import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi.Companion.YES_NO_DIALOG
 import java.nio.file.InvalidPathException
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.LockSupport
 import java.util.regex.Pattern
 import kotlin.math.min
-import net.minecraft.client.Minecraft
 import org.lwjgl.sdl.SDL_DialogFileCallback
 import org.lwjgl.sdl.SDL_DialogFileFilter
 import org.lwjgl.sdl.SDL_MessageBoxButtonData
@@ -73,6 +74,10 @@ import org.lwjgl.sdl.SDLEvents.SDL_EVENT_MOUSE_WHEEL
 import org.lwjgl.sdl.SDLEvents.SDL_EVENT_TEXT_INPUT
 import org.lwjgl.sdl.SDLEvents.SDL_PumpEvents
 import org.lwjgl.sdl.SDLEvents.SDL_SetEventEnabled
+import org.lwjgl.sdl.SDLHints.SDL_GetHint
+import org.lwjgl.sdl.SDLHints.SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS
+import org.lwjgl.sdl.SDLHints.SDL_ResetHint
+import org.lwjgl.sdl.SDLHints.SDL_SetHint
 import org.lwjgl.sdl.SDLMessageBox.SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT
 import org.lwjgl.sdl.SDLMessageBox.SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT
 import org.lwjgl.sdl.SDLMessageBox.SDL_MESSAGEBOX_ERROR
@@ -93,11 +98,16 @@ import org.lwjgl.system.MemoryUtil.memUTF8
 import org.lwjgl.system.Pointer.POINTER_SIZE
 
 //?} else {
-/*import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi.Companion.INFO_ICON
+/*import org.polyfrost.oneconfig.api.platform.v1.Platform
+import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi.Companion.INFO_ICON
 import org.polyfrost.oneconfig.api.ui.v1.api.TinyFdApi.Companion.OK_DIALOG
-import java.util.Locale
+import org.polyfrost.oneconfig.internal.ui.keybind.minecraftOrNull
 import java.util.concurrent.locks.ReentrantLock
 import org.lwjgl.PointerBuffer
+import org.lwjgl.glfw.GLFW.GLFW_AUTO_ICONIFY
+import org.lwjgl.glfw.GLFW.GLFW_FALSE
+import org.lwjgl.glfw.GLFW.glfwGetWindowAttrib
+import org.lwjgl.glfw.GLFW.glfwSetWindowAttrib
 import org.lwjgl.system.MemoryUtil
 import org.lwjgl.util.tinyfd.TinyFileDialogs
 *///?}
@@ -142,6 +152,7 @@ class TinyFdApiImpl : TinyFdApi {
             // SDL dialogs must be opened from its main thread, the render thread (also the process main thread on macOS
             // due to -XstartOnFirstThread), but they return right away and hand the result to the callback later
             onRenderThread {
+                holdFullscreen()
                 val props = SDL_CreateProperties()
                 dialogOpened()
                 try {
@@ -170,6 +181,7 @@ class TinyFdApiImpl : TinyFdApi {
                 memFree(filters.pattern())
                 filters.free()
             }
+            onRenderThread(::releaseFullscreen)
         }
     }
 
@@ -252,6 +264,29 @@ class TinyFdApiImpl : TinyFdApi {
 
     companion object {
         private val LOGGER = LoggerFactory.getLogger("OneConfig/Dialogs")
+        private val OS = System.getProperty("os.name", "").lowercase(Locale.ROOT)
+        private val WINDOWS = OS.contains("win")
+
+        private var fullscreenHolds = 0
+        private var restoreMinimizeOnFocusLoss: () -> Unit = {}
+
+        private fun holdFullscreen() {
+            if (!WINDOWS) return
+            if (fullscreenHolds == 0) restoreMinimizeOnFocusLoss = disableMinimizeOnFocusLoss()
+            fullscreenHolds++
+        }
+
+        private fun releaseFullscreen() {
+            if (!WINDOWS) return
+            if (--fullscreenHolds == 0) restoreMinimizeOnFocusLoss()
+        }
+
+        // Minecraft#execute queues the task when called from inside another one and the caller would then wait on itself
+        private fun onRenderThread(task: Runnable) {
+            val minecraft = Minecraft.getInstance()
+            if (minecraft.isSameThread) task.run()
+            else minecraft.execute(task)
+        }
 
         //? if sdl {
         private val EXTENSION = Pattern.compile("[A-Za-z0-9_.-]+")
@@ -260,6 +295,15 @@ class TinyFdApiImpl : TinyFdApi {
         private val BLOCKED_INPUT = intArrayOf(
             SDL_EVENT_MOUSE_MOTION, SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_EVENT_MOUSE_WHEEL, SDL_EVENT_KEY_DOWN, SDL_EVENT_TEXT_INPUT
         )
+
+        private fun disableMinimizeOnFocusLoss(): () -> Unit {
+            val previous = SDL_GetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS)
+            SDL_SetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "0")
+            return {
+                if (previous == null) SDL_ResetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS)
+                else SDL_SetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, previous)
+            }
+        }
 
         private fun <T> open(description: String, fallback: T, dialog: () -> T): T {
             try {
@@ -279,13 +323,6 @@ class TinyFdApiImpl : TinyFdApi {
             for (type in BLOCKED_INPUT) SDL_SetEventEnabled(type, enabled)
         }
 
-        // Minecraft#execute queues the task when called from inside another one and the caller would then wait on itself
-        private fun onRenderThread(task: Runnable) {
-            val minecraft = Minecraft.getInstance()
-            if (minecraft.isSameThread) task.run()
-            else minecraft.execute(task)
-        }
-
         private fun <T> await(result: CompletableFuture<T>): T {
             if (Minecraft.getInstance().isSameThread) {
                 // the result arrives through events this thread has to pump and on Windows the dialog also waits for it to
@@ -303,6 +340,7 @@ class TinyFdApiImpl : TinyFdApi {
             // unlike file dialogs these are synchronous and SDL requires them on the main thread which is the render thread
             // so it stays blocked until the message box is closed
             onRenderThread {
+                holdFullscreen()
                 try {
                     MemoryStack.stackPush().use { stack ->
                         // the first button accepts and every other one declines
@@ -337,6 +375,8 @@ class TinyFdApiImpl : TinyFdApi {
                     }
                 } catch (t: Throwable) {
                     result.completeExceptionally(t)
+                } finally {
+                    releaseFullscreen()
                 }
             }
             return result.join()
@@ -375,9 +415,7 @@ class TinyFdApiImpl : TinyFdApi {
             }
         }
         //?} else {
-        /*private val OS = System.getProperty("os.name", "").lowercase(Locale.ROOT)
-        private val WINDOWS = OS.contains("win")
-        private val MAC = OS.contains("mac") || OS.contains("darwin")
+        /*private val MAC = OS.contains("mac") || OS.contains("darwin")
 
         private const val SHELL_METACHARACTERS = "'\"`\$\\\r\u0000"
 
@@ -397,6 +435,8 @@ class TinyFdApiImpl : TinyFdApi {
         // description is what the dialog does for logging such as "open file selector"
         // fallback is returned if no dialog can be shown or it failed
         private fun <T> open(description: String, fallback: T, dialog: () -> T): T {
+            val hold = WINDOWS && minecraftOrNull()?.window?.isFullscreen == true
+            if (hold) CompletableFuture.runAsync(::holdFullscreen) { onRenderThread(it) }.join()
             DIALOG_LOCK.lock()
             try {
                 if (noGraphicalBackend()) return fallback
@@ -406,7 +446,15 @@ class TinyFdApiImpl : TinyFdApi {
                 return fallback
             } finally {
                 DIALOG_LOCK.unlock()
+                if (hold) onRenderThread(::releaseFullscreen)
             }
+        }
+
+        private fun disableMinimizeOnFocusLoss(): () -> Unit {
+            val window = Platform.compatibility().windowHandle()
+            val previous = glfwGetWindowAttrib(window, GLFW_AUTO_ICONIFY)
+            glfwSetWindowAttrib(window, GLFW_AUTO_ICONIFY, GLFW_FALSE)
+            return { glfwSetWindowAttrib(window, GLFW_AUTO_ICONIFY, previous) }
         }
 
         // must be called while holding DIALOG_LOCK
