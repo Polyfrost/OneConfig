@@ -37,6 +37,7 @@ import com.electronwill.nightconfig.json.JsonFormat
 import com.electronwill.nightconfig.json.JsonParser
 import org.jetbrains.annotations.ApiStatus
 import org.polyfrost.oneconfig.api.config.v1.internal.AtomicFiles
+import org.polyfrost.oneconfig.api.config.v1.serialize.impl.NonFiniteNumbers
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -216,7 +217,7 @@ public class CompatSnapshotStore {
     }
 
     @Synchronized
-    internal fun encode(snapshot: Map<String, *>): ByteArray = writer.writeToString(toConfig(snapshot)).toByteArray(StandardCharsets.UTF_8)
+    internal fun encode(snapshot: Map<String, *>): ByteArray = writer.writeToString(toConfig(snapshot).also(NonFiniteNumbers::removeFrom)).toByteArray(StandardCharsets.UTF_8)
 
     @Throws(IOException::class)
     @Synchronized

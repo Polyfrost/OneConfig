@@ -602,8 +602,6 @@ public class CompatSnapshots private constructor() : ConfigManager.ProfileChange
         }
 
         private fun isStorable(value: Any?): Boolean {
-            if (value is Float) return value.isFinite()
-            if (value is Double) return value.isFinite()
             if (value == null || value is CharSequence || value is Number ||
                     value is Boolean || value is Enum<*>) return true
             if (value is List<*>) {

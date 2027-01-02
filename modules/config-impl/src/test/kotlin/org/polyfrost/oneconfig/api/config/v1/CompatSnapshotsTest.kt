@@ -26,6 +26,8 @@
 
 package org.polyfrost.oneconfig.api.config.v1
 
+import com.electronwill.nightconfig.core.Config as NightConfig
+import com.electronwill.nightconfig.json.JsonFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -174,7 +176,7 @@ class CompatSnapshotsTest {
     }
 
     @Test
-    fun nonFiniteValuesAreNotCaptured() {
+    fun nonFiniteValuesAreNotSaved() {
         val treeId = "compat_non_finite_test$run"
         val tree = Tree.tree(treeId).put(
             Properties.simple("x", null, null, Float.NaN),
@@ -187,7 +189,8 @@ class CompatSnapshotsTest {
         val profile = ConfigManager.activeProfile()
         CompatSnapshots::class.java.getDeclaredMethod("captureAll", Tree::class.java, String::class.java, Boolean::class.java)
             .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree, profile, false)
-        assertEquals(mapOf<String, Any>("path:y" to 12.5), store.load(profile)[treeId])
+        val saved = JsonFormat.fancyInstance().createParser().parse(String(store.encode(store.load(profile)), Charsets.UTF_8))
+        assertEquals(mapOf<String, Any>("path:y" to 12.5), saved.get<NightConfig>(listOf(treeId)).valueMap())
     }
 
     @Test
