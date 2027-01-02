@@ -1511,11 +1511,19 @@ public abstract class Hud(
     private var _staticH: MutableState<Float> = mutableFloatStateOf(48f)
     public open var staticH: Float get() = _staticH.value; set(v) { _staticH.put(v) }
 
+    private var _familyFaces: MutableState<HudFontKeys?> = mutableStateOf(null)
+
     private var _font: MutableState<Font> = mutableStateOf(Font.Minecraft)
-    public var font: Font get() = _font.value; set(v) { _font.value = v }
+
+    /** The font to draw with, which is [Font.Poppins] while [getPoppinsFontName] names a face of [fontFamily] */
+    public var font: Font
+        get() = if (_familyFaces.value != null) Font.Poppins else _font.value
+        set(v) { _font.value = v }
+
+    internal var storedFont: Font get() = _font.value; set(v) { _font.value = v }
 
     private var _fontFamily: MutableState<String> = mutableStateOf("")
-    public var fontFamily: String get() = _fontFamily.value; set(v) { _fontFamily.value = v }
+    public var fontFamily: String get() = _fontFamily.value; set(v) { _fontFamily.value = v; refreshFaces() }
 
     private var _caseType: MutableState<Int> = mutableIntStateOf(0)
     public var caseType: Int get() = _caseType.value; set(v) { _caseType.value = v }
@@ -1533,7 +1541,15 @@ public abstract class Hud(
     public var textUnderline: Boolean get() = _textUnderline.value; set(v) { _textUnderline.value = v }
 
     private var _textWeight: MutableState<Weight> = mutableStateOf(Weight.Regular)
-    public var textWeight: Weight get() = _textWeight.value; set(v) { _textWeight.value = v }
+    public var textWeight: Weight get() = _textWeight.value; set(v) { _textWeight.value = v; refreshFaces() }
+
+    // Config changes and finished font loads call this from different threads, and the last one must see both.
+    @Synchronized
+    internal fun refreshFaces() {
+        val family = fontFamily
+        if (family.isNotEmpty()) HudFonts.track(this)
+        _familyFaces.value = HudFonts.facesOf(family, textWeight)
+    }
 
     private var _textAlign: MutableState<Int> = mutableIntStateOf(1)
     public var textAlign: Int get() = _textAlign.value; set(v) { _textAlign.value = v }
@@ -1559,15 +1575,18 @@ public abstract class Hud(
         return if (gui > 0f) scale * fixed / gui else scale
     }
 
-    public fun getPoppinsFontName(): String {
-        val base = when {
-            textBold || textWeight == Weight.Bold -> "poppins-bold"
-            textWeight == Weight.Thin -> "poppins-thin"
-            textWeight == Weight.Medium -> "poppins-medium"
-            textWeight == Weight.Black -> "poppins-black"
-            else -> "poppins"
+    public fun getPoppinsFontName(): String = getPoppinsFontName(textBold, textItalic)
+
+    /** The face to draw text with when it has its own [bold] and [italic] instead of [textBold] and [textItalic] */
+    public fun getPoppinsFontName(bold: Boolean, italic: Boolean): String {
+        _familyFaces.value?.let { return it.pick(bold, italic) }
+        return when {
+            bold || textWeight == Weight.Bold -> if (italic) "poppins-bold-italic" else "poppins-bold"
+            textWeight == Weight.Thin -> if (italic) "poppins-thin-italic" else "poppins-thin"
+            textWeight == Weight.Medium -> if (italic) "poppins-medium-italic" else "poppins-medium"
+            textWeight == Weight.Black -> if (italic) "poppins-black-italic" else "poppins-black"
+            else -> if (italic) "poppins-italic" else "poppins"
         }
-        return if (textItalic) "$base-italic" else base
     }
 
     private var _showBackground: MutableState<Boolean> = mutableStateOf(true)
@@ -2154,7 +2173,7 @@ public abstract class Hud(
                 tree["staticW"] = ktProperty(out::staticW).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["staticH"] = ktProperty(out::staticH).apply { addDisplayCondition(hideFromConfigUi) }
             }
-            tree["font"] = ktProperty(out::font).apply { addDisplayCondition(hideFromConfigUi) }
+            tree["font"] = ktProperty(out::storedFont).apply { addDisplayCondition(hideFromConfigUi) }
             tree["fontFamily"] = ktProperty(out::fontFamily).apply { addDisplayCondition(hideFromConfigUi) }
             tree["caseType"] = ktProperty(out::caseType).apply { addDisplayCondition(hideFromConfigUi) }
             tree["textScale"] = ktProperty(out::textScale).apply { addDisplayCondition(hideFromConfigUi) }
@@ -2450,7 +2469,7 @@ public abstract class Hud(
         _padRight = mutableStateOf(this@Hud.padRight)
         _staticW = mutableStateOf(this@Hud.staticW)
         _staticH = mutableStateOf(this@Hud.staticH)
-        _font = mutableStateOf(this@Hud.font)
+        _font = mutableStateOf(this@Hud.storedFont)
         _fontFamily = mutableStateOf(this@Hud.fontFamily)
         _caseType = mutableStateOf(this@Hud.caseType)
         _textScale = mutableStateOf(this@Hud.textScale)
@@ -2458,6 +2477,8 @@ public abstract class Hud(
         _textItalic = mutableStateOf(this@Hud.textItalic)
         _textUnderline = mutableStateOf(this@Hud.textUnderline)
         _textWeight = mutableStateOf(this@Hud.textWeight)
+        _familyFaces = mutableStateOf(null)
+        refreshFaces()
         _textAlign = mutableStateOf(this@Hud.textAlign)
         _useGuiScale = mutableStateOf(this@Hud.useGuiScale)
         _customScale = mutableStateOf(this@Hud.customScale)

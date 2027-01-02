@@ -38,6 +38,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.polyfrost.oneconfig.api.config.v1.ConfigManager
+import org.polyfrost.oneconfig.api.hud.v1.internal.HudFontResolver
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
@@ -84,6 +85,24 @@ class HudPartialFileTest {
         assertEquals(1, huds.size)
         assertTrue(huds[0].hidden, "the migrated value should be adopted by the new HUD")
         assertEquals(emptyList<Any>(), errors)
+    }
+
+    @Test
+    fun fontUsedForAFontFamilyIsNotSaved() {
+        HudFonts.override = HudFontResolver { _, _, _ -> "nunito" }
+        try {
+            val file = ConfigManager.active().folder.resolve(ID)
+            Files.createDirectories(file.parent)
+            Files.write(file, "{\"font\": \"Minecraft\", \"fontFamily\": \"Nunito\"}".toByteArray(StandardCharsets.UTF_8))
+            HudManager.register(PartialHud())
+            HudManager.initialize()
+
+            val hud = HudManager.getHudsOfType(PartialHud::class.java).single()
+            assertEquals(Font.Poppins, hud.font)
+            assertEquals(Font.Minecraft, requireNotNull(hud.tree).getProp("font")?.get())
+        } finally {
+            HudFonts.override = null
+        }
     }
 
     class PartialHud : TextHud("test-partial.json", "Test Partial HUD", Hud.Category.INFO, "", "") {
