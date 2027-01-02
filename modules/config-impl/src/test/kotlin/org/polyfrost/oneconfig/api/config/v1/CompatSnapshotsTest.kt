@@ -26,7 +26,6 @@
 
 package org.polyfrost.oneconfig.api.config.v1
 
-import com.electronwill.nightconfig.core.Config as NightConfig
 import com.electronwill.nightconfig.json.JsonFormat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -39,6 +38,7 @@ import java.awt.Color
 import java.time.DayOfWeek
 import java.util.Arrays
 import java.util.concurrent.TimeUnit
+import com.electronwill.nightconfig.core.Config as NightConfig
 
 class CompatSnapshotsTest {
 
