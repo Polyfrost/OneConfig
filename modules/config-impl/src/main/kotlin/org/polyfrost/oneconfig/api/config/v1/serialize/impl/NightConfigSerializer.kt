@@ -39,6 +39,7 @@ import com.electronwill.nightconfig.toml.TomlWriter
 import com.electronwill.nightconfig.yaml.YamlFormat
 import com.electronwill.nightconfig.yaml.YamlParser
 import com.electronwill.nightconfig.yaml.YamlWriter
+import org.polyfrost.oneconfig.api.config.v1.Node
 import org.polyfrost.oneconfig.api.config.v1.Properties
 import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Tree
@@ -84,7 +85,44 @@ public open class NightConfigSerializer public constructor(
         override fun configFormat(): ConfigFormat<*> = InMemoryFormat.withUniversalSupport()
     }
 
+    /**
+     * An object from a file. An option it is applied to builds it as its own type, so only somebody who reads this
+     * directly gets the class the file names, and only if [ObjectSerializer] builds that without knowing the type.
+     */
+    private class StoredObject(id: String, saved: Config) : Property<Any>(id, null, null, Any::class.java) {
+        private var value: Lazy<Any?> = lazy { read(configsToMaps(saved)) }
+
+        init {
+            // adapters may change the map they are given, so each gets its own
+            addMetadata(UNBUILT, saved to { configsToMaps(saved) })
+            isStoredOnly = true
+        }
+
+        override fun get(): Any? = value.value
+
+        override fun set0(value: Any?) {
+            this.value = lazyOf(value)
+        }
+
+        override fun overwrite(with: Node, preserveMissingOptions: Boolean, skipOverwritten: Boolean, root: Tree?) {
+            if (with !is StoredObject || with.unappliedStoredValue == null) return super.overwrite(with, preserveMissingOptions, skipOverwritten, root)
+            value = with.value
+            addMetadata(with.metadata)
+        }
+
+        private fun read(data: Map<String, Any?>): Any? = try {
+            ObjectSerializer.INSTANCE.deserialize(data).takeUnless { it === data && ObjectSerializer.runningClass.apply(data["class"] as String) == null }
+        } catch (_: Exception) {
+            null
+        } catch (_: LinkageError) {
+            null
+        }
+    }
+
     public companion object {
+        // read by Property
+        private const val UNBUILT = "reserved:unbuilt"
+
         @JvmField public val TOML: FileSerializer<String> = NightConfigSerializer(TomlWriter(), TomlParser(), ".toml")
         // 90 KB
         @JvmField public val JSON: FileSerializer<String> = NightConfigSerializer(JsonFormat.fancyInstance().createWriter(), JsonFormat.fancyInstance().createParser(), ".json")
@@ -108,6 +146,10 @@ public open class NightConfigSerializer public constructor(
                 if (n is Property<*>) {
                     if (n.type === Void::class.java) continue
                     val unapplied = n.unappliedStoredValue
+                    if (unapplied is Config) {
+                        cfg.add(n.id, unapplied)
+                        continue
+                    }
                     val o = unapplied ?: n.get()
                     if (o == null) continue
                     val list = TreeList.of(n)
@@ -131,19 +173,18 @@ public open class NightConfigSerializer public constructor(
                 val v = e.getRawValue<Any>()
                 if (v is Config) {
                     if (v.get<Any>("class") != null) {
-                        b.put(Properties.simple(
-                                e.key, null, null,
-                                ObjectSerializer.INSTANCE.deserialize(configsToMaps(v))
-                        ))
+                        b.put(StoredObject(e.key, v))
                     } else b.put(read(v, tree(e.key)))
                 } else if (v is List<*>) {
-                    b.put(Properties.simple(e.key, null, null, readList(v)))
+                    b.put(stored(e.key, readList(v)))
                 } else {
-                    b.put(Properties.simple(e.key, null, null, if (v === NullObject.NULL_OBJECT) null else v))
+                    b.put(stored(e.key, if (v === NullObject.NULL_OBJECT) null else v))
                 }
             }
             return b
         }
+
+        private fun stored(id: String, value: Any?): Property<*> = Properties.simple(id, null, null, value).also { it.isStoredOnly = true }
 
         // objects in lists stay plain maps: the file's "class" field doesn't get to pick what is created, the property
         // reading them knows its own type (see TreeList)

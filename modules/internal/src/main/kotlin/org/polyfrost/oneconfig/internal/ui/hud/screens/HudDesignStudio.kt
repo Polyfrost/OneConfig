@@ -233,6 +233,7 @@ import org.polyfrost.oneconfig.internal.ui.hud.libraryHudProviders
 import org.polyfrost.oneconfig.internal.ui.hud.modNameFor
 import org.polyfrost.oneconfig.internal.ui.hud.repairHudStaticSize
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.GroupSettings
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.HUD_SCALE_RANGE
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.Layout
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.Settings
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedLayout
@@ -241,6 +242,10 @@ import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedSettings
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedStyle
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.SharedTab
 import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.Style
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.scaleBase
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.setShownScale
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.shownScale
+import org.polyfrost.oneconfig.internal.ui.hud.screens.sections.shownScaleRange
 import org.polyfrost.oneconfig.internal.ui.hud.toggleHudVisibility
 import org.polyfrost.oneconfig.internal.ui.screens.rememberHasHudOptions
 import org.polyfrost.oneconfig.internal.ui.search.SearchCorpus
@@ -1003,26 +1008,28 @@ private fun drawHudContents(ctx: RenderContext, mcToScreen: Float) {
     val sk = ctx.renderer
     sk.save()
     if (mcToScreen != 1f) sk.scale(mcToScreen, mcToScreen)
-    HudManager.drawMergedBackgrounds(ctx)
-    sk.restore()
-    for (hud in HudManager.activeInstances) {
-        if (hud is LegacyHud) continue
-        val root = hud.runtimeOrNull?.root ?: continue
-        val bounds = hudBounds(hud) ?: continue
-        val contentScale = hud.effectiveScale * mcToScreen
+    // legacy HUDs are not drawn here and do not lift the HUDs inside them in the game either
+    val order = HudManager.zOrderedInstances { if (it is LegacyHud) null else boundsArray(it) }
+    HudManager.drawWithMergedBackgrounds(ctx, order) { hud ->
+        if (hud is LegacyHud) return@drawWithMergedBackgrounds
+        val root = hud.runtimeOrNull?.root ?: return@drawWithMergedBackgrounds
+        val bounds = hudBounds(hud) ?: return@drawWithMergedBackgrounds
+        val contentScale = hud.effectiveScale
         sk.save()
-        sk.translate(bounds.x * mcToScreen, bounds.y * mcToScreen)
+        sk.translate(bounds.x, bounds.y)
         if (contentScale != 1f) sk.scale(contentScale, contentScale)
         if (hud.effectivelyHidden) sk.saveLayerAlpha(0.35f)
         try { root.render(ctx) } catch (_: Throwable) {}
         if (hud.effectivelyHidden) sk.restore()
         sk.restore()
     }
+    sk.restore()
 }
 
-private fun orderedInstances(): List<Hud> = HudManager.zOrderedInstances { hud ->
+private fun orderedInstances(): List<Hud> = HudManager.zOrderedInstances(::boundsArray)
+
+private fun boundsArray(hud: Hud): FloatArray? =
     hudBounds(hud)?.let { floatArrayOf(it.x, it.y, it.width, it.height) }
-}
 
 private fun hitTestHud(hud: Hud, screenX: Float, screenY: Float): Boolean {
     val s = Platform.screen().screenToMcScale()
@@ -1245,7 +1252,7 @@ private fun resizeHud(
         return
     }
 
-    hud.customScale = (startScale.coerceAtLeast(0.001f) * cornerScaleFactor(corner, startBounds, mouseX, mouseY)).coerceIn(0.25f, 4f)
+    hud.customScale = (startScale.coerceAtLeast(0.001f) * cornerScaleFactor(corner, startBounds, mouseX, mouseY)).coerceIn(HUD_SCALE_RANGE)
 }
 
 private fun DrawScope.drawSelectedHudBounds(
@@ -1363,7 +1370,7 @@ private fun HudActionBar(
     densityFloat: Float,
     actionIconPx: Float,
     actionBarGapPx: Float,
-    chromeAlpha: Float,
+    alpha: () -> Float,
     onDelete: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1383,7 +1390,7 @@ private fun HudActionBar(
     Row(
         modifier = Modifier
             .padding(start = barX.dp, top = barY.dp)
-            .graphicsLayer { alpha = chromeAlpha }
+            .hudToolbarAlpha(alpha)
             .then(if (theme.shadowEnabled) Modifier.shadow(12.dp, shape, clip = false, ambientColor = theme.shadowColor, spotColor = theme.shadowColor) else Modifier)
             .popupSurface(shape)
             .padding(barPadding)
@@ -1554,6 +1561,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     var resizeCorner by remember { mutableStateOf<ResizeCorner?>(null) }
     var resizeStartBounds by remember { mutableStateOf<HudBounds?>(null) }
     var resizeStartScale by remember { mutableFloatStateOf(1f) }
+    var resizePress by remember { mutableStateOf(Offset.Zero) }
+    var resizeMoved by remember { mutableStateOf(false) }
     var groupScaling by remember { mutableStateOf<HudGroups.Scaling?>(null) }
     var enteredGroup by remember { mutableStateOf<HudGroup?>(null) }
     var lastClickHud by remember { mutableStateOf<Hud?>(null) }
@@ -1633,7 +1642,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     var menuFromController by remember { mutableStateOf(false) }
     val history = remember { HudHistory() }
     var pointerDown by remember { mutableStateOf(false) }
-    var hudClipboard by remember { mutableStateOf<List<Hud>>(emptyList()) }
+    var hudClipboard by remember { mutableStateOf<List<Pair<Hud, Tree>>>(emptyList()) }
     var marqueeStart by remember { mutableStateOf<Offset?>(null) }
     var marqueeCurrent by remember { mutableStateOf<Offset?>(null) }
     var marqueeActive by remember { mutableStateOf(false) }
@@ -1986,12 +1995,12 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     }
 
                     StudioCommand.Copy -> {
-                        Snapshot.withMutableSnapshot { hudClipboard = selectedHuds.toList() }
+                        Snapshot.withMutableSnapshot { hudClipboard = clipHuds(selectedHuds) }
                         UiSounds.play(UiSoundEvent.CLICK)
                     }
 
                     StudioCommand.Cut -> {
-                        Snapshot.withMutableSnapshot { hudClipboard = selectedHuds.toList() }
+                        Snapshot.withMutableSnapshot { hudClipboard = clipHuds(selectedHuds) }
                         deleteHuds(selectedHuds)
                     }
 
@@ -2201,9 +2210,15 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         return launcherBounds.any { it != null && it.overlaps(r) }
     }
 
+    // arrow key nudges keep the toolbars since each tap would flash them
+    val toolbarsHidden = isDragging || (isResizing && resizeMoved) || moveSource == MoveSource.Stick
+    val toolbarAlpha by Motion.animateFloatAsState(if (toolbarsHidden) 0f else 1f, label = "hudToolbarAlpha")
+
     fun inChrome(px: Float, py: Float): Boolean {
         val point = Offset(px, py)
-        return chromeRects.values.any { it.contains(point) } || shortcutPillRect?.contains(point) == true
+        // the panel keeps its rect while it is hidden
+        return chromeRects.any { (key, rect) -> rect.contains(point) && (key != CHROME_SETTINGS_PANEL || toolbarAlpha > 0f) } ||
+            shortcutPillRect?.contains(point) == true
     }
 
     fun panelSpace(size: IntSize = panelBoxSize) = Offset(
@@ -2399,14 +2414,15 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 widthRequest = Triple(single, next, single.scaledWidth)
             }
         } else if (single != null) {
-            val next = (((single.customScale / HUD_SCALE_STEP).roundToInt() + steps) * HUD_SCALE_STEP).coerceIn(0.25f, 4f)
+            val base = scaleBase(single)
+            val next = (((single.customScale * base / HUD_SCALE_STEP).roundToInt() + steps) * HUD_SCALE_STEP / base).coerceIn(HUD_SCALE_RANGE)
             if (next == single.customScale) return
             holdResize()
             Snapshot.withMutableSnapshot { single.customScale = next }
         } else {
             if (HudGroups.scalable(movable).isEmpty()) return
-            val current = HudGroups.scaleOf(movable)
-            val next = (((current / HUD_SCALE_STEP).roundToInt() + steps) * HUD_SCALE_STEP).coerceIn(HudGroups.scaleRange(movable))
+            val current = shownScale(movable)
+            val next = (((current / HUD_SCALE_STEP).roundToInt() + steps) * HUD_SCALE_STEP).coerceIn(shownScaleRange(movable))
             if (next == current || current <= 0f) return
             val pivot = groupScalePivot(movable) ?: return
             val factor = next / current
@@ -2414,7 +2430,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 abs((hud.x - pivot.x) * (factor - 1f)) > SCALE_MOVE_EPSILON || abs((hud.y - pivot.y) * (factor - 1f)) > SCALE_MOVE_EPSILON
             }
             holdResize(repositioned)
-            HudGroups.setScale(movable, next)
+            setShownScale(movable, next)
         }
         lastNudgeAt[0] = System.currentTimeMillis()
         moveTicks++
@@ -2606,11 +2622,11 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     hudGroupLabel(target) to add
                 },
                 onCopy = { _ ->
-                    Snapshot.withMutableSnapshot { hudClipboard = targets }
+                    Snapshot.withMutableSnapshot { hudClipboard = clipHuds(targets) }
                     UiSounds.play(UiSoundEvent.CLICK)
                 },
                 onCut = { _ ->
-                    Snapshot.withMutableSnapshot { hudClipboard = targets }
+                    Snapshot.withMutableSnapshot { hudClipboard = clipHuds(targets) }
                     deleteHuds(targets)
                 },
                 onPaste = { _ ->
@@ -2620,9 +2636,9 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     }
                     UiSounds.play(UiSoundEvent.CLICK)
                 },
-                pasteEnabled = hudClipboard.any(::canDuplicateHud),
+                pasteEnabled = hudClipboard.any { canPasteHud(it.first) },
                 onDuplicate = { _ ->
-                    val pasted = duplicateHudGroup(targets)
+                    val pasted = duplicateHudGroup(clipHuds(targets))
                     if (pasted.isNotEmpty()) {
                         Snapshot.withMutableSnapshot { selectedHuds = pasted.toSet() }
                     }
@@ -2650,7 +2666,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             ) + if (fromController) hudCanvasControllerMenuEntries(onSelectAll, onTour, onShortcuts) else emptyList()
         } else {
             hudCanvasPasteMenuEntries(
-                pasteEnabled = hudClipboard.any(::canDuplicateHud),
+                pasteEnabled = hudClipboard.any { canPasteHud(it.first) },
                 onPaste = {
                     val pasted = duplicateHudGroup(hudClipboard, pasteAt)
                     if (pasted.isNotEmpty()) {
@@ -2772,6 +2788,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 Snapshot.withMutableSnapshot {
                     groupScaling = HudGroups.scaling(groupHuds, pivotX, pivotY)
                     isResizing = true
+                    resizePress = pos
+                    resizeMoved = false
                     resizedHud = null
                     resizeCorner = groupHandle
                     resizeStartBounds = groupBounds
@@ -2798,6 +2816,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                             }
                         )
                         isResizing = true
+                        resizePress = pos
+                        resizeMoved = false
                         resizedHud = selected
                         resizeCorner = handle
                         resizeStartBounds = bounds
@@ -2954,6 +2974,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     }
                     return@safePointerEvent
                 }
+                if ((pos - resizePress).getDistance() > DRAG_SLOP_PX) resizeMoved = true
                 val corner = resizeCorner ?: return@safePointerEvent
                 val bounds = resizeStartBounds ?: return@safePointerEvent
                 val s = Platform.screen().screenToMcScale()
@@ -3222,16 +3243,9 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         if (Controllers.isActive && !rootHasFocus) focusCanvas()
     }
 
-    val chromeAlpha by Motion.animateFloatAsState(
-        if (isDragging) (OneConfigConfig.hudDragUiOpacity / 100f).coerceIn(0f, 1f) else 1f,
-        label = "hudDragChromeAlpha",
-    )
-
-    val marqueeAnimEnabled = OneConfigConfig.marqueeSelectionAnim
-    val marqueeAnimDuration = OneConfigConfig.marqueeSelectionAnimDuration.toInt().coerceAtLeast(1)
     val marqueeAlpha by Motion.animateFloatAsState(
         if (marqueeActive) 1f else 0f,
-        tween(if (marqueeAnimEnabled) marqueeAnimDuration else 0),
+        tween(150),
         label = "marqueeAlpha",
     )
 
@@ -3341,10 +3355,14 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         }
         if (panelHovered && !panelDropPending[0] && panelTargetHeight == null) return@LaunchedEffect
         if (panelAcceptedOverlap == (selectedHuds to panelProtected)) return@LaunchedEffect
+        // coming back from hidden it fades in where it belongs instead of sliding there
+        val returning = toolbarAlpha < 0.5f
         val sinceNudge = System.currentTimeMillis() - lastNudgeAt[0]
-        if (sinceNudge < NUDGE_SETTLE_MS) delay(NUDGE_SETTLE_MS - sinceNudge)
+        if (!returning && sinceNudge < NUDGE_SETTLE_MS) delay(NUDGE_SETTLE_MS - sinceNudge)
         val target = panelDodgeTarget(panelProtected)
-        if (target != null) {
+        if (target != null && returning) {
+            panelPos = target
+        } else if (target != null) {
             // moves with the tab resize's spring, settling to about a pixel since x is a fraction
             val spec = if (panelTargetHeight != null) spring(stiffness = PANEL_RESIZE_STIFFNESS, visibilityThreshold = 0.001f) else tween<Float>(200)
             animate(panelPos.x, target.x, animationSpec = Motion.spec(spec)) { value, _ -> panelPos = panelPos.copy(x = value) }
@@ -3897,7 +3915,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     densityFloat = densityFloat,
                     actionIconPx = actionIconPx,
                     actionBarGapPx = actionBarGapPx,
-                    chromeAlpha = chromeAlpha,
+                    alpha = { toolbarAlpha },
                     groupAction = groupAction,
                     modifier = if (controllerMode) {
                         Modifier
@@ -4073,7 +4091,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         ) {
             DisposableEffect(Unit) { onDispose { chromeRects.remove(CHROME_SETTINGS_PANEL) } }
             // inside the slide so it never clips, and hidden until first placed so it never flashes at the top left
-            Box(modifier = Modifier.graphicsLayer { alpha = if (panelEverPlaced) chromeAlpha else 0f }) {
+            Box(modifier = Modifier.hudToolbarAlpha { if (panelEverPlaced) toolbarAlpha else 0f }) {
                 DesignStudioPanel(
                     modifier = Modifier.chromeBlocker(CHROME_SETTINGS_PANEL),
                     selectedHud = panelContentHud.value,
@@ -4604,15 +4622,23 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
 internal fun canDuplicateHud(hud: Hud?): Boolean =
     hud != null && hud.isReal && (HudManager.getProvider(hud::class.java)?.multipleInstancesAllowed() == true)
 
+// a single-instance provider is its own instance, so it can only be pasted again once that has been deleted
+internal fun canPasteHud(hud: Hud): Boolean = HudManager.getProvider(hud::class.java)?.isReal == false
+
+/** Pairs [huds] with a copy of their values taken now so they can still be pasted after being cut */
+internal fun clipHuds(huds: Collection<Hud>): List<Pair<Hud, Tree>> =
+    huds.mapNotNull { hud -> hud.tree?.let { hud to detachedValues(it) } }
+
 internal fun duplicateHud(
     copied: Hud?,
+    values: Tree,
     anchor: Hud? = null,
     offset: Float = 32f,
     mcPosition: Offset? = null,
 ): Hud? {
     if (copied == null) return null
     val provider = HudManager.getProvider(copied::class.java) ?: return null
-    if (!provider.multipleInstancesAllowed()) return null
+    if (provider.isReal) return null
     val fresh = try {
         provider.make()
     } catch (e: Exception) {
@@ -4620,7 +4646,7 @@ internal fun duplicateHud(
         return null
     }
     Snapshot.withMutableSnapshot {
-        fresh.tree.overwrite(detachedValues(copied.tree), true, false, null)
+        fresh.tree.overwrite(detachedValues(values), true, false, null)
         fresh.hidden = copied.hidden
         fresh.locked = copied.locked
         fresh.staticWidth = copied.staticWidth
@@ -4667,15 +4693,15 @@ private fun detachedValues(tree: Tree): Tree {
 }
 
 internal fun duplicateHudGroup(
-    clipboard: List<Hud>,
+    clipboard: List<Pair<Hud, Tree>>,
     mcPosition: Offset? = null,
 ): List<Hud> {
     if (clipboard.isEmpty()) return emptyList()
-    val viable = clipboard.filter(::canDuplicateHud)
+    val viable = clipboard.filter { canPasteHud(it.first) }
     if (viable.isEmpty()) return emptyList()
     val sw = HudManager.guiScreenWidth
     val sh = HudManager.guiScreenHeight
-    val groupBounds = viable.mapNotNull { hud -> hudBounds(hud) }
+    val groupBounds = viable.mapNotNull { (hud, _) -> hudBounds(hud) }
     if (groupBounds.isEmpty()) return emptyList()
     var minX = Float.MAX_VALUE
     var minY = Float.MAX_VALUE
@@ -4697,15 +4723,15 @@ internal fun duplicateHudGroup(
     } else {
         Offset(minX + 32f, minY + 32f)
     }
-    val groupPaths = HudGroups.pathsForCopies(viable)
+    val groupPaths = HudGroups.pathsForCopies(viable.map { it.first })
     val pasted = mutableListOf<Hud>()
     val pastedFrom = mutableListOf<Hud>()
-    for ((i, hud) in viable.withIndex()) {
-        if (!canDuplicateHud(hud)) continue
+    for ((i, clip) in viable.withIndex()) {
+        val (hud, values) = clip
         val bounds = hudBounds(hud) ?: continue
         val dx = bounds.x - minX
         val dy = bounds.y - minY
-        val fresh = duplicateHud(hud, mcPosition = Offset.Zero) ?: continue
+        val fresh = duplicateHud(hud, values, mcPosition = Offset.Zero) ?: continue
         val w = bounds.width
         val h = bounds.height
         fresh.renderedW = w
@@ -4942,7 +4968,7 @@ fun HudDragLayer(modifier: Modifier = Modifier) {
                     densityFloat = densityFloat,
                     actionIconPx = actionIconPx,
                     actionBarGapPx = actionBarGapPx,
-                    chromeAlpha = 1f,
+                    alpha = { 1f },
                     onDelete = {
                         val removed = unit.filter { it.canDelete() }
                         if (removed.isNotEmpty()) {

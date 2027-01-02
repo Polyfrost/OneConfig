@@ -152,6 +152,9 @@ private const val MAX_ANCHOR_DEPTH = 16
 
 private const val MIN_VISIBLE = 12f
 
+// far enough from the Int limits that moving HUDs in front of each other cannot overflow
+internal const val MAX_Z_ORDER = 500_000_000
+
 private val REDRAW_GETTERS = arrayOf("getAlwaysRedraw", "getBorderEnabled", "getBorderChroma")
 
 private val BORDER_OPTIONS = arrayOf("border", "borderEnabled", "borderColor", "borderChroma", "borderChromaSpeed", "borderSize")
@@ -259,6 +262,10 @@ public abstract class Hud(
 
     @get:ApiStatus.Experimental
     public open val drawsUnderChat: Boolean get() = false
+
+    /** Whether this HUD stands for the vanilla chat, so its [zOrder] decides which HUDs are drawn behind chat */
+    @get:ApiStatus.Experimental
+    public open val isChatWindow: Boolean get() = false
 
     private var _staticWidth: MutableState<Boolean> = mutableStateOf(false)
     public var staticWidth: Boolean
@@ -978,7 +985,27 @@ public abstract class Hud(
     private var _locked: MutableState<Boolean> = mutableStateOf(false)
     public open var locked: Boolean get() = _locked.value; set(v) { _locked.value = v }
 
+    private var _zOrder: MutableState<Int> = mutableIntStateOf(0)
+
+    /**
+     * Where this HUD sits in the stack: a HUD with a higher value is drawn over one with a lower value
+     *
+     * HUDs with the same value keep the automatic order, where a HUD inside another one is drawn over it.
+     *
+     * Chat has the value of its [isChatWindow] HUD, or 0 without one. A HUD below that is drawn behind chat, one
+     * above it is drawn over chat, and one with the same value follows [drawsUnderChat].
+     *
+     * It has no effect on HUDs which another mod draws, and is limited to ±500,000,000.
+     */
+    @get:ApiStatus.Experimental
+    @set:ApiStatus.Experimental
+    public var zOrder: Int get() = _zOrder.value; set(v) { _zOrder.put(v.coerceIn(-MAX_Z_ORDER, MAX_Z_ORDER)) }
+
     internal open val persistOwnState: Boolean get() = true
+
+    /** Whether [zOrder] can be changed, which is not the case for a HUD that another mod draws */
+    @get:ApiStatus.Internal
+    public val canReorder: Boolean get() = persistOwnState
 
     public open val resizeAxes: HudResize get() = HudResize.Both
 
@@ -1960,6 +1987,7 @@ public abstract class Hud(
     @Transient private var flagUseGuiScale = true
     @Transient private var flagCustomScale = 1f
     @Transient private var flagFixedGuiScale = 1f
+    @Transient private var flagZOrder = 0
 
     private fun refreshFrameFlags(): Boolean {
         if (HudManager.isEditing || Snapshot.isInSnapshot) return false
@@ -1967,6 +1995,7 @@ public abstract class Hud(
         if (rev != flagRevision) {
             flagRevision = rev
             if (!hasTrait(TRAIT_LIVE_REDRAW_INPUTS)) flagRedraw = alwaysRedraw
+            flagZOrder = zOrder
             if (!hasExternalGeometry) {
                 flagHidden = effectivelyHidden
                 flagUseGuiScale = useGuiScale
@@ -1984,6 +2013,8 @@ public abstract class Hud(
 
     internal val frameHidden: Boolean
         get() = if (!hasExternalGeometry && refreshFrameFlags()) flagHidden else effectivelyHidden
+
+    internal val frameZOrder: Int get() = if (refreshFrameFlags()) flagZOrder else zOrder
 
     internal val frameEffectiveScale: Float
         get() {
@@ -2048,7 +2079,7 @@ public abstract class Hud(
     @ApiStatus.Internal
     public fun make(with: Tree? = null): Hud = build(with).also { it.registerTree() }
 
-    internal fun build(with: Tree? = null): Hud {
+    internal fun build(with: Tree? = null, callbacks: Boolean = true): Hud {
         require(tree == null) { "HUD is already made, it cannot be made again" }
         // a deleted single-instance HUD is its own provider, so its leftover values would become the new defaults
         restoreCapturedDefaults()
@@ -2067,6 +2098,7 @@ public abstract class Hud(
             if (out.persistOwnState) {
                 tree["hidden"] = ktProperty(out::hidden).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["locked"] = ktProperty(out::locked).apply { addDisplayCondition(hideFromConfigUi) }
+                tree["zOrder"] = ktProperty(out::zOrder).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["section"] = ktProperty(out::section).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["relativeX"] = ktProperty(out::relativeX).apply { addDisplayCondition(hideFromConfigUi) }
                 tree["relativeY"] = ktProperty(out::relativeY).apply { addDisplayCondition(hideFromConfigUi) }
@@ -2190,13 +2222,21 @@ public abstract class Hud(
             tree["hudClass"] = simple(value = ObjectSerializer.savedName.apply(out::class.java)).apply {
                 addDisplayCondition { Property.Display.HIDDEN }
             }
-            addCallbacks(tree)
+            if (callbacks) addCallbacks(tree)
             if (with == null) LOGGER.info("generated new HUD config for $title -> ${tree.id}")
             Config.captureDefaults(tree)
             if (out.capturedDefaults == null) out.capturedDefaults = tree
             this.tree = tree
         }
         return out
+    }
+
+    /** The options of this HUD, made for a copy if it isn't in use */
+    internal fun optionTree(): Tree? = tree ?: clone().run {
+        // these would be written into the original
+        capturedDefaults = null
+        // a callback added before the HUD has its tree would register the copy as a config
+        build(Tree.tree(singletonTreeId), callbacks = false).tree
     }
 
     internal fun registerTree() {
@@ -2451,6 +2491,7 @@ public abstract class Hud(
         _borderSize = mutableStateOf(this@Hud._borderSize.value)
         _hidden = mutableStateOf(this@Hud.hidden)
         _locked = mutableStateOf(this@Hud.locked)
+        _zOrder = mutableIntStateOf(this@Hud.zOrder)
         clonedKeybinds = ArrayList()
         deepCopyHudOptions(this, this@Hud)
         onCloned()
