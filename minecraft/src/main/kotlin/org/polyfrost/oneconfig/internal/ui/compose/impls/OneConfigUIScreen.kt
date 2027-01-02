@@ -156,6 +156,7 @@ class OneConfigUIScreen @JvmOverloads constructor(
         fun resume(): OneConfigUIScreen =
             if (shell.layout.minimal) minimal() else forRoute(null).also {
                 it.resumeNext = true
+                it.newSessionNext = false
                 it.screenOptions = shell.layout.options
             }
 

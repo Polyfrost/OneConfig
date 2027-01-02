@@ -127,7 +127,7 @@ fun OneConfigInterface(
                         .onFailure { UiErrors.error("Failed to open the OneConfig UI on the mods page", it) }
                 }
             }
-            if (newSession && !restoring) shell.navigation.startSession()
+            if (newSession && (!restoring || !shell.layout.options.sidebar)) shell.navigation.startSession()
         } finally {
             shell.transitions.finishOpening()
         }

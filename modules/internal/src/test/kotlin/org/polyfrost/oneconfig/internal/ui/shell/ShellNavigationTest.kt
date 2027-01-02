@@ -116,6 +116,8 @@ class ShellNavigationTest {
     fun modsOpenedInANewSessionHasNoHistory() {
         open(ModConfigRoute("old"))
         open(ModsGraph)
+        open(ModConfigRoute("next"))
+        navigation.back()
         navigation.selectPageTab(page, "QOL")
         navigation.startSession()
         assertFalse(navigation.canGoBack())
