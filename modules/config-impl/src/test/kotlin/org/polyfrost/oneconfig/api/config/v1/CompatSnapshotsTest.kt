@@ -190,7 +190,7 @@ class CompatSnapshotsTest {
         CompatSnapshots::class.java.getDeclaredMethod("captureAll", Tree::class.java, String::class.java, Boolean::class.java)
             .also { it.isAccessible = true }.invoke(CompatSnapshots.INSTANCE, tree, profile, false)
         val saved = JsonFormat.fancyInstance().createParser().parse(String(store.encode(store.load(profile)), Charsets.UTF_8))
-        assertEquals(mapOf<String, Any>("path:y" to 12.5), saved.get<NightConfig>(listOf(treeId)).valueMap())
+        assertEquals(mapOf<String, Any>("path:y" to 12.5), saved.get<NightConfig>(listOf(treeId)).entrySet().associate { it.key to it.getRawValue<Any>() })
     }
 
     @Test
