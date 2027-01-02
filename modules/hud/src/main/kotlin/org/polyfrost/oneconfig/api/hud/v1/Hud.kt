@@ -1543,6 +1543,8 @@ public abstract class Hud(
     private var _textWeight: MutableState<Weight> = mutableStateOf(Weight.Regular)
     public var textWeight: Weight get() = _textWeight.value; set(v) { _textWeight.value = v; refreshFaces() }
 
+    // Config changes and finished font loads call this from different threads, and the last one must see both.
+    @Synchronized
     internal fun refreshFaces() {
         val family = fontFamily
         if (family.isNotEmpty()) HudFonts.track(this)
