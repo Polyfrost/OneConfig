@@ -39,8 +39,8 @@ class ShellController(val warming: Boolean = false) {
     val layout = ShellLayout()
     val transitions = ShellTransitions()
     val scroll = ShellScroll()
-    val navigation = ShellNavigation(search, transitions, layout)
     val palette = ShellPalette()
+    val navigation = ShellNavigation(search, transitions, layout, palette)
 
     companion object {
         @JvmStatic
@@ -150,10 +150,35 @@ class ShellPalette {
 
     fun hide() {
         open = false
+        query = ""
+        openedOn = null
+    }
+
+    /** What the palette starts with the next time it opens */
+    var query = ""
+        private set
+
+    /** Goes up with each [showFor], so one already open starts over on the new text */
+    var handoff by mutableIntStateOf(0)
+        private set
+
+    private var openedOn: Any? = null
+
+    /** Opens already searching for [text] on the page at [route], which may still be on its way in */
+    fun showFor(text: String, route: Any) {
+        query = text
+        handoff++
+        openedOn = route
+        show()
+    }
+
+    /** Closes unless it was opened for the page at [route], which a menu built anew enters more than once */
+    fun onPageChanged(route: Any) {
+        if (openedOn != route) hide()
     }
 
     fun toggle() {
-        open = !open
+        if (open) hide() else show()
     }
 }
 
@@ -286,6 +311,7 @@ class ShellNavigation internal constructor(
     private val search: ShellSearch,
     private val transitions: ShellTransitions,
     private val layout: ShellLayout,
+    private val palette: ShellPalette,
 ) {
     /**
      * One step of history
@@ -337,14 +363,15 @@ class ShellNavigation internal constructor(
     }
 
     private var queuedJump: Any? = null
-    private var queuedSearch: String? = null
+    private var queuedPalette: String? = null
 
     fun jumpAfterNextNavigation(anchor: Any) {
         queuedJump = anchor
     }
 
-    fun searchAfterNextNavigation(text: String) {
-        queuedSearch = text
+    /** Opens the command palette on [text] once the next navigation is done */
+    fun paletteAfterNextNavigation(text: String) {
+        queuedPalette = text
     }
 
     fun takeQueued() {
@@ -354,13 +381,12 @@ class ShellNavigation internal constructor(
             search.clear()
             pendingJump = jump
         }
-        applyQueuedSearch()
+        applyQueuedPalette()
     }
 
-    private fun applyQueuedSearch() {
-        val text = queuedSearch ?: return
-        queuedSearch = null
-        search.update(text)
+    private fun applyQueuedPalette() {
+        queuedPalette?.let { palette.showFor(it, currentRoute) }
+        queuedPalette = null
     }
 
     /** Last top-level route navigated to used by the "Previous page" and "Smart reset" opening behaviors */
@@ -427,7 +453,7 @@ class ShellNavigation internal constructor(
         if (!transitions.awaitingInitialRoute) layout.updateMinimal(false)
         if (route == currentEntry.route) {
             if (clearSearch && pendingJump != null) search.clear()
-            applyQueuedSearch()
+            applyQueuedPalette()
             return
         }
         val host = readyHost() ?: return
@@ -443,7 +469,7 @@ class ShellNavigation internal constructor(
         seedRouteCategory(route)
         updateArrows()
         search.bind(host.currentBackStackEntry?.id, query)
-        applyQueuedSearch()
+        applyQueuedPalette()
         if (clearSearch) instantSearch()
     }
 

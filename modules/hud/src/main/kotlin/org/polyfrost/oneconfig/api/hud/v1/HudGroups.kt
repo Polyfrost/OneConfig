@@ -574,6 +574,7 @@ public object HudGroups {
             HudManager.markProviderKnown(hud)
             if (hud in HudManager.activeInstances) continue
             HudManager.activeInstances.add(hud)
+            HudEditorVisibility.reveal(listOf(hud))
             HudManager.instancesRevision.intValue++
             try {
                 hud.captureStaticSizeDefaults()

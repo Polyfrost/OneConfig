@@ -190,6 +190,7 @@ import org.polyfrost.oneconfig.api.config.v1.Tree
 import org.polyfrost.oneconfig.api.hud.v1.ExternalPlacement
 import org.polyfrost.oneconfig.api.hud.v1.Hud
 import org.polyfrost.oneconfig.api.hud.v1.HudAnchor
+import org.polyfrost.oneconfig.api.hud.v1.HudEditorVisibility
 import org.polyfrost.oneconfig.api.hud.v1.HudGroup
 import org.polyfrost.oneconfig.api.hud.v1.HudGroups
 import org.polyfrost.oneconfig.api.hud.v1.HudManager
@@ -522,7 +523,7 @@ private fun beginHudSnap(
         return rect.translate(start.first - hud.x, start.second - hud.y)
     }
     val draggedRects = dragged.mapNotNull(::startRect)
-    if (refresh && snapper.startsWith(draggedRects)) return
+    if (refresh && snapper.isCurrent(draggedRects)) return
     if (!refresh) snapper.startEdges = dragged.associateWith { it.snapEdgeX to it.snapEdgeY }
     val others = HudManager.activeInstances.filter { other ->
         other !in dragged && dragged.none { other.anchorChainContains(it) } && !followsAny(other, dragged)
@@ -790,7 +791,13 @@ internal fun alignHuds(units: List<Collection<Hud>>, align: HudAlign) {
 }
 
 private fun hudBounds(hud: Hud): HudBounds? {
-    if (!HudManager.isPreviewing(hud) && !hud.isVisible.value) return null
+    if (!HudEditorVisibility.isInView(hud)) return null
+    if (!HudManager.isEditorOpen && !HudManager.isPreviewing(hud) && !hud.isVisible.value) return null
+    return placedBounds(hud)
+}
+
+/** Where [hud] is, even while the editor leaves it out */
+private fun placedBounds(hud: Hud): HudBounds? {
     val scale = hud.effectiveScale
     if (hud is LegacyHud) {
         if (!HudManager.inWorld) return null
@@ -873,7 +880,7 @@ private fun unitLocked(hud: Hud, entered: HudGroup?): Boolean = unitOf(hud, ente
 private fun movableHuds(entered: HudGroup?): Set<Hud> {
     val group = entered?.takeIf { it.huds.isNotEmpty() }
     return HudManager.activeInstances
-        .filter { (group == null || it in group) && !unitLocked(it, group) }
+        .filter { HudEditorVisibility.isInView(it) && (group == null || it in group) && !unitLocked(it, group) }
         .flatMapTo(LinkedHashSet()) { unitOf(it, group) }
 }
 
@@ -881,7 +888,7 @@ private fun canvasUnits(entered: HudGroup?): List<Set<Hud>> {
     val seen = HashSet<Hud>()
     val units = ArrayList<Pair<Set<Hud>, HudBounds>>()
     for (hud in HudManager.activeInstances) {
-        if (hud in seen || entered != null && hud !in entered) continue
+        if (hud in seen || !HudEditorVisibility.isInView(hud) || entered != null && hud !in entered) continue
         val unit = unitOf(hud, entered)
         seen.addAll(unit)
         val bounds = boundsOf(unit) ?: continue
@@ -1464,7 +1471,7 @@ private fun canTourMergeInto(mover: Hud, neighbour: Hud): Boolean =
         HudManager.mergeGroupOf(neighbour).none { it === mover }
 
 private fun canTourMerge(hud: Hud): Boolean =
-    !hud.locked && !hud.hidden && HudManager.isMergeCandidate(hud)
+    !hud.locked && !hud.hidden && HudEditorVisibility.isInView(hud) && HudManager.isMergeCandidate(hud)
 
 private fun tourMergeHint(mcToScreen: Float): Pair<Rect, Rect>? =
     tourMergeHint(mcToScreen, stacked = true) ?: tourMergeHint(mcToScreen, stacked = false)
@@ -1566,9 +1573,6 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     var lastClickHud by remember { mutableStateOf<Hud?>(null) }
     val lastClickTime = remember { LongArray(1) }
     var libraryVisible by remember { mutableStateOf(false) }
-    var islandSearchOpen by remember { mutableStateOf(false) }
-    var islandQuery by remember { mutableStateOf("") }
-    var islandSearchFocus by remember { mutableStateOf(false) }
     var libraryFilter by remember { mutableStateOf(LibraryFilter.All) }
     val launcherBounds = remember { arrayOfNulls<Rect>(2) }
     fun launcherBand(): ClosedFloatingPointRange<Float>? {
@@ -1589,7 +1593,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     var libraryModIntent by remember { mutableStateOf<String?>(null) }
     var libraryOtherIntent by remember { mutableStateOf(false) }
     val lastLibraryPicks = remember { HashMap<Class<*>, Hud>() }
-    var islandSubmitted by remember { mutableStateOf<String?>(null) }
+    var librarySubmitted by remember { mutableStateOf<String?>(null) }
     val libraryScrollState = rememberLazyListState()
     var librarySectionIndexes by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     val chromeRects = remember { mutableStateMapOf<String, Rect>() }
@@ -1677,7 +1681,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     /** Steps out of the group the user went into one level, selecting it */
     fun stepOutOfGroup() {
         val entered = enteredGroup ?: return
-        val member = entered.huds.firstOrNull()
+        val member = entered.huds.firstOrNull(HudEditorVisibility::isInView) ?: entered.huds.firstOrNull()
         Snapshot.withMutableSnapshot {
             enteredGroup = entered.parent
             if (member != null) selectedHuds = unitOf(member, entered.parent)
@@ -1699,16 +1703,11 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
 
     fun closeLibrary() {
         libraryVisible = false
+        librarySubmitted = null
         pendingLibraryScroll = null
         libraryModIntent = null
         libraryOtherIntent = false
         libraryFilter = LibraryFilter.All
-    }
-
-    fun closeIslandSearch() {
-        islandSearchOpen = false
-        islandQuery = ""
-        islandSubmitted = null
     }
 
     fun focusCanvas() {
@@ -1814,11 +1813,12 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
     }
 
     val deleteHuds: (Collection<Hud>) -> Unit = { huds ->
-        val removed = huds.filter { it.canDelete() }
+        // a selected group can have members the editor leaves out, which nobody means to delete unseen
+        val (seen, unseen) = huds.partition(HudEditorVisibility::isInView)
+        val removed = seen.filter { it.canDelete() }
         if (removed.isNotEmpty()) {
             Snapshot.withMutableSnapshot {
-                val removedSet = removed.toSet()
-                selectedHuds = selectedHuds - removedSet
+                selectedHuds = selectedHuds - removed.toSet() - unseen.toSet()
                 removed.forEach { hud ->
                     if (hoveredHud === hud) hoveredHud = null
                     HudManager.removeHud(hud, delete = true)
@@ -1853,6 +1853,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         } else if (pending != null) {
             if (pending in HudManager.activeInstances) {
                 Snapshot.withMutableSnapshot {
+                    HudEditorVisibility.pick(pending)
                     selectedHuds = unitOf(pending, null)
                     panelOpen = true
                 }
@@ -1885,6 +1886,18 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             }
         }
     }
+
+    // the selection outlives the editor closing, which forgets what it kept in view
+    LaunchedEffect(selectedHuds, HudManager.editorOpenRevision.intValue) {
+        // a HUD which leaves with the selection takes its last move out of what the history compares
+        if (HudEditorVisibility.hideInactive && visible) history.checkpoint()
+        HudEditorVisibility.select(selectedHuds)
+    }
+
+    // whatever brings HUDs into view or takes them out, a move made after it is compared from where they are then
+    LaunchedEffect(HudEditorVisibility.viewRevision) { if (visible) history.noteView() }
+
+    LaunchedEffect(HudManager.editorOpenRevision.intValue) { HudEditorVisibility.hideInactive = OneConfigConfig.hudEditorHideInactive }
 
     LaunchedEffect(selectedHuds) {
         if (widthRequest?.first !in selectedHuds) widthRequest = null
@@ -1998,7 +2011,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     }
 
                     StudioCommand.Cut -> {
-                        Snapshot.withMutableSnapshot { hudClipboard = clipHuds(selectedHuds) }
+                        Snapshot.withMutableSnapshot { hudClipboard = clipHuds(selectedHuds.filter(HudEditorVisibility::isInView)) }
                         deleteHuds(selectedHuds)
                     }
 
@@ -2046,11 +2059,9 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                                 if (selectedHuds.isNotEmpty()) {
                                     panelOpen = true
                                     searchFocusTarget = StudioSearch.Panel
-                                } else if (libraryVisible) {
-                                    searchFocusTarget = StudioSearch.Library
                                 } else {
-                                    islandSearchOpen = true
-                                    islandSearchFocus = true
+                                    libraryVisible = true
+                                    searchFocusTarget = StudioSearch.Library
                                 }
                             }
                         }
@@ -2116,7 +2127,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             modId to presets[modId].orEmpty().map(::presetEntry) + singles[modId].orEmpty().map { HudLibraryEntry.Single(it) }
         }
     }
-    val filteredEntries = searchHits?.map { (modId, entries) -> modId to entries.filter { it is HudLibraryEntry.Single || it.addable } } ?: allEntries
+    val filteredEntries = searchHits?.entries?.map { (modId, entries) -> modId to entries.filter { it is HudLibraryEntry.Single || it.addable } } ?: allEntries
     val groupedEntries = if (libraryFilter == LibraryFilter.OnScreen) {
         filteredEntries.map { (modId, entries) -> modId to entries.filter { it is HudLibraryEntry.Single && isOnScreen(it.hud) } }
     } else {
@@ -2259,7 +2270,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         !controllerMode -> null
         selectedHuds.isNotEmpty() -> selectedHuds
         else -> HudManager.instancesRevision.intValue.let { _ ->
-            (cursorHud?.takeIf { it in HudManager.activeInstances } ?: canvasUnits(enteredGroup).firstOrNull()?.last())
+            (cursorHud?.takeIf { it in HudManager.activeInstances && HudEditorVisibility.isInView(it) } ?: canvasUnits(enteredGroup).firstOrNull()?.last())
                 ?.let { unitOf(it, enteredGroup) }
         }
     }
@@ -2445,7 +2456,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
             return
         }
         val group = soleGroup()
-        val member = primaryHud()
+        val member = selectedHuds.lastOrNull(HudEditorVisibility::isInView) ?: primaryHud()
         if (group != null && member != null) {
             UiSounds.play(UiSoundEvent.HUD_SELECT)
             Snapshot.withMutableSnapshot {
@@ -2624,7 +2635,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     UiSounds.play(UiSoundEvent.CLICK)
                 },
                 onCut = { _ ->
-                    Snapshot.withMutableSnapshot { hudClipboard = clipHuds(targets) }
+                    Snapshot.withMutableSnapshot { hudClipboard = clipHuds(targets.filter(HudEditorVisibility::isInView)) }
                     deleteHuds(targets)
                 },
                 onPaste = { _ ->
@@ -3407,13 +3418,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     return@onKeyEvent keyEvent.key != Key.Escape
                 }
                 if (keyEvent.isFromController && !cursorFocused) {
-                    if (keyEvent.key == Key.Escape && libraryHasFocus && (libraryVisible || islandSearchOpen)) {
-                        leaveIsland {
-                            Snapshot.withMutableSnapshot {
-                                closeLibrary()
-                                closeIslandSearch()
-                            }
-                        }
+                    if (keyEvent.key == Key.Escape && libraryHasFocus && libraryVisible) {
+                        leaveIsland { closeLibrary() }
                         return@onKeyEvent true
                     }
                     if (keyEvent.key == Key.Escape && runCatching { cursorFocusRequester.requestFocus(FocusDirection.Enter) }.getOrDefault(false)) {
@@ -3435,11 +3441,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                     pressCursor()
                     return@onKeyEvent true
                 }
-                if (keyEvent.key == Key.Escape && (libraryVisible || islandSearchOpen)) {
-                    Snapshot.withMutableSnapshot {
-                        closeLibrary()
-                        closeIslandSearch()
-                    }
+                if (keyEvent.key == Key.Escape && libraryVisible) {
+                    closeLibrary()
                     return@onKeyEvent true
                 }
                 if (keyEvent.key == Key.Escape && anchorPickSources.isNotEmpty()) {
@@ -4152,6 +4155,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                 UiSounds.play(UiSoundEvent.HUD_SELECT)
                 Snapshot.withMutableSnapshot {
                     lastLibraryPicks[hud::class.java] = existing
+                    HudEditorVisibility.pick(existing)
                     selectedHuds = unitOf(existing, null)
                     closeLibrary()
                 }
@@ -4179,7 +4183,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
         // the island follows the selection only, since the pointer crosses HUDs on its way to Add HUD
         val islandTarget = primaryHud()?.takeIf { it in HudManager.activeInstances }
         val draggingHud = draggedHud?.takeIf { isDragging }
-        val islandExpanded = libraryVisible || islandSearchOpen
+        val islandExpanded = libraryVisible
         Box(
             Modifier
                 .align(Alignment.TopCenter)
@@ -4208,11 +4212,15 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                         IslandFieldRow(onClose = { leaveIsland { closeLibrary() } }) {
                             SearchBar(
                                 searchText,
-                                { searchText = it },
+                                {
+                                    searchText = it
+                                    librarySubmitted = null
+                                },
                                 translated("oneconfig.hud.library.search", "Search HUDs..."),
                                 focusRequested = searchFocusTarget == StudioSearch.Library,
                                 onFocus = { searchFocusTarget = null },
                                 modifier = Modifier.weight(1f),
+                                onSubmit = { librarySubmitted = searchText },
                             )
                         }
                         val sidebarMods = remember(allEntries, modNames) {
@@ -4224,7 +4232,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                                 )
                             }
                         }
-                        Row(Modifier.fillMaxWidth().height(ISLAND_LIBRARY_HEIGHT), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // gives way in a short window, so the row below it stays reachable
+                        Row(Modifier.weight(1f, fill = false).fillMaxWidth().height(ISLAND_LIBRARY_HEIGHT), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             IslandLibrarySidebar(
                                 total = sidebarMods.sumOf { it.third },
                                 onScreen = providers.count(::isOnScreen),
@@ -4269,6 +4278,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                                 onSearchFocus = {},
                                 onClose = { leaveIsland { closeLibrary() } },
                                 sections = librarySections,
+                                submitted = librarySubmitted?.let { it.isNotBlank() && it == searchHits?.query } == true,
+                                onSubmit = { librarySubmitted = null },
                                 suggestEvergreenHud = providers.isEmpty(),
                                 activeModId = activeLibraryMod,
                                 scrollState = libraryScrollState,
@@ -4346,6 +4357,7 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                                 onPresetClick = ::addPresetFromLibrary,
                             )
                         }
+                        if (searchText.isNotBlank()) IslandMainSearchRow(searchText.trim(), onLeave = ::closeLibrary)
                         IslandFooter(
                             if (controllerMode) {
                                 translated("oneconfig.hud.island.library_hint_controller", "Press A on a HUD to add it to the middle of the screen")
@@ -4353,59 +4365,6 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                                 translated("oneconfig.hud.island.library_hint", "Click a HUD to add it, or drag it where you want it")
                             },
                             if (providers.any(::isPlaced)) translated("oneconfig.hud.island.placed_hint", "Faded HUDs are on screen and can only be added once") else null,
-                        )
-                    }
-
-                    islandSearchOpen -> {
-                        EscapeCloses { leaveIsland { closeIslandSearch() } }
-                        IslandFieldRow(onClose = { leaveIsland { closeIslandSearch() } }) {
-                            SearchBar(
-                                islandQuery,
-                                {
-                                    if (it != islandQuery) islandSubmitted = null
-                                    islandQuery = it
-                                },
-                                translated("oneconfig.hud.island.search_placeholder", "Search HUDs, mods and settings"),
-                                focusRequested = islandSearchFocus,
-                                onFocus = { islandSearchFocus = false },
-                                modifier = Modifier.weight(1f),
-                                onSubmit = { islandSubmitted = islandQuery },
-                            )
-                        }
-                        IslandSearchResults(
-                            islandQuery,
-                            providers,
-                            ::hudLabel,
-                            submittedQuery = islandSubmitted,
-                            onConsumeSubmit = { islandSubmitted = null },
-                            onHud = { hud ->
-                                closeIslandSearch()
-                                addOrSelectFromLibrary(hud)
-                            },
-                            onHudMod = { hud ->
-                                closeIslandSearch()
-                                val existing = hud.takeIf { it in HudManager.activeInstances } ?: instancesOf(hud).firstOrNull()
-                                if (existing == null) {
-                                    addOrSelectFromLibrary(hud)
-                                } else {
-                                    UiSounds.play(UiSoundEvent.HUD_SELECT)
-                                    Snapshot.withMutableSnapshot {
-                                        selectedHuds = unitOf(existing, null)
-                                    }
-                                }
-                            },
-                            onPreset = { preset ->
-                                Snapshot.withMutableSnapshot {
-                                    closeIslandSearch()
-                                    libraryFilter = LibraryFilter.All
-                                    libraryModIntent = null
-                                    libraryOtherIntent = false
-                                    searchText = preset.name
-                                    libraryVisible = true
-                                    searchFocusTarget = StudioSearch.Library
-                                }
-                            },
-                            modifier = Modifier.heightIn(max = 360.dp),
                         )
                     }
 
@@ -4471,15 +4430,8 @@ fun HudDesignStudio(visible: Boolean = true, showLauncher: Boolean = true) {
                         IslandIdleRow(
                             onAdd = {
                                 Snapshot.withMutableSnapshot {
-                                    closeIslandSearch()
                                     libraryVisible = true
                                     searchFocusTarget = StudioSearch.Library
-                                }
-                            },
-                            onSearch = {
-                                Snapshot.withMutableSnapshot {
-                                    islandSearchOpen = true
-                                    islandSearchFocus = true
                                 }
                             },
                             onPreferences = ::openPreferencesPage,
@@ -4699,7 +4651,7 @@ internal fun duplicateHudGroup(
     if (viable.isEmpty()) return emptyList()
     val sw = HudManager.guiScreenWidth
     val sh = HudManager.guiScreenHeight
-    val groupBounds = viable.mapNotNull { (hud, _) -> hudBounds(hud) }
+    val groupBounds = viable.mapNotNull { (hud, _) -> placedBounds(hud) }
     if (groupBounds.isEmpty()) return emptyList()
     var minX = Float.MAX_VALUE
     var minY = Float.MAX_VALUE
@@ -4726,7 +4678,7 @@ internal fun duplicateHudGroup(
     val pastedFrom = mutableListOf<Hud>()
     for ((i, clip) in viable.withIndex()) {
         val (hud, values) = clip
-        val bounds = hudBounds(hud) ?: continue
+        val bounds = placedBounds(hud) ?: continue
         val dx = bounds.x - minX
         val dy = bounds.y - minY
         val fresh = duplicateHud(hud, values, mcPosition = Offset.Zero) ?: continue
@@ -5234,24 +5186,28 @@ private fun SearchToggle(onClick: () -> Unit, modifier: Modifier = Modifier) {
     )
 }
 
+/** What a library search found for [query], which trails what is typed while the next search runs */
+private class HudSearchResults(val query: String, val entries: List<Pair<String?, List<HudLibraryEntry>>>)
+
 @Composable
 private fun rememberHudSearchResults(
     providers: List<Hud>,
     query: String,
     defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
-): List<Pair<String?, List<HudLibraryEntry>>>? {
-    var results by remember { mutableStateOf<List<Pair<String?, List<HudLibraryEntry>>>?>(null) }
+): HudSearchResults? {
+    var results by remember { mutableStateOf<HudSearchResults?>(null) }
     LaunchedEffect(providers, query, SearchCorpus.revision) {
         results = if (query.isBlank()) null
         else withContext(defaultDispatcher) {
             val known = providers.toHashSet()
-            SearchCorpus.searchGrouped(query, setOf(SearchScope.Huds)) { libraryEntryOf(it.payload)?.configId }
+            val entries = SearchCorpus.searchGrouped(query, setOf(SearchScope.Huds)) { libraryEntryOf(it.payload)?.configId }
                 .map { (modId, documents) ->
                     modId to documents.mapNotNull { document ->
                         libraryEntryOf(document.payload)?.takeIf { it !is HudLibraryEntry.Single || it.hud in known }
                     }
                 }
                 .filter { (_, entries) -> entries.isNotEmpty() }
+            HudSearchResults(query, entries)
         }
     }
     return results.takeUnless { query.isBlank() }
@@ -5450,7 +5406,7 @@ private fun packHudLibraryRows(
 }
 
 @Composable
-private fun rememberHudLibraryLayout(sections: List<HudLibrarySection>, maxCardWidth: Dp): HudLibraryLayout {
+private fun rememberHudLibraryLayout(sections: List<HudLibrarySection>, maxCardWidth: Dp, byName: Boolean): HudLibraryLayout {
     val density = LocalDensity.current
     // Create preview state up front for packing, only visible cards are composed
     val previews = HashMap<Hud, HudPreviewState>()
@@ -5466,7 +5422,7 @@ private fun rememberHudLibraryLayout(sections: List<HudLibrarySection>, maxCardW
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = TextStyle(fontSize = PolyTheme.typography.caption.fontSize, fontFamily = LocalTheme.current.typography.family).fontSized(density)
     // Preview dimensions can arrive after composition, repack only when sizes or layout inputs change
-    return remember(sections, previews, maxCardWidth, density, textMeasurer, labelStyle) {
+    return remember(sections, previews, maxCardWidth, density, textMeasurer, labelStyle, byName) {
         derivedStateOf {
             val sizes = HashMap<HudLibraryEntry, IntSize>()
             val geometry = HashMap<HudLibraryEntry, HudPreviewGeometry>()
@@ -5474,7 +5430,7 @@ private fun rememberHudLibraryLayout(sections: List<HudLibrarySection>, maxCardW
             for (section in sections) {
                 for (entry in section.entries) {
                     val built = when (entry) {
-                        is HudLibraryEntry.Single -> singleGeometry(entry.hud, previews, maxCardWidth, density.density) { textWidth(hudLabel(entry.hud)) }
+                        is HudLibraryEntry.Single -> singleGeometry(entry.hud, previews, maxCardWidth, density.density, byName) { textWidth(hudLabel(entry.hud)) }
                         is HudLibraryEntry.Preset -> presetGeometry(entry, previews, maxCardWidth, density.density) {
                             textWidth(entry.preset.name) + textWidth(presetCountLabel(entry)) + PRESET_LABEL_EXTRA
                         }
@@ -5510,13 +5466,19 @@ private fun singleGeometry(
     previews: Map<Hud, HudPreviewState>,
     maxCardWidth: Dp,
     density: Float,
+    byName: Boolean,
     labelWidth: () -> Dp,
 ): HudPreviewGeometry? {
     val (naturalW, naturalH) = if (hud is LegacyHud) {
         val (minW, minH) = hud.minimumSize()
         (if (minW > 0f) minW else LEGACY_PREVIEW_FALLBACK_SIZE) to
                 (if (minH > 0f) minH else LEGACY_PREVIEW_FALLBACK_SIZE)
-    } else previews.getValue(hud).let { it.naturalWidth to it.naturalHeight }
+    } else previews.getValue(hud).let { preview ->
+        // one the editor leaves out or another mod draws has nothing to measure, but its name still finds it
+        val fallback = if (preview.measured && (byName || !HudEditorVisibility.isInView(hud))) LEGACY_PREVIEW_FALLBACK_SIZE else 0f
+        (if (preview.naturalWidth > 0f) preview.naturalWidth else fallback) to
+            (if (preview.naturalHeight > 0f) preview.naturalHeight else fallback)
+    }
     if (naturalW <= 0f || naturalH <= 0f) return null
     val scale = previewScaleFor(naturalW, naturalH, maxCardWidth, density)
     val size = previewCardSize(naturalW, naturalH, scale, maxCardWidth, density, hud is LegacyHud)
@@ -5577,6 +5539,8 @@ private fun HudLibraryPanel(
     onCardClick: (Hud) -> Unit = {},
     onPresetDragStart: (HudPreset, (Hud) -> Pair<Float, Float>?, Float, Float, Float, Float) -> Unit = { _, _, _, _, _, _ -> },
     onPresetClick: (HudPreset, (Hud) -> Pair<Float, Float>?) -> Unit = { _, _ -> },
+    submitted: Boolean = false,
+    onSubmit: () -> Unit = {},
     embedded: Boolean = false,
     isPlaced: (Hud) -> Boolean = { false },
 ) {
@@ -5618,8 +5582,19 @@ private fun HudLibraryPanel(
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val maxCardWidth = maxWidth - StudioPanelGutter * 2
                 val density = LocalDensity.current
-                val (items, sectionIndexes, previewsMeasured, previews, geometry) = rememberHudLibraryLayout(sections, maxCardWidth)
+                val (items, sectionIndexes, previewsMeasured, previews, geometry) = rememberHudLibraryLayout(sections, maxCardWidth, byName = searchText.isNotBlank())
                 val completeScroll by rememberUpdatedState(onScrollComplete)
+                fun naturalSize(hud: Hud) = previews[hud]?.takeIf { it.ready }?.let { it.naturalWidth to it.naturalHeight }
+                val submit by rememberUpdatedState {
+                    onSubmit()
+                    when (val first = items.firstNotNullOfOrNull { it.row }?.entries?.firstOrNull()) {
+                        is HudLibraryEntry.Single -> onCardClick(first.hud)
+                        is HudLibraryEntry.Preset -> onPresetClick(first.preset, ::naturalSize)
+                        null -> Unit
+                    }
+                }
+                // the cards are only in their final order once every preview has its size
+                LaunchedEffect(submitted, previewsMeasured) { if (submitted && previewsMeasured) submit() }
                 val metrics = remember(items, density) {
                     with(density) {
                         hudLibraryScrollMetrics(items, 10.dp.roundToPx())
@@ -5685,12 +5660,11 @@ private fun HudLibraryPanel(
                                                 val cardModifier = Modifier.width(with(density) { row.widths[i].toDp() }).fillMaxHeight()
                                                 when (entry) {
                                                     is HudLibraryEntry.Preset -> {
-                                                        val natural = { hud: Hud -> previews[hud]?.takeIf { it.ready }?.let { it.naturalWidth to it.naturalHeight } }
                                                         PresetCardContent(
                                                             entry,
                                                             entryGeometry,
-                                                            { sx, sy, lx, ly -> onPresetDragStart(entry.preset, natural, sx, sy, lx, ly) },
-                                                            { onPresetClick(entry.preset, natural) },
+                                                            { sx, sy, lx, ly -> onPresetDragStart(entry.preset, ::naturalSize, sx, sy, lx, ly) },
+                                                            { onPresetClick(entry.preset, ::naturalSize) },
                                                             cardModifier,
                                                         )
                                                     }

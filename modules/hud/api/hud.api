@@ -698,6 +698,7 @@ public abstract interface class org/polyfrost/oneconfig/api/hud/v1/OneConfigHudW
 	public abstract fun setScaledWidth (F)V
 	public abstract fun setX (F)V
 	public abstract fun setY (F)V
+	public fun shouldShow ()Z
 	public fun xForWidth (F)F
 	public fun yForHeight (F)F
 }
@@ -715,6 +716,7 @@ public final class org/polyfrost/oneconfig/api/hud/v1/OneConfigHudWrapper$Defaul
 	public static fun register (Lorg/polyfrost/oneconfig/api/hud/v1/OneConfigHudWrapper;)V
 	public static fun save (Lorg/polyfrost/oneconfig/api/hud/v1/OneConfigHudWrapper;)V
 	public static fun setHidden (Lorg/polyfrost/oneconfig/api/hud/v1/OneConfigHudWrapper;Z)V
+	public static fun shouldShow (Lorg/polyfrost/oneconfig/api/hud/v1/OneConfigHudWrapper;)Z
 	public static fun xForWidth (Lorg/polyfrost/oneconfig/api/hud/v1/OneConfigHudWrapper;F)F
 	public static fun yForHeight (Lorg/polyfrost/oneconfig/api/hud/v1/OneConfigHudWrapper;F)F
 }

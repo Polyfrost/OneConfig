@@ -19,6 +19,7 @@ import org.polyfrost.oneconfig.api.config.v1.Property
 import org.polyfrost.oneconfig.api.config.v1.Visualizer
 import org.polyfrost.oneconfig.api.config.v1.dsl.visualizer
 import org.polyfrost.oneconfig.api.event.v1.EventManager
+import org.polyfrost.oneconfig.api.hud.v1.HudEditorVisibility
 import org.polyfrost.oneconfig.api.hud.v1.HudResize
 import org.polyfrost.oneconfig.api.hud.v1.OneConfigHudWrapper
 import org.polyfrost.oneconfig.api.hud.v1.events.HudEditorToggleEvent
@@ -72,6 +73,7 @@ object SkyblockerCompat {
     private val saveBarConfigMethod by lazy { method("saveBarConfig") }
     private val placeBarsMethod by lazy { method("placeBarsInPositioner") }
     private val updatePositionsMethod by lazy { method("updatePositions", Boolean::class.java) }
+    private val shouldProcessMethod by lazy { method("shouldProcess") }
     private val healthFancyBarMethod by lazy { method("isHealthFancyBarEnabled") }
     private val renderBarsMethod by lazy {
         method("extractRenderState", GuiGraphicsExtractor::class.java, Minecraft::class.java)
@@ -162,7 +164,35 @@ object SkyblockerCompat {
         CompatOverlayRenderer.register(::renderBars)
     }
 
+    internal fun shownInGame(type: StatusBarType): Boolean =
+        shouldProcessMethod?.invoke(self()) != false && runCatching { bar(type)?.visible }.getOrNull() != false
+
+    internal fun hudId(type: StatusBarType): String = "skyblocker_bar_${type.name.lowercase()}"
+
+    private val types = StatusBarType.values()
+    private val hudIds = types.map(::hudId)
+
+    private val leftOut = ArrayList<StatusBar>()
+    private var allLeftOut = false
+    private var leftOutRevision = -1
+
+    /** Whether [bar] is not drawn because the HUD editor leaves it out, which never applies in game */
+    @JvmStatic
+    fun isLeftOut(bar: StatusBar): Boolean = redrawing && leftOut.any { it === bar }
+
+    private fun noteLeftOut() {
+        val revision = HudEditorVisibility.viewRevision
+        if (leftOutRevision == revision) return
+        leftOutRevision = revision
+        allLeftOut = hudIds.all(HudEditorVisibility::isLeftOut)
+        leftOut.clear()
+        for (i in types.indices) if (HudEditorVisibility.isLeftOut(hudIds[i])) bar(types[i])?.let(leftOut::add)
+    }
+
     private fun renderBars(ctx: GuiGraphicsExtractor) {
+        noteLeftOut()
+        // Skyblocker draws all of its bars at once, and only stops itself off Skyblock when the game asks it to
+        if (allLeftOut) return
         val mc = Minecraft.getInstance()
         redrawing = true
         try {
@@ -537,13 +567,15 @@ object SkyblockerCompat {
 private class SkyblockerBarWrapper(private val type: StatusBarType) : OneConfigHudWrapper {
     private val bar: StatusBar? get() = SkyblockerCompat.bar(type)
 
-    override var id: String = "skyblocker_bar_${type.name.lowercase()}"
+    override var id: String = SkyblockerCompat.hudId(type)
 
     override var name: String = type.getName().string
 
     override val modId: String = "skyblocker"
 
     override val ownsPlacement: Boolean get() = true
+
+    override fun shouldShow(): Boolean = SkyblockerCompat.shownInGame(type)
 
     override var x: Float
         get() = bar?.getX()?.toFloat() ?: 0f

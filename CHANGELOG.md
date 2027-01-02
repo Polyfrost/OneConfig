@@ -25,8 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - API: `ObjectSerializer.deserialize(Map, Class)`, which only builds objects whose stored class fits the given type
 - API: `PageGroup.SETTINGS` adds a page to Settings, and `PageGroup.ACCOUNT` opens a page from the player head in the sidebar
 - API: Handlers of `ChatEvent.Send` can change the message before it is sent
+- "Hide inactive" in the top bar of the HUD editor leaves only the HUDs which are showing in game, with their real content
+- API: `OneConfigHudWrapper.shouldShow` tells the HUD editor whether another mod's HUD is showing in game
 
 ### Changed
+- Searching in the HUD editor is part of Add HUD now, which Ctrl+F opens. Pressing Enter adds the first result
 - Marked as incompatible with Hotwire versions below 0.9.8.3-beta.5
 - The Hotwire page lists the mods Hotwire won't switch with a lock that says why, and picking a mod Hotwire can't switch right now says why instead of picking it
 - The HUD editor is faster with SkyHanni

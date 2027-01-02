@@ -13,16 +13,27 @@ import co.stellarskys.stella.api.config.core.StepSlider
 import co.stellarskys.stella.api.config.core.TextInput
 import co.stellarskys.stella.api.config.core.TextParagraph
 import co.stellarskys.stella.api.config.core.Toggle
+import co.stellarskys.stella.api.dungeons.Dungeon
 import co.stellarskys.stella.events.EventBus
 import co.stellarskys.stella.events.core.ConfigEvent
+import co.stellarskys.stella.features.Feature
+import co.stellarskys.stella.features.dungeons.RoomName
+import co.stellarskys.stella.features.dungeons.adg.HealerTT
+import co.stellarskys.stella.features.msc.Bars
+import co.stellarskys.stella.features.msc.PetDisplay
+import co.stellarskys.stella.features.msc.SoulflowDisplay
+import co.stellarskys.stella.features.stellanav.Map as StellaMap
 import co.stellarskys.stella.hud.HUDElement
 import co.stellarskys.stella.hud.HUDManager
 import co.stellarskys.stella.hud.HUDManager.customRenderers
+import co.stellarskys.stella.managers.FeatureManager
 import co.stellarskys.stella.utils.config
 import co.stellarskys.stella.utils.render.Render2D
 import co.stellarskys.stella.utils.render.Render2D.height
 import co.stellarskys.stella.utils.render.Render2D.width
 import java.awt.Color
+import java.lang.reflect.Field
+import java.util.IdentityHashMap
 import java.util.function.Consumer
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import org.apache.logging.log4j.LogManager
@@ -38,6 +49,8 @@ import org.polyfrost.oneconfig.api.config.v1.dsl.saveFunction
 import org.polyfrost.oneconfig.api.config.v1.dsl.subcategory
 import org.polyfrost.oneconfig.api.config.v1.dsl.visualizer
 import org.polyfrost.oneconfig.api.event.v1.EventManager
+import org.polyfrost.oneconfig.api.hud.v1.HudEditorVisibility
+import org.polyfrost.oneconfig.api.hud.v1.HudManager
 import org.polyfrost.oneconfig.api.hud.v1.OneConfigHudWrapper
 import org.polyfrost.oneconfig.api.hud.v1.events.HudEditorToggleEvent
 import org.polyfrost.oneconfig.api.platform.v1.ModInfo
@@ -48,6 +61,11 @@ import org.polyfrost.oneconfig.internal.ui.hud.CompatOverlayRenderer
 object StellaCompat {
     private val LOGGER = LogManager.getLogger("OneConfig/Stella-Compat")
     private val hudProperties = mutableMapOf<String, Property<*>>()
+    private val hudIds = IdentityHashMap<HUDElement, String>()
+
+    private val soulflowField: Field? by lazy {
+        runCatching { SoulflowDisplay::class.java.getDeclaredField("soulflow").apply { isAccessible = true } }.getOrNull()
+    }
     private val tree = Tree.tree()
     private var initialized = false
     private const val STELLA_ID = "stella"
@@ -243,6 +261,11 @@ object StellaCompat {
     private class StellaHudWrapper(private val element: HUDElement): OneConfigHudWrapper {
         private val confElement: ConfigElement? get() = config.elementMap[element.configKey]
 
+        // a HUD's own switch can sit below the one of its feature, as "healerTT.hud" does
+        private val feature: Feature? by lazy {
+            FeatureManager.features.firstOrNull { it.configName == element.configKey?.substringBefore('.') }
+        }
+
         override var id: String = "stella/${element.id}"
         override var name: String = confElement?.name ?: element.id
         override var modId: String = Stella.NAMESPACE
@@ -263,6 +286,28 @@ object StellaCompat {
             get() = !element.isEnabled()
             set(value) { confElement?.value = !value }
 
+        // Stella draws it itself while its feature runs, which takes being in the right place on Skyblock
+        // an older or newer Stella can lack one of these, which must not take its HUD out of the editor
+        override fun shouldShow(): Boolean = runCatching { drawsInGame() }.getOrDefault(true)
+
+        private fun drawsInGame(): Boolean = feature?.isEnabled() != false && when (feature) {
+            PetDisplay -> PetDisplay.activePet != null
+
+            HealerTT -> HealerTT.startedStorm && HealerTT.totalTicks <= HealerTT.padThreshold
+
+            RoomName -> !Dungeon.inBoss
+
+            StellaMap -> !Dungeon.inBoss || !StellaMap.hideInBoss ||
+                if (Dungeon.complete) StellaMap.scoreMapEnabled else StellaMap.bossMapEnabled
+
+            // -1 until Stella has read the count, which it draws nothing for
+            SoulflowDisplay -> soulflowField?.getInt(null) != -1
+
+            Bars -> element.id != Bars.HPChangeHudName || Bars.healthDelta != null
+
+            else -> true
+        }
+
         override var scaledWidth: Float
             get() = element.width * element.scale
             set(_) {}
@@ -278,7 +323,7 @@ object StellaCompat {
 
     private fun addHuds() {
         for (element in HUDManager.elements.values) {
-            runCatching { StellaHudWrapper(element).register() }
+            runCatching { StellaHudWrapper(element).also { it.register() }.let { hudIds[element] = it.id } }
                 .onFailure { LOGGER.error("Failed to register Stella HUD '${element.id}'", it) }
         }
 
@@ -286,24 +331,28 @@ object StellaCompat {
     }
 
     private fun renderExamples(ctx: GuiGraphicsExtractor) {
+        val hiding = HudEditorVisibility.hiding
+        // Stella draws the ones which are showing in game itself, with their real content. This also runs behind
+        // the config menu, where Stella must be left switched on since only closing the editor does that again
+        if (HudManager.isEditorOpen) HUDManager.shouldRenderHuds = hiding
         HUDManager.elements.values.forEach { element ->
             if (!element.isEnabled()) return@forEach
+            val custom = customRenderers[element.id]
+            // Stella only does this in its own editor, and without a size the HUD can't be clicked
+            if (custom == null && element.width == 0 && element.height == 0) {
+                element.width = element.text.width() + 4
+                element.height = element.text.height() + 6
+            }
+            val id = if (hiding) hudIds[element] else null
+            if (id != null && (HudEditorVisibility.isLeftOut(id) || HudEditorVisibility.isLive(id))) return@forEach
 
             ctx.pose().pushMatrix()
             try {
                 ctx.pose().translate(element.x, element.y)
                 ctx.pose().scale(element.scale, element.scale)
 
-                val custom = customRenderers[element.id]
                 if (custom != null) custom(ctx)
-                else {
-                    if (element.width == 0 && element.height == 0) {
-                        element.width = element.text.width() + 4
-                        element.height = element.text.height() + 6
-                    }
-
-                    Render2D.drawString(ctx, element.text, 2, 3, shadow = false)
-                }
+                else Render2D.drawString(ctx, element.text, 2, 3, shadow = false)
             } finally {
                 ctx.pose().popMatrix()
             }

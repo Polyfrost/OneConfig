@@ -1,8 +1,11 @@
 package org.polyfrost.oneconfig.internal.mixin.compat.skyblocker;
 
 //? if skyblocker_compat {
-/*import de.hysky.skyblocker.skyblock.fancybars.FancyStatusBars;
+/*import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import de.hysky.skyblocker.skyblock.fancybars.FancyStatusBars;
+import de.hysky.skyblocker.skyblock.fancybars.StatusBar;
 import dev.kikugie.fletching_table.mixin.MixinIgnore;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.polyfrost.oneconfig.internal.compat.SkyblockerCompat;
 import org.polyfrost.oneconfig.internal.ui.hud.CompatOverlayRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,6 +31,20 @@ public class Mixin_SkyblockerFancyStatusBarsInstance {
         if (CompatOverlayRenderer.oneConfigScreenOpen() && !SkyblockerCompat.isRedrawing() && SkyblockerCompat.isActive()) {
             cir.setReturnValue(false);
         }
+    }
+
+    // only the drawing is skipped, since the method goes on to update what the bars show and where they are
+    @WrapWithCondition(
+            method = "extractRenderState",
+            at = {
+                    @At(value = "INVOKE", target = "Lde/hysky/skyblocker/skyblock/fancybars/StatusBar;extractBar(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"),
+                    @At(value = "INVOKE", target = "Lde/hysky/skyblocker/skyblock/fancybars/StatusBar;extractText(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V")
+            },
+            require = 0,
+            expect = 0
+    )
+    private boolean oneconfig$skipLeftOutBars(StatusBar bar, GuiGraphicsExtractor graphics) {
+        return !SkyblockerCompat.isLeftOut(bar);
     }
 }
 *///? }
