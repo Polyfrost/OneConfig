@@ -20,7 +20,6 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import com.mojang.blaze3d.pipeline.RenderTarget
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 import net.minecraft.client.Minecraft
 import org.apache.logging.log4j.LogManager
@@ -58,7 +57,11 @@ import net.minecraft.client.renderer.CachedOrthoProjectionMatrixBuffer
 //? if >= 1.21.8 && < 26.2
 //import net.minecraft.client.renderer.fog.FogRenderer
 
-internal fun previewGuiSize(layoutSize: Int, pixelRatio: Float, guiScale: Int): Int = ceil(layoutSize * pixelRatio / guiScale).toInt()
+internal fun previewGuiSize(layoutSize: Int, viewportWidth: Int, windowWidth: Int, guiScale: Int): Int {
+    val pixels = layoutSize.toLong() * viewportWidth
+    val unit = windowWidth.toLong() * guiScale
+    return ((pixels + unit - 1) / unit).toInt()
+}
 
 internal object ConfigPreviewContent {
     private val LOGGER = LogManager.getLogger("OneConfig/UI")
@@ -183,15 +186,17 @@ internal object ConfigPreviewContent {
         }
 
         private fun renderPreview() {
-            val ratio = McWindow.pixelRatio()
-            if (layoutWidth <= 0 || layoutHeight <= 0 || ratio <= 0f) return
+            val viewportWidth = McWindow.viewportWidth()
+            val windowWidth = McWindow.windowWidth()
+            if (layoutWidth <= 0 || layoutHeight <= 0 || viewportWidth <= 0 || windowWidth <= 0) return
+            val ratio = viewportWidth.toFloat() / windowWidth
             val scale = McWindow.guiScale().coerceAtLeast(1)
             if (sizeChanged || ratio != pixelRatio || scale != guiScale) {
                 sizeChanged = false
                 pixelRatio = ratio
                 guiScale = scale
-                guiWidth = previewGuiSize(layoutWidth, ratio, scale)
-                guiHeight = previewGuiSize(layoutHeight, ratio, scale)
+                guiWidth = previewGuiSize(layoutWidth, viewportWidth, windowWidth, scale)
+                guiHeight = previewGuiSize(layoutHeight, viewportWidth, windowWidth, scale)
                 blitWidth = guiWidth * scale / ratio
                 blitHeight = guiHeight * scale / ratio
             }
