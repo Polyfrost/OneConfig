@@ -27,7 +27,7 @@ internal object HudFonts {
 
     fun refreshAll() {
         val huds = synchronized(tracked) { tracked.keys.toList() }
-        for (hud in huds) hud.refreshFace()
+        for (hud in huds) hud.refreshFaces()
     }
 
     fun resolve(family: String, weight: Int, italic: Boolean): String? {
@@ -40,12 +40,25 @@ internal object HudFonts {
         }
     }
 
-    fun weightOf(hud: Hud): Int = when {
-        hud.textBold || hud.textWeight == Weight.Bold -> BOLD_WEIGHT
-        hud.textWeight == Weight.Thin -> 100
-        hud.textWeight == Weight.Medium -> 500
-        hud.textWeight == Weight.Black -> 900
+    fun weightOf(hud: Hud): Int = if (hud.textBold) BOLD_WEIGHT else weightOf(hud.textWeight)
+
+    private fun weightOf(weight: Weight): Int = when (weight) {
+        Weight.Bold -> BOLD_WEIGHT
+        Weight.Thin -> 100
+        Weight.Medium -> 500
+        Weight.Black -> 900
         else -> 400
+    }
+
+    fun facesOf(family: String, textWeight: Weight): HudFontKeys? {
+        val weight = weightOf(textWeight)
+        val regular = resolve(family, weight, false) ?: return null
+        return HudFontKeys(
+            regular,
+            resolve(family, BOLD_WEIGHT, false) ?: regular,
+            resolve(family, weight, true) ?: regular,
+            resolve(family, BOLD_WEIGHT, true) ?: regular,
+        )
     }
 
     fun keysOf(hud: Hud): HudFontKeys? {

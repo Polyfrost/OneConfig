@@ -105,6 +105,7 @@ public abstract class org/polyfrost/oneconfig/api/hud/v1/Hud : org/polyfrost/one
 	public fun getPivotFractionX ()F
 	public fun getPivotFractionY ()F
 	public final fun getPoppinsFontName ()Ljava/lang/String;
+	public final fun getPoppinsFontName (ZZ)Ljava/lang/String;
 	public final fun getPosSchema ()I
 	public fun getPreviewsBehindMenu ()Z
 	public fun getRelativeX ()F

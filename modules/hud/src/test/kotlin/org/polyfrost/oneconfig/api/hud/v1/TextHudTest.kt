@@ -127,6 +127,8 @@ class TextHudTest {
         hud.textWeight = Weight.Medium
         hud.textItalic = true
         assertEquals("nunito-500-italic", hud.getPoppinsFontName())
+        assertEquals("nunito-500", hud.getPoppinsFontName(bold = false, italic = false))
+        assertEquals("nunito-700-italic", hud.getPoppinsFontName(bold = true, italic = true))
 
         loaded.remove("Nunito")
         HudFonts.refreshAll()
